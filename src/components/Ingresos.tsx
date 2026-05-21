@@ -27,6 +27,7 @@ export default function Ingresos({ role }: { role?: string }) {
     fechaTransaccion: fechaColStr(),
   });
   const [abonos, setAbonos] = useState<{ [key: string]: string }>({});
+  const [eliminandoId, setEliminandoId] = useState<number | null>(null);
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
   const [showManualModal, setShowManualModal] = useState(false);
@@ -356,6 +357,27 @@ export default function Ingresos({ role }: { role?: string }) {
     }
   }
 
+  // ── ELIMINAR OBLIGACIÓN ───────────────────────────────────────────────────
+  async function eliminarObligacion(deuda: any) {
+    if (role === 'contador') return alert("No tienes permiso para eliminar obligaciones.");
+    const nombre = deuda.causaciones_globales?.concepto_nombre || deuda.concepto_nombre;
+    const confirmar = window.confirm(
+      `¿Eliminar la obligación "${nombre}" de ${resSeleccionado?.nombre}?\n\nEsta acción no se puede deshacer.`
+    );
+    if (!confirmar) return;
+    setEliminandoId(deuda.id);
+    const { error } = await supabase
+      .from("deudas_residentes")
+      .delete()
+      .eq("id", deuda.id);
+    if (error) {
+      alert("Error al eliminar: " + error.message);
+    } else {
+      await cargarDeudasResidente(resSeleccionado);
+    }
+    setEliminandoId(null);
+  }
+
   // ── PAGO NORMAL ───────────────────────────────────────────────────────────
   async function procesarPago() {
     if (role === 'contador') return alert("No tienes permiso para registrar pagos.");
@@ -612,8 +634,18 @@ export default function Ingresos({ role }: { role?: string }) {
                     const sHoy = calcularValorDeudaHoy(d);
                     return (
                       <>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-xs sm:text-sm font-black text-slate-700 uppercase leading-tight break-words">
+                        <div className="flex-1 min-w-0 relative">
+                          <button
+                            onClick={() => eliminarObligacion(d)}
+                            disabled={eliminandoId === d.id}
+                            title="Eliminar obligación"
+                            className="absolute -top-1 -right-1 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                          >
+                            {eliminandoId === d.id
+                              ? <Loader2 size={12} className="animate-spin" />
+                              : <Trash2 size={12} />}
+                          </button>
+                          <h4 className="text-xs sm:text-sm font-black text-slate-700 uppercase leading-tight break-words pr-6">
                             {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
                           </h4>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight mt-0.5">
@@ -649,13 +681,25 @@ export default function Ingresos({ role }: { role?: string }) {
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-xl border p-3 flex flex-col gap-2 transition-all ${tienePago
+                        className={`rounded-xl border p-3 flex flex-col gap-2 transition-all relative ${tienePago
                           ? "border-emerald-300 bg-emerald-50/60 shadow-sm shadow-emerald-100"
                           : "border-slate-100 bg-slate-50/40 hover:bg-white hover:border-slate-200"
                           }`}
                       >
+                        {/* Botón eliminar — esquina superior derecha */}
+                        <button
+                          onClick={() => eliminarObligacion(d)}
+                          disabled={eliminandoId === d.id}
+                          title="Eliminar obligación"
+                          className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40 z-10"
+                        >
+                          {eliminandoId === d.id
+                            ? <Loader2 size={11} className="animate-spin" />
+                            : <Trash2 size={11} />}
+                        </button>
+
                         {/* Concepto + periodo */}
-                        <div className="min-w-0">
+                        <div className="min-w-0 pr-6">
                           <h4 className="text-xs font-black text-slate-800 uppercase leading-tight break-words line-clamp-2">
                             {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
                           </h4>

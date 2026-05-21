@@ -72,19 +72,22 @@ export function numeroALetras(num: number): string {
  *   AUTO -> aplica la logica automatica por fecha
  */
 export function calcularValorDeudaHoy(deuda: any) {
-  if (Number(deuda.saldo_pendiente) <= 0) {
-    return Number(deuda.saldo_pendiente) || 0;
+  const saldo = Number(deuda.saldo_pendiente) || 0;
+
+  // Anticipo o crédito a favor: siempre retorna el saldo directo sin aplicar tramos de precio
+  if (saldo <= 0 || deuda.estado === "ANTICIPO") {
+    return saldo;
   }
 
   // Cargo manual sin causacion -> devuelve el saldo directo
-  if (!deuda.causaciones_globales) return Number(deuda.saldo_pendiente) || 0;
+  if (!deuda.causaciones_globales) return saldo;
 
   const m1 = Number(deuda.precio_m1 || deuda.monto_original || 0);
   const m2 = Number(deuda.precio_m2 || m1);
   // m3 se mantiene por compatibilidad pero apunta a m2 en la nueva logica
   const m3 = Number(deuda.precio_m3 || m2);
 
-  const pagadoYa = m1 - (Number(deuda.saldo_pendiente) || 0);
+  const pagadoYa = m1 - saldo;
   const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
 
   let precioTarifa = m1;
