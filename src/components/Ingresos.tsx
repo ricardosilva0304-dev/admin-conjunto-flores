@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol } from "@/lib/utils";
@@ -18,6 +18,7 @@ export default function Ingresos({ role }: { role?: string }) {
   const [datosRecibo, setDatosRecibo] = useState<any>(null);
   const [busqueda, setBusqueda] = useState("");
   const [resSeleccionado, setResSeleccionado] = useState<any>(null);
+  const resSeleccionadoRef = useRef<any>(null);
 
   const [formRecibo, setFormRecibo] = useState({
     numero: "",
@@ -164,7 +165,7 @@ export default function Ingresos({ role }: { role?: string }) {
     cargarResidentes(); cargarConceptos(); cargarUltimoRecibo();
     const canal = supabase.channel("ingresos-rt")
       .on("postgres_changes", { event: "*", schema: "public", table: "deudas_residentes" }, () => {
-        if (resSeleccionado) cargarDeudasResidente(resSeleccionado);
+        if (resSeleccionadoRef.current) cargarDeudasResidente(resSeleccionadoRef.current);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "residentes" }, cargarResidentes)
       .subscribe();
@@ -191,6 +192,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
   async function cargarDeudasResidente(res: any) {
     setResSeleccionado(res);
+    resSeleccionadoRef.current = res;
     setBusqueda("");
     const { data } = await supabase
       .from("deudas_residentes")

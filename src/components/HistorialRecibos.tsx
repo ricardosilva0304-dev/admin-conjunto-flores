@@ -62,8 +62,9 @@ export default function HistorialRecibos() {
           const partes = linea.split("|");
           if (partes.length < 2) continue;
           const conceptoNombre = partes[0].trim();
-          const montoStr = partes[1].replace(/[^0-9,]/g, "").replace(",", ".");
-          const monto = parseFloat(montoStr.replace(/\./g, "").replace(",", "."));
+          // Formato colombiano: $1.200.000 → quitar símbolo y puntos de miles, coma es decimal
+          const montoStr = partes[1].replace(/[^0-9.]/g, "");
+          const monto = parseFloat(montoStr.replace(/\./g, ""));
           if (!conceptoNombre || isNaN(monto) || monto <= 0) continue;
 
           // Buscar la deuda correspondiente (por residente + concepto nombre, saldo más bajo primero)
@@ -234,8 +235,8 @@ export default function HistorialRecibos() {
               key={t}
               onClick={() => setFiltroTorre(t)}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all ${filtroTorre === t
-                  ? "bg-slate-900 text-white"
-                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                 }`}
             >
               {t === "TODAS" ? "Todas" : t.replace("Torre ", "T-")}
@@ -297,24 +298,24 @@ export default function HistorialRecibos() {
                       <div
                         key={grupo.info.id}
                         className={`border rounded-xl overflow-hidden transition-all duration-200 ${abierto
-                            ? "border-emerald-400 shadow-lg ring-1 ring-emerald-400/20 col-span-2 sm:col-span-4"
-                            : "border-slate-200 hover:border-emerald-300"
+                          ? "border-emerald-400 shadow-lg ring-1 ring-emerald-400/20 col-span-2 sm:col-span-4"
+                          : "border-slate-200 hover:border-emerald-300"
                           }`}
                       >
                         {/* Cabecera de la carpeta */}
                         <button
                           onClick={() => toggleCarpeta(grupo.info.id)}
                           className={`w-full text-left transition-colors ${abierto
-                              ? "bg-gradient-to-r from-emerald-50 to-white p-4"
-                              : "bg-white p-3 hover:bg-slate-50"
+                            ? "bg-gradient-to-r from-emerald-50 to-white p-4"
+                            : "bg-white p-3 hover:bg-slate-50"
                             }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <div
                                 className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${abierto
-                                    ? "bg-emerald-100 text-emerald-600"
-                                    : "bg-slate-100 text-slate-400"
+                                  ? "bg-emerald-100 text-emerald-600"
+                                  : "bg-slate-100 text-slate-400"
                                   }`}
                               >
                                 {abierto ? (
@@ -345,8 +346,8 @@ export default function HistorialRecibos() {
                               <ChevronDown
                                 size={14}
                                 className={`transition-transform duration-200 ${abierto
-                                    ? "rotate-180 text-emerald-500"
-                                    : "text-slate-300"
+                                  ? "rotate-180 text-emerald-500"
+                                  : "text-slate-300"
                                   }`}
                               />
                             </div>

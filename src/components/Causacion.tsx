@@ -145,18 +145,23 @@ export default function Causacion({ role }: { role?: string }) {
 
   async function cargarDatos() {
     setLoading(true);
-    const [c, r, h] = await Promise.all([
-      supabase.from("conceptos_pago").select("*"),
-      supabase.from("residentes").select("*"),
-      supabase.from("causaciones_globales").select("*").order("mes_causado", { ascending: false })
-    ]);
-    if (c.data) setConceptos(c.data);
-    if (r.data) setResidentes(r.data);
-    if (h.data) {
-      setHistorial(h.data);
-      if (h.data.length > 0) setMesesAbiertos({ [h.data[0].mes_causado]: true });
+    try {
+      const [c, r, h] = await Promise.all([
+        supabase.from("conceptos_pago").select("*"),
+        supabase.from("residentes").select("*"),
+        supabase.from("causaciones_globales").select("*").order("mes_causado", { ascending: false })
+      ]);
+      if (c.data) setConceptos(c.data);
+      if (r.data) setResidentes(r.data);
+      if (h.data) {
+        setHistorial(h.data);
+        if (h.data.length > 0) setMesesAbiertos({ [h.data[0].mes_causado]: true });
+      }
+    } catch (e) {
+      console.error("Error cargando causaciones:", e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   const historialAgrupado = useMemo(() => {

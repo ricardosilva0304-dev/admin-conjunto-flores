@@ -22,7 +22,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
 
   const anticipos = useMemo(() => {
     return deudas
-      .filter(d => d.estado === "ANTICIPO" && calcularValorDeudaHoy(d) < 0)
+      .filter(d => calcularValorDeudaHoy(d) < 0)
       .sort((a, b) => {
         const fechaA = a.fecha_vencimiento?.substring(0, 7) || "0000-00";
         const fechaB = b.fecha_vencimiento?.substring(0, 7) || "0000-00";
@@ -32,7 +32,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
 
   const deudasPendientes = useMemo(() => {
     return deudas
-      .filter(d => d.estado !== "ANTICIPO" && calcularValorDeudaHoy(d) > 0)
+      .filter(d => calcularValorDeudaHoy(d) > 0)
       .sort((a, b) => {
         const fechaA = a.causaciones_globales?.mes_causado || a.fecha_vencimiento?.substring(0, 7) || "0000-00";
         const fechaB = b.causaciones_globales?.mes_causado || b.fecha_vencimiento?.substring(0, 7) || "0000-00";
