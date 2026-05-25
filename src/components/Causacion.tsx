@@ -404,10 +404,10 @@ export default function Causacion({ role }: { role?: string }) {
   );
 
   const filtroTabs = [
-    { key: "TODOS", label: "General", icon: <Users size={13} />, count: conteoFiltro("TODOS") },
-    { key: "CARRO", label: "Carros", icon: <Car size={13} />, count: conteoFiltro("CARRO") },
-    { key: "MOTO", label: "Motos", icon: <Zap size={13} />, count: conteoFiltro("MOTO") },
-    { key: "BICI", label: "Bicis", icon: <Bike size={13} />, count: conteoFiltro("BICI") },
+    { key: "TODOS", label: "General", icon: <Users size={14} />, count: conteoFiltro("TODOS") },
+    { key: "CARRO", label: "Carros", icon: <Car size={14} />, count: conteoFiltro("CARRO") },
+    { key: "MOTO", label: "Motos", icon: <Zap size={14} />, count: conteoFiltro("MOTO") },
+    { key: "BICI", label: "Bicis", icon: <Bike size={14} />, count: conteoFiltro("BICI") },
   ];
 
   return (
@@ -430,14 +430,14 @@ export default function Causacion({ role }: { role?: string }) {
           </div>
         </div>
 
-        <div className="p-4 sm:p-8 space-y-4 sm:space-y-5">
+        <div className="p-4 sm:p-8 space-y-5">
 
           {/* Campos */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Concepto</label>
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Concepto</label>
               <select
-                className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all appearance-none cursor-pointer"
+                className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-3 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all appearance-none cursor-pointer"
                 value={conceptoId}
                 onChange={e => setConceptoId(e.target.value)}
               >
@@ -446,33 +446,35 @@ export default function Causacion({ role }: { role?: string }) {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Mes</label>
-              <input type="month" className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all" onChange={e => setMesDeuda(e.target.value)} />
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Mes</label>
+              <input type="month" className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-3 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all" onChange={e => setMesDeuda(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Fecha límite</label>
-              <input type="date" className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all" onChange={e => setFechaLimite(e.target.value)} />
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5">Fecha límite</label>
+              <input type="date" className="w-full bg-slate-50 border border-slate-200 px-3 sm:px-4 py-3 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white transition-all" onChange={e => setFechaLimite(e.target.value)} />
             </div>
           </div>
 
-          {/* ── FILTRO TIPO ── */}
+          {/* ── FILTRO TIPO — grid 2×2 en móvil, fila en desktop ── */}
           <div>
-            <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5 mb-2 block">Aplicar a</label>
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] ml-0.5 mb-2.5 block">Aplicar a</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {filtroTabs.map(({ key, label, icon, count }) => {
                 const activo = filtroTipo === key;
                 return (
                   <button key={key}
                     onClick={() => { setFiltroTipo(key); setResidentesSeleccionados(new Set()); }}
-                    className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 sm:py-2 rounded-xl font-black text-[11px] border transition-all duration-200
+                    className={`flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl font-black text-xs border transition-all duration-200 w-full
                       ${activo
                         ? "bg-slate-900 text-white border-slate-900 shadow-md shadow-slate-900/20"
-                        : "bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700"}`}
+                        : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"}`}
                   >
-                    <span className={activo ? "text-emerald-400" : "text-slate-400"}>{icon}</span>
-                    <span className="uppercase tracking-wide">{label}</span>
-                    <span className={`text-[9px] font-black tabular-nums px-1.5 py-0.5 rounded-lg leading-none
-                      ${activo ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`flex-shrink-0 ${activo ? "text-emerald-400" : "text-slate-400"}`}>{icon}</span>
+                      <span className="uppercase tracking-wide truncate">{label}</span>
+                    </div>
+                    <span className={`text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded-md leading-none flex-shrink-0
+                      ${activo ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-100 text-slate-500"}`}>
                       {count}
                     </span>
                   </button>
@@ -481,49 +483,46 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
           </div>
 
-          {/* ── TOGGLE SELECCIÓN MANUAL ── */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center">
+          {/* ── TOGGLE SELECCIÓN + ACCIÓN ── */}
+          <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
+            <button
+              onClick={() => { setModoSeleccion(!modoSeleccion); setResidentesSeleccionados(new Set()); }}
+              className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl border font-black text-xs uppercase tracking-widest transition-all flex-shrink-0
+                ${modoSeleccion
+                  ? "bg-violet-50 border-violet-300 text-violet-700"
+                  : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"}`}
+            >
+              <UserCheck size={14} />
+              {modoSeleccion ? "Selección manual activa" : "Elegir residentes específicos"}
+            </button>
+
+            <div className="flex gap-2 flex-1 items-center">
+              <span className={`flex-1 text-center text-xs font-black px-3 py-3 rounded-xl border
+                ${modoSeleccion && residentesSeleccionados.size === 0
+                  ? "bg-amber-50 text-amber-600 border-amber-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
+                {modoSeleccion
+                  ? residentesSeleccionados.size === 0
+                    ? "Ninguno seleccionado"
+                    : `${residentesSeleccionados.size} seleccionado${residentesSeleccionados.size !== 1 ? "s" : ""}`
+                  : `${residentesPorTipo.length} residentes (todos)`}
+              </span>
+
               <button
-                onClick={() => { setModoSeleccion(!modoSeleccion); setResidentesSeleccionados(new Set()); }}
-                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border font-black text-[11px] uppercase tracking-widest transition-all
-                  ${modoSeleccion
-                    ? "bg-violet-50 border-violet-300 text-violet-700"
-                    : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"}`}
+                onClick={generarCausacion}
+                disabled={generando || !conceptoId || !mesDeuda || !fechaLimite || (modoSeleccion && residentesSeleccionados.size === 0)}
+                className="bg-slate-900 text-white py-3 px-5 sm:px-7 rounded-xl font-black text-xs hover:bg-emerald-600 transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 flex-shrink-0 shadow-lg shadow-slate-900/20 hover:shadow-emerald-500/20 whitespace-nowrap"
               >
-                <UserCheck size={14} />
-                {modoSeleccion ? "Selección manual activa" : "Elegir residentes específicos"}
+                {generando
+                  ? <><Loader2 className="animate-spin" size={14} /><span>Procesando...</span></>
+                  : <><Zap size={14} strokeWidth={2.5} /><span>Procesar</span></>}
               </button>
-
-              <div className="flex gap-2 sm:flex-1 sm:justify-end items-center">
-                <span className={`flex-1 sm:flex-none text-center sm:text-left text-[11px] font-black px-3 py-2 rounded-xl
-                  ${modoSeleccion && residentesSeleccionados.size === 0
-                    ? "bg-amber-50 text-amber-600 border border-amber-200"
-                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
-                  {modoSeleccion
-                    ? residentesSeleccionados.size === 0
-                      ? "Ninguno seleccionado"
-                      : `${residentesSeleccionados.size} seleccionado${residentesSeleccionados.size !== 1 ? "s" : ""}`
-                    : `${residentesPorTipo.length} residentes (todos)`}
-                </span>
-
-                <button
-                  onClick={generarCausacion}
-                  disabled={generando || !conceptoId || !mesDeuda || !fechaLimite || (modoSeleccion && residentesSeleccionados.size === 0)}
-                  className="sm:w-40 bg-slate-900 text-white py-2 sm:py-3 px-5 sm:px-6 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm hover:bg-emerald-600 transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 flex-shrink-0 shadow-lg shadow-slate-900/20 hover:shadow-emerald-500/20"
-                >
-                  {generando
-                    ? <><Loader2 className="animate-spin" size={15} /><span>Procesando...</span></>
-                    : <><Zap size={14} strokeWidth={2.5} /><span>Procesar</span></>}
-                </button>
-              </div>
             </div>
           </div>
 
           {/* ── SELECTOR DE RESIDENTES (cuando modoSeleccion = true) ── */}
           {modoSeleccion && (
             <div className="border border-violet-200 bg-violet-50/30 rounded-2xl overflow-hidden animate-in slide-in-from-top-2 duration-300">
-              {/* Header del selector */}
               <div className="flex items-center justify-between px-4 py-3 bg-violet-50 border-b border-violet-100">
                 <p className="text-[10px] font-black uppercase tracking-widest text-violet-700">
                   Seleccionar residentes
@@ -537,7 +536,6 @@ export default function Causacion({ role }: { role?: string }) {
                   </button>
                 </div>
               </div>
-              {/* Búsqueda */}
               <div className="px-3 py-2.5 border-b border-violet-100">
                 <div className="relative">
                   <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -550,7 +548,6 @@ export default function Causacion({ role }: { role?: string }) {
                   />
                 </div>
               </div>
-              {/* Lista */}
               <div className="max-h-52 overflow-y-auto divide-y divide-violet-50">
                 {residentesFiltradosSelector.map(r => {
                   const sel = residentesSeleccionados.has(r.id);
@@ -583,7 +580,7 @@ export default function Causacion({ role }: { role?: string }) {
       </section>
 
       {/* ── HISTORIAL ─────────────────────────────────────────────────── */}
-      <div className="space-y-2 sm:space-y-3">
+      <div className="space-y-3">
         {mesesOrdenados.map(mesKey => {
           const [anio, mesNum] = mesKey.split("-");
           const nombreMes = `${MESES_NOMBRES[parseInt(mesNum) - 1]} ${anio}`;
@@ -592,73 +589,104 @@ export default function Causacion({ role }: { role?: string }) {
           return (
             <div key={mesKey} className="bg-white border border-slate-100 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
 
+              {/* Cabecera del mes */}
               <button
                 onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
-                className="w-full flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 hover:bg-slate-50 transition-colors group"
+                className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-slate-50/80 transition-colors group"
               >
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 bg-slate-100 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-50 transition-colors">
-                    <Calendar size={13} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-slate-100 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-50 transition-colors">
+                    <Calendar size={14} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
                   </div>
                   <span className="font-black text-slate-800 text-sm sm:text-base uppercase tracking-tight">{nombreMes}</span>
-                  <span className="text-[9px] sm:text-[10px] font-black text-slate-300 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded-full">
+                  <span className="text-[9px] font-black text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
                     {items.length} concepto{items.length !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <div className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all ${abierto ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400"}`}>
-                  {abierto ? <ChevronUp size={12} strokeWidth={3} /> : <ChevronDown size={12} strokeWidth={3} />}
+                <div className={`w-7 h-7 rounded-xl flex items-center justify-center transition-all ${abierto ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400 group-hover:bg-slate-200"}`}>
+                  {abierto ? <ChevronUp size={13} strokeWidth={2.5} /> : <ChevronDown size={13} strokeWidth={2.5} />}
                 </div>
               </button>
 
+              {/* Grid 2 columnas */}
               {abierto && (
-                <div className="border-t border-slate-100 divide-y divide-slate-50">
-                  {items.map(h => {
-                    const modoActual = h.tipo_cobro || "NORMAL";
-                    return (
-                      <div key={h.id} className="px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-slate-50/50 transition-colors">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <div className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <History size={14} className="text-slate-400" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-black text-xs sm:text-sm text-slate-800 truncate uppercase tracking-tight">{h.concepto_nombre}</p>
-                            <p className="text-[9px] sm:text-[10px] font-semibold text-slate-400 mt-0.5">{h.total_residentes} unidades</p>
-                          </div>
-                        </div>
+                <div className="border-t border-slate-100 p-3 sm:p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {items.map(h => {
+                      const modoActual = h.tipo_cobro || "NORMAL";
+                      const modoColor =
+                        modoActual === "M1" ? "text-emerald-600 bg-emerald-50 border-emerald-200" :
+                          modoActual === "M2" ? "text-rose-600 bg-rose-50 border-rose-200" :
+                            "text-slate-500 bg-slate-50 border-slate-200";
+                      const modoLabel =
+                        modoActual === "M1" ? "Con descuento" :
+                          modoActual === "M2" ? "Sin descuento" :
+                            "Automático";
+                      return (
+                        <div key={h.id}
+                          className="group bg-slate-50/60 hover:bg-white border border-slate-100 hover:border-slate-200 hover:shadow-sm rounded-2xl p-4 transition-all duration-200 flex flex-col gap-3">
 
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <div className="flex bg-slate-100 p-0.5 rounded-xl gap-0.5">
-                            {[{ key: "M1", label: "Desc." }, { key: "M2", label: "S/Desc." }, { key: "NORMAL", label: "Auto" }].map(({ key, label }) => {
-                              const active = modoActual === key;
-                              return (
-                                <button key={key} onClick={() => cambiarModo(h.id, key)}
-                                  className={`px-2.5 sm:px-3 py-1.5 rounded-[10px] text-[9px] sm:text-[10px] font-black transition-all duration-200
-                                    ${active ? "bg-slate-900 text-white shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
-                                >{label}</button>
-                              );
-                            })}
+                          {/* Nombre del concepto */}
+                          <div className="flex items-start gap-3">
+                            <div className="w-8 h-8 bg-white border border-slate-200 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm">
+                              <History size={13} className="text-slate-400" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-black text-[11px] sm:text-xs text-slate-800 uppercase leading-tight tracking-tight line-clamp-2">
+                                {h.concepto_nombre}
+                              </p>
+                              <p className="text-[10px] font-semibold text-slate-400 mt-1">
+                                {h.total_residentes} unidades
+                              </p>
+                            </div>
                           </div>
-                          <button onClick={() => verDetalles(h)} title="Ver detalle"
-                            className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-all active:scale-95">
-                            <Eye size={14} />
-                          </button>
-                          <button
-                            onClick={async () => {
-                              if (role === "contador") return alert("Sin permiso.");
-                              if (confirm("¿Borrar esta causación y sus deudas?")) {
-                                await supabase.from("deudas_residentes").delete().eq("causacion_id", h.id);
-                                await supabase.from("causaciones_globales").delete().eq("id", h.id);
-                                cargarDatos();
-                              }
-                            }}
-                            title="Eliminar"
-                            className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 text-slate-300 rounded-xl flex items-center justify-center hover:bg-rose-500 hover:text-white transition-all active:scale-95">
-                            <Trash2 size={14} />
-                          </button>
+
+                          {/* Badge modo actual + controles */}
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+
+                            {/* Selector de tarifa */}
+                            <div className="flex bg-white border border-slate-200 p-0.5 rounded-xl gap-0.5 shadow-sm">
+                              {[{ key: "M1", label: "Desc." }, { key: "M2", label: "S/D." }, { key: "NORMAL", label: "Auto" }].map(({ key, label }) => {
+                                const active = modoActual === key;
+                                const activeStyle =
+                                  key === "M1" ? "bg-emerald-500 text-white" :
+                                    key === "M2" ? "bg-rose-500 text-white" :
+                                      "bg-slate-900 text-white";
+                                return (
+                                  <button key={key} onClick={() => cambiarModo(h.id, key)}
+                                    className={`px-2.5 py-1.5 rounded-[9px] text-[9px] font-black transition-all duration-150
+                                      ${active ? `${activeStyle} shadow-sm` : "text-slate-400 hover:text-slate-700 hover:bg-slate-50"}`}
+                                  >{label}</button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Acciones */}
+                            <div className="flex items-center gap-1.5">
+                              <button onClick={() => verDetalles(h)} title="Ver detalle"
+                                className="w-8 h-8 bg-white border border-slate-200 text-slate-400 rounded-xl flex items-center justify-center hover:bg-emerald-500 hover:border-emerald-500 hover:text-white transition-all active:scale-95 shadow-sm">
+                                <Eye size={13} />
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (role === "contador") return alert("Sin permiso.");
+                                  if (confirm("¿Borrar esta causación y sus deudas?")) {
+                                    await supabase.from("deudas_residentes").delete().eq("causacion_id", h.id);
+                                    await supabase.from("causaciones_globales").delete().eq("id", h.id);
+                                    cargarDatos();
+                                  }
+                                }}
+                                title="Eliminar"
+                                className="w-8 h-8 bg-white border border-slate-200 text-slate-300 rounded-xl flex items-center justify-center hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95 shadow-sm">
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -802,7 +830,6 @@ export default function Causacion({ role }: { role?: string }) {
                               {pagado ? "PAGADO" : abono ? "PARCIAL" : "PENDIENTE"}
                             </p>
                           </td>
-
                         </tr>
                       );
                     })}
@@ -819,7 +846,6 @@ export default function Causacion({ role }: { role?: string }) {
       {showAgregarResidente && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-slate-100 animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
-            {/* Header */}
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100 flex-shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-violet-100 text-violet-600 rounded-xl flex items-center justify-center">
@@ -834,7 +860,6 @@ export default function Causacion({ role }: { role?: string }) {
                 <X size={18} />
               </button>
             </div>
-            {/* Búsqueda */}
             <div className="px-5 pt-4 pb-3 flex-shrink-0">
               <div className="relative">
                 <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -853,7 +878,6 @@ export default function Causacion({ role }: { role?: string }) {
                 </p>
               )}
             </div>
-            {/* Lista — solo residentes que NO están ya en la causación */}
             <div className="flex-1 overflow-y-auto divide-y divide-slate-50 px-2">
               {(() => {
                 const yaEnCausacion = new Set(deudasDetalle.map((d: any) => d.residente_id));
@@ -905,7 +929,6 @@ export default function Causacion({ role }: { role?: string }) {
                 });
               })()}
             </div>
-            {/* Acciones */}
             <div className="px-5 py-4 border-t border-slate-100 flex gap-3 flex-shrink-0">
               <button onClick={() => setShowAgregarResidente(false)}
                 className="flex-1 py-3 rounded-2xl border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
