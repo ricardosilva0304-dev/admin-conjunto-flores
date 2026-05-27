@@ -15,17 +15,20 @@ const ESTRUCTURA_TORRES: any = {
    "Torre 8": generarAptosEstandar(),
 };
 
+// Orden de visualización: 5,6,7,8,1
+const ORDEN_TORRES = ["Torre 5", "Torre 6", "Torre 7", "Torre 8", "Torre 1"];
+
 function generarAptosEstandar() {
-   let aptos = [];
+   const aptos = [];
    for (let piso = 1; piso <= 6; piso++)
       for (let apto = 1; apto <= 4; apto++)
          aptos.push(`${piso}0${apto}`);
    return aptos;
 }
 
-// ── ICONOS SVG PERSONALIZADOS ─────────────────────────────────────────────────
+// ── ICONOS SVG ────────────────────────────────────────────────────────────────
 
-const CarIcon = ({ className, size = 14 }: { className?: string; size?: number }) => (
+const CarIcon = ({ className, size = 20 }: { className?: string; size?: number }) => (
    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M5 17H3v-5l2-5h14l2 5v5h-2" />
@@ -35,7 +38,7 @@ const CarIcon = ({ className, size = 14 }: { className?: string; size?: number }
    </svg>
 );
 
-const MotoIcon = ({ className, size = 14 }: { className?: string; size?: number }) => (
+const MotoIcon = ({ className, size = 20 }: { className?: string; size?: number }) => (
    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <circle cx="7" cy="17" r="3" />
@@ -46,7 +49,7 @@ const MotoIcon = ({ className, size = 14 }: { className?: string; size?: number 
    </svg>
 );
 
-const BikeIcon = ({ className, size = 14 }: { className?: string; size?: number }) => (
+const BikeIcon = ({ className, size = 20 }: { className?: string; size?: number }) => (
    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <circle cx="5.5" cy="17.5" r="3.5" />
@@ -59,22 +62,32 @@ const BikeIcon = ({ className, size = 14 }: { className?: string; size?: number 
    </svg>
 );
 
-// ── BADGE DE VEHÍCULO ─────────────────────────────────────────────────────────
+// ── BADGE VEHÍCULO ─────────────────────────────────────────────────────────────
 
 const VehicleBadge = ({
-   icon: Icon, count, activeColor
+   icon: Icon, count, label, activeColor, activeBg
 }: {
    icon: React.FC<{ className?: string; size?: number }>;
    count: number;
+   label: string;
    activeColor: string;
+   activeBg: string;
 }) => (
-   <div className={`flex flex-col items-center gap-0.5 w-8 ${count === 0 ? "opacity-30" : ""}`}>
-      <Icon size={13} className={count > 0 ? activeColor : "text-slate-400"} />
-      <span className="text-[9px] font-black tabular-nums text-slate-500 leading-none">{count}</span>
+   <div className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all ${count > 0
+         ? `${activeBg} border border-current/10`
+         : "bg-slate-50 border border-slate-100 opacity-40"
+      }`}>
+      <Icon size={18} className={count > 0 ? activeColor : "text-slate-400"} />
+      <span className={`text-[11px] font-black tabular-nums leading-none ${count > 0 ? activeColor : "text-slate-400"}`}>
+         {count}
+      </span>
+      <span className={`text-[8px] font-bold uppercase tracking-wide leading-none ${count > 0 ? activeColor : "text-slate-400"}`}>
+         {label}
+      </span>
    </div>
 );
 
-// ── COMPONENTE PRINCIPAL ──────────────────────────────────────────────────────
+// ── COMPONENTE PRINCIPAL ───────────────────────────────────────────────────────
 
 export default function Residentes({ role }: { role?: string }) {
    const [residentes, setResidentes] = useState<any[]>([]);
@@ -108,7 +121,7 @@ export default function Residentes({ role }: { role?: string }) {
 
    async function manejarGuardar(e: React.FormEvent) {
       e.preventDefault();
-      if (role === 'contador') return alert("No tienes permiso para modificar residentes.");
+      if (role === "contador") return alert("No tienes permiso para modificar residentes.");
       if (!form.nombre || !form.torre || !form.apto) return alert("Llena los datos obligatorios");
       if (!editandoId) {
          const existe = residentes.find(r => r.torre === form.torre && r.apartamento === form.apto);
@@ -144,275 +157,275 @@ export default function Residentes({ role }: { role?: string }) {
       return r.nombre.toLowerCase().includes(term) || r.apartamento.includes(term);
    });
 
+   // Torres en el orden correcto: 5,6,7,8,1 — solo las que tienen resultados
+   const torresPresentes = ORDEN_TORRES.filter(t =>
+      residentesFiltrados.some(r => r.torre === t)
+   );
+
    const totalCarros = residentes.reduce((a, r) => a + (r.carros || 0), 0);
    const totalMotos = residentes.reduce((a, r) => a + (r.motos || 0), 0);
    const totalBicis = residentes.reduce((a, r) => a + (r.bicis || 0), 0);
 
    if (loading) return (
       <div className="flex h-64 items-center justify-center">
-         <Loader2 className="animate-spin text-emerald-400" size={28} />
+         <Loader2 className="animate-spin text-emerald-500" size={28} />
       </div>
    );
 
    return (
-      <div className="max-w-6xl mx-auto space-y-4 pb-24 font-sans text-slate-800 px-2 sm:px-4 lg:px-0">
+      <div className="max-w-6xl mx-auto space-y-4 pb-24 font-sans px-0">
 
-         {/* ── CABECERA ──────────────────────────────────────────────────────── */}
-         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4">
-
-               {/* Título + stats */}
-               <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                     <div className="w-7 h-7 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <Users size={14} className="text-white" />
-                     </div>
-                     <h1 className="font-black text-slate-900 text-base sm:text-xl tracking-tight leading-none uppercase">
-                        Directorio de Residentes
-                     </h1>
+         {/* ── CABECERA ──────────────────────────────────────────────────────────── */}
+         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+               <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm shadow-emerald-200">
+                     <Users size={17} className="text-white" />
                   </div>
-
-                  {/* Stats de vehículos */}
-                  <div className="mt-2.5 flex items-center gap-3 sm:gap-5">
-                     <span className="text-[10px] font-semibold text-slate-400">
-                        {residentes.length} residentes
+                  <h1 className="font-black text-slate-900 text-lg sm:text-xl tracking-tight uppercase leading-none">
+                     Directorio de Residentes
+                  </h1>
+               </div>
+               {/* Stats */}
+               <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
+                  <span className="text-[11px] font-semibold text-slate-500">
+                     {residentes.length} residentes
+                  </span>
+                  <div className="h-3.5 w-px bg-slate-200" />
+                  <div className="flex items-center gap-2">
+                     <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                        <CarIcon size={13} className="text-emerald-500" /> {totalCarros} carros
                      </span>
-                     <div className="h-3 w-px bg-slate-200" />
-                     <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-                           <CarIcon size={11} className="text-emerald-500" />
-                           {totalCarros}
-                        </span>
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-                           <MotoIcon size={11} className="text-amber-500" />
-                           {totalMotos}
-                        </span>
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
-                           <BikeIcon size={11} className="text-blue-500" />
-                           {totalBicis}
-                        </span>
-                     </div>
+                     <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                        <MotoIcon size={13} className="text-amber-500" /> {totalMotos} motos
+                     </span>
+                     <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                        <BikeIcon size={13} className="text-blue-500" /> {totalBicis} bicicletas
+                     </span>
                   </div>
                </div>
-
-               {/* Botón nuevo */}
-               <button
-                  onClick={() => {
-                     setEditandoId(null);
-                     setForm({ nombre: "", celular: "", email: "", torre: "", apto: "", carros: 0, motos: 0, bicis: 0 });
-                     setShowModal(true);
-                  }}
-                  className="flex-shrink-0 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl font-bold transition-all shadow-md shadow-emerald-200
-                     px-3 py-2.5 text-[10px] sm:px-5 sm:py-3 sm:text-xs"
-               >
-                  <UserPlus size={14} />
-                  <span className="hidden sm:inline tracking-wide uppercase">Registrar Nuevo</span>
-                  <span className="sm:hidden">Nuevo</span>
-               </button>
             </div>
+
+            <button
+               onClick={() => {
+                  setEditandoId(null);
+                  setForm({ nombre: "", celular: "", email: "", torre: "", apto: "", carros: 0, motos: 0, bicis: 0 });
+                  setShowModal(true);
+               }}
+               className="flex-shrink-0 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl font-bold transition-all shadow-md shadow-emerald-200 px-3 py-2.5 text-[10px] sm:px-5 sm:py-3 sm:text-xs"
+            >
+               <UserPlus size={15} />
+               <span className="hidden sm:inline tracking-wide uppercase">Registrar Nuevo</span>
+               <span className="sm:hidden font-black">+</span>
+            </button>
          </div>
 
-         {/* ── FILTROS ───────────────────────────────────────────────────────── */}
-         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
-
-            {/* Buscador */}
+         {/* ── FILTROS ───────────────────────────────────────────────────────────── */}
+         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
             <div className="relative">
-               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none" size={15} />
+               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={15} />
                <input
                   placeholder="Buscar por nombre o apartamento (ej: 5-101)…"
+                  value={busqueda}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 sm:py-3
-                     text-sm font-medium text-slate-700 placeholder:text-slate-300
-                     focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent
-                     transition-all"
+              text-sm font-medium text-slate-800 placeholder:text-slate-400
+              focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
                   onChange={(e) => setBusqueda(e.target.value)}
                />
             </div>
 
-            {/* Filtro de torres */}
-            <div className="grid grid-cols-6 gap-1 bg-slate-50 rounded-xl p-1">
+            {/* Tabs de torres */}
+            <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
                {[
                   { key: "TODAS", label: "Todas" },
-                  { key: "Torre 1", label: "T-1" },
                   { key: "Torre 5", label: "T-5" },
                   { key: "Torre 6", label: "T-6" },
                   { key: "Torre 7", label: "T-7" },
                   { key: "Torre 8", label: "T-8" },
+                  { key: "Torre 1", label: "T-1" },
                ].map(({ key, label }) => (
                   <button
                      key={key}
                      onClick={() => setFiltroTorre(key)}
-                     className={`py-2 rounded-lg text-[10px] sm:text-xs font-bold tracking-wide transition-all ${filtroTorre === key
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-slate-400 hover:text-slate-600 hover:bg-white"
+                     className={`flex-1 py-2 rounded-lg text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${filtroTorre === key
+                           ? "bg-emerald-600 text-white shadow-sm"
+                           : "text-slate-500 hover:text-slate-800 hover:bg-white"
                         }`}
                   >
                      {label}
                   </button>
                ))}
             </div>
+
+            {(busqueda || filtroTorre !== "TODAS") && (
+               <p className="text-[11px] text-slate-500 font-semibold px-1">
+                  {residentesFiltrados.length} resultado{residentesFiltrados.length !== 1 ? "s" : ""}
+               </p>
+            )}
          </div>
 
-         {/* Contador de resultados */}
-         {busqueda || filtroTorre !== "TODAS" ? (
-            <p className="text-xs text-slate-400 font-medium px-1">
-               {residentesFiltrados.length} resultado{residentesFiltrados.length !== 1 ? "s" : ""}
-            </p>
-         ) : null}
-
-         {/* ── LISTADO POR TORRE ─────────────────────────────────────────────── */}
+         {/* ── LISTADO POR TORRE ─────────────────────────────────────────────────── */}
          <div className="space-y-8">
-            {Array.from(new Set(residentesFiltrados.map(r => r.torre))).sort().map(torre => (
-               <div key={torre}>
+            {torresPresentes.map(torre => {
+               const residsTorre = residentesFiltrados.filter(r => r.torre === torre);
+               const esTorre1 = torre === "Torre 1";
+               const torreLabel = torre.replace("Torre ", "Torre ");
+               const torreShort = torre.replace("Torre ", "T-");
 
-                  {/* Separador de torre */}
-                  <div className="flex items-center gap-3 mb-3">
-                     <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest flex-shrink-0">
-                        {torre}
-                     </span>
-                     <div className="h-px flex-1 bg-slate-100" />
-                     <span className="text-[10px] text-slate-300 font-semibold flex-shrink-0">
-                        {residentesFiltrados.filter(r => r.torre === torre).length} aptos
-                     </span>
-                  </div>
+               return (
+                  <div key={torre}>
+                     {/* Header de torre */}
+                     <div className="flex items-center gap-3 mb-3 sm:mb-4">
+                        <div className="flex items-center gap-2">
+                           <div className="w-1.5 h-5 bg-emerald-500 rounded-full" />
+                           <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
+                              {torreLabel}
+                           </span>
+                        </div>
+                        <div className="h-px flex-1 bg-slate-100" />
+                        <span className="text-[10px] text-slate-500 font-bold bg-slate-100 px-2.5 py-1 rounded-full flex-shrink-0">
+                           {residsTorre.length} {residsTorre.length === 1 ? "apto" : "aptos"}
+                        </span>
+                     </div>
 
-                  {/* Grid de tarjetas */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                     {residentesFiltrados.filter(r => r.torre === torre).map(res => (
-                        <div
-                           key={res.id}
-                           className="group bg-white border border-slate-200 rounded-xl p-3.5
-                              flex flex-col gap-3 hover:border-emerald-200 hover:shadow-sm
-                              transition-all duration-200"
-                        >
-                           {/* Fila 1: Badge apto + Info completa */}
-                           <div className="flex items-start gap-3">
-                              {/* Badge apto */}
-                              <div className="w-10 h-10 bg-slate-100 group-hover:bg-emerald-50 rounded-lg
-                                 flex items-center justify-center font-black text-[11px] text-slate-500
-                                 group-hover:text-emerald-600 transition-colors flex-shrink-0 mt-0.5">
-                                 {res.apartamento}
+                     {/* Grid de tarjetas */}
+                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                        {residsTorre.map(res => (
+                           <div
+                              key={res.id}
+                              className="group bg-white border border-slate-200 rounded-2xl overflow-hidden
+                      hover:border-emerald-200 hover:shadow-md hover:shadow-emerald-50
+                      transition-all duration-200"
+                           >
+                              {/* Franja top con número de apto */}
+                              <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100 group-hover:bg-emerald-50/60 group-hover:border-emerald-100 transition-colors">
+                                 <div className="flex items-center gap-2.5">
+                                    <span className="bg-white border border-slate-200 group-hover:border-emerald-200 group-hover:bg-emerald-50 text-slate-700 group-hover:text-emerald-700 font-black text-xs px-2.5 py-1 rounded-lg transition-colors shadow-sm">
+                                       {torreShort}-{res.apartamento}
+                                    </span>
+                                    <p className="font-black text-slate-800 text-sm leading-snug uppercase tracking-tight">
+                                       {res.nombre}
+                                    </p>
+                                 </div>
+                                 {/* Acciones */}
+                                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2">
+                                    <button
+                                       title="Editar"
+                                       onClick={() => {
+                                          setEditandoId(res.id);
+                                          setForm({
+                                             nombre: res.nombre, celular: res.celular || "",
+                                             email: res.email || "", torre: res.torre,
+                                             apto: res.apartamento, carros: res.carros || 0,
+                                             motos: res.motos || 0, bicis: res.bicis || 0
+                                          });
+                                          setShowModal(true);
+                                       }}
+                                       className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                    >
+                                       <Edit size={13} />
+                                    </button>
+                                    <button
+                                       title="Eliminar"
+                                       onClick={async () => {
+                                          if (role === "contador") return alert("No tienes permiso para eliminar residentes.");
+                                          if (confirm("¿Eliminar este residente?")) {
+                                             await supabase.from("residentes").delete().eq("id", res.id);
+                                             cargarResidentes();
+                                          }
+                                       }}
+                                       className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                                    >
+                                       <Trash2 size={13} />
+                                    </button>
+                                 </div>
                               </div>
 
-                              {/* Info — sin truncate para que siempre sea legible */}
-                              <div className="flex-1 min-w-0">
-                                 <p className="font-bold text-slate-900 text-sm leading-snug uppercase tracking-tight break-words">
-                                    {res.nombre}
-                                 </p>
-                                 <div className="flex flex-col gap-0.5 mt-1">
+                              {/* Cuerpo de la tarjeta */}
+                              <div className="px-4 py-3 space-y-2">
+                                 {/* Contacto */}
+                                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                                     {res.celular && (
-                                       <span className="flex items-center gap-1 text-[10px] text-slate-400 font-medium">
-                                          <Phone size={9} className="flex-shrink-0" />
+                                       <span className="flex items-center gap-1.5 text-[11px] text-slate-600 font-semibold">
+                                          <Phone size={10} className="text-slate-400 flex-shrink-0" />
                                           {res.celular}
                                        </span>
                                     )}
                                     {res.email && (
-                                       <span className="flex items-center gap-1 text-[10px] text-slate-400 font-medium break-all">
-                                          <AtSign size={9} className="flex-shrink-0" />
+                                       <span className="flex items-center gap-1.5 text-[11px] text-slate-600 font-medium break-all">
+                                          <AtSign size={10} className="text-slate-400 flex-shrink-0" />
                                           {res.email}
                                        </span>
                                     )}
                                  </div>
+
+                                 {/* Vehículos — solo torres distintas de Torre 1 */}
+                                 {!esTorre1 && (
+                                    <div className="flex items-center gap-2 pt-1">
+                                       <VehicleBadge
+                                          icon={CarIcon} count={res.carros || 0}
+                                          label="Carros" activeColor="text-emerald-600" activeBg="bg-emerald-50"
+                                       />
+                                       <VehicleBadge
+                                          icon={MotoIcon} count={res.motos || 0}
+                                          label="Motos" activeColor="text-amber-600" activeBg="bg-amber-50"
+                                       />
+                                       <VehicleBadge
+                                          icon={BikeIcon} count={res.bicis || 0}
+                                          label="Bicis" activeColor="text-blue-600" activeBg="bg-blue-50"
+                                       />
+                                    </div>
+                                 )}
                               </div>
                            </div>
-
-                           {/* Fila 2: Vehículos + Acciones */}
-                           <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
-                              {/* Vehículos */}
-                              <div className="flex items-center gap-3">
-                                 <VehicleBadge icon={CarIcon} count={res.carros || 0} activeColor="text-emerald-500" />
-                                 <VehicleBadge icon={MotoIcon} count={res.motos || 0} activeColor="text-amber-500" />
-                                 <VehicleBadge icon={BikeIcon} count={res.bicis || 0} activeColor="text-blue-500" />
-                              </div>
-
-                              {/* Acciones */}
-                              <div className="flex items-center gap-1">
-                                 <button
-                                    title="Editar"
-                                    onClick={() => {
-                                       setEditandoId(res.id);
-                                       setForm({
-                                          nombre: res.nombre, celular: res.celular || "",
-                                          email: res.email || "", torre: res.torre,
-                                          apto: res.apartamento, carros: res.carros || 0,
-                                          motos: res.motos || 0, bicis: res.bicis || 0
-                                       });
-                                       setShowModal(true);
-                                    }}
-                                    className="p-1.5 rounded-lg text-slate-300 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                                 >
-                                    <Edit size={14} />
-                                 </button>
-                                 <button
-                                    title="Eliminar"
-                                    onClick={async () => {
-                                       if (role === 'contador') return alert("No tienes permiso para eliminar residentes.");
-                                       if (confirm("¿Eliminar este residente?")) {
-                                          await supabase.from("residentes").delete().eq("id", res.id);
-                                          cargarResidentes();
-                                       }
-                                    }}
-                                    className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"
-                                 >
-                                    <Trash2 size={14} />
-                                 </button>
-                              </div>
-                           </div>
-                        </div>
-                     ))}
+                        ))}
+                     </div>
                   </div>
-               </div>
-            ))}
+               );
+            })}
          </div>
 
          {/* Estado vacío */}
          {residentesFiltrados.length === 0 && !loading && (
-            <div className="text-center py-16 text-slate-300">
-               <Users size={40} className="mx-auto mb-3 opacity-40" />
-               <p className="text-sm font-semibold">No se encontraron residentes</p>
+            <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50">
+               <Users size={36} className="mx-auto mb-3 text-slate-300" />
+               <p className="text-sm font-bold text-slate-500">No se encontraron residentes</p>
             </div>
          )}
 
-         {/* ── MODAL ─────────────────────────────────────────────────────────── */}
+         {/* ── MODAL ─────────────────────────────────────────────────────────────── */}
          {showModal && (
             <div
-               className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[150] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-6"
+               className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[150] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-6"
                onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
             >
-               <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden
-                  animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
-
+               <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
                   <form onSubmit={manejarGuardar}>
 
-                     {/* Header */}
+                     {/* Header modal */}
                      <div className="px-5 pt-5 pb-4 sm:px-6 sm:pt-6 flex justify-between items-center border-b border-slate-100">
                         <div>
-                           <h3 className="font-black text-slate-900 text-base sm:text-lg uppercase tracking-tight">
+                           <h3 className="font-black text-slate-900 text-base uppercase tracking-tight">
                               {editandoId ? "Editar Residente" : "Nuevo Residente"}
                            </h3>
-                           <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                           <p className="text-[11px] text-slate-500 font-medium mt-0.5">
                               {editandoId ? "Actualiza los datos del residente" : "Completa los datos para registrar"}
                            </p>
                         </div>
-                        <button
-                           type="button" onClick={() => setShowModal(false)}
-                           className="p-2 text-slate-300 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                        >
+                        <button type="button" onClick={() => setShowModal(false)}
+                           className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors">
                            <X size={18} />
                         </button>
                      </div>
 
-                     {/* Cuerpo */}
+                     {/* Cuerpo modal */}
                      <div className="px-5 py-4 sm:px-6 sm:py-5 space-y-4 overflow-y-auto max-h-[70vh] sm:max-h-none">
 
                         {/* Nombre */}
                         <div className="space-y-1.5">
-                           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                              Nombre Completo *
-                           </label>
+                           <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Nombre Completo *</label>
                            <input
-                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3
-                                 text-sm font-semibold uppercase text-slate-800
-                                 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
                               value={form.nombre}
                               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                               placeholder="Nombre completo" required
@@ -426,12 +439,10 @@ export default function Residentes({ role }: { role?: string }) {
                               { label: "Email", key: "email", type: "email", placeholder: "correo@ejemplo.com" },
                            ].map(({ label, key, type, placeholder }) => (
                               <div key={key} className="space-y-1.5">
-                                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{label}</label>
+                                 <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">{label}</label>
                                  <input
                                     type={type}
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3
-                                       text-sm font-medium text-slate-800 placeholder:text-slate-300
-                                       focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
                                     value={form[key as keyof typeof form] as string}
                                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                                     placeholder={placeholder}
@@ -443,12 +454,10 @@ export default function Residentes({ role }: { role?: string }) {
                         {/* Torre + Apto */}
                         <div className="grid grid-cols-2 gap-3">
                            <div className="space-y-1.5">
-                              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Torre *</label>
+                              <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Torre *</label>
                               <div className="relative">
                                  <select
-                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3
-                                       text-sm font-semibold text-slate-800
-                                       focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
                                     value={form.torre}
                                     onChange={(e) => setForm({ ...form, torre: e.target.value, apto: "" })}
                                     required
@@ -460,12 +469,10 @@ export default function Residentes({ role }: { role?: string }) {
                               </div>
                            </div>
                            <div className="space-y-1.5">
-                              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Apartamento *</label>
+                              <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Apartamento *</label>
                               <div className="relative">
                                  <select
-                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3
-                                       text-sm font-semibold text-slate-800 disabled:opacity-40
-                                       focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
                                     value={form.apto}
                                     onChange={(e) => setForm({ ...form, apto: e.target.value })}
                                     disabled={!form.torre} required
@@ -480,38 +487,37 @@ export default function Residentes({ role }: { role?: string }) {
                            </div>
                         </div>
 
-                        {/* Vehículos */}
-                        <div className="space-y-1.5">
-                           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Vehículos</label>
-                           <div className="grid grid-cols-3 gap-2">
-                              {[
-                                 { key: "carros", label: "Carros", Icon: CarIcon, color: "text-emerald-500" },
-                                 { key: "motos", label: "Motos", Icon: MotoIcon, color: "text-amber-500" },
-                                 { key: "bicis", label: "Bicicletas", Icon: BikeIcon, color: "text-blue-500" },
-                              ].map(({ key, label, Icon, color }) => (
-                                 <div key={key} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center gap-2">
-                                    <Icon size={16} className={color} />
-                                    <p className="text-[9px] font-bold text-slate-400 uppercase">{label}</p>
-                                    <input
-                                       type="number" inputMode="numeric" min={0} max={9}
-                                       className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700
-                                          focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
-                                       value={form[key as keyof typeof form]}
-                                       onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })}
-                                    />
-                                 </div>
-                              ))}
+                        {/* Vehículos — solo si no es Torre 1 */}
+                        {form.torre !== "Torre 1" && (
+                           <div className="space-y-2">
+                              <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Vehículos</label>
+                              <div className="grid grid-cols-3 gap-2">
+                                 {[
+                                    { key: "carros", label: "Carros", Icon: CarIcon, color: "text-emerald-500" },
+                                    { key: "motos", label: "Motos", Icon: MotoIcon, color: "text-amber-500" },
+                                    { key: "bicis", label: "Bicis", Icon: BikeIcon, color: "text-blue-500" },
+                                 ].map(({ key, label, Icon, color }) => (
+                                    <div key={key} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center gap-2">
+                                       <Icon size={18} className={color} />
+                                       <p className="text-[9px] font-black text-slate-500 uppercase">{label}</p>
+                                       <input
+                                          type="number" inputMode="numeric" min={0} max={9}
+                                          className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                                          value={form[key as keyof typeof form]}
+                                          onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })}
+                                       />
+                                    </div>
+                                 ))}
+                              </div>
                            </div>
-                        </div>
+                        )}
                      </div>
 
-                     {/* Footer */}
+                     {/* Footer modal */}
                      <div className="px-5 pb-5 pt-3 sm:px-6 sm:pb-6 flex gap-2.5 border-t border-slate-100">
                         <button
                            type="submit" disabled={guardando}
-                           className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700
-                              text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wide
-                              transition-all shadow-md shadow-emerald-100 active:scale-95 disabled:opacity-60"
+                           className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wide transition-all shadow-md shadow-emerald-100 active:scale-95 disabled:opacity-60"
                         >
                            {guardando
                               ? <Loader2 className="animate-spin" size={16} />
@@ -520,7 +526,7 @@ export default function Residentes({ role }: { role?: string }) {
                         </button>
                         <button
                            type="button" onClick={() => setShowModal(false)}
-                           className="px-5 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold py-3 rounded-xl text-xs uppercase tracking-wide transition-colors"
+                           className="px-5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl text-xs uppercase tracking-wide transition-colors"
                         >
                            Cancelar
                         </button>
