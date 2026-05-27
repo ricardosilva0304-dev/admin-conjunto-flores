@@ -153,8 +153,6 @@ export default function Egresos({ role }: { role?: string }) {
             className="flex-shrink-0 bg-slate-900 text-white px-4 sm:px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-wider hover:bg-rose-600 transition-all shadow-lg active:scale-95 flex items-center gap-1.5"
           >
             <Plus size={15} />
-            <span className="hidden xs:inline sm:hidden md:inline">Registrar</span>
-            <span className="hidden sm:inline md:hidden">Gasto</span>
             <span className="hidden md:inline">Registrar Gasto</span>
           </button>
         </div>
