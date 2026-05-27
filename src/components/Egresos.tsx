@@ -323,18 +323,6 @@ export default function Egresos({ role }: { role?: string }) {
                 </button>
               )}
             </div>
-            {/* Stats rápidos */}
-            <div className="flex items-center gap-3 text-right">
-              <div className="hidden sm:block h-6 w-px bg-slate-200" />
-              <div>
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">
-                  {egresosFiltrados.length} {egresosFiltrados.length === 1 ? "egreso" : "egresos"}
-                </p>
-                <p className="font-black text-rose-600 text-sm tabular-nums leading-snug">
-                  -${totalGeneral.toLocaleString('es-CO')}
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       )}
