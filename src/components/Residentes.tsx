@@ -301,7 +301,7 @@ export default function Residentes({ role }: { role?: string }) {
                               <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100 group-hover:bg-emerald-50/60 group-hover:border-emerald-100 transition-colors">
                                  <div className="flex items-center gap-2.5">
                                     <span className="bg-white border border-slate-200 group-hover:border-emerald-200 group-hover:bg-emerald-50 text-slate-700 group-hover:text-emerald-700 font-black text-xs px-2.5 py-1 rounded-lg transition-colors shadow-sm">
-                                       {torreShort}-{res.apartamento}
+                                       {res.apartamento}
                                     </span>
                                     <p className="font-black text-slate-800 text-sm leading-snug uppercase tracking-tight">
                                        {res.nombre}
