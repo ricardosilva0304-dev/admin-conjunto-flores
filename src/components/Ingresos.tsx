@@ -497,7 +497,7 @@ export default function Ingresos({ role }: { role?: string }) {
               <Receipt size={15} className="text-emerald-400" />
             </div>
             <div>
-              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">Último recibo</p>
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none mb-0.5">Último recibo</p>
               <p className="text-xs font-black text-white">N° {ultimoRecibo.numero}
                 <span className="font-semibold text-slate-300 ml-2">{ultimoRecibo.nombre}</span>
               </p>
@@ -512,7 +512,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
       {/* ── BUSCADOR ─────────────────────────────────────────────── */}
       <section className="bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-700 shadow-lg relative z-[40]">
-        <label className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] block mb-2">
+        <label className="text-[10px] font-black text-slate-700 uppercase tracking-[0.2em] block mb-2">
           Unidad Responsable del Pago
         </label>
         <div className="relative group">
@@ -577,7 +577,7 @@ export default function Ingresos({ role }: { role?: string }) {
               })}
             </div>
             <div className="bg-slate-800 px-4 py-1.5 text-center border-t border-slate-700">
-              <p className="text-[8px] font-black text-slate-600 uppercase tracking-[0.25em]">Selecciona una unidad</p>
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-[0.25em]">Selecciona una unidad</p>
             </div>
           </div>
         )}
@@ -594,7 +594,7 @@ export default function Ingresos({ role }: { role?: string }) {
               {/* Header */}
               <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1.5">
                     <Receipt size={12} /> Obligaciones
                   </span>
                   <button onClick={() => setShowManualModal(true)}
@@ -626,7 +626,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     <CheckCircle2 size={26} />
                   </div>
                   <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">Unidad al día</h4>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
                 </div>
               ) : deudas.length === 1 ? (
                 /* ── 1 sola deuda: fila completa ── */
@@ -650,13 +650,13 @@ export default function Ingresos({ role }: { role?: string }) {
                           <h4 className="text-xs sm:text-sm font-black text-slate-700 uppercase leading-tight break-words pr-6">
                             {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
                           </h4>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight mt-0.5">
+                          <p className="text-[10px] font-bold text-slate-600 uppercase tracking-tight mt-0.5">
                             {formatPeriodo(d)}
                           </p>
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6">
                           <div className="text-left sm:text-right">
-                            <p className="text-[8px] font-black text-slate-300 uppercase leading-none mb-0.5">Saldo</p>
+                            <p className="text-[8px] font-black text-slate-600 uppercase leading-none mb-0.5">Saldo</p>
                             <p className="font-black text-sm tabular-nums">${sHoy.toLocaleString()}</p>
                           </div>
                           <div className="relative w-28 sm:w-32">
@@ -705,14 +705,14 @@ export default function Ingresos({ role }: { role?: string }) {
                           <h4 className="text-xs font-black text-slate-800 uppercase leading-tight break-words line-clamp-2">
                             {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
                           </h4>
-                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight mt-0.5">
+                          <p className="text-[9px] font-bold text-slate-600 uppercase tracking-tight mt-0.5">
                             {formatPeriodo(d)}
                           </p>
                         </div>
                         {/* Saldo + input */}
                         <div className="flex items-center gap-2 mt-auto">
                           <div className="flex-1 min-w-0">
-                            <p className="text-[8px] font-black text-slate-300 uppercase leading-none mb-0.5">Saldo</p>
+                            <p className="text-[8px] font-black text-slate-600 uppercase leading-none mb-0.5">Saldo</p>
                             <p className={`font-black text-sm tabular-nums ${tienePago ? "text-emerald-700" : "text-slate-700"}`}>
                               ${sHoy.toLocaleString()}
                             </p>
@@ -755,7 +755,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       const credito = Math.abs(Number(a.saldo_pendiente));
                       return (
                         <div key={a.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-100">
-                          <p className="text-[10px] font-bold text-slate-600 uppercase leading-tight flex-1 mr-2 break-words">
+                          <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
                             {a.concepto_nombre}
                           </p>
                           <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
@@ -796,7 +796,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {/* ── COLUMNA DERECHA — Caja ── */}
           <div className="lg:col-span-4">
             <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xl space-y-4 lg:sticky lg:top-6">
-              <div className="flex items-center gap-2.5 border-b pb-3">
+              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
                 <div className="w-7 h-7 bg-slate-100 rounded-lg flex items-center justify-center text-slate-500 flex-shrink-0">
                   <CreditCard size={14} />
                 </div>
@@ -805,11 +805,11 @@ export default function Ingresos({ role }: { role?: string }) {
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Fecha del Recibo</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Fecha del Recibo</label>
                   <div className="relative">
                     <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
                     <input type="date"
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-bold text-sm focus:bg-white"
+                      className="w-full bg-white border border-slate-200 p-3 pl-10 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50 focus:border-slate-300"
                       value={formRecibo.fecha}
                       onChange={e => setFormRecibo({ ...formRecibo, fecha: e.target.value })}
                     />
@@ -817,11 +817,11 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">N° de Recibo</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">N° de Recibo</label>
                   <div className="relative">
                     <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-black text-slate-900 text-sm"
+                      className="w-full bg-white border border-slate-200 p-3 pl-10 rounded-xl outline-none font-black text-slate-900 text-sm"
                       value={formRecibo.numero}
                       onChange={e => setFormRecibo({ ...formRecibo, numero: e.target.value })}
                     />
@@ -829,7 +829,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Medio de Pago</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Medio de Pago</label>
                   <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
                     {["Transferencia", "Efectivo"].map(m => (
                       <button key={m} onClick={() => setFormRecibo({ ...formRecibo, metodo: m })}
@@ -841,9 +841,9 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Referencia</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Referencia</label>
                   <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-sm focus:bg-white"
+                    className="w-full bg-white border border-slate-200 p-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50"
                     placeholder="Ref bancaria..."
                     value={formRecibo.referencia}
                     onChange={e => setFormRecibo({ ...formRecibo, referencia: e.target.value })}
@@ -851,11 +851,11 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Fecha Consignación</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Fecha Consignación</label>
                   <div className="relative">
                     <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
                     <input type="date"
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-bold text-sm focus:bg-white"
+                      className="w-full bg-white border border-slate-200 p-3 pl-10 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50 focus:border-slate-300"
                       value={formRecibo.fechaTransaccion}
                       onChange={e => setFormRecibo({ ...formRecibo, fechaTransaccion: e.target.value })}
                     />
@@ -892,9 +892,9 @@ export default function Ingresos({ role }: { role?: string }) {
             </div>
             <form onSubmit={guardarCargoManual} className="p-5 space-y-4">
               <div>
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Descripción del Cargo</label>
+                <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1.5 block">Descripción del Cargo</label>
                 <input
-                  className="w-full bg-slate-50 border border-slate-100 p-3.5 rounded-xl outline-none font-bold text-sm uppercase focus:bg-white placeholder:text-slate-300"
+                  className="w-full bg-white border border-slate-200 p-3.5 rounded-xl outline-none font-bold text-slate-900 text-sm uppercase focus:bg-slate-50 focus:border-slate-300 placeholder:text-slate-400"
                   placeholder="EJ: MULTA, DAÑO, SALÓN..."
                   value={formManual.concepto}
                   onChange={e => setFormManual({ ...formManual, concepto: e.target.value })}
@@ -903,11 +903,11 @@ export default function Ingresos({ role }: { role?: string }) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Periodo</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Periodo</label>
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
                     <input type="month"
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pl-8 rounded-xl font-bold text-xs outline-none focus:bg-white"
+                      className="w-full bg-white border border-slate-200 p-3 pl-8 rounded-xl font-bold text-slate-800 text-xs outline-none focus:bg-slate-50"
                       value={formManual.mes}
                       onChange={e => setFormManual({ ...formManual, mes: e.target.value })}
                     />
@@ -963,14 +963,14 @@ export default function Ingresos({ role }: { role?: string }) {
                 {/* Etiqueta de paso */}
                 <div className="flex items-center gap-2">
                   <span className="w-5 h-5 bg-amber-500 text-white rounded-full flex items-center justify-center text-[9px] font-black flex-shrink-0">1</span>
-                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">¿Qué mes va a pagar por adelantado?</p>
+                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest">¿Qué mes va a pagar por adelantado?</p>
                 </div>
 
                 {/* Selector concepto + mes */}
                 <div className="bg-amber-50/60 border border-amber-100 rounded-2xl p-4 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Concepto</label>
+                      <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Concepto</label>
                       <select
                         className="w-full bg-white border border-amber-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-amber-400 appearance-none"
                         value={nuevaLinea.concepto_id}
@@ -981,7 +981,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Mes Futuro</label>
+                      <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Mes Futuro</label>
                       <div className="relative">
                         <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-400" size={13} />
                         <input type="month"
@@ -1023,7 +1023,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 {/* ── Lista de conceptos agregados ── */}
                 {lineasAnticipo.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest pt-1">
+                    <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest pt-1">
                       Conceptos en este recibo ({lineasAnticipo.length})
                     </p>
                     {lineasAnticipo.map((l, idx) => {
@@ -1036,7 +1036,7 @@ export default function Ingresos({ role }: { role?: string }) {
                             {idx + 1}
                           </span>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-black text-slate-700 uppercase leading-tight">{c?.nombre}</p>
+                            <p className="text-[10px] font-black text-slate-900 uppercase leading-tight">{c?.nombre}</p>
                             <p className="text-[9px] text-amber-600 font-bold">{mesLabel(l.mes)}</p>
                           </div>
 
@@ -1102,7 +1102,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 ) : (
                   <div className="py-4 text-center border border-dashed border-amber-200 rounded-xl bg-amber-50/40">
                     <Clock size={18} className="text-amber-300 mx-auto mb-1.5" />
-                    <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
                       Agrega al menos un concepto arriba
                     </p>
                   </div>
@@ -1116,17 +1116,17 @@ export default function Ingresos({ role }: { role?: string }) {
               <div className={`p-4 sm:p-5 space-y-3 transition-opacity ${lineasAnticipo.length === 0 ? "opacity-40 pointer-events-none select-none" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black flex-shrink-0 ${lineasAnticipo.length > 0 ? "bg-amber-500 text-white" : "bg-slate-200 text-slate-400"}`}>2</span>
-                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Datos del recibo de caja</p>
+                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Datos del recibo de caja</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   {/* Fecha recibo */}
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Fecha del Recibo</label>
+                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Fecha del Recibo</label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
                       <input type="date"
-                        className="w-full bg-slate-50 border border-slate-100 p-3 pl-9 rounded-xl outline-none font-bold text-sm focus:bg-white"
+                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50"
                         value={formAnticipoBase.fechaRecibo}
                         onChange={e => setFormAnticipoBase(p => ({ ...p, fechaRecibo: e.target.value }))}
                       />
@@ -1134,11 +1134,11 @@ export default function Ingresos({ role }: { role?: string }) {
                   </div>
                   {/* N° recibo */}
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">N° de Recibo</label>
+                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">N° de Recibo</label>
                     <div className="relative">
                       <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
                       <input
-                        className="w-full bg-slate-50 border border-slate-100 p-3 pl-9 rounded-xl outline-none font-black text-slate-900 text-sm"
+                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-black text-slate-900 text-sm"
                         value={formAnticipoBase.numeroRecibo}
                         onChange={e => setFormAnticipoBase(p => ({ ...p, numeroRecibo: e.target.value }))}
                         required={lineasAnticipo.length > 0}
@@ -1150,7 +1150,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                 {/* Medio de pago */}
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Medio de Pago</label>
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Medio de Pago</label>
                   <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
                     {["Transferencia", "Efectivo"].map(m => (
                       <button key={m} type="button"
@@ -1165,20 +1165,20 @@ export default function Ingresos({ role }: { role?: string }) {
                 {/* Referencia + fecha consignación */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Referencia</label>
+                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Referencia</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-sm focus:bg-white placeholder:text-slate-300"
+                      className="w-full bg-white border border-slate-200 p-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50 placeholder:text-slate-300"
                       placeholder="Ref bancaria..."
                       value={formAnticipoBase.referencia}
                       onChange={e => setFormAnticipoBase(p => ({ ...p, referencia: e.target.value }))}
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Fecha Consignación</label>
+                    <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Fecha Consignación</label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
                       <input type="date"
-                        className="w-full bg-slate-50 border border-slate-100 p-3 pl-9 rounded-xl outline-none font-bold text-sm focus:bg-white"
+                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50"
                         value={formAnticipoBase.fechaTransaccion}
                         onChange={e => setFormAnticipoBase(p => ({ ...p, fechaTransaccion: e.target.value }))}
                       />
