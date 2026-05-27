@@ -14,7 +14,7 @@ interface ReciboProps {
   onClose: () => void;
 }
 
-// ── Versión con estilos INLINE para captura PDF ─────────────────────────────
+// ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
 const ReciboParaPDF = ({ datos }: { datos: any }) => {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
@@ -37,11 +37,12 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
     green: { color: "#059669", fontWeight: 900 },
     red: { color: "#dc2626" },
     rose: { color: "#e11d48", fontWeight: 900 },
-    gray: { color: "#475569" },
+    gray: { color: "#64748b" },
   };
 
   return (
     <div style={s.wrap}>
+      {/* HEADER */}
       <div style={s.header}>
         <div style={s.logo}>
           <img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto" }} />
@@ -57,12 +58,14 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
           <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: cr.parquedelasflores@gmail.com</div>
         </div>
         <div style={s.badge}>
-          <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#475569", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
+          <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
           <div style={{ fontSize: "22px", fontWeight: 900, color: "#0f172a" }}>Nº {datos.numero}</div>
         </div>
       </div>
 
+      {/* TABLA PRINCIPAL */}
       <div style={s.table}>
+        {/* Fecha + Valor */}
         <div style={s.row}>
           <div style={{ ...s.cell, background: "#f8fafc", display: "flex", alignItems: "center", gap: "6px" }}>
             <span style={s.label}>Ciudad y Fecha:</span>
@@ -73,6 +76,8 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
             <span style={{ ...s.green, fontSize: "18px" }}>${datos.valor.toLocaleString("es-CO")}</span>
           </div>
         </div>
+
+        {/* Nombre + Unidad */}
         <div style={s.row}>
           <div style={s.cell}>
             <span style={s.label}>Recibido de:</span>
@@ -83,10 +88,14 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
             <span style={s.bold}>{datos.unidad}</span>
           </div>
         </div>
+
+        {/* La suma de */}
         <div style={{ ...s.cell, borderBottom: "1px solid #0f172a", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
           <span style={{ ...s.label, fontStyle: "normal" }}>La suma de:</span>
           <span style={{ textTransform: "uppercase", fontSize: "10px" }}>{numeroALetras(datos.valor)}</span>
         </div>
+
+        {/* Conceptos */}
         <div style={{ background: "#fff" }}>
           <div style={{ padding: "6px 10px", borderBottom: "1px solid #f1f5f9", fontSize: "8px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
             Detalle de conceptos pagados
@@ -105,6 +114,7 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
         </div>
       </div>
 
+      {/* MÉTODO DE PAGO */}
       <div style={{ border: "1px solid #0f172a", padding: "8px 24px", marginBottom: "16px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "40px", fontSize: "9px", fontWeight: 900 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div style={{ width: "12px", height: "12px", border: "1px solid #0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -118,23 +128,24 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
           </div>
           <span>TRANSFERENCIA</span>
         </div>
-        <div style={{ flex: 1, textAlign: "right", fontSize: "8px", color: "#475569", fontStyle: "italic", fontWeight: 700 }}>
+        <div style={{ flex: 1, textAlign: "right", fontSize: "8px", color: "#94a3b8", fontStyle: "italic", fontWeight: 700 }}>
           Ref: {datos.comprobante || "N/A"}
           {datos.fechaTransaccion && <span style={{ color: "#475569", marginLeft: "8px" }}> • Fecha Trx: {datos.fechaTransaccion}</span>}
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 40px", borderTop: "1px solid #cbd5e1", borderBottom: "1px solid #cbd5e1", background: "#fafafa", marginBottom: "40px" }}>
+      {/* SALDOS */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 40px", borderTop: "1px solid #e2e8f0", borderBottom: "1px solid #e2e8f0", background: "#fafafa", marginBottom: "40px" }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#334155", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
+          <div style={{ fontSize: "7px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
           <div style={{ fontWeight: 900, fontSize: "13px", color: "#0f172a" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
         </div>
-        <div style={{ color: "#94a3b8", fontSize: "16px" }}>−</div>
+        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>−</div>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "7px", fontWeight: 900, color: "#059669", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Abono Realizado</div>
           <div style={{ fontWeight: 900, fontSize: "13px", color: "#059669" }}>${abonoRealizado.toLocaleString("es-CO")}</div>
         </div>
-        <div style={{ color: "#94a3b8", fontSize: "16px" }}>=</div>
+        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>=</div>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "7px", fontWeight: 900, color: esSaldoAFavor ? "#059669" : "#e11d48", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>
             {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
@@ -145,11 +156,12 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
         </div>
       </div>
 
+      {/* FIRMAS */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: "80px", padding: "0 16px" }}>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#64748b", textAlign: "center", fontStyle: "italic" }}>
+        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
           Firma Administración
         </div>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#64748b", textAlign: "center", fontStyle: "italic" }}>
+        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
           Firma Contador
         </div>
       </div>
@@ -157,7 +169,7 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
   );
 };
 
-// ── Versión Tailwind para pantalla ───────────────────────────────────────────
+// ── Versión con Tailwind para mostrar en pantalla ────────────────────────────
 const ReciboContenido = ({ datos }: { datos: any }) => {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
@@ -166,138 +178,101 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
   const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
 
   return (
-    <div className="w-full bg-white text-slate-700 font-sans leading-tight flex flex-col relative box-border p-5 text-[10px] sm:p-8 sm:text-[11px] md:p-12">
-
-      {/* ── CABECERA ─────────────────────────────────────────────── */}
-      <div className="flex justify-between items-center mb-5 sm:mb-7 border-b-2 border-slate-800 pb-4 gap-3">
-        {/* Logo */}
-        <div className="w-[88px] sm:w-[150px] md:w-[180px] flex-shrink-0">
+    <div className="w-full bg-white text-slate-800 font-sans leading-tight flex flex-col relative box-border p-4 text-[10px] sm:p-8 sm:text-[11px] md:p-12">
+      <div className="flex justify-between items-start sm:items-center mb-4 sm:mb-6 border-b-2 border-slate-900 pb-3 sm:pb-4 gap-3">
+        <div className="w-[90px] sm:w-[160px] md:w-[200px] flex-shrink-0">
           <img src="/logo.png" alt="Logo" className="w-full h-auto object-contain" />
         </div>
-
-        {/* Info central */}
-        <div className="flex-1 text-center px-2 sm:px-4 space-y-0.5">
-          <h2 className="font-black text-[9px] sm:text-[11px] text-slate-900 uppercase leading-snug">Agrupación Res. El Parque de las Flores</h2>
-          <h3 className="font-black text-[9px] sm:text-[10px] text-slate-800 uppercase">NIT. 832.011.421-3</h3>
-          <p className="text-[7.5px] sm:text-[9.5px] text-slate-500 font-semibold">Diagonal 9 # 4B-90 • Soacha, Cundinamarca</p>
-          <p className="text-[7.5px] sm:text-[9.5px] text-slate-500 font-semibold">Celular: 315 340 0657</p>
-          <p className="text-[7.5px] sm:text-[9.5px] text-slate-500 font-semibold">Banco Caja Social</p>
-          <p className="text-[7.5px] sm:text-[9.5px] text-slate-500 font-semibold">Cuenta de Ahorros 24511819298</p>
-          <p className="text-[7.5px] sm:text-[9.5px] text-red-600 font-bold">Convenio 15939402 • Ref.: Torre y Apat.</p>
-          <p className="text-[7.5px] sm:text-[9.5px] text-slate-500 font-semibold">E-MAIL: cr.parquedelasflores@gmail.com</p>
+        <div className="flex-1 text-center px-2 sm:px-4">
+          <h2 className="font-black text-[9px] sm:text-[11px] uppercase leading-snug mb-0.5">Agrupación Res. El Parque de las Flores</h2>
+          <h2 className="font-black text-[9px] sm:text-[10px] uppercase leading-none mb-1">NIT. 832.011.421-3</h2>
+          <p className="font-bold text-[8px] sm:text-[10px] text-slate-500">Diagonal 9 # 4B-90 • Soacha, Cundinamarca</p>
+          <p className="font-bold text-[8px] sm:text-[10px] text-slate-500">Celular: 315 340 0657</p>
+          <p className="font-bold text-[8px] sm:text-[10px] text-slate-500">Banco Caja Social</p>
+          <p className="font-bold text-[8px] sm:text-[10px] text-slate-500">Cuenta de Ahorros 24511819298</p>
+          <p className="font-bold text-[8px] sm:text-[10px] text-red-600">Convenio 15939402 • Ref.: Torre y Apat.</p>
+          <p className="font-bold text-[8px] sm:text-[10px] text-slate-500">E-MAIL: cr.parquedelasflores@gmail.com</p>
         </div>
-
-        {/* Badge número */}
-        <div className="w-[80px] sm:w-[118px] md:w-[134px] flex-shrink-0 border-2 border-slate-800 p-2 sm:p-2.5 text-center bg-slate-50">
-          <p className="font-black text-[7px] sm:text-[8px] uppercase text-slate-500 mb-1 tracking-[0.15em]">Recibo de Caja</p>
-          <p className="text-base sm:text-xl md:text-2xl font-black text-slate-900 tabular-nums leading-none">Nº {datos.numero}</p>
+        <div className="w-[80px] sm:w-[120px] md:w-[140px] flex-shrink-0 border-2 border-slate-900 p-1.5 sm:p-2 text-center rounded-sm bg-slate-50">
+          <p className="font-black text-[7px] sm:text-[8px] uppercase text-slate-400 mb-0.5 tracking-widest">Recibo de Caja</p>
+          <p className="text-base sm:text-xl font-black text-slate-900 tabular-nums">Nº {datos.numero}</p>
         </div>
       </div>
-
-      {/* ── TABLA PRINCIPAL ──────────────────────────────────────── */}
-      <div className="border border-slate-700 mb-1">
-
-        {/* Fila: Fecha + Valor */}
-        <div className="flex border-b border-slate-700">
-          <div className="flex-1 px-3 py-2 sm:px-4 sm:py-2.5 border-r border-slate-700 bg-slate-50 flex flex-wrap items-center gap-1.5">
-            <span className="font-black text-[7px] sm:text-[8px] text-slate-700 uppercase tracking-wide">Ciudad y Fecha:</span>
-            <span className="font-bold text-slate-800 uppercase text-[10px] sm:text-[12px]">SOACHA, {datos.fecha}</span>
+      <div className="border border-slate-900 rounded-sm mb-1">
+        <div className="flex border-b border-slate-900">
+          <div className="flex-1 p-2 sm:p-2.5 border-r border-slate-900 bg-slate-50/30 flex flex-wrap items-center gap-1">
+            <span className="font-black text-[7px] sm:text-[8px] text-slate-900 uppercase">Ciudad y Fecha:</span>
+            <span className="font-bold uppercase text-[10px] sm:text-[11.5px]">SOACHA, {datos.fecha}</span>
           </div>
-          <div className="w-[130px] sm:w-[175px] px-3 py-2 sm:px-4 sm:py-2.5 bg-slate-100 flex items-center justify-between gap-1">
-            <span className="font-black text-[7px] sm:text-[8px] text-slate-600 uppercase tracking-wide">Valor:</span>
+          <div className="w-[130px] sm:w-[180px] p-2 sm:p-2.5 bg-slate-100 flex items-center justify-between gap-1">
+            <span className="font-bold text-[7px] sm:text-[8px] text-slate-900">VALOR:</span>
             <span className="font-black text-emerald-600 text-sm sm:text-lg tabular-nums">${datos.valor.toLocaleString("es-CO")}</span>
           </div>
         </div>
-
-        {/* Fila: Nombre + Unidad */}
-        <div className="flex border-b border-slate-700 font-bold uppercase">
-          <div className="flex-1 px-3 py-2 sm:px-4 sm:py-2.5 border-r border-slate-700 text-[9px] sm:text-[11px]">
-            <span className="text-[7px] sm:text-[8px] font-black text-slate-700 mr-1.5 uppercase tracking-wide">Recibido de:</span>
-            <span className="text-slate-800">{datos.nombre}</span>
+        <div className="flex border-b border-slate-900 uppercase font-bold">
+          <div className="flex-1 p-2 sm:p-2.5 border-r border-slate-900 text-[9px] sm:text-[11px]">
+            <span className="text-[7px] sm:text-[8px] font-black text-slate-900 mr-1 uppercase">Recibido de:</span>{datos.nombre}
           </div>
-          <div className="w-[130px] sm:w-[175px] px-3 py-2 sm:px-4 sm:py-2.5 text-[9px] sm:text-[11px]">
-            <span className="text-[7px] sm:text-[8px] font-black text-slate-700 mr-1.5 uppercase tracking-wide">Unidad:</span>
-            <span className="text-slate-800">{datos.unidad}</span>
+          <div className="w-[130px] sm:w-[180px] p-2 sm:p-2.5 text-[9px] sm:text-[11px]">
+            <span className="text-[7px] sm:text-[8px] font-black text-slate-900 mr-1 uppercase">Unidad:</span>{datos.unidad}
           </div>
         </div>
-
-        {/* Fila: La suma de */}
-        <div className="px-3 py-2 sm:px-4 sm:py-2.5 border-b border-slate-700 italic font-semibold bg-slate-50/60 text-[9px] sm:text-[10.5px]">
-          <span className="not-italic font-black text-slate-700 mr-1.5 text-[7px] sm:text-[8px] uppercase tracking-wide">La suma de:</span>
-          <span className="text-slate-700 uppercase">{numeroALetras(datos.valor)}</span>
+        <div className="p-2 sm:p-2.5 border-b border-slate-900 italic font-bold bg-slate-50/10">
+          <span className="not-italic uppercase font-black mr-1 text-[7px] sm:text-[8px] text-slate-900">La suma de:</span>
+          <span className="uppercase text-[9px] sm:text-[10px]">{numeroALetras(datos.valor)}</span>
         </div>
-
-        {/* Conceptos */}
-        <div className="bg-white">
-          <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50 text-[7px] sm:text-[7.5px] font-black text-slate-700 uppercase tracking-[0.12em]">
-            Detalle de conceptos pagados
-          </div>
-          <div className="px-4 sm:px-6 py-2.5 sm:py-3 space-y-1.5">
+        <div className="bg-white flex flex-col font-bold">
+          <div className="p-1.5 border-b border-slate-50 text-[7px] font-black text-slate-900 tracking-widest bg-slate-50/50 uppercase">Detalle de conceptos pagados</div>
+          <div className="px-3 sm:px-5 py-2 sm:py-3 space-y-1.5 uppercase">
             {cargos.map((cargo: string, idx: number) => {
               const parts = cargo.split("|");
               return (
-                <div key={idx} className="flex justify-between items-start gap-3 border-b border-dotted border-slate-200 pb-1.5 last:border-0 last:pb-0">
-                  <span className="text-slate-600 font-semibold flex-1 leading-snug uppercase text-[8.5px] sm:text-[10px]">{parts[0] || "Pago"}</span>
-                  <span className="text-slate-800 font-black tabular-nums flex-shrink-0 text-[8.5px] sm:text-[10px]">{parts[1] || ""}</span>
+                <div key={idx} className="flex justify-between items-start gap-2 text-[9px] sm:text-[10px] border-b border-dotted border-slate-100 pb-1">
+                  <span className="text-slate-700 flex-1 leading-snug">{parts[0] || "Pago"}</span>
+                  <span className="text-slate-900 font-black tabular-nums flex-shrink-0">{parts[1] || ""}</span>
                 </div>
               );
             })}
           </div>
         </div>
       </div>
-
-      {/* ── MÉTODO DE PAGO ───────────────────────────────────────── */}
-      <div className="border border-slate-700 px-4 sm:px-6 py-2 sm:py-2.5 mb-4 sm:mb-5 bg-slate-50 flex flex-wrap items-center gap-4 sm:gap-10 text-[8px] sm:text-[9px] font-black text-slate-700">
+      <div className="border border-slate-900 px-3 sm:px-6 py-2 mb-4 bg-slate-50/50 flex flex-wrap items-center gap-3 sm:gap-10 text-[8px] sm:text-[9px] font-black">
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="w-3 h-3 border border-slate-700 flex items-center justify-center flex-shrink-0 text-slate-800">
-            {datos.metodo === "Efectivo" ? "X" : ""}
-          </div>
-          <span className="uppercase tracking-wide">Efectivo</span>
+          <div className="w-3 h-3 border border-slate-900 flex items-center justify-center flex-shrink-0">{datos.metodo === "Efectivo" ? "X" : ""}</div>
+          <span>EFECTIVO</span>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="w-3 h-3 border border-slate-700 flex items-center justify-center flex-shrink-0 text-slate-800">
-            {datos.metodo !== "Efectivo" ? "X" : ""}
-          </div>
-          <span className="uppercase tracking-wide">Transferencia</span>
+          <div className="w-3 h-3 border border-slate-900 flex items-center justify-center flex-shrink-0">{datos.metodo !== "Efectivo" ? "X" : ""}</div>
+          <span>TRANSFERENCIA</span>
         </div>
-        <div className="flex-1 text-[7px] sm:text-[8px] text-slate-500 text-right italic font-semibold min-w-0">
+        <div className="flex-1 text-[7px] sm:text-[8px] text-slate-400 text-right italic font-bold min-w-0">
           Ref: {datos.comprobante || "N/A"}
-          {datos.fechaTransaccion && (
-            <span className="text-slate-500 ml-1.5"> • Fecha Trx: {datos.fechaTransaccion}</span>
-          )}
+          {datos.fechaTransaccion && <span className="text-slate-600 ml-1 sm:ml-2"> • Fecha Trx: {datos.fechaTransaccion}</span>}
         </div>
       </div>
-
-      {/* ── SALDOS ───────────────────────────────────────────────── */}
-      <div className="flex justify-between items-center px-4 sm:px-10 py-3.5 sm:py-4 border-y border-slate-200 bg-slate-50/60 gap-2 mb-7 sm:mb-10">
+      <div className="flex justify-between items-center px-3 sm:px-10 py-3 sm:py-4 border-y border-slate-200 bg-slate-50/20 gap-2 mb-6 sm:mb-8">
         <div className="text-center">
-          <p className="text-[6.5px] sm:text-[7px] font-black text-slate-600 uppercase tracking-widest mb-1">Saldo Anterior</p>
-          <p className="font-black text-[11px] sm:text-[13px] text-slate-800 tabular-nums">${Math.abs(saldoAnterior).toLocaleString("es-CO")}</p>
+          <p className="text-[6px] sm:text-[7px] font-black text-slate-900 uppercase tracking-widest mb-1">Saldo Anterior</p>
+          <p className="font-black text-[10px] sm:text-xs text-slate-900 tabular-nums">${Math.abs(saldoAnterior).toLocaleString("es-CO")}</p>
         </div>
-        <div className="text-slate-400 text-sm">−</div>
+        <div className="text-slate-300 text-xs">−</div>
         <div className="text-center">
-          <p className="text-[6.5px] sm:text-[7px] font-black text-emerald-600 uppercase tracking-widest mb-1">Abono Realizado</p>
-          <p className="font-black text-[11px] sm:text-[13px] text-emerald-600 tabular-nums">${abonoRealizado.toLocaleString("es-CO")}</p>
+          <p className="text-[6px] sm:text-[7px] font-black text-emerald-500 uppercase tracking-widest mb-1">Abono Realizado</p>
+          <p className="font-black text-[10px] sm:text-xs text-emerald-600 tabular-nums">${abonoRealizado.toLocaleString("es-CO")}</p>
         </div>
-        <div className="text-slate-400 text-sm">=</div>
+        <div className="text-slate-300 text-xs">=</div>
         <div className="text-center">
-          <p className={`text-[6.5px] sm:text-[7px] font-black uppercase tracking-widest mb-1 ${esSaldoAFavor ? "text-emerald-600" : "text-rose-600"}`}>
+          <p className={`text-[6px] sm:text-[7px] font-black uppercase tracking-widest mb-1 ${esSaldoAFavor ? "text-emerald-500" : "text-rose-500"}`}>
             {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
           </p>
-          <p className={`font-black text-[12px] sm:text-[15px] tabular-nums italic ${esSaldoAFavor ? "text-emerald-600" : "text-rose-600"}`}>
+          <p className={`font-black text-xs sm:text-sm tabular-nums italic ${esSaldoAFavor ? "text-emerald-600" : "text-rose-600"}`}>
             ${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}
           </p>
         </div>
       </div>
-
-      {/* ── FIRMAS ───────────────────────────────────────────────── */}
-      <div className="flex justify-between items-end gap-8 sm:gap-24 px-3 sm:px-6 pb-1">
-        <div className="flex-1 border-t border-slate-700 pt-1.5 text-[7px] sm:text-[8px] font-black uppercase text-slate-500 text-center italic tracking-wide">
-          Firma Administración
-        </div>
-        <div className="flex-1 border-t border-slate-700 pt-1.5 text-[7px] sm:text-[8px] font-black uppercase text-slate-500 text-center italic tracking-wide">
-          Firma Contador
-        </div>
+      <div className="flex justify-between items-end mt-auto gap-8 sm:gap-20 px-2 sm:px-4 pb-2">
+        <div className="flex-1 border-t border-slate-900 pt-1 text-[7px] sm:text-[8px] font-black uppercase text-slate-400 text-center italic">Firma Administración</div>
+        <div className="flex-1 border-t border-slate-900 pt-1 text-[7px] sm:text-[8px] font-black uppercase text-slate-400 text-center italic">Firma Contador</div>
       </div>
     </div>
   );
@@ -336,20 +311,32 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   const handleGuardarPDF = async () => {
     const content = printRef.current;
     if (!content) return;
+
     const html2canvas = (await import("html2canvas")).default;
     const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
+
     try {
+      // Forzar ancho desktop para captura consistente sin importar el dispositivo
       const originalWidth = content.style.width;
       const originalMaxWidth = content.style.maxWidth;
       content.style.width = "900px";
       content.style.maxWidth = "900px";
+
       const canvas = await html2canvas(content, {
-        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
-        logging: false, allowTaint: false, windowWidth: 900,
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        allowTaint: false,
+        windowWidth: 900,
       });
+
+      // Restaurar estilos originales
       content.style.width = originalWidth;
       content.style.maxWidth = originalMaxWidth;
+
       const dataUrl = canvas.toDataURL("image/png");
+
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
@@ -357,6 +344,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       const usableW = pageW - margin * 2;
       const imgH = (canvas.height * usableW) / canvas.width;
       const yOffset = imgH < (pageH - margin * 2) ? (pageH - imgH) / 2 : margin;
+
       pdf.addImage(dataUrl, "PNG", margin, yOffset, usableW, imgH);
       pdf.save(`${nombreArchivo}.pdf`);
     } catch (err) {
@@ -367,7 +355,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   return (
     <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[500] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
-      {/* BARRA ACCIONES */}
+      {/* BARRA DE ACCIONES */}
       <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-white/20 sticky top-0 z-10">
         <div className="flex items-center gap-2 sm:gap-3">
           <button onClick={handlePrint} className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95">
@@ -384,10 +372,11 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
         </button>
       </div>
 
-      {/* RECIBO */}
-      <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl animate-in zoom-in-95 duration-500 mb-10" style={{ borderRadius: 0 }}>
+      {/* RECIBO VISIBLE EN PANTALLA (Tailwind) */}
+      <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl animate-in zoom-in-95 duration-500 mb-10 rounded-xl sm:rounded-2xl overflow-hidden" style={{ borderRadius: 0 }}>
         <ReciboContenido datos={datos} />
       </div>
+
     </div>
   );
 }
