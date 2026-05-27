@@ -32,7 +32,7 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
     row: { display: "flex", borderBottom: "1px solid #0f172a" },
     cell: { padding: "8px 10px", flex: 1, borderRight: "1px solid #0f172a" },
     cellRight: { padding: "8px 10px", width: "180px", flexShrink: 0 as const },
-    label: { fontSize: "8px", fontWeight: 900, color: "#94a3b8", textTransform: "uppercase" as const, marginRight: "4px" },
+    label: { fontSize: "8px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase" as const, marginRight: "4px" },
     bold: { fontWeight: 700, textTransform: "uppercase" as const },
     green: { color: "#059669", fontWeight: 900 },
     red: { color: "#dc2626" },
@@ -97,7 +97,7 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
 
         {/* Conceptos */}
         <div style={{ background: "#fff" }}>
-          <div style={{ padding: "6px 10px", borderBottom: "1px solid #f1f5f9", fontSize: "8px", fontWeight: 900, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
+          <div style={{ padding: "6px 10px", borderBottom: "1px solid #f1f5f9", fontSize: "8px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
             Detalle de conceptos pagados
           </div>
           <div style={{ padding: "10px 20px" }}>
@@ -137,8 +137,8 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
       {/* SALDOS */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 40px", borderTop: "1px solid #e2e8f0", borderBottom: "1px solid #e2e8f0", background: "#fafafa", marginBottom: "40px" }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
-          <div style={{ fontWeight: 900, fontSize: "13px", color: "#64748b" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
+          <div style={{ fontSize: "7px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
+          <div style={{ fontWeight: 900, fontSize: "13px", color: "#0f172a" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
         </div>
         <div style={{ color: "#cbd5e1", fontSize: "16px" }}>−</div>
         <div style={{ textAlign: "center" }}>
@@ -201,28 +201,28 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
       <div className="border border-slate-900 rounded-sm mb-1">
         <div className="flex border-b border-slate-900">
           <div className="flex-1 p-2 sm:p-2.5 border-r border-slate-900 bg-slate-50/30 flex flex-wrap items-center gap-1">
-            <span className="font-black text-[7px] sm:text-[8px] text-slate-400 uppercase">Ciudad y Fecha:</span>
+            <span className="font-black text-[7px] sm:text-[8px] text-slate-900 uppercase">Ciudad y Fecha:</span>
             <span className="font-bold uppercase text-[10px] sm:text-[11.5px]">SOACHA, {datos.fecha}</span>
           </div>
           <div className="w-[130px] sm:w-[180px] p-2 sm:p-2.5 bg-slate-100 flex items-center justify-between gap-1">
-            <span className="font-bold text-[7px] sm:text-[8px] text-slate-400">VALOR:</span>
+            <span className="font-bold text-[7px] sm:text-[8px] text-slate-900">VALOR:</span>
             <span className="font-black text-emerald-600 text-sm sm:text-lg tabular-nums">${datos.valor.toLocaleString("es-CO")}</span>
           </div>
         </div>
         <div className="flex border-b border-slate-900 uppercase font-bold">
           <div className="flex-1 p-2 sm:p-2.5 border-r border-slate-900 text-[9px] sm:text-[11px]">
-            <span className="text-[7px] sm:text-[8px] font-black text-slate-300 mr-1 uppercase">Recibido de:</span>{datos.nombre}
+            <span className="text-[7px] sm:text-[8px] font-black text-slate-900 mr-1 uppercase">Recibido de:</span>{datos.nombre}
           </div>
           <div className="w-[130px] sm:w-[180px] p-2 sm:p-2.5 text-[9px] sm:text-[11px]">
-            <span className="text-[7px] sm:text-[8px] font-black text-slate-300 mr-1 uppercase">Unidad:</span>{datos.unidad}
+            <span className="text-[7px] sm:text-[8px] font-black text-slate-900 mr-1 uppercase">Unidad:</span>{datos.unidad}
           </div>
         </div>
         <div className="p-2 sm:p-2.5 border-b border-slate-900 italic font-bold bg-slate-50/10">
-          <span className="not-italic uppercase font-black mr-1 text-[7px] sm:text-[8px] text-slate-300">La suma de:</span>
+          <span className="not-italic uppercase font-black mr-1 text-[7px] sm:text-[8px] text-slate-900">La suma de:</span>
           <span className="uppercase text-[9px] sm:text-[10px]">{numeroALetras(datos.valor)}</span>
         </div>
         <div className="bg-white flex flex-col font-bold">
-          <div className="p-1.5 border-b border-slate-50 text-[7px] font-black text-slate-400 tracking-widest bg-slate-50/50 uppercase">Detalle de conceptos pagados</div>
+          <div className="p-1.5 border-b border-slate-50 text-[7px] font-black text-slate-900 tracking-widest bg-slate-50/50 uppercase">Detalle de conceptos pagados</div>
           <div className="px-3 sm:px-5 py-2 sm:py-3 space-y-1.5 uppercase">
             {cargos.map((cargo: string, idx: number) => {
               const parts = cargo.split("|");
@@ -252,8 +252,8 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
       </div>
       <div className="flex justify-between items-center px-3 sm:px-10 py-3 sm:py-4 border-y border-slate-200 bg-slate-50/20 gap-2 mb-6 sm:mb-8">
         <div className="text-center">
-          <p className="text-[6px] sm:text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Saldo Anterior</p>
-          <p className="font-black text-[10px] sm:text-xs text-slate-500 tabular-nums">${Math.abs(saldoAnterior).toLocaleString("es-CO")}</p>
+          <p className="text-[6px] sm:text-[7px] font-black text-slate-900 uppercase tracking-widest mb-1">Saldo Anterior</p>
+          <p className="font-black text-[10px] sm:text-xs text-slate-900 tabular-nums">${Math.abs(saldoAnterior).toLocaleString("es-CO")}</p>
         </div>
         <div className="text-slate-300 text-xs">−</div>
         <div className="text-center">

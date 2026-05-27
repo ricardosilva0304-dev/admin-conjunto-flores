@@ -26,16 +26,17 @@ export default function BalanceHistorial() {
           .gte("fecha_pago", primerDia)
           .lte("fecha_pago", ultimoDia),
         supabase.from("egresos")
-          .select("monto, concepto, pagado_a, fecha")
+          .select("monto, concepto, pagado_a, fecha, metodo_pago")
           .gte("fecha", primerDia)
           .lte("fecha", ultimoDia)
       ]);
 
       const totalRecaudado = recaudado.data?.reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
       const totalGastos = egresos.data?.reduce((acc, e) => acc + Number(e.monto), 0) || 0;
+      const gastosEfectivo = egresos.data?.filter(e => e.metodo_pago === 'Efectivo' || !e.metodo_pago).reduce((acc, e) => acc + Number(e.monto), 0) || 0;
       const ingresosBanco = recaudado.data?.filter(p => p.metodo_pago === 'Transferencia').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
       const ingresosEfectivoBruto = recaudado.data?.filter(p => p.metodo_pago === 'Efectivo').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
-      const efectivoNetoMes = ingresosEfectivoBruto - totalGastos;
+      const efectivoNetoMes = ingresosEfectivoBruto - gastosEfectivo;
 
       const [pagosAnteriores, egresosAnteriores] = await Promise.all([
         supabase.from("pagos")
@@ -43,13 +44,13 @@ export default function BalanceHistorial() {
           .eq("metodo_pago", "Efectivo")
           .lt("fecha_pago", primerDia),
         supabase.from("egresos")
-          .select("monto")
+          .select("monto, metodo_pago")
           .lt("fecha", primerDia)
       ]);
 
       const efectivoAcumuladoAnterior =
         (pagosAnteriores.data?.reduce((acc, p) => acc + Number(p.monto_total), 0) || 0)
-        - (egresosAnteriores.data?.reduce((acc, e) => acc + Number(e.monto), 0) || 0);
+        - (egresosAnteriores.data?.filter(e => e.metodo_pago === 'Efectivo' || !e.metodo_pago).reduce((acc, e) => acc + Number(e.monto), 0) || 0);
 
       const efectivoAcumulado = efectivoNetoMes + efectivoAcumuladoAnterior;
 
@@ -59,6 +60,7 @@ export default function BalanceHistorial() {
         efectivo: efectivoAcumulado,
         efectivoBruto: ingresosEfectivoBruto,
         gastos: totalGastos,
+        gastosEfectivo: gastosEfectivo,
         listaEgresos: egresos.data || []
       });
     } catch (e) { console.error(e); }
@@ -146,8 +148,13 @@ export default function BalanceHistorial() {
                       ↑ Ingresó&nbsp;<span className="text-slate-700 font-black">{fmt(resumen.efectivoBruto)}</span>
                     </span>
                     <span className="text-[10px] text-slate-500 font-semibold">
-                      ↓ Gastos&nbsp;<span className="text-rose-500 font-black">{fmt(resumen.gastos)}</span>
+                      ↓ Gastos efectivo&nbsp;<span className="text-rose-500 font-black">{fmt(resumen.gastosEfectivo)}</span>
                     </span>
+                    {(resumen.gastos - resumen.gastosEfectivo) > 0 && (
+                      <span className="text-[10px] text-slate-400 font-semibold">
+                        🏦 Gastos transferencia&nbsp;<span className="text-slate-500 font-black">{fmt(resumen.gastos - resumen.gastosEfectivo)}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

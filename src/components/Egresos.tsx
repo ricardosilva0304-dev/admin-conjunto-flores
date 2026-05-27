@@ -29,7 +29,9 @@ export default function Egresos({ role }: { role?: string }) {
   const [items, setItems] = useState([{ concepto: "", valor: "" }]);
   const [form, setForm] = useState<any>({
     recibo_n: "", pagado_a: "",
-    fecha: fechaColStr()
+    fecha: fechaColStr(),
+    metodo_pago: "Efectivo",
+    referencia: ""
   });
 
   useEffect(() => {
@@ -80,7 +82,8 @@ export default function Egresos({ role }: { role?: string }) {
     const nuevoEgresoObj = {
       recibo_n: form.recibo_n, concepto: conceptoFinal,
       pagado_a: form.pagado_a.toUpperCase(), monto: totalGasto,
-      fecha: form.fecha, metodo_pago: 'Efectivo'
+      fecha: form.fecha, metodo_pago: form.metodo_pago,
+      referencia: form.referencia || null
     };
     const { data, error } = await supabase.from("egresos").insert([nuevoEgresoObj]).select().single();
     if (!error && data) {
@@ -237,6 +240,14 @@ export default function Egresos({ role }: { role?: string }) {
                             <div className="flex items-center gap-1 mt-0.5">
                               <Calendar size={9} className="text-slate-300" />
                               <span className="text-[9px] font-bold text-slate-300">{e.fecha}</span>
+                              {e.metodo_pago && (
+                                <span className={`ml-1 text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider ${e.metodo_pago === 'Efectivo'
+                                    ? 'bg-slate-100 text-slate-400'
+                                    : 'bg-blue-50 text-blue-400'
+                                  }`}>
+                                  {e.metodo_pago === 'Efectivo' ? '💵' : '🏦'} {e.metodo_pago}
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -339,6 +350,41 @@ export default function Egresos({ role }: { role?: string }) {
                 />
               </div>
 
+              {/* MÉTODO DE PAGO */}
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Método de Pago</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {["Transferencia", "Efectivo"].map((metodo) => (
+                    <button
+                      key={metodo}
+                      type="button"
+                      onClick={() => setForm({ ...form, metodo_pago: metodo, referencia: "" })}
+                      className={`py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-wider transition-all border-2 ${form.metodo_pago === metodo
+                          ? metodo === "Transferencia"
+                            ? "bg-blue-600 text-white border-blue-600 shadow-lg"
+                            : "bg-slate-900 text-white border-slate-900 shadow-lg"
+                          : "bg-slate-50 text-slate-400 border-slate-100 hover:border-slate-300"
+                        }`}
+                    >
+                      {metodo === "Transferencia" ? "🏦 Transferencia" : "💵 Efectivo"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* REFERENCIA (solo si es transferencia) */}
+              {form.metodo_pago === "Transferencia" && (
+                <div className="space-y-1.5 animate-in slide-in-from-top-2 duration-200">
+                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Nº Referencia / Soporte</label>
+                  <input
+                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-2xl outline-none font-bold text-slate-700 shadow-inner focus:bg-white text-sm"
+                    placeholder="EJ: 20250526123456"
+                    value={form.referencia}
+                    onChange={(e) => setForm({ ...form, referencia: e.target.value })}
+                  />
+                </div>
+              )}
+
               <div className="space-y-3">
                 <label className="text-[9px] font-black text-slate-900 uppercase tracking-widest ml-1 flex items-center gap-2">
                   <Receipt size={11} /> Desglose de Gastos
@@ -419,7 +465,8 @@ export default function Egresos({ role }: { role?: string }) {
             concepto: egreSeleccionado.concepto,
             pagado_a: egreSeleccionado.pagado_a,
             valor: egreSeleccionado.monto,
-            metodo: egreSeleccionado.metodo_pago
+            metodo: egreSeleccionado.metodo_pago,
+            referencia: egreSeleccionado.referencia
           }}
           onClose={() => setEgreSeleccionado(null)}
         />

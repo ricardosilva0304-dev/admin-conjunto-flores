@@ -117,6 +117,12 @@ export default function ComprobanteEgreso({ datos, onClose }: any) {
           <div className="border border-slate-900 px-6 py-2 mb-8 bg-slate-50/50 flex items-center gap-12 text-[10px] font-black">
             <div className="flex items-center gap-2"><div className="w-3.5 h-3.5 border-2 border-slate-900 flex items-center justify-center font-black">{datos.metodo === 'Efectivo' ? 'X' : ''}</div> <span>EFECTIVO</span></div>
             <div className="flex items-center gap-2"><div className="w-3.5 h-3.5 border-2 border-slate-900 flex items-center justify-center font-black">{datos.metodo !== 'Efectivo' ? 'X' : ''}</div> <span>BANCO / TRANSF.</span></div>
+            {datos.referencia && (
+              <div className="flex items-center gap-2 text-slate-500">
+                <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Ref.:</span>
+                <span className="font-black text-slate-700">{datos.referencia}</span>
+              </div>
+            )}
             <div className="flex-1 text-[9px] text-slate-400 text-right italic font-bold uppercase">Soporte original debe adjuntarse a este folio</div>
           </div>
 
