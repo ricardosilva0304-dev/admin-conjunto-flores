@@ -11,7 +11,7 @@ interface ReporteFinancieroData {
   summary: {
     totalIngresos: number; totalEgresos: number; saldoNeto: number;
     ingresosBanco: number; ingresosEfectivo: number;
-    ingresosEfectivoBruto: number; numIngresos: number; numEgresos: number;
+    ingresosEfectivoBruto: number; gastosEfectivo: number; numIngresos: number; numEgresos: number;
     efectivoAcumulado: number;
   };
 }
@@ -87,7 +87,7 @@ export default function Reportes() {
           supabase.from("pagos").select("*, residentes(nombre)").gte("fecha_pago", primerDia).lte("fecha_pago", ultimoDia).order('fecha_pago'),
           supabase.from("egresos").select("*").gte("fecha", primerDia).lte("fecha", ultimoDia).order('fecha'),
           supabase.from("pagos").select("monto_total").eq("metodo_pago", "Efectivo").lt("fecha_pago", primerDia),
-          supabase.from("egresos").select("monto").lt("fecha", primerDia),
+          supabase.from("egresos").select("monto, metodo_pago").lt("fecha", primerDia),
         ]);
 
         const ingresos = resIng.data || [];
@@ -96,17 +96,19 @@ export default function Reportes() {
         const totalEgresos = egresos.reduce((s, e) => s + Number(e.monto), 0);
         const ingresosBanco = ingresos.filter(i => i.metodo_pago === 'Transferencia').reduce((s, i) => s + Number(i.monto_total), 0);
         const ingresosEfectivoBruto = ingresos.filter(i => i.metodo_pago === 'Efectivo').reduce((s, i) => s + Number(i.monto_total), 0);
+        const gastosEfectivo = egresos.filter(e => e.metodo_pago === 'Efectivo' || !e.metodo_pago).reduce((s, e) => s + Number(e.monto), 0);
         const efectivoAntAnterior =
           (pagosAnteriores.data?.reduce((s, p) => s + Number(p.monto_total), 0) || 0)
-          - (egresosAnteriores.data?.reduce((s, e) => s + Number(e.monto), 0) || 0);
-        const efectivoAcumulado = (ingresosEfectivoBruto - totalEgresos) + efectivoAntAnterior;
+          - (egresosAnteriores.data?.filter(e => e.metodo_pago === 'Efectivo' || !e.metodo_pago).reduce((s, e) => s + Number(e.monto), 0) || 0);
+        const efectivoAcumulado = (ingresosEfectivoBruto - gastosEfectivo) + efectivoAntAnterior;
 
         setDatosReporte({
           tipo: 'FINANCIERO', ingresos, egresos,
           summary: {
             totalIngresos, totalEgresos, saldoNeto: totalIngresos - totalEgresos,
-            ingresosBanco, ingresosEfectivo: ingresosEfectivoBruto - totalEgresos,
-            ingresosEfectivoBruto, numIngresos: ingresos.length, numEgresos: egresos.length,
+            ingresosBanco, ingresosEfectivo: ingresosEfectivoBruto - gastosEfectivo,
+            ingresosEfectivoBruto, gastosEfectivo,
+            numIngresos: ingresos.length, numEgresos: egresos.length,
             efectivoAcumulado,
           }
         });
@@ -267,8 +269,13 @@ export default function Reportes() {
                             ↑ Ingresó&nbsp;<span className="text-slate-700 font-black">{fmt(datosReporte.summary.ingresosEfectivoBruto)}</span>
                           </span>
                           <span className="text-[10px] text-slate-500 font-semibold">
-                            ↓ Gastos&nbsp;<span className="text-rose-500 font-black">{fmt(datosReporte.summary.totalEgresos)}</span>
+                            ↓ Gastos efectivo&nbsp;<span className="text-rose-500 font-black">{fmt(datosReporte.summary.gastosEfectivo)}</span>
                           </span>
+                          {(datosReporte.summary.totalEgresos - datosReporte.summary.gastosEfectivo) > 0 && (
+                            <span className="text-[10px] text-slate-400 font-semibold">
+                              🏦 Gastos transferencia&nbsp;<span className="text-slate-500 font-black">{fmt(datosReporte.summary.totalEgresos - datosReporte.summary.gastosEfectivo)}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
