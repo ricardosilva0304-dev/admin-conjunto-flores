@@ -9,7 +9,7 @@ import {
 
 // Torres y apartamentos disponibles (espejo de Residentes.tsx)
 const ESTRUCTURA_TORRES: Record<string, string[]> = {
-  "Torre 1": ["101","102","103","104","105","106","107","108","109","110"],
+  "Torre 1": ["101", "102", "103", "104", "105", "106", "107", "108", "109", "110"],
   "Torre 5": generarAptos(),
   "Torre 6": generarAptos(),
   "Torre 7": generarAptos(),
@@ -52,7 +52,7 @@ export default function PortalPage() {
       // 1. Buscar residente por torre + apartamento
       const { data: resData, error: resErr } = await supabase
         .from("residentes")
-        .select("id, nombre, torre, apartamento, email, telefono, num_carros, num_motos, num_bicis")
+        .select("id, nombre, torre, apartamento, email, celular, carros, motos, bicis")
         .eq("torre", torre)
         .eq("apartamento", apartamento)
         .single();
@@ -216,6 +216,14 @@ export default function PortalPage() {
             </button>
           </form>
         </div>
+
+        {/* Enlace al admin */}
+        <p className="text-center mt-6 text-[11px] text-slate-400">
+          ¿Eres administrador?{" "}
+          <a href="/" className="text-emerald-600 font-bold hover:underline">
+            Ir al panel admin
+          </a>
+        </p>
       </div>
     </main>
   );

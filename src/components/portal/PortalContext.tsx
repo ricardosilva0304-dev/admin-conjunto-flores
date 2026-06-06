@@ -7,10 +7,10 @@ export interface ResidentePortal {
   torre: string;
   apartamento: string;
   email: string;
-  telefono: string;
-  num_carros: number;
-  num_motos: number;
-  num_bicis: number;
+  celular: string;
+  carros: number;
+  motos: number;
+  bicis: number;
 }
 
 interface PortalContextValue {
@@ -21,8 +21,8 @@ interface PortalContextValue {
 
 const PortalContext = createContext<PortalContextValue>({
   residente: null,
-  setResidente: () => {},
-  logout: () => {},
+  setResidente: () => { },
+  logout: () => { },
 });
 
 const STORAGE_KEY = "portal_residente";
