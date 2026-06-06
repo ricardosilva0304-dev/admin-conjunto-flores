@@ -7,8 +7,7 @@ import {
   Command, Hash,
 } from "lucide-react";
 
-// ── Tipos de resultado ──────────────────────────────────────────────────────
-type ResultType = "residente" | "pago" | "deuda" | "reserva" | "documento";
+type ResultType = "residente" | "pago" | "deuda" | "reserva";
 
 interface SearchResult {
   id: string;
@@ -16,22 +15,20 @@ interface SearchResult {
   title: string;
   subtitle: string;
   meta?: string;
-  tab?: string;       // tab del admin al que navegar
-  highlight?: string; // término a destacar
+  tab?: string;
 }
 
 const TYPE_CONFIG: Record<ResultType, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
   residente: { icon: <User size={13} />, color: "text-blue-600", bg: "bg-blue-50", label: "Residente" },
-  pago: { icon: <Receipt size={13} />, color: "text-emerald-600", bg: "bg-emerald-50", label: "Pago" },
+  pago: { icon: <Receipt size={13} />, color: "text-emerald-600", bg: "bg-emerald-50", label: "Recibo" },
   deuda: { icon: <AlertTriangle size={13} />, color: "text-rose-600", bg: "bg-rose-50", label: "Deuda" },
   reserva: { icon: <CalendarCheck size={13} />, color: "text-violet-600", bg: "bg-violet-50", label: "Reserva" },
-  documento: { icon: <FileText size={13} />, color: "text-amber-600", bg: "bg-amber-50", label: "Documento" },
 };
 
-// Resalta el término buscado en un string
 function Highlight({ text, query }: { text: string; query: string }) {
   if (!query.trim()) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
   return (
     <>
       {parts.map((part, i) =>
@@ -41,6 +38,12 @@ function Highlight({ text, query }: { text: string; query: string }) {
       )}
     </>
   );
+}
+
+// Normaliza un término de búsqueda para unidades: "5101" → "5101", "5-101" → "5101"
+function normalizarTermino(q: string) {
+  // Quitar guiones y espacios para hacer match con "5101" o "T5-101"
+  return q.replace(/[-\s]/g, "").toLowerCase();
 }
 
 interface GlobalSearchProps {
@@ -56,101 +59,183 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // ── Abrir con Cmd+K / Ctrl+K ──────────────────────────────────────────────
+  // Cmd+K / Ctrl+K
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setOpen((p) => !p); }
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  // Focus al abrir
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 80);
-      setQuery("");
-      setResults([]);
-      setSelected(0);
+      setQuery(""); setResults([]); setSelected(0);
     }
   }, [open]);
 
-  // ── Búsqueda con debounce ─────────────────────────────────────────────────
   const buscar = useCallback(async (q: string) => {
     if (!q.trim() || q.length < 2) { setResults([]); return; }
     setLoading(true);
 
-    const term = q.trim().toLowerCase();
+    const raw = q.trim();
+    const term = raw.toLowerCase();
+    const norm = normalizarTermino(raw);   // sin guiones, minúsculas
+    const isNum = /^\d+$/.test(norm);
     const found: SearchResult[] = [];
 
     try {
-      // 1. Residentes
-      const { data: residentes } = await supabase
+      // ── 1. RESIDENTES ─────────────────────────────────────────────────────
+      // Busca por nombre, o por apartamento si es numérico, o Torre si contiene "torre"
+      let resQuery = supabase
         .from("residentes")
-        .select("id, nombre, torre, apartamento, email")
-        .or(`nombre.ilike.%${term}%,apartamento.ilike.%${term}%,email.ilike.%${term}%`)
-        .limit(4);
+        .select("id, nombre, torre, apartamento, email");
 
-      residentes?.forEach((r) => {
+      if (isNum && norm.length <= 4) {
+        // puede ser un apartamento: "5101" o parcial "510"
+        resQuery = resQuery.ilike("apartamento", `%${norm}%`);
+      } else {
+        resQuery = resQuery.ilike("nombre", `%${term}%`);
+      }
+
+      const { data: residentes } = await resQuery.limit(5);
+
+      // Si buscaron algo como "5-101" o "5101", también buscar por apartamento exacto
+      if (norm !== term) {
+        const { data: resPorApto } = await supabase
+          .from("residentes")
+          .select("id, nombre, torre, apartamento, email")
+          .ilike("apartamento", `%${norm}%`)
+          .limit(3);
+        if (resPorApto) {
+          const ids = new Set((residentes || []).map((r: any) => r.id));
+          resPorApto.forEach((r: any) => { if (!ids.has(r.id)) residentes?.push(r); });
+        }
+      }
+
+      residentes?.forEach((r: any) => {
         const unidad = `T${r.torre?.slice(-1)}-${r.apartamento}`;
         found.push({
           id: `r-${r.id}`, type: "residente",
           title: r.nombre,
           subtitle: `${r.torre} · Apto ${r.apartamento}`,
           meta: unidad,
-          tab: "deudores",
+          tab: "residentes",
         });
       });
 
-      // 2. Pagos (por nombre o número de recibo)
-      const isNum = /^\d+$/.test(term);
-      const { data: pagos } = await supabase
-        .from("pagos")
-        .select("id, numero_recibo, fecha_pago, monto_total, residentes(nombre, apartamento, torre)")
-        .or(isNum
-          ? `numero_recibo.eq.${term}`
-          : `residentes.nombre.ilike.%${term}%`
-        )
-        .limit(4);
+      // ── 2. PAGOS ──────────────────────────────────────────────────────────
+      // Estrategia: buscar primero IDs de residentes que coincidan con el nombre,
+      // luego buscar pagos de esos residentes. Evita el .or() en tabla relacionada.
+      if (isNum && norm.length <= 6) {
+        // Podría ser un número de recibo
+        const { data: pagos } = await supabase
+          .from("pagos")
+          .select("id, numero_recibo, fecha_pago, monto_total, residente_id")
+          .eq("numero_recibo", Number(norm))
+          .limit(4);
 
-      pagos?.forEach((p) => {
-        const res = p.residentes as any;
-        found.push({
-          id: `p-${p.id}`, type: "pago",
-          title: `Recibo #${p.numero_recibo}`,
-          subtitle: res ? `${res.nombre} · T${res.torre?.slice(-1)}-${res.apartamento}` : "—",
-          meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-          tab: "historial",
-        });
-      });
+        if (pagos?.length) {
+          // Obtener nombres de residentes
+          const ids = [...new Set(pagos.map((p: any) => p.residente_id))];
+          const { data: resPagos } = await supabase
+            .from("residentes")
+            .select("id, nombre, torre, apartamento")
+            .in("id", ids);
+          const resMap: Record<number, any> = {};
+          resPagos?.forEach((r: any) => { resMap[r.id] = r; });
 
-      // 3. Deudas pendientes
-      if (!isNum) {
-        const { data: deudas } = await supabase
-          .from("deudas_residentes")
-          .select("id, concepto_nombre, saldo_pendiente, residentes(nombre, apartamento, torre)")
-          .ilike("residentes.nombre", `%${term}%`)
-          .gt("saldo_pendiente", 0)
-          .limit(3);
-
-        deudas?.forEach((d) => {
-          const res = d.residentes as any;
-          if (!res) return;
-          found.push({
-            id: `d-${d.id}`, type: "deuda",
-            title: d.concepto_nombre,
-            subtitle: res.nombre,
-            meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
-            tab: "deudores",
+          pagos.forEach((p: any) => {
+            const res = resMap[p.residente_id];
+            found.push({
+              id: `p-${p.id}`, type: "pago",
+              title: `Recibo #${p.numero_recibo}`,
+              subtitle: res ? `${res.nombre} · T${res.torre?.slice(-1)}-${res.apartamento}` : "—",
+              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab: "recibos",
+            });
           });
-        });
+        }
+      } else {
+        // Buscar por nombre del residente: primero obtenemos sus IDs
+        const { data: resIds } = await supabase
+          .from("residentes")
+          .select("id")
+          .ilike("nombre", `%${term}%`)
+          .limit(10);
+
+        if (resIds?.length) {
+          const ids = resIds.map((r: any) => r.id);
+          const { data: pagos } = await supabase
+            .from("pagos")
+            .select("id, numero_recibo, fecha_pago, monto_total, residente_id")
+            .in("residente_id", ids)
+            .order("created_at", { ascending: false })
+            .limit(4);
+
+          const { data: resPagos } = await supabase
+            .from("residentes")
+            .select("id, nombre, torre, apartamento")
+            .in("id", ids);
+          const resMap: Record<number, any> = {};
+          resPagos?.forEach((r: any) => { resMap[r.id] = r; });
+
+          pagos?.forEach((p: any) => {
+            const res = resMap[p.residente_id];
+            found.push({
+              id: `p-${p.id}`, type: "pago",
+              title: `Recibo #${p.numero_recibo}`,
+              subtitle: res ? `${res.nombre} · T${res.torre?.slice(-1)}-${res.apartamento}` : "—",
+              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab: "recibos",
+            });
+          });
+        }
       }
 
-      // 4. Reservas
+      // ── 3. DEUDAS ─────────────────────────────────────────────────────────
+      // Mismo patrón: buscar residente IDs primero, luego deudas de esos IDs
+      if (!isNum || norm.length > 4) {
+        const { data: resIds } = await supabase
+          .from("residentes")
+          .select("id")
+          .ilike("nombre", `%${term}%`)
+          .limit(10);
+
+        if (resIds?.length) {
+          const ids = resIds.map((r: any) => r.id);
+          const { data: deudas } = await supabase
+            .from("deudas_residentes")
+            .select("id, concepto_nombre, saldo_pendiente, residente_id")
+            .in("residente_id", ids)
+            .gt("saldo_pendiente", 0)
+            .limit(4);
+
+          const { data: resDeudas } = await supabase
+            .from("residentes")
+            .select("id, nombre, torre, apartamento")
+            .in("id", ids);
+          const resMap: Record<number, any> = {};
+          resDeudas?.forEach((r: any) => { resMap[r.id] = r; });
+
+          deudas?.forEach((d: any) => {
+            const res = resMap[d.residente_id];
+            if (!res) return;
+            found.push({
+              id: `d-${d.id}`, type: "deuda",
+              title: d.concepto_nombre,
+              subtitle: `${res.nombre} · T${res.torre?.slice(-1)}-${res.apartamento}`,
+              meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
+              tab: "deudores",
+            });
+          });
+        }
+      }
+
+      // ── 4. RESERVAS ───────────────────────────────────────────────────────
+      // residente_nombre y residente_unidad son columnas propias (no join), ok usar .or()
       const { data: reservas } = await supabase
         .from("reservas")
         .select("id, zona, fecha, jornada, residente_nombre, residente_unidad")
@@ -158,7 +243,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
         .gte("fecha", new Date().toISOString().slice(0, 10))
         .limit(3);
 
-      reservas?.forEach((r) => {
+      reservas?.forEach((r: any) => {
         found.push({
           id: `z-${r.id}`, type: "reserva",
           title: r.zona,
@@ -169,7 +254,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       });
 
     } catch (err) {
-      console.error("Search error:", err);
+      console.error("GlobalSearch error:", err);
     }
 
     setResults(found);
@@ -180,20 +265,17 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   useEffect(() => {
     clearTimeout(debounceRef.current);
     if (query.length >= 2) {
-      debounceRef.current = setTimeout(() => buscar(query), 250);
+      debounceRef.current = setTimeout(() => buscar(query), 280);
     } else {
       setResults([]);
     }
     return () => clearTimeout(debounceRef.current);
   }, [query, buscar]);
 
-  // ── Navegación por teclado ─────────────────────────────────────────────────
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(s + 1, results.length - 1)); }
     if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(s - 1, 0)); }
-    if (e.key === "Enter" && results[selected]) {
-      handleSelect(results[selected]);
-    }
+    if (e.key === "Enter" && results[selected]) handleSelect(results[selected]);
   };
 
   const handleSelect = (result: SearchResult) => {
@@ -202,13 +284,12 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     setQuery("");
   };
 
-  // Agrupar por tipo
   const grouped = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
     if (!acc[r.type]) acc[r.type] = [];
     acc[r.type].push(r);
     return acc;
   }, {});
-  const ORDER: ResultType[] = ["residente", "pago", "deuda", "reserva", "documento"];
+  const ORDER: ResultType[] = ["residente", "pago", "deuda", "reserva"];
   const flatResults = ORDER.flatMap((t) => grouped[t] || []);
 
   if (!open) {
@@ -231,14 +312,9 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[900]"
-        onClick={() => setOpen(false)}
-      />
+      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[900]" onClick={() => setOpen(false)} />
 
-      {/* Palette */}
-      <div className="fixed top-[12vh] left-1/2 -translate-x-1/2 w-full max-w-xl z-[1000] px-4">
+      <div className="fixed top-[10vh] left-1/2 -translate-x-1/2 w-full max-w-xl z-[1000] px-4">
         <div className="bg-white rounded-3xl shadow-2xl shadow-slate-900/20 border border-slate-100 overflow-hidden">
 
           {/* Input */}
@@ -252,7 +328,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Buscar residente, recibo, reserva..."
+              placeholder="Nombre, apartamento (5101 ó 5-101), recibo..."
               className="flex-1 bg-transparent text-slate-800 font-medium text-sm outline-none placeholder:text-slate-400"
             />
             {query && (
@@ -270,10 +346,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             {query.length < 2 ? (
               <div className="px-5 py-10 text-center">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                  Escribe al menos 2 caracteres para buscar
+                  Escribe al menos 2 caracteres
                 </p>
                 <p className="text-[10px] text-slate-300 mt-2">
-                  Residentes · Recibos de pago · Deudas · Reservas
+                  Nombre · Apartamento (5101 ó 5-101) · Número de recibo · Zona
                 </p>
               </div>
             ) : results.length === 0 && !loading ? (
@@ -289,27 +365,22 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                   const conf = TYPE_CONFIG[type];
                   return (
                     <div key={type}>
-                      {/* Group label */}
                       <p className="px-4 pt-3 pb-1 text-[9px] font-black text-slate-400 uppercase tracking-widest">
                         {conf.label}
                       </p>
                       {grouped[type].map((result) => {
                         const globalIdx = flatResults.indexOf(result);
-                        const isSelected = globalIdx === selected;
+                        const isSel = globalIdx === selected;
                         return (
                           <button
                             key={result.id}
                             onClick={() => handleSelect(result)}
                             onMouseEnter={() => setSelected(globalIdx)}
-                            className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-left ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"
-                              }`}
+                            className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-left ${isSel ? "bg-slate-50" : "hover:bg-slate-50"}`}
                           >
-                            {/* Type icon */}
                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${conf.bg} ${conf.color}`}>
                               {conf.icon}
                             </div>
-
-                            {/* Text */}
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-black text-slate-800 truncate">
                                 <Highlight text={result.title} query={query} />
@@ -318,17 +389,12 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                                 <Highlight text={result.subtitle} query={query} />
                               </p>
                             </div>
-
-                            {/* Meta */}
                             {result.meta && (
                               <span className={`flex-shrink-0 text-[10px] font-black px-2 py-1 rounded-lg ${conf.bg} ${conf.color}`}>
                                 {result.meta}
                               </span>
                             )}
-
-                            {isSelected && (
-                              <ArrowRight size={13} className="flex-shrink-0 text-slate-400" />
-                            )}
+                            {isSel && <ArrowRight size={13} className="flex-shrink-0 text-slate-400" />}
                           </button>
                         );
                       })}
@@ -339,7 +405,6 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             )}
           </div>
 
-          {/* Footer */}
           {results.length > 0 && (
             <div className="px-4 py-2.5 border-t border-slate-100 flex items-center gap-4 text-[10px] text-slate-400 font-bold">
               <span className="flex items-center gap-1">
@@ -348,7 +413,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
               </span>
               <span className="flex items-center gap-1">
                 <kbd className="bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-[9px]">↵</kbd>
-                ir a módulo
+                ir al módulo
               </span>
               <span className="ml-auto">{results.length} resultado{results.length !== 1 ? "s" : ""}</span>
             </div>
