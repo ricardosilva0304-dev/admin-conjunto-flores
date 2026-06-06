@@ -21,11 +21,11 @@ interface SearchResult {
 }
 
 const TYPE_CONFIG: Record<ResultType, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
-  residente: { icon: <User size={13} />,        color: "text-blue-600",    bg: "bg-blue-50",    label: "Residente" },
-  pago:      { icon: <Receipt size={13} />,     color: "text-emerald-600", bg: "bg-emerald-50", label: "Pago" },
-  deuda:     { icon: <AlertTriangle size={13}/>,color: "text-rose-600",    bg: "bg-rose-50",    label: "Deuda" },
-  reserva:   { icon: <CalendarCheck size={13}/>,color: "text-violet-600",  bg: "bg-violet-50",  label: "Reserva" },
-  documento: { icon: <FileText size={13} />,    color: "text-amber-600",   bg: "bg-amber-50",   label: "Documento" },
+  residente: { icon: <User size={13} />, color: "text-blue-600", bg: "bg-blue-50", label: "Residente" },
+  pago: { icon: <Receipt size={13} />, color: "text-emerald-600", bg: "bg-emerald-50", label: "Pago" },
+  deuda: { icon: <AlertTriangle size={13} />, color: "text-rose-600", bg: "bg-rose-50", label: "Deuda" },
+  reserva: { icon: <CalendarCheck size={13} />, color: "text-violet-600", bg: "bg-violet-50", label: "Reserva" },
+  documento: { icon: <FileText size={13} />, color: "text-amber-600", bg: "bg-amber-50", label: "Documento" },
 };
 
 // Resalta el término buscado en un string
@@ -54,7 +54,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounceRef = useRef<NodeJS.Timeout>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // ── Abrir con Cmd+K / Ctrl+K ──────────────────────────────────────────────
   useEffect(() => {
@@ -190,7 +190,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   // ── Navegación por teclado ─────────────────────────────────────────────────
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(s + 1, results.length - 1)); }
-    if (e.key === "ArrowUp")   { e.preventDefault(); setSelected((s) => Math.max(s - 1, 0)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(s - 1, 0)); }
     if (e.key === "Enter" && results[selected]) {
       handleSelect(results[selected]);
     }
@@ -301,9 +301,8 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                             key={result.id}
                             onClick={() => handleSelect(result)}
                             onMouseEnter={() => setSelected(globalIdx)}
-                            className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-left ${
-                              isSelected ? "bg-slate-50" : "hover:bg-slate-50"
-                            }`}
+                            className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-left ${isSelected ? "bg-slate-50" : "hover:bg-slate-50"
+                              }`}
                           >
                             {/* Type icon */}
                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${conf.bg} ${conf.color}`}>
