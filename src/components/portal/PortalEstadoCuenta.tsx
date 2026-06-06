@@ -27,7 +27,7 @@ interface Pago {
   monto_total: number;
   metodo_pago: string;
   concepto_texto: string;
-  referencia?: string;
+  comprobante?: string;
 }
 
 export default function PortalEstadoCuenta() {
@@ -53,9 +53,9 @@ export default function PortalEstadoCuenta() {
         .gt("saldo_pendiente", 0),
       supabase
         .from("pagos")
-        .select("id, numero_recibo, fecha_pago, monto_total, metodo_pago, concepto_texto, referencia")
+        .select("id, numero_recibo, fecha_pago, monto_total, metodo_pago, concepto_texto, comprobante")
         .eq("residente_id", residente.id)
-        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(20),
     ]);
     if (dRes.data) setDeudas(dRes.data);
@@ -129,9 +129,9 @@ export default function PortalEstadoCuenta() {
       y += 40;
       campo("Fecha", fecha, col1, y);
       campo("Método de pago", pago.metodo_pago.toUpperCase(), col2, y);
-      if (pago.referencia) {
+      if (pago.comprobante) {
         y += 40;
-        campo("Referencia / Comprobante", pago.referencia, col1, y);
+        campo("Comprobante / Referencia", pago.comprobante, col1, y);
       }
       y += 50;
 
@@ -217,28 +217,24 @@ export default function PortalEstadoCuenta() {
     <div className="space-y-5">
 
       {/* ── ESTADO GENERAL ─────────────────────────────────────── */}
-      <div className={`rounded-2xl p-5 sm:p-6 border flex flex-col sm:flex-row sm:items-center gap-4 ${
-        esPazYSalvo
+      <div className={`rounded-2xl p-5 sm:p-6 border flex flex-col sm:flex-row sm:items-center gap-4 ${esPazYSalvo
           ? "bg-emerald-50 border-emerald-200"
           : "bg-rose-50 border-rose-200"
-      }`}>
-        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-          esPazYSalvo ? "bg-emerald-100" : "bg-rose-100"
         }`}>
+        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${esPazYSalvo ? "bg-emerald-100" : "bg-rose-100"
+          }`}>
           {esPazYSalvo
             ? <CheckCircle2 className="text-emerald-600" size={24} />
             : <AlertTriangle className="text-rose-600" size={24} />
           }
         </div>
         <div className="flex-1">
-          <h2 className={`font-black text-base uppercase tracking-tight ${
-            esPazYSalvo ? "text-emerald-800" : "text-rose-800"
-          }`}>
+          <h2 className={`font-black text-base uppercase tracking-tight ${esPazYSalvo ? "text-emerald-800" : "text-rose-800"
+            }`}>
             {esPazYSalvo ? "Paz y salvo ✓" : "Tienes saldo pendiente"}
           </h2>
-          <p className={`text-xs mt-0.5 font-medium ${
-            esPazYSalvo ? "text-emerald-600" : "text-rose-600"
-          }`}>
+          <p className={`text-xs mt-0.5 font-medium ${esPazYSalvo ? "text-emerald-600" : "text-rose-600"
+            }`}>
             {esPazYSalvo
               ? "Tu unidad está al día con todas las obligaciones."
               : `Saldo total con mora: $${totalDeuda.toLocaleString("es-CO")}`
