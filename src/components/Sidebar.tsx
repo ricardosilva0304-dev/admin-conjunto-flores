@@ -2,22 +2,23 @@
 import {
   LayoutDashboard, History, Wallet, Receipt, Zap,
   LogOut, UserCircle2, Users, MapPin, BarChart3, Settings,
-  Flower2, ChevronRight, FolderOpen
+  Flower2, ChevronRight, FolderOpen, Globe
 } from "lucide-react";
 
 const menuItems = [
-  { id: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={18} /> },
-  { id: 'balance', label: 'Saldos', icon: <History size={18} /> },
-  { id: 'ingresos', label: 'Ingresos', icon: <Wallet size={18} /> },
-  { id: 'recibos', label: 'Historial Recibos', icon: <Receipt size={18} /> },
-  { id: 'causacion', label: 'Causación Mensual', icon: <Zap size={18} /> },
-  { id: 'egresos', label: 'Egresos', icon: <LogOut size={18} className="rotate-180" /> },
-  { id: 'deudores', label: 'Cartera & Mora', icon: <UserCircle2 size={18} /> },
-  { id: 'residentes', label: 'Residentes', icon: <Users size={18} /> },
-  { id: 'documentos', label: 'Documentos', icon: <FolderOpen size={18} /> },
-  { id: 'zonas', label: 'Reservas Áreas', icon: <MapPin size={18} /> },
-  { id: 'reportes', label: 'Reportes Mensuales', icon: <BarChart3 size={18} /> },
-  { id: 'config', label: 'Configuración', icon: <Settings size={18} /> },
+  { id: 'resumen',    label: 'Resumen',            icon: <LayoutDashboard size={18} /> },
+  { id: 'balance',    label: 'Saldos',              icon: <History size={18} /> },
+  { id: 'ingresos',   label: 'Ingresos',            icon: <Wallet size={18} /> },
+  { id: 'recibos',    label: 'Historial Recibos',   icon: <Receipt size={18} /> },
+  { id: 'causacion',  label: 'Causación Mensual',   icon: <Zap size={18} /> },
+  { id: 'egresos',    label: 'Egresos',             icon: <LogOut size={18} className="rotate-180" /> },
+  { id: 'deudores',   label: 'Cartera & Mora',      icon: <UserCircle2 size={18} /> },
+  { id: 'residentes', label: 'Residentes',          icon: <Users size={18} /> },
+  { id: 'documentos', label: 'Documentos',          icon: <FolderOpen size={18} /> },
+  { id: 'zonas',      label: 'Reservas Áreas',      icon: <MapPin size={18} /> },
+  { id: 'reportes',   label: 'Reportes Mensuales',  icon: <BarChart3 size={18} /> },
+  { id: 'config',     label: 'Configuración',       icon: <Settings size={18} /> },
+  { id: 'portal',     label: 'Portal Residentes',   icon: <Globe size={18} /> },
 ];
 
 interface SidebarProps {
