@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import {
   Search, Printer, FileText, Loader2, Hash,
   ChevronDown, FolderOpen, Folder,
-  Calendar, User, Trash2, AlertTriangle, X
+  Calendar, Trash2, AlertTriangle, X
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
 
@@ -204,12 +204,19 @@ export default function HistorialRecibos() {
   // ── RENDER CARPETA (reutilizable) ────────────────────────────────────────
   function renderCarpeta(grupo: any, apto: string) {
     const abierto = carpetasAbiertas.includes(grupo.info.id);
+    // Formato Torre-Apto: "Torre 5" + "101" → "T5-101"
+    const torreLabel = grupo.info.torre?.replace("Torre ", "T") ?? "T?";
+    const unidadCorta = `${torreLabel}-${apto}`;
+    // Primera parte del nombre (primer nombre + primer apellido)
+    const nombreCorto = grupo.info.nombre
+      ?.split(" ").slice(0, 2).join(" ") ?? "";
+
     return (
       <div
         key={grupo.info.id}
         className={`border rounded-xl overflow-hidden transition-all duration-200 ${abierto
           ? "border-emerald-400 shadow-lg ring-1 ring-emerald-400/20 col-span-2 sm:col-span-4"
-          : "border-slate-200 hover:border-emerald-300"
+          : "border-slate-200 hover:border-slate-300 hover:shadow-sm"
           }`}
       >
         <button
@@ -219,22 +226,33 @@ export default function HistorialRecibos() {
             : "bg-white p-3 hover:bg-slate-50"
             }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${abierto ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
-                {abierto ? <FolderOpen size={16} /> : <Folder size={16} />}
+          <div className="flex items-start justify-between gap-2">
+            {/* Izquierda: badge unidad + nombre + recibos */}
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div className={`shrink-0 mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${abierto ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
+                {abierto ? <FolderOpen size={15} /> : <Folder size={15} />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black text-slate-900 uppercase leading-tight truncate">
-                  Apto {apto}
+                {/* Badge torre-apto */}
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className={`inline-block text-[10px] font-black tracking-widest px-1.5 py-0.5 rounded-md leading-none ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                    {unidadCorta}
+                  </span>
+                </div>
+                {/* Nombre del propietario */}
+                <p className="text-xs font-black text-slate-800 leading-tight truncate">
+                  {nombreCorto}
                 </p>
-                <p className="text-[9px] font-bold text-slate-400 truncate">
+                {/* Conteo recibos */}
+                <p className="text-[9px] font-bold text-slate-400 mt-0.5">
                   {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
                 </p>
               </div>
             </div>
+
+            {/* Derecha: total + chevron */}
             <div className="flex items-center gap-2 shrink-0">
-              <div className="text-right hidden sm:block">
+              <div className="text-right">
                 <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Total</p>
                 <p className="text-xs font-black text-emerald-600 tabular-nums">
                   ${grupo.totalHistorico.toLocaleString("es-CO")}
@@ -246,16 +264,6 @@ export default function HistorialRecibos() {
               />
             </div>
           </div>
-          {abierto && (
-            <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-              <p className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                <User size={10} /> {grupo.info.nombre}
-              </p>
-              <p className="text-[10px] font-black text-emerald-600 sm:hidden">
-                Total: ${grupo.totalHistorico.toLocaleString("es-CO")}
-              </p>
-            </div>
-          )}
         </button>
 
         {abierto && (
