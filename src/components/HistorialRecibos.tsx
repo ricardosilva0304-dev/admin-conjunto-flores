@@ -210,53 +210,61 @@ export default function HistorialRecibos() {
   // ── RENDER CARPETA (reutilizable) ────────────────────────────────────────
   function renderCarpeta(grupo: any, apto: string) {
     const abierto = carpetasAbiertas.includes(grupo.info.id) || busquedaEsRecibo;
-    const torreLabel = grupo.info.torre?.replace("Torre ", "T") ?? "T?";
-    const unidadCorta = `${torreLabel}-${apto}`;
+    const torreNum = grupo.info.torre?.slice(-1) ?? "?";
+    const unidadCorta = `${torreNum} - ${apto}`;
     const nombreCompleto = grupo.info.nombre ?? "";
+    const iniciales = nombreCompleto.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase();
 
     return (
       <div
         key={grupo.info.id}
-        className={`border rounded-2xl overflow-hidden transition-all duration-200 ${abierto
-          ? "border-emerald-400 shadow-lg ring-1 ring-emerald-400/20 col-span-2 sm:col-span-4"
-          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
+        className={`rounded-2xl overflow-hidden transition-all duration-200 border bg-white
+          ${abierto
+            ? "border-emerald-300 shadow-lg ring-2 ring-emerald-400/15 col-span-2 sm:col-span-4"
+            : "border-slate-200 hover:border-slate-300 hover:shadow-md"
           }`}
       >
         {/* ── CABECERA DE CARPETA ── */}
-        <div className={`px-5 py-5 ${abierto ? "bg-gradient-to-r from-emerald-50 to-white" : "bg-white"}`}>
-          <div className="flex items-center justify-between gap-3">
+        <div className={`p-4 sm:p-5 transition-colors ${abierto ? "bg-slate-50" : "bg-white"}`}>
 
-            {/* Izquierda: icono + info */}
-            <div className="flex items-center gap-4 min-w-0">
-              <div className={`shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${abierto ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
-                {abierto ? <FolderOpen size={22} /> : <Folder size={22} />}
-              </div>
-              <div className="min-w-0">
-                <span className={`inline-block text-[11px] font-black tracking-widest px-2.5 py-1 rounded-lg leading-none mb-2 ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                  {unidadCorta}
-                </span>
-                <p className="text-base font-black text-slate-900 uppercase leading-tight truncate">
-                  {nombreCompleto}
-                </p>
-                <p className="text-xs font-semibold text-slate-400 mt-1">
-                  {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
-                </p>
-              </div>
+          {/* Avatar centrado + info */}
+          <div className="flex flex-col items-center text-center gap-3 mb-4">
+            {/* Avatar con iniciales */}
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-base shrink-0 transition-all
+              ${abierto ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>
+              {iniciales || <FileText size={20} />}
             </div>
 
-            {/* Derecha: botón Ver Recibos */}
-            {!busquedaEsRecibo && (
-              <button
-                onClick={() => toggleCarpeta(grupo.info.id)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${abierto
-                    ? "bg-emerald-500 text-white hover:bg-emerald-600"
-                    : "bg-slate-900 text-white hover:bg-slate-700"
-                  }`}
-              >
-                {abierto ? "Cerrar" : "Ver Recibos"}
-              </button>
-            )}
+            {/* Unidad */}
+            <p className="text-xs font-black text-slate-400 tracking-widest uppercase">
+              {unidadCorta}
+            </p>
+
+            {/* Nombre */}
+            <p className="text-sm font-black text-slate-900 uppercase leading-tight line-clamp-2 px-2">
+              {nombreCompleto}
+            </p>
+
+            {/* Cantidad de recibos */}
+            <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide
+              ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+              {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
+            </span>
           </div>
+
+          {/* Botón Ver Recibos */}
+          {!busquedaEsRecibo && (
+            <button
+              onClick={() => toggleCarpeta(grupo.info.id)}
+              className={`w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all active:scale-[0.97]
+                ${abierto
+                  ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                  : "bg-slate-900 text-white hover:bg-slate-700"
+                }`}
+            >
+              {abierto ? "Cerrar" : "Ver recibos"}
+            </button>
+          )}
         </div>
 
         {abierto && (
