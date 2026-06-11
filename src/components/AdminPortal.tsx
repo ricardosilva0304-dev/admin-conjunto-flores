@@ -637,7 +637,7 @@ function GestionComunicados() {
             {/* Imagen si existe */}
             {c.imagen_url && (
               <div className="relative">
-                <img src={c.imagen_url} alt={c.titulo} className="w-full max-h-40 object-cover" />
+                <img src={c.imagen_url} alt={c.titulo} className="w-full rounded-xl object-contain mt-3 border border-slate-100 bg-white" />
                 {!c.activo && (
                   <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
                     <span className="text-white text-xs font-black bg-slate-900/60 px-3 py-1.5 rounded-full uppercase tracking-wide">Oculto</span>

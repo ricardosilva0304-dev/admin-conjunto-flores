@@ -96,7 +96,7 @@ export default function PortalComunicados() {
           <div className={`px-4 pb-5 pt-1 border-t ${c.importante ? "border-amber-100" : "border-slate-100"}`}>
             {c.imagen_url && (
               <img src={c.imagen_url} alt={c.titulo}
-                className="w-full rounded-xl object-contain mt-3 border border-slate-100 bg-white" />
+                className="w-full rounded-xl object-contain mt-3 border border-slate-100 bg-white" /> 
             )}
             <div className={`rounded-xl p-4 mt-3 ${c.importante ? "bg-amber-50" : "bg-slate-50"}`}>
               {c.cuerpo.split("\n").map((parrafo, i) => (
