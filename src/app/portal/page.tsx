@@ -164,11 +164,6 @@ export default function PortalPage() {
             </button>
           </form>
         </div>
-
-        <p className="text-center mt-5 text-xs text-slate-400">
-          ¿Eres administrador?{" "}
-          <a href="/" className="text-emerald-600 font-bold hover:underline">Ir al panel</a>
-        </p>
       </div>
     </main>
   );

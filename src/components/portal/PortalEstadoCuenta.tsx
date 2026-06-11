@@ -194,8 +194,62 @@ export default function PortalEstadoCuenta() {
   const [deudas, setDeudas] = useState<Deuda[]>([]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
+  const [descargando, setDescargando] = useState<number | null>(null);
+
   const [historialAbierto, setHistorialAbierto] = useState(false);
-  const [reciboAbierto, setReciboAbierto] = useState<Pago | null>(null);
+
+  async function descargarPDF(p: Pago) {
+    if (!residente) return;
+    setDescargando(p.id);
+    const unidad = `T${residente.torre.slice(-1)}-${residente.apartamento}`;
+    const fecha = new Date(p.fecha_pago + "T12:00:00")
+      .toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" })
+      .toUpperCase();
+    const datos = {
+      numero: p.numero_recibo, fecha, nombre: residente.nombre, unidad,
+      valor: Number(p.monto_total), concepto: p.concepto_texto || "",
+      metodo: p.metodo_pago, comprobante: p.comprobante || "",
+      saldoAnterior: Number(p.saldo_anterior) || 0,
+    };
+
+    try {
+      // Renderizar recibo en div oculto
+      const container = document.createElement("div");
+      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
+      document.body.appendChild(container);
+
+      const { createRoot } = await import("react-dom/client");
+      const root = createRoot(container);
+      const { flushSync } = await import("react-dom");
+      flushSync(() => {
+        root.render(<ReciboParaPDF datos={datos} />);
+      });
+
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(container, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
+        logging: false, allowTaint: false, windowWidth: 900,
+      });
+
+      root.unmount();
+      document.body.removeChild(container);
+
+      const jsPDF = (await import("jspdf")).default;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      const yOffset = imgH < (pageH - margin * 2) ? (pageH - imgH) / 2 : margin;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, yOffset, usableW, imgH);
+      pdf.save(`RC-${p.numero_recibo}_${unidad}.pdf`);
+    } catch (err) {
+      console.error("Error PDF:", err);
+    } finally {
+      setDescargando(null);
+    }
+  }
 
   useEffect(() => { if (residente) cargarDatos(); }, [residente]);
 
@@ -368,10 +422,14 @@ export default function PortalEstadoCuenta() {
                         <p className="text-[11px] text-slate-400 font-medium mt-0.5">{fecha} · {p.metodo_pago}</p>
                       </div>
                       <p className="text-sm font-black text-emerald-600 tabular-nums flex-shrink-0">${Number(p.monto_total).toLocaleString("es-CO")}</p>
-                      <button onClick={() => setReciboAbierto(p)}
-                        className="ml-1 flex-shrink-0 p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-400 transition-all active:scale-95 border border-slate-100"
-                        title="Ver recibo">
-                        <FileDown size={14} />
+                      <button onClick={() => descargarPDF(p)}
+                        disabled={descargando === p.id}
+                        className="ml-1 flex-shrink-0 p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-400 transition-all active:scale-95 border border-slate-100 disabled:opacity-50"
+                        title="Descargar recibo PDF">
+                        {descargando === p.id
+                          ? <Loader2 size={14} className="animate-spin" />
+                          : <FileDown size={14} />
+                        }
                       </button>
                     </div>
                   );
@@ -382,9 +440,6 @@ export default function PortalEstadoCuenta() {
         )}
       </div>
 
-      {reciboAbierto && residente && (
-        <ReciboModal pago={reciboAbierto} residente={residente} onClose={() => setReciboAbierto(null)} />
-      )}
     </div>
   );
 }
