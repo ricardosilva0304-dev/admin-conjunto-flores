@@ -742,4 +742,4 @@ export default function AdminPortal() {
       {tab === "comunicados" && <GestionComunicados />}
     </div>
   );
-}
+} 
