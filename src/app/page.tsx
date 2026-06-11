@@ -127,19 +127,19 @@ export default function App() {
   };
 
   const sectionMeta: any = {
-    resumen:    { label: "Panel Principal",    labelShort: "Dashboard",  icon: <LayoutDashboard size={20} strokeWidth={2.5} /> },
-    balance:    { label: "Balance Histórico",  labelShort: "Balance",    icon: <History size={20} strokeWidth={2.5} /> },
-    ingresos:   { label: "Caja de Ingresos",   labelShort: "Ingresos",   icon: <Wallet size={20} strokeWidth={2.5} /> },
-    recibos:    { label: "Historial Recibos",  labelShort: "Recibos",    icon: <Receipt size={20} strokeWidth={2.5} /> },
-    causacion:  { label: "Causación Mensual",  labelShort: "Causación",  icon: <Zap size={20} strokeWidth={2.5} /> },
-    egresos:    { label: "Gestión de Gastos",  labelShort: "Egresos",    icon: <LogOut size={20} strokeWidth={2.5} /> },
-    deudores:   { label: "Control Cartera",    labelShort: "Cartera",    icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
-    residentes: { label: "Base Residentes",    labelShort: "Residentes", icon: <Users size={20} strokeWidth={2.5} /> },
-    documentos: { label: "Documentos",         labelShort: "Docs",       icon: <FolderOpen size={20} strokeWidth={2.5} /> },
-    zonas:      { label: "Reservas Áreas",     labelShort: "Zonas",      icon: <MapPin size={20} strokeWidth={2.5} /> },
-    reportes:   { label: "Reporte Mensual",    labelShort: "Reportes",   icon: <BarChart3 size={20} strokeWidth={2.5} /> },
-    config:     { label: "Configuración",      labelShort: "Config",     icon: <Settings size={20} strokeWidth={2.5} /> },
-    portal:     { label: "Portal Residentes",  labelShort: "Portal",     icon: <Globe size={20} strokeWidth={2.5} /> },
+    resumen: { label: "Panel Principal", labelShort: "Dashboard", icon: <LayoutDashboard size={20} strokeWidth={2.5} /> },
+    balance: { label: "Balance Histórico", labelShort: "Balance", icon: <History size={20} strokeWidth={2.5} /> },
+    ingresos: { label: "Caja de Ingresos", labelShort: "Ingresos", icon: <Wallet size={20} strokeWidth={2.5} /> },
+    recibos: { label: "Historial Recibos", labelShort: "Recibos", icon: <Receipt size={20} strokeWidth={2.5} /> },
+    causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
+    egresos: { label: "Gestión de Gastos", labelShort: "Egresos", icon: <LogOut size={20} strokeWidth={2.5} /> },
+    deudores: { label: "Control Cartera", labelShort: "Cartera", icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
+    residentes: { label: "Base Residentes", labelShort: "Residentes", icon: <Users size={20} strokeWidth={2.5} /> },
+    documentos: { label: "Documentos", labelShort: "Docs", icon: <FolderOpen size={20} strokeWidth={2.5} /> },
+    zonas: { label: "Reservas Áreas", labelShort: "Zonas", icon: <MapPin size={20} strokeWidth={2.5} /> },
+    reportes: { label: "Reporte Mensual", labelShort: "Reportes", icon: <BarChart3 size={20} strokeWidth={2.5} /> },
+    config: { label: "Configuración", labelShort: "Config", icon: <Settings size={20} strokeWidth={2.5} /> },
+    portal: { label: "Portal Residentes", labelShort: "Portal", icon: <Globe size={20} strokeWidth={2.5} /> },
   };
 
   const currentMeta = sectionMeta[activeTab] || { label: activeTab, labelShort: activeTab, icon: <Info size={20} /> };
@@ -231,27 +231,27 @@ export default function App() {
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
 
         {/* ── HEADER ────────────────────────────────────────────── */}
-        <header className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-100 z-50 transition-all px-3 py-2.5 md:px-10 md:py-4">
+        <header className="sticky top-0 bg-black z-50 px-3 py-2.5 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-2">
 
             {/* IZQUIERDA: Hamburger + Sección */}
-            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="md:hidden flex-shrink-0 p-2 bg-slate-50 text-slate-600 rounded-xl hover:bg-slate-100 active:scale-95 transition-all"
+                className="md:hidden flex-shrink-0 p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-xl active:scale-95 transition-all"
               >
                 <Menu size={18} strokeWidth={2.5} />
               </button>
 
-              <div className="hidden sm:flex w-9 h-9 md:w-11 md:h-11 bg-emerald-50 text-emerald-600 rounded-xl md:rounded-2xl items-center justify-center shadow-sm shadow-emerald-500/10 flex-shrink-0">
+              <div className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 bg-white/10 text-emerald-400 rounded-xl items-center justify-center flex-shrink-0">
                 {currentMeta.icon}
               </div>
 
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] leading-none mb-0.5 hidden sm:block">
+                <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] leading-none mb-0.5 hidden sm:block">
                   Plataforma de Gestión
                 </span>
-                <h1 className="font-black tracking-tight leading-none text-slate-900 truncate text-base sm:text-lg md:text-xl">
+                <h1 className="font-black tracking-tight leading-none text-white truncate text-base sm:text-lg">
                   <span className="sm:hidden">{currentMeta.labelShort}</span>
                   <span className="hidden sm:inline">{currentMeta.label}</span>
                   <span className="inline-block w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse ml-2 align-middle" />
@@ -259,30 +259,28 @@ export default function App() {
               </div>
             </div>
 
-            {/* DERECHA: Búsqueda global + Reloj */}
-            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            {/* DERECHA: Búsqueda global + Reloj + Fecha */}
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
 
               {/* ── BÚSQUEDA GLOBAL ── */}
               <GlobalSearch onNavigate={(tab) => setActiveTab(tab)} />
 
               {/* Hora */}
-              <div className="flex items-baseline gap-1 text-slate-900">
-                <span className="font-black tabular-nums tracking-tighter text-lg md:text-2xl">
+              <div className="flex items-baseline gap-0.5">
+                <span className="font-black tabular-nums tracking-tighter text-lg md:text-2xl text-white">
                   {currentTime.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })}
                 </span>
-                <span className="text-[10px] md:text-xs font-bold text-emerald-500 opacity-80 tabular-nums">
+                <span className="text-[10px] md:text-xs font-bold text-emerald-500 tabular-nums ml-0.5">
                   {currentTime.getSeconds().toString().padStart(2, '0')}
                 </span>
               </div>
 
               {/* Fecha */}
-              <div className="hidden sm:block ml-1 md:ml-2 pl-2 md:pl-3 border-l border-slate-100">
-                <div className="px-1.5 md:px-2 py-0.5 bg-slate-50 border border-slate-100 rounded text-[8px] md:text-[9px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  <Calendar size={9} className="text-slate-400 flex-shrink-0" />
-                  <span className="hidden sm:inline">
-                    {currentTime.toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}
-                  </span>
-                </div>
+              <div className="hidden sm:flex items-center gap-1.5 pl-3 border-l border-white/10">
+                <Calendar size={10} className="text-white/30 flex-shrink-0" />
+                <span className="text-[10px] font-bold text-white/50 uppercase tracking-wide">
+                  {currentTime.toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}
+                </span>
               </div>
             </div>
           </div>
@@ -291,19 +289,19 @@ export default function App() {
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
         <div className="flex-1 p-3 sm:p-6 md:p-12 max-w-[1400px] w-full mx-auto animate-in fade-in duration-1000">
 
-          {activeTab === "resumen"    && <Resumen adminName={adminName} goToDeudores={() => setActiveTab("deudores")} />}
-          {activeTab === "balance"    && <BalanceHistorial />}
-          {activeTab === "ingresos"   && <Ingresos role={userRole} />}
-          {activeTab === "recibos"    && <HistorialRecibos />}
-          {activeTab === "causacion"  && <Causacion role={userRole} />}
-          {activeTab === "egresos"    && <Egresos role={userRole} />}
-          {activeTab === "deudores"   && <Deudores role={userRole} />}
+          {activeTab === "resumen" && <Resumen adminName={adminName} goToDeudores={() => setActiveTab("deudores")} />}
+          {activeTab === "balance" && <BalanceHistorial />}
+          {activeTab === "ingresos" && <Ingresos role={userRole} />}
+          {activeTab === "recibos" && <HistorialRecibos />}
+          {activeTab === "causacion" && <Causacion role={userRole} />}
+          {activeTab === "egresos" && <Egresos role={userRole} />}
+          {activeTab === "deudores" && <Deudores role={userRole} />}
           {activeTab === "residentes" && <Residentes role={userRole} />}
           {activeTab === "documentos" && <Documentos role={userRole} />}
-          {activeTab === "zonas"      && <ZonasComunes />}
-          {activeTab === "reportes"   && <Reportes />}
-          {activeTab === "config"     && <Configuracion role={userRole} />}
-          {activeTab === "portal"     && <AdminPortal />}
+          {activeTab === "zonas" && <ZonasComunes />}
+          {activeTab === "reportes" && <Reportes />}
+          {activeTab === "config" && <Configuracion role={userRole} />}
+          {activeTab === "portal" && <AdminPortal />}
 
           {!sectionMeta[activeTab] && (
             <div className="flex flex-col items-center justify-center py-40 opacity-20">
