@@ -230,6 +230,18 @@ function GestionPines() {
                   </div>
 
                   {/* Input PIN alfanumérico */}
+                  <div className="flex gap-1.5 mb-1.5">
+                    <button type="button"
+                      onClick={() => {
+                        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                        const pin = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+                        setNuevoPin(prev => ({ ...prev, [r.id]: pin }));
+                        setShowPin(prev => ({ ...prev, [r.id]: true }));
+                      }}
+                      className="w-full py-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                      <RefreshCw size={11} /> Generar PIN aleatorio
+                    </button>
+                  </div>
                   <div className="flex gap-1.5">
                     <div className="relative flex-1 min-w-0">
                       <input
