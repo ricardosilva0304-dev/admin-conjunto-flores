@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Search, Printer, FileText, Loader2, Hash,
-  ChevronDown, FolderOpen, Folder,
+  FolderOpen, Folder,
   Calendar, Trash2, AlertTriangle, X
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
@@ -210,12 +210,9 @@ export default function HistorialRecibos() {
   // ── RENDER CARPETA (reutilizable) ────────────────────────────────────────
   function renderCarpeta(grupo: any, apto: string) {
     const abierto = carpetasAbiertas.includes(grupo.info.id) || busquedaEsRecibo;
-    // Formato Torre-Apto: "Torre 5" + "101" → "T5-101"
     const torreLabel = grupo.info.torre?.replace("Torre ", "T") ?? "T?";
     const unidadCorta = `${torreLabel}-${apto}`;
-    // Primera parte del nombre (primer nombre + primer apellido)
-    const nombreCorto = grupo.info.nombre
-      ?.split(" ").slice(0, 2).join(" ") ?? "";
+    const nombreCompleto = grupo.info.nombre ?? "";
 
     return (
       <div
@@ -225,52 +222,42 @@ export default function HistorialRecibos() {
           : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
           }`}
       >
-        <button
-          onClick={() => !busquedaEsRecibo && toggleCarpeta(grupo.info.id)}
-          className={`w-full text-left transition-colors ${abierto
-            ? "bg-gradient-to-r from-emerald-50 to-white px-5 py-4"
-            : "bg-white px-5 py-4 hover:bg-slate-50 cursor-pointer"
-            } ${busquedaEsRecibo ? "cursor-default" : ""}`}
-        >
+        {/* ── CABECERA DE CARPETA ── */}
+        <div className={`px-5 py-5 ${abierto ? "bg-gradient-to-r from-emerald-50 to-white" : "bg-white"}`}>
           <div className="flex items-center justify-between gap-3">
-            {/* Izquierda: icono + badge + nombre + recibos */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${abierto ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
-                {abierto ? <FolderOpen size={18} /> : <Folder size={18} />}
+
+            {/* Izquierda: icono + info */}
+            <div className="flex items-center gap-4 min-w-0">
+              <div className={`shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${abierto ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
+                {abierto ? <FolderOpen size={22} /> : <Folder size={22} />}
               </div>
               <div className="min-w-0">
-                {/* Badge torre-apto */}
-                <span className={`inline-block text-[11px] font-black tracking-widest px-2 py-0.5 rounded-md leading-none mb-1 ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                <span className={`inline-block text-[11px] font-black tracking-widest px-2.5 py-1 rounded-lg leading-none mb-2 ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
                   {unidadCorta}
                 </span>
-                {/* Nombre del propietario */}
-                <p className="text-sm font-black text-slate-900 leading-tight uppercase truncate">
-                  {nombreCorto}
+                <p className="text-base font-black text-slate-900 uppercase leading-tight truncate">
+                  {nombreCompleto}
                 </p>
-                {/* Conteo recibos */}
-                <p className="text-[11px] font-bold text-slate-400 mt-0.5">
+                <p className="text-xs font-semibold text-slate-400 mt-1">
                   {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
                 </p>
               </div>
             </div>
 
-            {/* Derecha: total + chevron */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="text-right">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total</p>
-                <p className="text-base font-black text-emerald-600 tabular-nums">
-                  ${grupo.totalHistorico.toLocaleString("es-CO")}
-                </p>
-              </div>
-              {!busquedaEsRecibo && (
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform duration-200 ${abierto ? "rotate-180 text-emerald-500" : "text-slate-300"}`}
-                />
-              )}
-            </div>
+            {/* Derecha: botón Ver Recibos */}
+            {!busquedaEsRecibo && (
+              <button
+                onClick={() => toggleCarpeta(grupo.info.id)}
+                className={`shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all ${abierto
+                    ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                    : "bg-slate-900 text-white hover:bg-slate-700"
+                  }`}
+              >
+                {abierto ? "Cerrar" : "Ver Recibos"}
+              </button>
+            )}
           </div>
-        </button>
+        </div>
 
         {abierto && (
           <div className="border-t border-slate-100 bg-slate-50/50 p-4 space-y-2.5">
@@ -463,6 +450,7 @@ export default function HistorialRecibos() {
             concepto: reciboSeleccionado.concepto_texto || "GESTIÓN CARTERA (RESUMEN)",
             metodo: reciboSeleccionado.metodo_pago,
             comprobante: reciboSeleccionado.comprobante,
+            fechaTransaccion: reciboSeleccionado.fecha_transaccion,
             saldoAnterior: reciboSeleccionado.saldo_anterior || reciboSeleccionado.monto_total,
             email: reciboSeleccionado.residentes?.email,
           }}
