@@ -139,7 +139,7 @@ export default function Ingresos({ role }: { role?: string }) {
       .select("id, concepto_nombre, saldo_pendiente, fecha_vencimiento")
       .eq("residente_id", resId)
       .eq("estado", "ANTICIPO")
-      .lt("saldo_pendiente", 0);
+      .gt("saldo_pendiente", 0);
     setAnticimposActivos(data || []);
   }
 
@@ -256,7 +256,6 @@ export default function Ingresos({ role }: { role?: string }) {
     if (role === 'contador') return alert("No tienes permiso para registrar anticipos.");
     if (!resSeleccionado || lineasAnticipo.length === 0) return;
     if (totalAnticipo <= 0) return alert("El total a anticipar debe ser mayor a $0.");
-    if (!formAnticipoBase.numeroRecibo) return alert("Ingresa el número de recibo.");
 
     // Validar que ninguna línea tenga valor 0
     for (const l of lineasAnticipo) {
@@ -280,16 +279,10 @@ export default function Ingresos({ role }: { role?: string }) {
         return alert(`⚠️ Ya existe un anticipo de "${c.nombre}" para ${mesLabel(l.mes)}.`);
     }
 
-    // Validar duplicado de recibo
-    const { data: reciboExiste } = await supabase
-      .from("pagos").select("numero_recibo")
-      .eq("numero_recibo", formAnticipoBase.numeroRecibo).maybeSingle();
-    if (reciboExiste) return alert("⚠️ Este número de recibo ya existe.");
-
     setGuardandoAnticipo(true);
     try {
-      // 1 — Insertar una deuda-crédito por cada línea
-      const conceptosTexto: string[] = [];
+      // Insertar cada anticipo como obligación pendiente (saldo positivo)
+      // El pago se hará desde la lista normal de obligaciones
       for (const l of lineasAnticipo) {
         const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id))!;
         const nombreAnticipo = `ANTICIPO - ${c.nombre.trim().toUpperCase()} (${mesLabel(l.mes)})`;
@@ -298,8 +291,8 @@ export default function Ingresos({ role }: { role?: string }) {
           residente_id: resSeleccionado.id,
           unidad,
           concepto_nombre: nombreAnticipo,
-          monto_original: -valorFinal,
-          saldo_pendiente: -valorFinal,
+          monto_original: valorFinal,
+          saldo_pendiente: valorFinal,
           precio_m1: valorFinal,
           precio_m2: l.valorM2,
           precio_m3: l.valorM3,
@@ -307,39 +300,7 @@ export default function Ingresos({ role }: { role?: string }) {
           estado: "ANTICIPO",
         }]);
         if (errDeuda) throw errDeuda;
-        conceptosTexto.push(`${nombreAnticipo}|$${valorFinal.toLocaleString("es-CO")}`);
       }
-
-      // 2 — Registrar un único pago con todos los conceptos
-      const conceptoTextoJoin = conceptosTexto.join("||");
-      const { error: errPago } = await supabase.from("pagos").insert([{
-        residente_id: resSeleccionado.id,
-        unidad,
-        numero_recibo: formAnticipoBase.numeroRecibo,
-        monto_total: totalAnticipo,
-        fecha_pago: formAnticipoBase.fechaRecibo || fechaColStr(),
-        metodo_pago: formAnticipoBase.metodo,
-        comprobante: formAnticipoBase.referencia.toUpperCase(),
-        fecha_transaccion: formAnticipoBase.fechaTransaccion,
-        concepto_texto: conceptoTextoJoin,
-        saldo_anterior: totalDeudaAcumulada,
-      }]);
-      if (errPago) throw errPago;
-
-      // 3 — Abrir ReciboCaja
-      setDatosRecibo({
-        numero: formAnticipoBase.numeroRecibo,
-        fecha: formAnticipoBase.fechaRecibo || fechaColStr(),
-        nombre: resSeleccionado.nombre,
-        unidad,
-        valor: totalAnticipo,
-        concepto: conceptoTextoJoin,
-        metodo: formAnticipoBase.metodo,
-        comprobante: formAnticipoBase.referencia,
-        fechaTransaccion: formAnticipoBase.fechaTransaccion,
-        saldoAnterior: totalDeudaAcumulada,
-        email: resSeleccionado.email,
-      });
 
       setShowAnticipoModal(false);
       setLineasAnticipo([]);
@@ -350,8 +311,8 @@ export default function Ingresos({ role }: { role?: string }) {
         fechaTransaccion: fechaColStr(),
         numeroRecibo: "",
       });
-      setResSeleccionado(null);
-      setDeudas([]);
+      // Recargar la lista para que aparezcan los anticipos recién creados
+      await cargarDeudasResidente(resSeleccionado);
     } catch (err: any) {
       alert("Error al guardar anticipo: " + err.message);
     } finally {
@@ -750,26 +711,23 @@ export default function Ingresos({ role }: { role?: string }) {
                   <div className="flex items-center gap-2 mb-3">
                     <Clock size={12} className="text-amber-500" />
                     <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">
-                      Anticipos activos — se aplicarán en causación
+                      Anticipos pendientes de pago — incluidos arriba
                     </p>
                   </div>
                   <div className="space-y-2">
-                    {anticiposActivos.map(a => {
-                      const credito = Math.abs(Number(a.saldo_pendiente));
-                      return (
-                        <div key={a.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-100">
-                          <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
-                            {a.concepto_nombre}
-                          </p>
-                          <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
-                            ${credito.toLocaleString("es-CO")} CR
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {anticiposActivos.map(a => (
+                      <div key={a.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-100">
+                        <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
+                          {a.concepto_nombre}
+                        </p>
+                        <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
+                          ${Number(a.saldo_pendiente).toLocaleString("es-CO")}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                   <p className="text-[9px] text-amber-400 font-semibold mt-2.5 text-right">
-                    Total crédito: ${anticiposActivos.reduce((acc, a) => acc + Math.abs(Number(a.saldo_pendiente)), 0).toLocaleString("es-CO")}
+                    Al pagar, quedarán como crédito para la causación
                   </p>
                 </div>
               )}
@@ -1112,92 +1070,20 @@ export default function Ingresos({ role }: { role?: string }) {
                 )}
               </div>
 
-              {/* ══ DIVISOR ════════════════════════════════════════════ */}
-              <div className="mx-4 sm:mx-5 border-t border-slate-100" />
-
-              {/* ══ PASO 2: DATOS DEL RECIBO ═══════════════════════════ */}
-              <div className={`p-4 sm:p-5 space-y-3 transition-opacity ${lineasAnticipo.length === 0 ? "opacity-40 pointer-events-none select-none" : ""}`}>
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black flex-shrink-0 ${lineasAnticipo.length > 0 ? "bg-amber-500 text-white" : "bg-slate-200 text-slate-400"}`}>2</span>
-                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest">Datos del recibo de caja</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Fecha recibo */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Fecha del Recibo</label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
-                      <input type="date"
-                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50"
-                        value={formAnticipoBase.fechaRecibo}
-                        onChange={e => setFormAnticipoBase(p => ({ ...p, fechaRecibo: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  {/* N° recibo */}
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">N° de Recibo</label>
-                    <div className="relative">
-                      <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
-                      <input
-                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-black text-slate-900 text-sm"
-                        value={formAnticipoBase.numeroRecibo}
-                        onChange={e => setFormAnticipoBase(p => ({ ...p, numeroRecibo: e.target.value }))}
-                        required={lineasAnticipo.length > 0}
-                        placeholder="Nº..."
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Medio de pago */}
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Medio de Pago</label>
-                  <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
-                    {["Transferencia", "Efectivo"].map(m => (
-                      <button key={m} type="button"
-                        onClick={() => setFormAnticipoBase(p => ({ ...p, metodo: m }))}
-                        className={`flex-1 py-2.5 rounded-lg text-[10px] font-black transition-all ${formAnticipoBase.metodo === m ? "bg-white text-slate-900 shadow border" : "text-slate-400 hover:text-slate-600"}`}>
-                        {m.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Referencia + fecha consignación */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Referencia</label>
-                    <input
-                      className="w-full bg-white border border-slate-200 p-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50 placeholder:text-slate-300"
-                      placeholder="Ref bancaria..."
-                      value={formAnticipoBase.referencia}
-                      onChange={e => setFormAnticipoBase(p => ({ ...p, referencia: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Fecha Consignación</label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={12} />
-                      <input type="date"
-                        className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-slate-50"
-                        value={formAnticipoBase.fechaTransaccion}
-                        onChange={e => setFormAnticipoBase(p => ({ ...p, fechaTransaccion: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {/* ══ BOTÓN FINAL ════════════════════════════════════════ */}
-              <div className="px-4 sm:px-5 pb-5">
+              <div className="px-4 sm:px-5 pb-5 pt-2">
+                <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-3 flex items-start gap-2">
+                  <Clock size={13} className="text-amber-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-[9px] font-bold text-amber-700 leading-relaxed">
+                    Los anticipos se agregarán a la lista de obligaciones de la unidad. Págalos junto con otras deudas desde el trámite de caja normal.
+                  </p>
+                </div>
                 <button type="submit"
-                  disabled={guardandoAnticipo || lineasAnticipo.length === 0 || !formAnticipoBase.numeroRecibo}
+                  disabled={guardandoAnticipo || lineasAnticipo.length === 0}
                   className="w-full bg-amber-500 hover:bg-amber-600 text-white font-black py-4 rounded-xl uppercase text-[10px] tracking-[0.15em] shadow-lg shadow-amber-500/20 active:scale-[0.98] disabled:opacity-40 transition-all flex items-center justify-center gap-2">
                   {guardandoAnticipo
                     ? <Loader2 className="animate-spin" size={15} />
-                    : <><Clock size={13} /> Registrar anticipo y generar recibo</>
+                    : <><Clock size={13} /> Agregar a obligaciones</>
                   }
                 </button>
                 {lineasAnticipo.length === 0 && (

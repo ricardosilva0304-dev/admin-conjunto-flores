@@ -333,7 +333,7 @@ export default function Causacion({ role }: { role?: string }) {
       const periodoTexto = `${MESES[parseInt(mesNum) - 1]} ${anio}`;
       const nombreConPeriodo = `${concepto.nombre.trim().toUpperCase()} (${periodoTexto})`;
       const nombreAnticipo = `ANTICIPO - ${concepto.nombre.trim().toUpperCase()} (${periodoTexto})`;
-      const { data: anticiposExistentes } = await supabase.from("deudas_residentes").select("id, residente_id, saldo_pendiente, precio_m1").eq("concepto_nombre", nombreAnticipo);
+      const { data: anticiposExistentes } = await supabase.from("deudas_residentes").select("id, residente_id, saldo_pendiente, precio_m1, monto_original").eq("concepto_nombre", nombreAnticipo).eq("estado", "ANTICIPO");
       const anticiposPorResidente: Record<number, any> = {};
       (anticiposExistentes || []).forEach(a => { anticiposPorResidente[a.residente_id] = a; });
       const { data: lote, error: errLote } = await supabase.from("causaciones_globales")
@@ -356,7 +356,12 @@ export default function Causacion({ role }: { role?: string }) {
         const montoM3 = (Number(concepto.monto_21_adelante) || montoBase) * factor;
         const anticipo = anticiposPorResidente[res.id];
         if (anticipo) {
-          const valorPagado = Math.abs(Number(anticipo.saldo_pendiente));
+          // Nuevo flujo: anticipo pagado por caja normal → saldo_pendiente = 0, monto_original es el valor
+          // Flujo legacy: crédito directo → saldo_pendiente negativo
+          const yaFuePagado = Number(anticipo.saldo_pendiente) === 0 && Number(anticipo.monto_original) > 0;
+          const valorPagado = yaFuePagado
+            ? Number(anticipo.monto_original)
+            : Math.abs(Number(anticipo.saldo_pendiente));
           if (valorPagado >= montoBase) {
             deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoBase, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: 0, fecha_vencimiento: fechaLimite, estado: "PAGADO" });
             anticiposAActualizar.push({ id: anticipo.id, nuevoSaldo: 0 });
