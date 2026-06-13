@@ -9,7 +9,7 @@ interface Comunicado {
   cuerpo: string;
   importante: boolean;
   created_at: string;
-  imagen_url?: string | null;
+  imagenes_urls?: string[] | null;
 }
 
 export default function PortalComunicados() {
@@ -94,9 +94,15 @@ export default function PortalComunicados() {
 
         {isOpen && (
           <div className={`px-4 pb-5 pt-1 border-t ${c.importante ? "border-amber-100" : "border-slate-100"}`}>
-            {c.imagen_url && (
-              <img src={c.imagen_url} alt={c.titulo}
-                className="w-full rounded-xl object-contain mt-3 border border-slate-100 bg-white" /> 
+            {c.imagenes_urls && c.imagenes_urls.length > 0 && (
+              <div className={`grid gap-2 mt-3 ${c.imagenes_urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                {c.imagenes_urls.map((url: string, i: number) => (
+                  <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                    <img src={url} alt={`img-${i}`}
+                      className="w-full rounded-xl object-contain border border-slate-100 bg-white hover:opacity-90 transition-opacity" />
+                  </a>
+                ))}
+              </div>
             )}
             <div className={`rounded-xl p-4 mt-3 ${c.importante ? "bg-amber-50" : "bg-slate-50"}`}>
               {c.cuerpo.split("\n").map((parrafo, i) => (

@@ -283,12 +283,119 @@ function GestionPines() {
 }
 
 // ── GESTIÓN DE PQRS ────────────────────────────────────────────────────────
+function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [respuesta, setRespuesta] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const imgs = useMultiImagenes("pqrs/respuestas");
+  const conf = ESTADO_CONFIG[p.estado] || ESTADO_CONFIG["Abierto"];
+  const res = p.residentes;
+  const unidad = res ? `T${res.torre?.slice(-1)}-${res.apartamento}` : "—";
+  const fecha = new Date(p.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+
+  async function guardarRespuesta(estadoNuevo: string) {
+    const texto = respuesta.trim();
+    if (!texto && estadoNuevo !== "En proceso") { alert("Escribe una respuesta antes de marcar como resuelto."); return; }
+    setGuardando(true);
+    const respuesta_imagenes_urls = await imgs.subirTodas();
+    await supabase.from("pqrs").update({
+      estado: estadoNuevo,
+      respuesta: texto || null,
+      respuesta_imagenes_urls: respuesta_imagenes_urls.length > 0 ? respuesta_imagenes_urls : null,
+      respondido_en: texto ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", p.id);
+    setGuardando(false);
+    setRespuesta("");
+    imgs.reset();
+    setAbierto(false);
+    onRefresh();
+  }
+
+  return (
+    <div className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-shadow ${abierto ? "shadow-md" : ""} ${conf.border}`}>
+      <button onClick={() => setAbierto(!abierto)}
+        className="w-full px-4 py-4 flex items-center gap-3 hover:bg-slate-50 transition-colors text-left">
+        <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${conf.dot}`} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <span className="text-[10px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg uppercase">{p.tipo}</span>
+            <span className="text-[10px] font-medium text-slate-400">{unidad} · {fecha}</span>
+            {p.imagenes_urls?.length > 0 && (
+              <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                <ImagePlus size={9} /> {p.imagenes_urls.length}
+              </span>
+            )}
+          </div>
+          <p className="text-sm font-bold text-slate-800 truncate">{p.asunto}</p>
+          {res && <p className="text-[10px] text-slate-400 mt-0.5">{res.nombre}</p>}
+        </div>
+        <span className={`flex-shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full border ${conf.bg} ${conf.text} ${conf.border}`}>
+          {p.estado}
+        </span>
+        {abierto ? <ChevronUp size={14} className="text-slate-300 flex-shrink-0" /> : <ChevronDown size={14} className="text-slate-300 flex-shrink-0" />}
+      </button>
+
+      {abierto && (
+        <div className="border-t border-slate-100 px-4 py-4 space-y-3 bg-slate-50/50">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-white rounded-xl border border-slate-100 p-3">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Residente</p>
+              <p className="text-xs font-bold text-slate-800">{res?.nombre}</p>
+              <p className="text-[10px] text-slate-500 font-medium">{unidad}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-100 p-3">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Fecha</p>
+              <p className="text-xs font-bold text-slate-800">{fecha}</p>
+              <p className="text-[10px] text-slate-500 font-medium">{p.tipo}</p>
+            </div>
+          </div>
+
+          {/* Solicitud del residente */}
+          <div className="bg-white rounded-xl border border-slate-100 p-3.5">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Solicitud</p>
+            <p className="text-sm text-slate-700 leading-relaxed">{p.descripcion}</p>
+            <GaleriaImagenes urls={p.imagenes_urls} />
+          </div>
+
+          {/* Respuesta ya registrada */}
+          {p.respuesta && (
+            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
+              <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1.5">Respuesta registrada</p>
+              <p className="text-sm text-emerald-800 leading-relaxed">{p.respuesta}</p>
+              <GaleriaImagenes urls={p.respuesta_imagenes_urls} />
+            </div>
+          )}
+
+          {/* Formulario respuesta */}
+          {p.estado !== "Cerrado" && (
+            <div className="space-y-3">
+              <textarea rows={3} value={respuesta}
+                onChange={e => setRespuesta(e.target.value)}
+                placeholder="Escribe la respuesta para el residente..."
+                className="w-full bg-white border border-slate-200 text-slate-800 text-sm p-3 rounded-xl outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-500/10 transition-all resize-none" />
+              <ImagenesUpload hook={imgs} label="Adjuntar imágenes a la respuesta (opcional)" />
+              <div className="flex gap-2">
+                <button onClick={() => guardarRespuesta("En proceso")} disabled={guardando}
+                  className="px-4 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wide hover:bg-blue-100 transition-all flex items-center gap-1.5">
+                  <Clock size={12} /> En proceso
+                </button>
+                <button onClick={() => guardarRespuesta("Cerrado")} disabled={guardando}
+                  className="flex-1 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                  {guardando ? <Loader2 size={13} className="animate-spin" /> : <><Send size={12} /> Responder y cerrar</>}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GestionPQRS() {
   const [pqrsList, setPqrsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [abierta, setAbierta] = useState<number | null>(null);
-  const [respuestas, setRespuestas] = useState<Record<number, string>>({});
-  const [guardando, setGuardando] = useState<number | null>(null);
   const [filtroEstado, setFiltroEstado] = useState("Todos");
 
   const cargar = useCallback(async () => {
@@ -302,22 +409,6 @@ function GestionPQRS() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  async function guardarRespuesta(id: number, estadoNuevo: string) {
-    const respuesta = respuestas[id]?.trim();
-    if (!respuesta && estadoNuevo !== "En proceso") { alert("Escribe una respuesta antes de marcar como resuelto."); return; }
-    setGuardando(id);
-    await supabase.from("pqrs").update({
-      estado: estadoNuevo,
-      respuesta: respuesta || null,
-      respondido_en: respuesta ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
-    }).eq("id", id);
-    setGuardando(null);
-    setRespuestas(prev => ({ ...prev, [id]: "" }));
-    setAbierta(null);
-    cargar();
-  }
-
   const estadoFiltros = ["Todos", "Abierto", "En proceso", "Cerrado"];
   const filtrados = pqrsList.filter(p => filtroEstado === "Todos" ? true : p.estado === filtroEstado);
   const contadores = pqrsList.reduce<Record<string, number>>((acc, p) => {
@@ -329,7 +420,6 @@ function GestionPQRS() {
 
   return (
     <div className="space-y-5">
-      {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         {["Abierto", "En proceso", "Cerrado"].map(e => {
           const conf = ESTADO_CONFIG[e];
@@ -342,119 +432,137 @@ function GestionPQRS() {
         })}
       </div>
 
-      {/* Filtros */}
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {estadoFiltros.map(f => (
           <button key={f} onClick={() => setFiltroEstado(f)}
             className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all border
               ${filtroEstado === f ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
-            {f}
-            {f !== "Todos" && contadores[f] ? <span className="ml-1.5 opacity-60">({contadores[f]})</span> : null}
+            {f}{f !== "Todos" && contadores[f] ? <span className="ml-1.5 opacity-60">({contadores[f]})</span> : null}
           </button>
         ))}
       </div>
 
-      {/* Lista */}
       <div className="space-y-2.5">
         {filtrados.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-100 py-14 text-center shadow-sm">
             <MessageSquare size={26} className="mx-auto mb-2 text-slate-200" />
             <p className="text-sm font-black text-slate-300 uppercase tracking-wide">Sin solicitudes</p>
           </div>
-        ) : filtrados.map(p => {
-          const conf = ESTADO_CONFIG[p.estado] || ESTADO_CONFIG["Abierto"];
-          const isOpen = abierta === p.id;
-          const res = p.residentes;
-          const unidad = res ? `T${res.torre?.slice(-1)}-${res.apartamento}` : "—";
-          const fecha = new Date(p.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
-
-          return (
-            <div key={p.id} className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-shadow ${isOpen ? "shadow-md" : ""} ${conf.border}`}>
-              <button onClick={() => setAbierta(isOpen ? null : p.id)}
-                className="w-full px-4 py-4 flex items-center gap-3 hover:bg-slate-50 transition-colors text-left">
-                <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${conf.dot}`} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="text-[10px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg uppercase">{p.tipo}</span>
-                    <span className="text-[10px] font-medium text-slate-400">{unidad} · {fecha}</span>
-                  </div>
-                  <p className="text-sm font-bold text-slate-800 truncate">{p.asunto}</p>
-                  {res && <p className="text-[10px] text-slate-400 mt-0.5">{res.nombre}</p>}
-                </div>
-                <span className={`flex-shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full border ${conf.bg} ${conf.text} ${conf.border}`}>
-                  {p.estado}
-                </span>
-                {isOpen ? <ChevronUp size={14} className="text-slate-300 flex-shrink-0" /> : <ChevronDown size={14} className="text-slate-300 flex-shrink-0" />}
-              </button>
-
-              {isOpen && (
-                <div className="border-t border-slate-100 px-4 py-4 space-y-3 bg-slate-50/50">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white rounded-xl border border-slate-100 p-3">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Residente</p>
-                      <p className="text-xs font-bold text-slate-800">{res?.nombre}</p>
-                      <p className="text-[10px] text-slate-500 font-medium">{unidad}</p>
-                    </div>
-                    <div className="bg-white rounded-xl border border-slate-100 p-3">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Fecha</p>
-                      <p className="text-xs font-bold text-slate-800">{fecha}</p>
-                      <p className="text-[10px] text-slate-500 font-medium">{p.tipo}</p>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded-xl border border-slate-100 p-3">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Solicitud</p>
-                    <p className="text-sm text-slate-700 leading-relaxed">{p.descripcion}</p>
-                  </div>
-
-                  {p.respuesta && (
-                    <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
-                      <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1.5">Respuesta registrada</p>
-                      <p className="text-sm text-emerald-800 leading-relaxed">{p.respuesta}</p>
-                    </div>
-                  )}
-
-                  {p.estado !== "Cerrado" && (
-                    <div className="space-y-2">
-                      <textarea rows={3} value={respuestas[p.id] || ""}
-                        onChange={e => setRespuestas(prev => ({ ...prev, [p.id]: e.target.value }))}
-                        placeholder="Escribe la respuesta para el residente..."
-                        className="w-full bg-white border border-slate-200 text-slate-800 text-sm p-3 rounded-xl outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-500/10 transition-all resize-none" />
-                      <div className="flex gap-2">
-                        <button onClick={() => guardarRespuesta(p.id, "En proceso")} disabled={guardando === p.id}
-                          className="px-4 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wide hover:bg-blue-100 transition-all flex items-center gap-1.5">
-                          <Clock size={12} /> En proceso
-                        </button>
-                        <button onClick={() => guardarRespuesta(p.id, "Cerrado")} disabled={guardando === p.id}
-                          className="flex-1 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                          {guardando === p.id
-                            ? <Loader2 size={13} className="animate-spin" />
-                            : <><Send size={12} /> Responder y cerrar</>
-                          }
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        ) : filtrados.map(p => <PQRSItem key={p.id} p={p} onRefresh={cargar} />)}
       </div>
     </div>
   );
 }
 
-// ── GESTIÓN DE COMUNICADOS (con imagen) ────────────────────────────────────
+// ── HOOK: subida de múltiples imágenes ────────────────────────────────────
+function useMultiImagenes(carpeta: string) {
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function agregarImagenes(e: React.ChangeEvent<HTMLInputElement>) {
+    const nuevos = Array.from(e.target.files || []);
+    const validos = nuevos.filter(f => {
+      if (f.size > 5 * 1024 * 1024) { alert(`"${f.name}" supera 5 MB.`); return false; }
+      return true;
+    });
+    setArchivos(prev => [...prev, ...validos]);
+    validos.forEach(f => {
+      const r = new FileReader();
+      r.onload = ev => setPreviews(prev => [...prev, ev.target?.result as string]);
+      r.readAsDataURL(f);
+    });
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function quitar(idx: number) {
+    setArchivos(prev => prev.filter((_, i) => i !== idx));
+    setPreviews(prev => prev.filter((_, i) => i !== idx));
+  }
+
+  function reset() { setArchivos([]); setPreviews([]); }
+
+  async function subirTodas(): Promise<string[]> {
+    if (archivos.length === 0) return [];
+    setSubiendo(true);
+    const urls: string[] = [];
+    for (const f of archivos) {
+      const ext = f.name.split(".").pop();
+      const path = `${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("portal-assets").upload(path, f, { upsert: true });
+      if (!error) {
+        const { data } = supabase.storage.from("portal-assets").getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+    }
+    setSubiendo(false);
+    return urls;
+  }
+
+  return { archivos, previews, subiendo, inputRef, agregarImagenes, quitar, reset, subirTodas };
+}
+
+// ── WIDGET: previewGrid de imágenes ───────────────────────────────────────
+function ImagenesUpload({ hook, label = "Imágenes (opcional)" }: { hook: ReturnType<typeof useMultiImagenes>; label?: string }) {
+  return (
+    <div className="space-y-2">
+      <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">{label}</label>
+      {hook.previews.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {hook.previews.map((src, i) => (
+            <div key={i} className="relative rounded-xl overflow-hidden border border-slate-200 aspect-square">
+              <img src={src} className="w-full h-full object-cover" alt={`img-${i}`} />
+              <button type="button" onClick={() => hook.quitar(i)}
+                className="absolute top-1 right-1 w-6 h-6 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center transition-all">
+                <X size={11} />
+              </button>
+            </div>
+          ))}
+          {hook.previews.length < 6 && (
+            <button type="button" onClick={() => hook.inputRef.current?.click()}
+              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-1 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
+              <ImagePlus size={18} className="text-slate-300 group-hover:text-emerald-500" />
+              <span className="text-[9px] font-bold text-slate-300 group-hover:text-emerald-500">Agregar</span>
+            </button>
+          )}
+        </div>
+      )}
+      {hook.previews.length === 0 && (
+        <button type="button" onClick={() => hook.inputRef.current?.click()}
+          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-5 flex flex-col items-center gap-2 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
+          <ImagePlus size={20} className="text-slate-300 group-hover:text-emerald-500 transition-colors" />
+          <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-600">Clic para agregar imágenes</span>
+          <span className="text-[10px] text-slate-300">PNG, JPG, WEBP · máx. 5 MB por imagen</span>
+        </button>
+      )}
+      <input ref={hook.inputRef} type="file" accept="image/*" multiple onChange={hook.agregarImagenes} className="hidden" />
+    </div>
+  );
+}
+
+// ── WIDGET: galería de imágenes guardadas ─────────────────────────────────
+function GaleriaImagenes({ urls }: { urls: string[] | null | undefined }) {
+  if (!urls || urls.length === 0) return null;
+  return (
+    <div className={`grid gap-2 mt-2 ${urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+      {urls.map((url, i) => (
+        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+          <img src={url} alt={`img-${i}`} className="w-full rounded-xl object-contain border border-slate-100 bg-white hover:opacity-90 transition-opacity" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+// ── GESTIÓN DE COMUNICADOS (múltiples imágenes) ───────────────────────────
 function GestionComunicados() {
   const [comunicados, setComunicados] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [form, setForm] = useState({ titulo: "", cuerpo: "", importante: false });
-  const [imagenFile, setImagenFile] = useState<File | null>(null);
-  const [imagenPreview, setImagenPreview] = useState<string | null>(null);
-  const [subiendoImagen, setSubiendoImagen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imgs = useMultiImagenes("comunicados");
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -465,54 +573,22 @@ function GestionComunicados() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  function handleImagenChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { alert("La imagen no puede superar 5 MB."); return; }
-    setImagenFile(file);
-    const reader = new FileReader();
-    reader.onload = ev => setImagenPreview(ev.target?.result as string);
-    reader.readAsDataURL(file);
-  }
-
-  function quitarImagen() {
-    setImagenFile(null);
-    setImagenPreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }
-
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     if (!form.titulo.trim() || !form.cuerpo.trim()) return;
     setGuardando(true);
-
-    let imagen_url: string | null = null;
-
-    // Subir imagen si hay una
-    if (imagenFile) {
-      setSubiendoImagen(true);
-      const ext = imagenFile.name.split(".").pop();
-      const path = `comunicados/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("portal-assets").upload(path, imagenFile, { upsert: true });
-      if (!upErr) {
-        const { data: urlData } = supabase.storage.from("portal-assets").getPublicUrl(path);
-        imagen_url = urlData.publicUrl;
-      }
-      setSubiendoImagen(false);
-    }
-
+    const imagenes_urls = await imgs.subirTodas();
     await supabase.from("comunicados").insert([{
       titulo: form.titulo.trim(),
       cuerpo: form.cuerpo.trim(),
       importante: form.importante,
       activo: true,
-      imagen_url,
+      imagenes_urls,
     }]);
-
     setGuardando(false);
     setShowForm(false);
     setForm({ titulo: "", cuerpo: "", importante: false });
-    quitarImagen();
+    imgs.reset();
     cargar();
   }
 
@@ -531,66 +607,32 @@ function GestionComunicados() {
 
   return (
     <div className="space-y-4">
-      {/* Botón nuevo */}
-      <button onClick={() => { setShowForm(!showForm); if (showForm) { quitarImagen(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
+      <button onClick={() => { setShowForm(!showForm); if (showForm) { imgs.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
         className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98] shadow-sm
           ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20"}`}>
         {showForm ? <><X size={15} /> Cancelar</> : <><PlusCircle size={15} /> Nuevo comunicado</>}
       </button>
 
-      {/* Formulario */}
       {showForm && (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
           <div className="px-4 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
             <Megaphone size={15} className="text-slate-500" />
             <p className="text-sm font-black text-slate-800">Nuevo comunicado</p>
           </div>
-
           <form onSubmit={guardar} className="p-4 space-y-4">
-            {/* Título */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Título</label>
               <input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })}
                 placeholder="Título del comunicado"
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all"
-                required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all" required />
             </div>
-
-            {/* Cuerpo */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Contenido</label>
               <textarea value={form.cuerpo} onChange={e => setForm({ ...form, cuerpo: e.target.value })} rows={5}
                 placeholder="Escribe el contenido del comunicado..."
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none"
-                required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none" required />
             </div>
-
-            {/* Imagen */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Imagen (opcional)</label>
-              {imagenPreview ? (
-                <div className="relative rounded-xl overflow-hidden border border-slate-200">
-                  <img src={imagenPreview} alt="Preview" className="w-full max-h-48 object-cover" />
-                  <button type="button" onClick={quitarImagen}
-                    className="absolute top-2 right-2 w-7 h-7 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center transition-all">
-                    <X size={13} />
-                  </button>
-                  <div className="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded-lg">
-                    {imagenFile?.name}
-                  </div>
-                </div>
-              ) : (
-                <button type="button" onClick={() => fileInputRef.current?.click()}
-                  className="w-full border-2 border-dashed border-slate-200 rounded-xl py-6 flex flex-col items-center gap-2 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
-                  <ImagePlus size={22} className="text-slate-300 group-hover:text-emerald-500 transition-colors" />
-                  <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">Clic para agregar imagen</span>
-                  <span className="text-[10px] text-slate-300">PNG, JPG, WEBP · máx. 5 MB</span>
-                </button>
-              )}
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImagenChange} className="hidden" />
-            </div>
-
-            {/* Toggle importante */}
+            <ImagenesUpload hook={imgs} label="Imágenes (opcional · máx. 6)" />
             <div className="flex items-center justify-between bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
               <div className="flex items-center gap-2">
                 <Bell size={14} className="text-amber-500" />
@@ -600,26 +642,17 @@ function GestionComunicados() {
                 </div>
               </div>
               <button type="button" onClick={() => setForm({ ...form, importante: !form.importante })}>
-                {form.importante
-                  ? <ToggleRight size={28} className="text-amber-500" />
-                  : <ToggleLeft size={28} className="text-slate-300 hover:text-amber-400 transition-colors" />
-                }
+                {form.importante ? <ToggleRight size={28} className="text-amber-500" /> : <ToggleLeft size={28} className="text-slate-300 hover:text-amber-400 transition-colors" />}
               </button>
             </div>
-
-            {/* Submit */}
             <button type="submit" disabled={guardando}
               className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-emerald-500/20 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
-              {guardando
-                ? <><Loader2 size={15} className="animate-spin" />{subiendoImagen ? "Subiendo imagen..." : "Publicando..."}</>
-                : <><Send size={14} /> Publicar comunicado</>
-              }
+              {guardando ? <><Loader2 size={15} className="animate-spin" /> {imgs.subiendo ? "Subiendo imágenes..." : "Publicando..."}</> : <><Send size={14} /> Publicar comunicado</>}
             </button>
           </form>
         </div>
       )}
 
-      {/* Lista comunicados */}
       <div className="space-y-3">
         {comunicados.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-100 py-14 text-center shadow-sm">
@@ -633,19 +666,6 @@ function GestionComunicados() {
             className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all
               ${c.importante ? "border-amber-200" : "border-slate-100"}
               ${!c.activo ? "opacity-50" : ""}`}>
-
-            {/* Imagen si existe */}
-            {c.imagen_url && (
-              <div className="relative">
-                <img src={c.imagen_url} alt={c.titulo} className="w-full max-h-40 object-cover" />
-                {!c.activo && (
-                  <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
-                    <span className="text-white text-xs font-black bg-slate-900/60 px-3 py-1.5 rounded-full uppercase tracking-wide">Oculto</span>
-                  </div>
-                )}
-              </div>
-            )}
-
             <div className="p-4">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
@@ -661,12 +681,16 @@ function GestionComunicados() {
                     <span className="text-[10px] text-slate-400 font-medium">
                       {new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
                     </span>
+                    {c.imagenes_urls?.length > 0 && (
+                      <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                        <ImagePlus size={9} /> {c.imagenes_urls.length} foto{c.imagenes_urls.length !== 1 ? "s" : ""}
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm font-black text-slate-900 leading-snug">{c.titulo}</p>
                   <p className="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">{c.cuerpo}</p>
+                  <GaleriaImagenes urls={c.imagenes_urls} />
                 </div>
-
-                {/* Acciones */}
                 <div className="flex flex-col gap-1.5 flex-shrink-0">
                   <button onClick={() => toggleActivo(c.id, c.activo)} title={c.activo ? "Ocultar" : "Mostrar"}
                     className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all">
@@ -685,6 +709,7 @@ function GestionComunicados() {
     </div>
   );
 }
+
 
 // ── COMPONENTE PRINCIPAL ───────────────────────────────────────────────────
 export default function AdminPortal() {
@@ -742,4 +767,4 @@ export default function AdminPortal() {
       {tab === "comunicados" && <GestionComunicados />}
     </div>
   );
-} 
+}

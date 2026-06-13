@@ -1,11 +1,110 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
 import {
   MessageSquarePlus, Plus, ChevronDown, ChevronUp,
-  Loader2, CheckCircle2, Clock, Send, X,
+  Loader2, CheckCircle2, Clock, Send, X, ImagePlus,
 } from "lucide-react";
+
+// ── Subida de múltiples imágenes ─────────────────────────────────────────
+function useImagenesPortal() {
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function agregar(e: React.ChangeEvent<HTMLInputElement>) {
+    const nuevos = Array.from(e.target.files || []);
+    const validos = nuevos.filter(f => {
+      if (f.size > 5 * 1024 * 1024) { alert(`"${f.name}" supera 5 MB.`); return false; }
+      return true;
+    });
+    setArchivos(p => [...p, ...validos]);
+    validos.forEach(f => {
+      const r = new FileReader();
+      r.onload = ev => setPreviews(p => [...p, ev.target?.result as string]);
+      r.readAsDataURL(f);
+    });
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function quitar(idx: number) {
+    setArchivos(p => p.filter((_, i) => i !== idx));
+    setPreviews(p => p.filter((_, i) => i !== idx));
+  }
+
+  function reset() { setArchivos([]); setPreviews([]); }
+
+  async function subirTodas(carpeta: string): Promise<string[]> {
+    if (archivos.length === 0) return [];
+    setSubiendo(true);
+    const urls: string[] = [];
+    for (const f of archivos) {
+      const ext = f.name.split(".").pop();
+      const path = `${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("portal-assets").upload(path, f, { upsert: true });
+      if (!error) {
+        const { data } = supabase.storage.from("portal-assets").getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+    }
+    setSubiendo(false);
+    return urls;
+  }
+
+  return { archivos, previews, subiendo, inputRef, agregar, quitar, reset, subirTodas };
+}
+
+function ImagenesUploadPortal({ hook }: { hook: ReturnType<typeof useImagenesPortal> }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Adjuntar imágenes (opcional)</p>
+      {hook.previews.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {hook.previews.map((src, i) => (
+            <div key={i} className="relative rounded-xl overflow-hidden border border-slate-200 aspect-square">
+              <img src={src} className="w-full h-full object-cover" alt="" />
+              <button type="button" onClick={() => hook.quitar(i)}
+                className="absolute top-1 right-1 w-6 h-6 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center">
+                <X size={11} />
+              </button>
+            </div>
+          ))}
+          {hook.previews.length < 4 && (
+            <button type="button" onClick={() => hook.inputRef.current?.click()}
+              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-1 hover:border-violet-400 hover:bg-violet-50/30 transition-all group">
+              <ImagePlus size={16} className="text-slate-300 group-hover:text-violet-500" />
+              <span className="text-[9px] font-bold text-slate-300 group-hover:text-violet-500">Agregar</span>
+            </button>
+          )}
+        </div>
+      )}
+      {hook.previews.length === 0 && (
+        <button type="button" onClick={() => hook.inputRef.current?.click()}
+          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 hover:border-violet-400 hover:bg-violet-50/30 transition-all group">
+          <ImagePlus size={18} className="text-slate-300 group-hover:text-violet-500 transition-colors" />
+          <span className="text-xs font-bold text-slate-400 group-hover:text-violet-600">Clic para adjuntar fotos</span>
+          <span className="text-[10px] text-slate-300">PNG, JPG · máx. 5 MB · hasta 4 fotos</span>
+        </button>
+      )}
+      <input ref={hook.inputRef} type="file" accept="image/*" multiple onChange={hook.agregar} className="hidden" />
+    </div>
+  );
+}
+
+function GaleriaPortal({ urls }: { urls?: string[] | null }) {
+  if (!urls || urls.length === 0) return null;
+  return (
+    <div className={`grid gap-2 mt-2 ${urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+      {urls.map((url, i) => (
+        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+          <img src={url} alt="" className="w-full rounded-xl object-contain border border-slate-100 bg-white hover:opacity-90 transition-opacity" />
+        </a>
+      ))}
+    </div>
+  );
+}
 
 const TIPOS = ["Petición", "Queja", "Reclamo", "Sugerencia"] as const;
 type TipoPQRS = typeof TIPOS[number];
@@ -25,6 +124,7 @@ const ESTADO_CONFIG: Record<string, { label: string; color: string; bg: string; 
 interface PQRS {
   id: number; tipo: TipoPQRS; asunto: string; descripcion: string;
   estado: string; respuesta?: string; created_at: string; respondido_en?: string;
+  imagenes_urls?: string[] | null; respuesta_imagenes_urls?: string[] | null;
 }
 
 export default function PortalPQRS() {
@@ -36,6 +136,7 @@ export default function PortalPQRS() {
   const [exito, setExito] = useState(false);
   const [abierta, setAbierta] = useState<number | null>(null);
   const [form, setForm] = useState<{ tipo: TipoPQRS; asunto: string; descripcion: string }>({ tipo: "Petición", asunto: "", descripcion: "" });
+  const imgs = useImagenesPortal();
 
   useEffect(() => { if (residente) cargarPQRS(); }, [residente]);
 
@@ -51,10 +152,19 @@ export default function PortalPQRS() {
     e.preventDefault();
     if (!residente || !form.asunto.trim() || !form.descripcion.trim()) return;
     setGuardando(true);
-    const { error } = await supabase.from("pqrs").insert([{ residente_id: residente.id, tipo: form.tipo, asunto: form.asunto.trim(), descripcion: form.descripcion.trim() }]);
+    const imagenes_urls = await imgs.subirTodas("pqrs/solicitudes");
+    const { error } = await supabase.from("pqrs").insert([{
+      residente_id: residente.id,
+      tipo: form.tipo,
+      asunto: form.asunto.trim(),
+      descripcion: form.descripcion.trim(),
+      imagenes_urls: imagenes_urls.length > 0 ? imagenes_urls : null,
+    }]);
     setGuardando(false);
     if (!error) {
-      setExito(true); setShowForm(false); setForm({ tipo: "Petición", asunto: "", descripcion: "" });
+      setExito(true); setShowForm(false);
+      setForm({ tipo: "Petición", asunto: "", descripcion: "" });
+      imgs.reset();
       cargarPQRS(); setTimeout(() => setExito(false), 5000);
     } else alert("Error al enviar. Inténtalo de nuevo.");
   }
@@ -127,10 +237,16 @@ export default function PortalPQRS() {
                 required />
             </div>
 
+            {/* Adjuntar imágenes */}
+            <ImagenesUploadPortal hook={imgs} />
+
             <div className="flex gap-3">
               <button type="submit" disabled={guardando}
                 className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-violet-500/20 disabled:opacity-40 active:scale-[0.98]">
-                {guardando ? <Loader2 size={15} className="animate-spin" /> : <><Send size={14} /> Enviar</>}
+                {guardando
+                  ? <><Loader2 size={15} className="animate-spin" /> {imgs.subiendo ? "Subiendo..." : "Enviando..."}</>
+                  : <><Send size={14} /> Enviar</>
+                }
               </button>
               <button type="button" onClick={() => setShowForm(false)}
                 className="px-5 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm hover:bg-slate-200 transition-all">
@@ -181,6 +297,7 @@ export default function PortalPQRS() {
                   <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Tu solicitud</p>
                     <p className="text-sm text-slate-700 leading-relaxed">{pqr.descripcion}</p>
+                    <GaleriaPortal urls={pqr.imagenes_urls} />
                   </div>
                   {pqr.respuesta ? (
                     <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
@@ -189,6 +306,7 @@ export default function PortalPQRS() {
                         <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Respuesta de administración</p>
                       </div>
                       <p className="text-sm text-emerald-800 leading-relaxed">{pqr.respuesta}</p>
+                      <GaleriaPortal urls={pqr.respuesta_imagenes_urls} />
                       {pqr.respondido_en && (
                         <p className="text-[10px] text-emerald-500 font-medium mt-2">
                           {new Date(pqr.respondido_en).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
