@@ -382,10 +382,11 @@ export default function Ingresos({ role }: { role?: string }) {
       for (const [dId, montoAbono] of Object.entries(abonos)) {
         if (Number(montoAbono) > 0) {
           const orig = deudas.find(d => d.id === Number(dId));
-          // Usar la deuda real vigente hoy (puede ser m2 si ya pasó el día 10)
-          // en vez del saldo_pendiente crudo (que está expresado en base a m1)
-          const deudaRealHoy = calcularValorDeudaHoy(orig);
-          const nuevoSaldo = deudaRealHoy - Number(montoAbono);
+          // saldo_pendiente siempre se mantiene en escala m1.
+          // calcularValorDeudaHoy hace: pagadoYa = m1 - saldo_pendiente,
+          // por lo que si guardáramos en escala m2 el cálculo se inflaría en (m2-m1).
+          // La solución es restar el abono directamente del saldo_pendiente actual (escala m1).
+          const nuevoSaldo = Number(orig?.saldo_pendiente ?? 0) - Number(montoAbono);
           await supabase.from("deudas_residentes")
             .update({ saldo_pendiente: nuevoSaldo }).eq("id", dId);
         }
