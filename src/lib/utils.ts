@@ -84,7 +84,7 @@ export function calcularValorDeudaHoy(deuda: any) {
   // m3 se mantiene por compatibilidad pero apunta a m2 en la nueva logica
   const m3 = Number(deuda.precio_m3 || m2);
 
-  const pagadoYa = m1 - (Number(deuda.saldo_pendiente) || 0);
+  const saldoPendiente = Number(deuda.saldo_pendiente) || 0;
   const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
 
   let precioTarifa = m1;
@@ -112,7 +112,18 @@ export function calcularValorDeudaHoy(deuda: any) {
     }
   }
 
-  return precioTarifa - pagadoYa;
+  // Si el residente ya hizo un pago parcial (saldo_pendiente < m1),
+  // el saldo_pendiente es la fuente de verdad: no se le cobra más
+  // de lo que ya figura como deuda real en la BD.
+  // Solo se aplica la tarifa mayor (m2) cuando NO hubo ningún pago previo
+  // (es decir, saldo_pendiente == m1, o sea, no se pagó nada).
+  if (saldoPendiente < m1) {
+    // Pago parcial realizado: respetar el saldo pendiente tal cual
+    return saldoPendiente;
+  }
+
+  // Sin pago parcial: aplicar la tarifa correspondiente al día de hoy
+  return precioTarifa;
 }
 
 /**
