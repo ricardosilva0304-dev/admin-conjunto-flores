@@ -3,12 +3,11 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal, hashPin, ResidentePortal } from "@/components/portal/PortalContext";
 import PortalDashboard from "@/components/portal/PortalDashboard";
-import { Flower2, Lock, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Flower2, Lock, Loader2, AlertCircle} from "lucide-react";
 
 export default function PortalPage() {
   const { residente, setResidente } = usePortal();
-  const [pin, setPin] = useState("");
-  const [showPin, setShowPin] = useState(false);
+  const [pin, setPin] = useState(""); 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -89,22 +88,15 @@ export default function PortalPage() {
               </label>
               <div className="relative">
                 <input
-                  type={showPin ? "text" : "password"}
+                  type="text"
                   maxLength={8}
                   placeholder="• • • •"
                   value={pin}
                   autoFocus
                   onChange={(e) => setPin(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase())}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 font-black text-xl tracking-[0.5em] p-3.5 pr-12 rounded-xl outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-base placeholder:text-slate-300"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 font-black text-xl tracking-[0.5em] p-3.5 rounded-xl outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-base placeholder:text-slate-300"
                   required
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPin(!showPin)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors"
-                >
-                  {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
               <p className="text-[11px] text-slate-400">
                 El PIN puede contener letras y números. ¿No tienes PIN? Solicítalo a la administración.
