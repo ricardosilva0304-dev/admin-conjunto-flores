@@ -19,12 +19,12 @@ interface SearchResult {
 }
 
 const TYPE_CONFIG: Record<ResultType, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
-  residente: { icon: <User size={13} />, color: "text-blue-600", bg: "bg-blue-50", label: "Residente" },
-  pago: { icon: <Receipt size={13} />, color: "text-emerald-600", bg: "bg-emerald-50", label: "Recibo" },
-  deuda: { icon: <AlertTriangle size={13} />, color: "text-rose-600", bg: "bg-rose-50", label: "Deuda" },
-  reserva: { icon: <CalendarCheck size={13} />, color: "text-violet-600", bg: "bg-violet-50", label: "Reserva" },
-  egreso: { icon: <TrendingDown size={13} />, color: "text-amber-600", bg: "bg-amber-50", label: "Egreso" },
-  comunicado: { icon: <Megaphone size={13} />, color: "text-indigo-600", bg: "bg-indigo-50", label: "Comunicado" },
+  residente:  { icon: <User size={13} />,          color: "text-blue-600",    bg: "bg-blue-50",    label: "Residente"   },
+  pago:       { icon: <Receipt size={13} />,        color: "text-emerald-600", bg: "bg-emerald-50", label: "Recibo"      },
+  deuda:      { icon: <AlertTriangle size={13} />,  color: "text-rose-600",    bg: "bg-rose-50",    label: "Deuda"       },
+  reserva:    { icon: <CalendarCheck size={13} />,  color: "text-violet-600",  bg: "bg-violet-50",  label: "Reserva"     },
+  egreso:     { icon: <TrendingDown size={13} />,   color: "text-amber-600",   bg: "bg-amber-50",   label: "Egreso"      },
+  comunicado: { icon: <Megaphone size={13} />,      color: "text-indigo-600",  bg: "bg-indigo-50",  label: "Comunicado"  },
 };
 
 const ORDER: ResultType[] = ["residente", "pago", "deuda", "reserva", "egreso", "comunicado"];
@@ -51,6 +51,23 @@ function normalizarUnidad(q: string): string {
   return q.replace(/[-\s]/g, "").replace(/^[Tt]/i, "").toLowerCase();
 }
 
+/**
+ * Intenta parsear "TORRE + APARTAMENTO" de un string numérico.
+ * Torres válidas: 1, 5, 6, 7, 8. Aptos tienen 3 dígitos.
+ * "7302" → { torre: "7", apto: "302" }
+ * "5101" → { torre: "5", apto: "101" }
+ * "302"  → null (sin torre)
+ */
+function parsearTorreApto(norm: string): { torre: string; apto: string } | null {
+  if (norm.length < 4) return null;
+  const torreDigit = norm[0];
+  const aptoDigits = norm.slice(1);
+  const torresValidas = ["1", "5", "6", "7", "8"];
+  if (!torresValidas.includes(torreDigit)) return null;
+  if (aptoDigits.length < 3) return null;
+  return { torre: torreDigit, apto: aptoDigits };
+}
+
 // Deduplica por ID
 function dedup<T extends { id: string }>(arr: T[]): T[] {
   const seen = new Set<string>();
@@ -62,12 +79,12 @@ interface GlobalSearchProps {
 }
 
 export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [open, setOpen]       = useState(false);
+  const [query, setQuery]     = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef   = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Cmd+K / Ctrl+K
@@ -91,9 +108,9 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     if (!q.trim() || q.length < 2) { setResults([]); return; }
     setLoading(true);
 
-    const raw = q.trim();
-    const term = raw.toLowerCase();
-    const norm = normalizarUnidad(raw);   // sin guiones/T, minúsculas
+    const raw   = q.trim();
+    const term  = raw.toLowerCase();
+    const norm  = normalizarUnidad(raw);   // sin guiones/T, minúsculas
     const isNum = /^\d+$/.test(norm);      // sólo dígitos tras normalizar
     const found: SearchResult[] = [];
 
@@ -104,15 +121,28 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       // ══════════════════════════════════════════════════════════════════
       let residentes: any[] = [];
 
-      if (isNum && norm.length <= 4) {
-        // Búsqueda por apartamento (ej: "5101", "101", "501")
-        const { data } = await supabase
-          .from("residentes")
-          .select("id, nombre, torre, apartamento, email")
-          .ilike("apartamento", `%${norm}%`)
-          .limit(6);
-        if (data) residentes = data;
-      } else if (!isNum) {
+      const parsedUnidad = parsearTorreApto(norm); // ej: "7302" → {torre:"7", apto:"302"}
+
+      if (isNum) {
+        if (parsedUnidad) {
+          // Formato torre+apto: buscar por torre Y apartamento exacto
+          const { data } = await supabase
+            .from("residentes")
+            .select("id, nombre, torre, apartamento, email")
+            .ilike("torre", `%${parsedUnidad.torre}%`)
+            .ilike("apartamento", `%${parsedUnidad.apto}%`)
+            .limit(6);
+          if (data) residentes = data;
+        } else {
+          // Solo número de apartamento (ej: "302", "101")
+          const { data } = await supabase
+            .from("residentes")
+            .select("id, nombre, torre, apartamento, email")
+            .ilike("apartamento", `%${norm}%`)
+            .limit(6);
+          if (data) residentes = data;
+        }
+      } else {
         // Búsqueda por nombre
         const { data } = await supabase
           .from("residentes")
@@ -122,29 +152,15 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
         if (data) residentes = data;
       }
 
-      // Si el término normalizado es diferente al original (ej: "5-101" → "5101")
-      // también buscamos por apartamento para capturar formatos con guión
-      if (norm !== term && isNum) {
-        const { data } = await supabase
-          .from("residentes")
-          .select("id, nombre, torre, apartamento, email")
-          .ilike("apartamento", `%${norm}%`)
-          .limit(4);
-        if (data) {
-          const existIds = new Set(residentes.map((r: any) => r.id));
-          data.forEach((r: any) => { if (!existIds.has(r.id)) residentes.push(r); });
-        }
-      }
-
       residentes.forEach((r: any) => {
         const torreNum = r.torre?.replace(/[^0-9]/g, "") || "";
-        const unidad = `T${torreNum}-${r.apartamento}`;
+        const unidad   = `T${torreNum}-${r.apartamento}`;
         found.push({
           id: `r-${r.id}`, type: "residente",
-          title: r.nombre,
+          title:    r.nombre,
           subtitle: `${r.torre} · Apto ${r.apartamento}`,
-          meta: unidad,
-          tab: "residentes",
+          meta:     unidad,
+          tab:      "residentes",
         });
       });
 
@@ -173,10 +189,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res?.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `p-${p.id}`, type: "pago",
-              title: `Recibo #${p.numero_recibo}`,
+              title:    `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · T${torNum}-${res.apartamento}` : "—",
-              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab: "recibos",
+              meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab:      "recibos",
             });
           });
         }
@@ -209,10 +225,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res?.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `p-${p.id}`, type: "pago",
-              title: `Recibo #${p.numero_recibo}`,
+              title:    `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · T${torNum}-${res.apartamento}` : "—",
-              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab: "recibos",
+              meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab:      "recibos",
             });
           });
         }
@@ -252,22 +268,29 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `d-${d.id}`, type: "deuda",
-              title: d.concepto_nombre,
+              title:    d.concepto_nombre,
               subtitle: `${res.nombre} · T${torNum}-${res.apartamento}`,
-              meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
-              tab: "deudores",
+              meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
+              tab:      "deudores",
             });
           });
         }
       }
 
-      // Buscar deudas también por apartamento
-      if (isNum && norm.length <= 4) {
-        const { data: resPorApto } = await supabase
+      // Buscar deudas también por apartamento (soporta "302", "7302", "7-302")
+      if (isNum) {
+        const parsedU = parsearTorreApto(norm);
+        let resPorAptoQuery = supabase
           .from("residentes")
-          .select("id, nombre, torre, apartamento")
-          .ilike("apartamento", `%${norm}%`)
-          .limit(6);
+          .select("id, nombre, torre, apartamento");
+        if (parsedU) {
+          resPorAptoQuery = resPorAptoQuery
+            .ilike("torre", `%${parsedU.torre}%`)
+            .ilike("apartamento", `%${parsedU.apto}%`);
+        } else {
+          resPorAptoQuery = resPorAptoQuery.ilike("apartamento", `%${norm}%`);
+        }
+        const { data: resPorApto } = await resPorAptoQuery.limit(6);
 
         if (resPorApto?.length) {
           const ids = resPorApto.map((r: any) => r.id);
@@ -287,10 +310,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `d-${d.id}`, type: "deuda",
-              title: d.concepto_nombre,
+              title:    d.concepto_nombre,
               subtitle: `${res.nombre} · T${torNum}-${res.apartamento}`,
-              meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
-              tab: "deudores",
+              meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
+              tab:      "deudores",
             });
           });
         }
@@ -308,12 +331,15 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       const { data: reservas } = await reservasQuery
         .or(`residente_nombre.ilike.%${term}%,residente_unidad.ilike.%${term}%,zona.ilike.%${term}%`);
 
-      // Si es búsqueda de apartamento, también buscar en residente_unidad
-      if (isNum && norm.length <= 4) {
+      // Si es búsqueda de apartamento, también buscar en residente_unidad (formato T7-302)
+      if (isNum) {
+        const parsedU = parsearTorreApto(norm);
+        // residente_unidad está guardado como "T7-302"
+        const searchUnidad = parsedU ? `T${parsedU.torre}-${parsedU.apto}` : norm;
         const { data: reservasApto } = await supabase
           .from("reservas")
           .select("id, zona, fecha, jornada, residente_nombre, residente_unidad")
-          .ilike("residente_unidad", `%${norm}%`)
+          .ilike("residente_unidad", `%${searchUnidad}%`)
           .limit(3);
         if (reservasApto) {
           const existIds = new Set((reservas || []).map((r: any) => r.id));
@@ -324,10 +350,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       reservas?.forEach((r: any) => {
         found.push({
           id: `z-${r.id}`, type: "reserva",
-          title: r.zona,
+          title:    r.zona,
           subtitle: `${r.residente_nombre} · ${r.residente_unidad}`,
-          meta: r.fecha,
-          tab: "zonas",
+          meta:     r.fecha,
+          tab:      "zonas",
         });
       });
 
@@ -346,10 +372,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           const conceptoPrincipal = (e.concepto || "").split("||")[0].split("|")[0];
           found.push({
             id: `e-${e.id}`, type: "egreso",
-            title: e.pagado_a || "Sin beneficiario",
+            title:    e.pagado_a || "Sin beneficiario",
             subtitle: conceptoPrincipal || "Gasto",
-            meta: e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
-            tab: "egresos",
+            meta:     e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
+            tab:      "egresos",
           });
         });
       }
@@ -366,10 +392,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           const conceptoPrincipal = (e.concepto || "").split("||")[0].split("|")[0];
           found.push({
             id: `e-${e.id}`, type: "egreso",
-            title: `Egreso #${e.recibo_n}`,
+            title:    `Egreso #${e.recibo_n}`,
             subtitle: e.pagado_a || conceptoPrincipal || "Gasto",
-            meta: e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
-            tab: "egresos",
+            meta:     e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
+            tab:      "egresos",
           });
         });
       }
@@ -391,10 +417,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           });
           found.push({
             id: `c-${c.id}`, type: "comunicado",
-            title: c.titulo,
+            title:    c.titulo,
             subtitle: fecha,
-            meta: c.importante ? "⭐ Importante" : undefined,
-            tab: "portal",
+            meta:     c.importante ? "⭐ Importante" : undefined,
+            tab:      "portal",
           });
         });
       }
@@ -420,7 +446,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSelected(s => Math.min(s + 1, results.length - 1)); }
-    if (e.key === "ArrowUp") { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)); }
+    if (e.key === "ArrowUp")   { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)); }
     if (e.key === "Enter" && results[selected]) handleSelect(results[selected]);
   };
 
@@ -430,7 +456,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     setQuery("");
   };
 
-  const grouped = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
+  const grouped     = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
     if (!acc[r.type]) acc[r.type] = [];
     acc[r.type].push(r);
     return acc;
@@ -518,7 +544,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                       </p>
                       {grouped[type].map(result => {
                         const globalIdx = flatResults.indexOf(result);
-                        const isSel = globalIdx === selected;
+                        const isSel     = globalIdx === selected;
                         return (
                           <button
                             key={result.id}
