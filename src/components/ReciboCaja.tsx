@@ -14,162 +14,7 @@ interface ReciboProps {
   onClose: () => void;
 }
 
-// ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
-const ReciboParaPDF = ({ datos }: { datos: any }) => {
-  const saldoAnterior = Number(datos.saldoAnterior) || 0;
-  const abonoRealizado = Number(datos.valor) || 0;
-  const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
-  const esSaldoAFavor = nuevoSaldoRaw < 0;
-  const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
-
-  const s = {
-    wrap: { width: "900px", background: "#fff", fontFamily: "Arial, sans-serif", fontSize: "11px", color: "#1e293b", padding: "48px", boxSizing: "border-box" as const, lineHeight: "1.3" },
-    header: { display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #0f172a", paddingBottom: "16px", marginBottom: "24px", gap: "12px" },
-    logo: { width: "180px", flexShrink: 0 as const },
-    infoCenter: { flex: 1, textAlign: "center" as const, padding: "0 16px" },
-    badge: { width: "130px", flexShrink: 0 as const, border: "2px solid #0f172a", padding: "8px", textAlign: "center" as const, borderRadius: "2px", background: "#f8fafc" },
-    table: { border: "1px solid #0f172a", borderRadius: "2px", marginBottom: "4px" },
-    row: { display: "flex", borderBottom: "1px solid #0f172a" },
-    cell: { padding: "8px 10px", flex: 1, borderRight: "1px solid #0f172a" },
-    cellRight: { padding: "8px 10px", width: "180px", flexShrink: 0 as const },
-    label: { fontSize: "8px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase" as const, marginRight: "4px" },
-    bold: { fontWeight: 700, textTransform: "uppercase" as const },
-    green: { color: "#059669", fontWeight: 900 },
-    red: { color: "#dc2626" },
-    rose: { color: "#e11d48", fontWeight: 900 },
-    gray: { color: "#64748b" },
-  };
-
-  return (
-    <div style={s.wrap}>
-      {/* HEADER */}
-      <div style={s.header}>
-        <div style={s.logo}>
-          <img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto" }} />
-        </div>
-        <div style={s.infoCenter}>
-          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>Agrupación Res. El Parque de las Flores</div>
-          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. 832.011.421-3</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Diagonal 9 # 4B-90 • Soacha, Cundinamarca</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: 315 340 0657</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Banco Caja Social</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Cuenta de Ahorros 24511819298</div>
-          <div style={{ ...s.red, fontSize: "10px", fontWeight: 700 }}>Convenio 15939402 • Ref.: Torre y Apat.</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: cr.parquedelasflores@gmail.com</div>
-        </div>
-        <div style={s.badge}>
-          <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
-          <div style={{ fontSize: "22px", fontWeight: 900, color: "#0f172a" }}>Nº {datos.numero}</div>
-        </div>
-      </div>
-
-      {/* TABLA PRINCIPAL */}
-      <div style={s.table}>
-        {/* Fecha + Valor */}
-        <div style={s.row}>
-          <div style={{ ...s.cell, background: "#f8fafc", display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={s.label}>Ciudad y Fecha:</span>
-            <span style={{ fontWeight: 700, textTransform: "uppercase", fontSize: "12px" }}>SOACHA, {datos.fecha}</span>
-          </div>
-          <div style={{ ...s.cellRight, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", borderRight: "none" }}>
-            <span style={s.label}>VALOR:</span>
-            <span style={{ ...s.green, fontSize: "18px" }}>${datos.valor.toLocaleString("es-CO")}</span>
-          </div>
-        </div>
-
-        {/* Nombre + Unidad */}
-        <div style={s.row}>
-          <div style={s.cell}>
-            <span style={s.label}>Recibido de:</span>
-            <span style={s.bold}>{datos.nombre}</span>
-          </div>
-          <div style={{ ...s.cellRight, borderRight: "none" }}>
-            <span style={s.label}>Unidad:</span>
-            <span style={s.bold}>{datos.unidad}</span>
-          </div>
-        </div>
-
-        {/* La suma de */}
-        <div style={{ ...s.cell, borderBottom: "1px solid #0f172a", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
-          <span style={{ ...s.label, fontStyle: "normal" }}>La suma de:</span>
-          <span style={{ textTransform: "uppercase", fontSize: "10px" }}>{numeroALetras(datos.valor)}</span>
-        </div>
-
-        {/* Conceptos */}
-        <div style={{ background: "#fff" }}>
-          <div style={{ padding: "6px 10px", borderBottom: "1px solid #f1f5f9", fontSize: "8px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
-            Detalle de conceptos pagados
-          </div>
-          <div style={{ padding: "10px 20px" }}>
-            {cargos.map((cargo: string, idx: number) => {
-              const parts = cargo.split("|");
-              return (
-                <div key={idx} style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px dotted #e2e8f0", paddingBottom: "4px", marginBottom: "6px", textTransform: "uppercase", fontWeight: 700 }}>
-                  <span style={{ color: "#334155", flex: 1 }}>{parts[0] || "Pago"}</span>
-                  <span style={{ color: "#0f172a", fontWeight: 900 }}>{parts[1] || ""}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* MÉTODO DE PAGO */}
-      <div style={{ border: "1px solid #0f172a", padding: "8px 24px", marginBottom: "16px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "40px", fontSize: "9px", fontWeight: 900 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "12px", height: "12px", border: "1px solid #0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {datos.metodo === "Efectivo" ? "X" : ""}
-          </div>
-          <span>EFECTIVO</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "12px", height: "12px", border: "1px solid #0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {datos.metodo !== "Efectivo" ? "X" : ""}
-          </div>
-          <span>TRANSFERENCIA</span>
-        </div>
-        <div style={{ flex: 1, textAlign: "right", fontSize: "8px", color: "#94a3b8", fontStyle: "italic", fontWeight: 700 }}>
-          Ref: {datos.comprobante || "N/A"}
-          {datos.fechaTransaccion && <span style={{ color: "#475569", marginLeft: "8px" }}> • Fecha Trx: {datos.fechaTransaccion}</span>}
-        </div>
-      </div>
-
-      {/* SALDOS */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 40px", borderTop: "1px solid #e2e8f0", borderBottom: "1px solid #e2e8f0", background: "#fafafa", marginBottom: "40px" }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#0f172a", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
-          <div style={{ fontWeight: 900, fontSize: "13px", color: "#0f172a" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
-        </div>
-        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>−</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#059669", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Abono Realizado</div>
-          <div style={{ fontWeight: 900, fontSize: "13px", color: "#059669" }}>${abonoRealizado.toLocaleString("es-CO")}</div>
-        </div>
-        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>=</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: esSaldoAFavor ? "#059669" : "#e11d48", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>
-            {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
-          </div>
-          <div style={{ fontWeight: 900, fontSize: "15px", color: esSaldoAFavor ? "#059669" : "#e11d48", fontStyle: "italic" }}>
-            ${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}
-          </div>
-        </div>
-      </div>
-
-      {/* FIRMAS */}
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "80px", padding: "0 16px" }}>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
-          Firma Administración
-        </div>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
-          Firma Contador
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
+// ── Versión con tamaños fijos para mostrar en pantalla ──────────────────────
 const ReciboContenido = ({ datos }: { datos: any }) => {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
@@ -319,26 +164,18 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
 
   const handleGuardarPDF = async () => {
     const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
+    const content = printRef.current;
+    if (!content) return;
+
     try {
-      // Renderizar ReciboParaPDF (estilos inline fijos 900px) en div oculto,
-      // igual que hace PortalEstadoCuenta, para que el PDF sea siempre consistente
-      const container = document.createElement("div");
-      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
-      document.body.appendChild(container);
-
-      const { createRoot } = await import("react-dom/client");
-      const { flushSync } = await import("react-dom");
-      const root = createRoot(container);
-      flushSync(() => { root.render(<ReciboParaPDF datos={datos} />); });
-
       const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(container, {
-        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
-        logging: false, allowTaint: false, windowWidth: 900,
+      const canvas = await html2canvas(content, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        allowTaint: false,
       });
-
-      root.unmount();
-      document.body.removeChild(container);
 
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
       const pageW = pdf.internal.pageSize.getWidth();
