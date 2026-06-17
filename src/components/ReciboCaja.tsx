@@ -318,33 +318,27 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   };
 
   const handleGuardarPDF = async () => {
-    const content = printRef.current;
-    if (!content) return;
-
-    const html2canvas = (await import("html2canvas")).default;
     const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
-
     try {
-      // Forzar ancho desktop para captura consistente sin importar el dispositivo
-      const originalWidth = content.style.width;
-      const originalMaxWidth = content.style.maxWidth;
-      content.style.width = "900px";
-      content.style.maxWidth = "900px";
+      // Renderizar ReciboParaPDF (estilos inline fijos 900px) en div oculto,
+      // igual que hace PortalEstadoCuenta, para que el PDF sea siempre consistente
+      const container = document.createElement("div");
+      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
+      document.body.appendChild(container);
 
-      const canvas = await html2canvas(content, {
-        scale: 2.5,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        allowTaint: false,
-        windowWidth: 900,
+      const { createRoot } = await import("react-dom/client");
+      const { flushSync } = await import("react-dom");
+      const root = createRoot(container);
+      flushSync(() => { root.render(<ReciboParaPDF datos={datos} />); });
+
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(container, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
+        logging: false, allowTaint: false, windowWidth: 900,
       });
 
-      // Restaurar estilos originales
-      content.style.width = originalWidth;
-      content.style.maxWidth = originalMaxWidth;
-
-      const dataUrl = canvas.toDataURL("image/png");
+      root.unmount();
+      document.body.removeChild(container);
 
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
       const pageW = pdf.internal.pageSize.getWidth();
@@ -353,8 +347,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       const usableW = pageW - margin * 2;
       const imgH = (canvas.height * usableW) / canvas.width;
       const yOffset = imgH < (pageH - margin * 2) ? (pageH - imgH) / 2 : margin;
-
-      pdf.addImage(dataUrl, "PNG", margin, yOffset, usableW, imgH);
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, yOffset, usableW, imgH);
       pdf.save(`${nombreArchivo}.pdf`);
     } catch (err) {
       console.error("Error generando PDF:", err);
