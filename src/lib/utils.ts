@@ -76,8 +76,35 @@ export function calcularValorDeudaHoy(deuda: any) {
     return Number(deuda.saldo_pendiente) || 0;
   }
 
-  // Cargo manual sin causacion -> devuelve el saldo directo
-  if (!deuda.causaciones_globales) return Number(deuda.saldo_pendiente) || 0;
+  // Anticipo o cargo sin causacion global: aplicar logica m1/m2 por fecha si tiene precio_m1/m2
+  if (!deuda.causaciones_globales) {
+    const m1b = Number(deuda.precio_m1 || 0);
+    const m2b = Number(deuda.precio_m2 || 0);
+    const saldo = Number(deuda.saldo_pendiente) || 0;
+    // Si tiene precios diferenciados (anticipo), aplicar logica por fecha
+    if (m1b > 0 && m2b > 0 && m1b !== m2b && deuda.fecha_vencimiento) {
+      const [yC, mC] = deuda.fecha_vencimiento.substring(0, 7).split("-").map(Number);
+      const hoy = hoyCol();
+      const dia = hoy.getDate();
+      const mesAct = hoy.getMonth() + 1;
+      const anioAct = hoy.getFullYear();
+      let tarifa: number;
+      if (anioAct > yC || (anioAct === yC && mesAct > mC)) {
+        // Mes ya vencido -> tarifa tardia
+        tarifa = m2b;
+      } else if (anioAct === yC && mesAct === mC) {
+        // Mes en curso: dia 1-10 -> m1, dia 11+ -> m2
+        tarifa = dia <= 10 ? m1b : m2b;
+      } else {
+        // Mes futuro (anticipo pagado antes de que llegue el mes) -> siempre m1
+        tarifa = m1b;
+      }
+      // Si hay pago parcial, respetar el saldo
+      return saldo < tarifa ? saldo : tarifa;
+    }
+    // Cargo manual sin precios diferenciados -> devuelve el saldo directo
+    return saldo;
+  }
 
   const m1 = Number(deuda.precio_m1 || deuda.monto_original || 0);
   const m2 = Number(deuda.precio_m2 || m1);
