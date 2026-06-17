@@ -43,7 +43,7 @@ export default function Deudores({ role }: { role?: string }) {
     const { data: resData } = await supabase.from("residentes").select("*");
     const { data: deudasData } = await supabase
       .from("deudas_residentes")
-      .select("*, estado, causaciones_globales(mes_causado, tipo_cobro)")
+      .select("*, causaciones_globales(mes_causado, tipo_cobro)")
       .neq("saldo_pendiente", 0);
     if (resData) setResidentes(resData);
     if (deudasData) setDeudas(deudasData);
@@ -198,8 +198,8 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroTorre(key)}
                 className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white"
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
                 {label}
@@ -222,11 +222,11 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroEstado(key)}
                 className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroEstado === key
-                  ? key === "MORA" ? "bg-rose-600 text-white shadow-sm"
-                    : key === "FAVOR" ? "bg-emerald-600 text-white shadow-sm"
-                      : key === "ALDIA" ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white"
+                    ? key === "MORA" ? "bg-rose-600 text-white shadow-sm"
+                      : key === "FAVOR" ? "bg-emerald-600 text-white shadow-sm"
+                        : key === "ALDIA" ? "bg-blue-600 text-white shadow-sm"
+                          : "bg-slate-900 text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
                 {label}
@@ -261,8 +261,8 @@ export default function Deudores({ role }: { role?: string }) {
               <div
                 key={res.id}
                 className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300"
-                  : esFavor ? "border-slate-200 hover:border-emerald-200"
-                    : "border-slate-100 hover:border-slate-200"
+                    : esFavor ? "border-slate-200 hover:border-emerald-200"
+                      : "border-slate-100 hover:border-slate-200"
                   }`}
               >
                 {/* Franja superior — unidad + estado, fondo siempre blanco/slate */}
@@ -270,15 +270,15 @@ export default function Deudores({ role }: { role?: string }) {
                   <div className="flex items-center gap-2">
                     {/* Badge unidad */}
                     <span className={`px-2.5 py-1 rounded-lg font-black text-[11px] border ${esMora ? "bg-slate-50 text-slate-700 border-slate-200"
-                      : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
-                        : "bg-slate-50 text-slate-500 border-slate-200"
+                        : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
+                          : "bg-slate-50 text-slate-500 border-slate-200"
                       }`}>
                       {torreNum}-{res.apartamento}
                     </span>
                     {/* Estado pill */}
                     <span className={`text-[8px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border ${esMora ? "bg-white text-slate-500 border-slate-200"
-                      : esFavor ? "bg-white text-emerald-600 border-emerald-200"
-                        : "bg-white text-slate-400 border-slate-200"
+                        : esFavor ? "bg-white text-emerald-600 border-emerald-200"
+                          : "bg-white text-slate-400 border-slate-200"
                       }`}>
                       {esMora ? "En mora" : esFavor ? "Saldo a favor" : "Paz y salvo"}
                     </span>
@@ -296,8 +296,8 @@ export default function Deudores({ role }: { role?: string }) {
                   {/* Monto sin signo negativo */}
                   <div className="flex items-baseline gap-1.5 mb-4">
                     <span className={`font-black tabular-nums text-2xl sm:text-3xl leading-none ${esMora ? "text-rose-500"
-                      : esFavor ? "text-emerald-500"
-                        : "text-slate-300"
+                        : esFavor ? "text-emerald-500"
+                          : "text-slate-300"
                       }`}>
                       ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
                     </span>
@@ -325,8 +325,8 @@ export default function Deudores({ role }: { role?: string }) {
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
                       className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide transition-all active:scale-95 ${esMora
-                        ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
-                        : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
+                          ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
+                          : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
                       <DollarSign size={11} />

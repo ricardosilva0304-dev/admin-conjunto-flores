@@ -291,8 +291,8 @@ export default function Ingresos({ role }: { role?: string }) {
           residente_id: resSeleccionado.id,
           unidad,
           concepto_nombre: nombreAnticipo,
-          monto_original: valorFinal,
-          saldo_pendiente: valorFinal,
+          monto_original: l.valorM2,
+          saldo_pendiente: l.valorM2,
           precio_m1: valorFinal,
           precio_m2: l.valorM2,
           precio_m3: l.valorM3,
@@ -430,7 +430,7 @@ export default function Ingresos({ role }: { role?: string }) {
     if (faltantes.length === 0) return;
     supabase
       .from("deudas_residentes")
-      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, fecha_vencimiento, estado, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
+      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
       .in("residente_id", faltantes)
       .gt("saldo_pendiente", 0)
       .then(({ data }) => {
