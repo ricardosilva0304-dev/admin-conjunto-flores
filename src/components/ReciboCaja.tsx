@@ -295,34 +295,10 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       .map(s => s.outerHTML).join("");
 
   const baseStyles = `
-    @page { size: letter; margin: 5mm; }
+    @page { size: letter; margin: 15mm; }
     body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
+    .print-wrap { width: 100%; height: auto; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    .print-sheet {
-      width: 100%;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-sizing: border-box;
-    }
-    .print-copy {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .print-copy > div {
-      transform: scale(0.76);
-      transform-origin: top center;
-    }
-    .print-divider {
-      border: none;
-      border-top: 2px dashed #94a3b8;
-      margin: 2px 0;
-      flex-shrink: 0;
-    }
   `;
 
   const handlePrint = () => {
@@ -333,15 +309,9 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
     document.body.appendChild(iframe);
     const doc = iframe.contentWindow?.document;
     if (!doc) return;
-    const reciboHTML = content.innerHTML;
     doc.write(`<html><head><title>RC-${datos.numero}</title>${getStyles()}
       <style>${baseStyles}</style>
-    </head><body>
-      <div class="print-sheet">
-        <div class="print-copy"><div>${reciboHTML}</div></div>
-        <hr class="print-divider" />
-        <div class="print-copy"><div>${reciboHTML}</div></div>
-      </div>
+    </head><body><div class="print-wrap">${content.innerHTML}</div>
     <script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement?.remove(),500);};<\/script>
     </body></html>`);
     doc.close();
