@@ -87,6 +87,14 @@ export function calcularValorDeudaHoy(deuda: any) {
   const saldoPendiente = Number(deuda.saldo_pendiente) || 0;
   const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
 
+  // ANTICIPO: el precio fue pactado al momento de crear el anticipo (m1).
+  // No se puede recalcular a m2 después del día 10, porque el residente
+  // ya se comprometió a pagar al precio m1 cuando lo registró anticipadamente.
+  // Si el saldo_pendiente es menor a m1 (pago parcial), se respeta el saldo.
+  if (deuda.estado === 'ANTICIPO') {
+    return saldoPendiente < m1 ? saldoPendiente : m1;
+  }
+
   let precioTarifa = m1;
 
   if (modo === 'M1') {
