@@ -295,7 +295,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       .map(s => s.outerHTML).join("");
 
   const baseStyles = `
-    @page { size: letter; margin: 8mm; }
+    @page { size: letter; margin: 5mm; }
     body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .print-sheet {
@@ -314,13 +314,13 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       overflow: hidden;
     }
     .print-copy > div {
-      transform: scale(0.88);
+      transform: scale(0.76);
       transform-origin: top center;
     }
     .print-divider {
       border: none;
       border-top: 2px dashed #94a3b8;
-      margin: 4px 0;
+      margin: 2px 0;
       flex-shrink: 0;
     }
   `;
