@@ -319,18 +319,26 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
 
   const handleGuardarPDF = async () => {
     const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
-    const content = printRef.current;
-    if (!content) return;
-
     try {
+      // Renderizar ReciboParaPDF (estilos inline fijos 900px) en div oculto,
+      // igual que hace PortalEstadoCuenta, para que el PDF sea siempre consistente
+      const container = document.createElement("div");
+      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
+      document.body.appendChild(container);
+
+      const { createRoot } = await import("react-dom/client");
+      const { flushSync } = await import("react-dom");
+      const root = createRoot(container);
+      flushSync(() => { root.render(<ReciboParaPDF datos={datos} />); });
+
       const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(content, {
-        scale: 2.5,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        allowTaint: false,
+      const canvas = await html2canvas(container, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
+        logging: false, allowTaint: false, windowWidth: 900,
       });
+
+      root.unmount();
+      document.body.removeChild(container);
 
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
       const pageW = pdf.internal.pageSize.getWidth();
