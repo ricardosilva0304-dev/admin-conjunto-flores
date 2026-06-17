@@ -4,27 +4,81 @@ import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
 import {
   MessageSquarePlus, Plus, ChevronDown, ChevronUp,
-  Loader2, CheckCircle2, Clock, Send, X, ImagePlus,
+  Loader2, CheckCircle2, Clock, Send, X, Paperclip,
+  File, FileText, FileImage, FileVideo, FileAudio,
+  Download, Eye, Trash2,
 } from "lucide-react";
 
-// ── Subida de múltiples imágenes ─────────────────────────────────────────
-function useImagenesPortal() {
+// ── Helpers de archivos ────────────────────────────────────────────────────────
+const MAX_SIZE_MB = 20;
+const MAX_FILES = 6;
+
+function getFileIcon(name: string) {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  if (["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"].includes(ext))
+    return <FileImage size={15} className="text-blue-500" />;
+  if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext))
+    return <FileVideo size={15} className="text-purple-500" />;
+  if (["mp3", "wav", "ogg", "m4a", "flac"].includes(ext))
+    return <FileAudio size={15} className="text-pink-500" />;
+  if (["pdf"].includes(ext))
+    return <FileText size={15} className="text-red-500" />;
+  return <File size={15} className="text-slate-500" />;
+}
+
+function isImage(name: string) {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  return ["jpg", "jpeg", "png", "gif", "webp", "avif"].includes(ext);
+}
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getFileName(url: string) {
+  try {
+    const decoded = decodeURIComponent(url);
+    const parts = decoded.split("/");
+    const raw = parts[parts.length - 1];
+    // Remove the timestamp-random prefix (e.g. "1234567890-abc123.")
+    return raw.replace(/^\d+-[a-z0-9]+\./, "");
+  } catch {
+    return url.split("/").pop() || "archivo";
+  }
+}
+
+// ── Hook de subida de archivos ─────────────────────────────────────────────────
+function useArchivosPortal() {
   const [archivos, setArchivos] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<(string | null)[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   function agregar(e: React.ChangeEvent<HTMLInputElement>) {
     const nuevos = Array.from(e.target.files || []);
-    const validos = nuevos.filter(f => {
-      if (f.size > 5 * 1024 * 1024) { alert(`"${f.name}" supera 5 MB.`); return false; }
-      return true;
-    });
+    const validos: File[] = [];
+    for (const f of nuevos) {
+      if (archivos.length + validos.length >= MAX_FILES) {
+        alert(`Máximo ${MAX_FILES} archivos por solicitud.`);
+        break;
+      }
+      if (f.size > MAX_SIZE_MB * 1024 * 1024) {
+        alert(`"${f.name}" supera ${MAX_SIZE_MB} MB.`);
+        continue;
+      }
+      validos.push(f);
+    }
     setArchivos(p => [...p, ...validos]);
     validos.forEach(f => {
-      const r = new FileReader();
-      r.onload = ev => setPreviews(p => [...p, ev.target?.result as string]);
-      r.readAsDataURL(f);
+      if (isImage(f.name)) {
+        const r = new FileReader();
+        r.onload = ev => setPreviews(p => [...p, ev.target?.result as string]);
+        r.readAsDataURL(f);
+      } else {
+        setPreviews(p => [...p, null]);
+      }
     });
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -36,76 +90,129 @@ function useImagenesPortal() {
 
   function reset() { setArchivos([]); setPreviews([]); }
 
-  async function subirTodas(carpeta: string): Promise<string[]> {
+  async function subirTodos(carpeta: string): Promise<{ url: string; nombre: string; tipo: string; tamanio: number }[]> {
     if (archivos.length === 0) return [];
     setSubiendo(true);
-    const urls: string[] = [];
+    const resultado: { url: string; nombre: string; tipo: string; tamanio: number }[] = [];
     for (const f of archivos) {
       const ext = f.name.split(".").pop();
+      const safeOriginalName = f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error } = await supabase.storage.from("portal-assets").upload(path, f, { upsert: true });
       if (!error) {
         const { data } = supabase.storage.from("portal-assets").getPublicUrl(path);
-        urls.push(data.publicUrl);
+        resultado.push({
+          url: data.publicUrl,
+          nombre: safeOriginalName,
+          tipo: f.type || "application/octet-stream",
+          tamanio: f.size,
+        });
       }
     }
     setSubiendo(false);
-    return urls;
+    return resultado;
   }
 
-  return { archivos, previews, subiendo, inputRef, agregar, quitar, reset, subirTodas };
+  return { archivos, previews, subiendo, inputRef, agregar, quitar, reset, subirTodos };
 }
 
-function ImagenesUploadPortal({ hook }: { hook: ReturnType<typeof useImagenesPortal> }) {
+// ── Componente adjuntar archivos ───────────────────────────────────────────────
+function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }) {
   return (
     <div className="space-y-2">
-      <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Adjuntar imágenes (opcional)</p>
-      {hook.previews.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          {hook.previews.map((src, i) => (
-            <div key={i} className="relative rounded-xl overflow-hidden border border-slate-200 aspect-square">
-              <img src={src} className="w-full h-full object-cover" alt="" />
+      <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+        Adjuntar archivos <span className="font-medium normal-case text-slate-300">(opcional · máx. {MAX_FILES} · {MAX_SIZE_MB} MB c/u)</span>
+      </p>
+
+      {hook.archivos.length > 0 && (
+        <div className="space-y-1.5">
+          {hook.archivos.map((f, i) => (
+            <div key={i} className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              {hook.previews[i] ? (
+                <img src={hook.previews[i]!} className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-slate-200" alt="" />
+              ) : (
+                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center flex-shrink-0">
+                  {getFileIcon(f.name)}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate">{f.name}</p>
+                <p className="text-[10px] text-slate-400">{formatBytes(f.size)}</p>
+              </div>
               <button type="button" onClick={() => hook.quitar(i)}
-                className="absolute top-1 right-1 w-6 h-6 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center">
-                <X size={11} />
+                className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors flex-shrink-0">
+                <Trash2 size={13} />
               </button>
             </div>
           ))}
-          {hook.previews.length < 4 && (
-            <button type="button" onClick={() => hook.inputRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-1 hover:border-violet-400 hover:bg-violet-50/30 transition-all group">
-              <ImagePlus size={16} className="text-slate-300 group-hover:text-violet-500" />
-              <span className="text-[9px] font-bold text-slate-300 group-hover:text-violet-500">Agregar</span>
-            </button>
-          )}
         </div>
       )}
-      {hook.previews.length === 0 && (
+
+      {hook.archivos.length < MAX_FILES && (
         <button type="button" onClick={() => hook.inputRef.current?.click()}
           className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 hover:border-violet-400 hover:bg-violet-50/30 transition-all group">
-          <ImagePlus size={18} className="text-slate-300 group-hover:text-violet-500 transition-colors" />
-          <span className="text-xs font-bold text-slate-400 group-hover:text-violet-600">Clic para adjuntar fotos</span>
-          <span className="text-[10px] text-slate-300">PNG, JPG · máx. 5 MB · hasta 4 fotos</span>
+          <Paperclip size={18} className="text-slate-300 group-hover:text-violet-500 transition-colors" />
+          <span className="text-xs font-bold text-slate-400 group-hover:text-violet-600">
+            {hook.archivos.length === 0 ? "Clic para adjuntar archivos" : "Agregar más archivos"}
+          </span>
+          <span className="text-[10px] text-slate-300">Imágenes, PDF, Word, Excel, videos y más</span>
         </button>
       )}
-      <input ref={hook.inputRef} type="file" accept="image/*" multiple onChange={hook.agregar} className="hidden" />
+      <input ref={hook.inputRef} type="file" multiple onChange={hook.agregar} className="hidden" />
     </div>
   );
 }
 
-function GaleriaPortal({ urls }: { urls?: string[] | null }) {
-  if (!urls || urls.length === 0) return null;
+// ── Galería/Lista de adjuntos ──────────────────────────────────────────────────
+interface Adjunto { url: string; nombre?: string; tipo?: string; tamanio?: number; }
+
+function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
+  if (!adjuntos || adjuntos.length === 0) return null;
+
+  // Normalizar: puede ser array de strings (legacy) o array de objetos
+  const items: Adjunto[] = adjuntos.map((a: any) =>
+    typeof a === "string" ? { url: a, nombre: getFileName(a) } : a
+  );
+
+  const imagenes = items.filter(a => isImage(a.nombre || a.url));
+  const otros = items.filter(a => !isImage(a.nombre || a.url));
+
   return (
-    <div className={`grid gap-2 mt-2 ${urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-      {urls.map((url, i) => (
-        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-          <img src={url} alt="" className="w-full rounded-xl object-contain border border-slate-100 bg-white hover:opacity-90 transition-opacity" />
-        </a>
-      ))}
+    <div className="space-y-2 mt-3">
+      {imagenes.length > 0 && (
+        <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+          {imagenes.map((a, i) => (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-xl overflow-hidden border border-slate-200 bg-white block">
+              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+                <Eye size={18} className="text-white" />
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+      {otros.length > 0 && (
+        <div className="space-y-1.5">
+          {otros.map((a, i) => (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
+              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-violet-300 hover:bg-violet-50/40 rounded-xl px-3 py-2.5 transition-all group">
+              <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                {getFileIcon(a.nombre || a.url)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-violet-700">{a.nombre || getFileName(a.url)}</p>
+                {a.tamanio && <p className="text-[10px] text-slate-400">{formatBytes(a.tamanio)}</p>}
+              </div>
+              <Download size={13} className="text-slate-300 group-hover:text-violet-500 flex-shrink-0 transition-colors" />
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+// ── Tipos ─────────────────────────────────────────────────────────────────────
 const TIPOS = ["Petición", "Queja", "Reclamo", "Sugerencia"] as const;
 type TipoPQRS = typeof TIPOS[number];
 
@@ -124,9 +231,13 @@ const ESTADO_CONFIG: Record<string, { label: string; color: string; bg: string; 
 interface PQRS {
   id: number; tipo: TipoPQRS; asunto: string; descripcion: string;
   estado: string; respuesta?: string; created_at: string; respondido_en?: string;
-  imagenes_urls?: string[] | null; respuesta_imagenes_urls?: string[] | null;
+  adjuntos?: Adjunto[] | null;
+  imagenes_urls?: string[] | null; // legacy
+  respuesta_adjuntos?: Adjunto[] | null;
+  respuesta_imagenes_urls?: string[] | null; // legacy
 }
 
+// ── Componente principal ───────────────────────────────────────────────────────
 export default function PortalPQRS() {
   const { residente } = usePortal();
   const [pqrsList, setPqrsList] = useState<PQRS[]>([]);
@@ -135,15 +246,20 @@ export default function PortalPQRS() {
   const [guardando, setGuardando] = useState(false);
   const [exito, setExito] = useState(false);
   const [abierta, setAbierta] = useState<number | null>(null);
-  const [form, setForm] = useState<{ tipo: TipoPQRS; asunto: string; descripcion: string }>({ tipo: "Petición", asunto: "", descripcion: "" });
-  const imgs = useImagenesPortal();
+  const [form, setForm] = useState<{ tipo: TipoPQRS; asunto: string; descripcion: string }>({
+    tipo: "Petición", asunto: "", descripcion: "",
+  });
+  const archivosHook = useArchivosPortal();
 
   useEffect(() => { if (residente) cargarPQRS(); }, [residente]);
 
   async function cargarPQRS() {
     if (!residente) return;
     setLoading(true);
-    const { data } = await supabase.from("pqrs").select("*").eq("residente_id", residente.id).order("created_at", { ascending: false });
+    const { data } = await supabase
+      .from("pqrs").select("*")
+      .eq("residente_id", residente.id)
+      .order("created_at", { ascending: false });
     if (data) setPqrsList(data);
     setLoading(false);
   }
@@ -152,24 +268,33 @@ export default function PortalPQRS() {
     e.preventDefault();
     if (!residente || !form.asunto.trim() || !form.descripcion.trim()) return;
     setGuardando(true);
-    const imagenes_urls = await imgs.subirTodas("pqrs/solicitudes");
+    const subidos = await archivosHook.subirTodos("pqrs/solicitudes");
     const { error } = await supabase.from("pqrs").insert([{
       residente_id: residente.id,
       tipo: form.tipo,
       asunto: form.asunto.trim(),
       descripcion: form.descripcion.trim(),
-      imagenes_urls: imagenes_urls.length > 0 ? imagenes_urls : null,
+      adjuntos: subidos.length > 0 ? subidos : null,
+      // Legacy compat: guardar imágenes también en imagenes_urls
+      imagenes_urls: subidos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
     }]);
     setGuardando(false);
     if (!error) {
       setExito(true); setShowForm(false);
       setForm({ tipo: "Petición", asunto: "", descripcion: "" });
-      imgs.reset();
-      cargarPQRS(); setTimeout(() => setExito(false), 5000);
-    } else alert("Error al enviar. Inténtalo de nuevo.");
+      archivosHook.reset();
+      cargarPQRS();
+      setTimeout(() => setExito(false), 5000);
+    } else {
+      alert("Error al enviar. Inténtalo de nuevo.");
+    }
   }
 
-  if (loading) return <div className="flex items-center justify-center py-32"><Loader2 className="animate-spin text-violet-500" size={28} /></div>;
+  if (loading) return (
+    <div className="flex items-center justify-center py-32">
+      <Loader2 className="animate-spin text-violet-500" size={28} />
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -197,7 +322,9 @@ export default function PortalPQRS() {
               <MessageSquarePlus size={16} className="text-violet-600" />
               <h3 className="text-sm font-black text-slate-900">Nueva solicitud</h3>
             </div>
-            <button onClick={() => setShowForm(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"><X size={16} /></button>
+            <button onClick={() => setShowForm(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition-colors">
+              <X size={16} />
+            </button>
           </div>
 
           <form onSubmit={handleEnviar} className="p-4 space-y-4">
@@ -237,14 +364,14 @@ export default function PortalPQRS() {
                 required />
             </div>
 
-            {/* Adjuntar imágenes */}
-            <ImagenesUploadPortal hook={imgs} />
+            {/* Adjuntar archivos */}
+            <ArchivosUpload hook={archivosHook} />
 
             <div className="flex gap-3">
               <button type="submit" disabled={guardando}
                 className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-violet-500/20 disabled:opacity-40 active:scale-[0.98]">
                 {guardando
-                  ? <><Loader2 size={15} className="animate-spin" /> {imgs.subiendo ? "Subiendo..." : "Enviando..."}</>
+                  ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Enviando..."}</>
                   : <><Send size={14} /> Enviar</>
                 }
               </button>
@@ -272,6 +399,13 @@ export default function PortalPQRS() {
           const tipoConf = TIPO_CONFIG[pqr.tipo] || TIPO_CONFIG["Petición"];
           const isOpen = abierta === pqr.id;
           const fecha = new Date(pqr.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+          // Normalizar adjuntos: nuevo campo o legacy
+          const adjuntosSolicitud: Adjunto[] | null =
+            pqr.adjuntos ||
+            (pqr.imagenes_urls ? pqr.imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
+          const adjuntosRespuesta: Adjunto[] | null =
+            pqr.respuesta_adjuntos ||
+            (pqr.respuesta_imagenes_urls ? pqr.respuesta_imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
 
           return (
             <div key={pqr.id} className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-shadow ${isOpen ? "shadow-md" : ""} ${pqr.estado === "Cerrado" ? "border-emerald-100" : "border-slate-100"}`}>
@@ -285,6 +419,11 @@ export default function PortalPQRS() {
                     <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-lg border ${estadoConf.bg} ${estadoConf.color} ${estadoConf.border}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${estadoConf.dot}`} />{estadoConf.label}
                     </span>
+                    {adjuntosSolicitud && adjuntosSolicitud.length > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <Paperclip size={9} /> {adjuntosSolicitud.length}
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm font-bold text-slate-800 leading-snug truncate">{pqr.asunto}</p>
                   <p className="text-[11px] text-slate-400 mt-0.5">{fecha}</p>
@@ -297,7 +436,7 @@ export default function PortalPQRS() {
                   <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Tu solicitud</p>
                     <p className="text-sm text-slate-700 leading-relaxed">{pqr.descripcion}</p>
-                    <GaleriaPortal urls={pqr.imagenes_urls} />
+                    <AdjuntosVer adjuntos={adjuntosSolicitud} />
                   </div>
                   {pqr.respuesta ? (
                     <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
@@ -306,7 +445,7 @@ export default function PortalPQRS() {
                         <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Respuesta de administración</p>
                       </div>
                       <p className="text-sm text-emerald-800 leading-relaxed">{pqr.respuesta}</p>
-                      <GaleriaPortal urls={pqr.respuesta_imagenes_urls} />
+                      <AdjuntosVer adjuntos={adjuntosRespuesta} />
                       {pqr.respondido_en && (
                         <p className="text-[10px] text-emerald-500 font-medium mt-2">
                           {new Date(pqr.respondido_en).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
