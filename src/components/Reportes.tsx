@@ -274,19 +274,6 @@ export default function Reportes() {
     </h3>
   );
 
-  const ReportePie = () => (
-    <div className="pt-5 border-t border-slate-300 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mt-6">
-      <p className="text-[8.5px] text-slate-600 font-bold uppercase tracking-widest">
-        Documento de uso interno · No es una factura legal
-      </p>
-      <div className="text-right">
-        <div className="w-36 border-t border-slate-500 mb-1 ml-auto" />
-        <p className="text-[10px] font-black uppercase text-slate-900">Administración</p>
-        <p className="text-[8px] font-bold text-slate-600 uppercase tracking-widest">Conjunto Flores</p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800 px-0">
 
@@ -514,8 +501,6 @@ export default function Reportes() {
                       </table>
                     </div>
                   </div>
-
-                  <ReportePie />
                 </div>
               )}
 
@@ -612,8 +597,6 @@ export default function Reportes() {
                       </table>
                     </div>
                   </div>
-
-                  <ReportePie />
                 </div>
               )}
 
@@ -672,8 +655,6 @@ export default function Reportes() {
                       </tfoot>
                     </table>
                   </div>
-
-                  <ReportePie />
                 </div>
               )}
 
@@ -737,8 +718,6 @@ export default function Reportes() {
                       <p className="text-xl font-black text-red-900 tabular-nums">${datosReporte.summary.totalEnMora.toLocaleString()}</p>
                     </div>
                   </div>
-
-                  <ReportePie />
                 </section>
               )}
 
@@ -790,7 +769,6 @@ export default function Reportes() {
                       <TablaCenso rows={col1} titulo="Directorio de Residentes" />
                       {col2.length > 0 && <TablaCenso rows={col2} titulo="Continuación" />}
                     </div>
-                    <ReportePie />
                   </section>
                 );
               })()}
@@ -867,8 +845,6 @@ export default function Reportes() {
                     <TablaVehiculo titulo="🚗  Carros" datos={datosReporte.carros} color="bg-blue-50 border-blue-400 text-blue-900" num={datosReporte.totalCarros} dotColor="bg-blue-600" />
                     <TablaVehiculo titulo="🏍️  Motos" datos={datosReporte.motos} color="bg-amber-50 border-amber-400 text-amber-900" num={datosReporte.totalMotos} dotColor="bg-amber-600" />
                     <TablaVehiculo titulo="🚲  Bicicletas" datos={datosReporte.bicis} color="bg-green-50 border-green-500 text-green-900" num={datosReporte.totalBicis} dotColor="bg-green-600" />
-
-                    <ReportePie />
                   </section>
                 );
               })()}
