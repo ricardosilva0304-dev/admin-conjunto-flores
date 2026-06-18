@@ -58,6 +58,9 @@ const ESTILOS_IMPRESION = `
   .rpt-periodo { font-size: 8px; font-weight: 700; color: #334155 !important; text-transform: uppercase; letter-spacing: 0.07em; margin-top: 3px; }
   .rpt-fecha-gen { font-size: 8px; color: #475569 !important; font-weight: 600; margin-top: 2px; }
 
+  /* Logo: tamaño fijo pequeño en impresión — evita que el logo decorativo llene la hoja */
+  img { max-width: 48px !important; max-height: 48px !important; width: auto !important; height: auto !important; object-fit: contain !important; display: block; }
+
   /* KPI cards */
   .kpi-grid { display: grid; gap: 10px; margin-bottom: 14px; }
   .kpi-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
