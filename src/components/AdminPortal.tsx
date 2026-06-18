@@ -6,8 +6,10 @@ import {
   KeyRound, MessageSquare, Megaphone, Loader2, CheckCircle2,
   PlusCircle, X, Send, Trash2, Pin, Eye, EyeOff,
   ChevronDown, ChevronUp, Clock, Search, Users,
-  ShieldCheck, ShieldOff, ExternalLink, ImagePlus, AlertCircle,
+  ShieldCheck, ShieldOff, ExternalLink, AlertCircle,
   Bell, ToggleLeft, ToggleRight, RefreshCw,
+  Paperclip, File, FileText, FileImage, FileVideo, FileAudio,
+  Download, MessageCircle,
 } from "lucide-react";
 
 type AdminTab = "pines" | "pqrs" | "comunicados";
@@ -18,7 +20,212 @@ const ESTADO_CONFIG: Record<string, { label: string; bg: string; text: string; b
   "Cerrado": { label: "Cerrado", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
 };
 
-// ── GESTIÓN DE PINES ───────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS DE ARCHIVOS
+// ─────────────────────────────────────────────────────────────────────────────
+const MAX_SIZE_MB = 20;
+const MAX_FILES = 6;
+
+function isImage(name: string) {
+  const ext = (name || "").split(".").pop()?.toLowerCase() || "";
+  return ["jpg", "jpeg", "png", "gif", "webp", "avif"].includes(ext);
+}
+
+function getFileName(url: string) {
+  try {
+    const decoded = decodeURIComponent(url);
+    const raw = decoded.split("/").pop() || "";
+    return raw.replace(/^\d+-[a-z0-9]+\./, "");
+  } catch { return url.split("/").pop() || "archivo"; }
+}
+
+function formatBytes(bytes: number) {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getFileIcon(name: string) {
+  const ext = (name || "").split(".").pop()?.toLowerCase() || "";
+  if (["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"].includes(ext))
+    return <FileImage size={14} className="text-blue-500" />;
+  if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext))
+    return <FileVideo size={14} className="text-purple-500" />;
+  if (["mp3", "wav", "ogg", "m4a"].includes(ext))
+    return <FileAudio size={14} className="text-pink-500" />;
+  if (ext === "pdf") return <FileText size={14} className="text-red-500" />;
+  return <File size={14} className="text-slate-500" />;
+}
+
+interface Adjunto { url: string; nombre?: string; tipo?: string; tamanio?: number; }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HOOK: subida de cualquier tipo de archivo
+// ─────────────────────────────────────────────────────────────────────────────
+function useArchivos(carpeta: string) {
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<(string | null)[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function agregar(e: React.ChangeEvent<HTMLInputElement>) {
+    const nuevos = Array.from(e.target.files || []);
+    const validos: File[] = [];
+    for (const f of nuevos) {
+      if (archivos.length + validos.length >= MAX_FILES) {
+        alert(`Máximo ${MAX_FILES} archivos.`); break;
+      }
+      if (f.size > MAX_SIZE_MB * 1024 * 1024) {
+        alert(`"${f.name}" supera ${MAX_SIZE_MB} MB.`); continue;
+      }
+      validos.push(f);
+    }
+    setArchivos(p => [...p, ...validos]);
+    validos.forEach(f => {
+      if (isImage(f.name)) {
+        const r = new FileReader();
+        r.onload = ev => setPreviews(p => [...p, ev.target?.result as string]);
+        r.readAsDataURL(f);
+      } else {
+        setPreviews(p => [...p, null]);
+      }
+    });
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function quitar(idx: number) {
+    setArchivos(p => p.filter((_, i) => i !== idx));
+    setPreviews(p => p.filter((_, i) => i !== idx));
+  }
+
+  function reset() { setArchivos([]); setPreviews([]); }
+
+  async function subirTodos(): Promise<Adjunto[]> {
+    if (archivos.length === 0) return [];
+    setSubiendo(true);
+    const resultado: Adjunto[] = [];
+    for (const f of archivos) {
+      const ext = f.name.split(".").pop();
+      const safe = f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("portal-assets").upload(path, f, { upsert: true });
+      if (!error) {
+        const { data } = supabase.storage.from("portal-assets").getPublicUrl(path);
+        resultado.push({ url: data.publicUrl, nombre: safe, tipo: f.type || "application/octet-stream", tamanio: f.size });
+      }
+    }
+    setSubiendo(false);
+    return resultado;
+  }
+
+  return { archivos, previews, subiendo, inputRef, agregar, quitar, reset, subirTodos };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WIDGET: selector/preview de archivos para subir
+// ─────────────────────────────────────────────────────────────────────────────
+function ArchivosUpload({ hook, label = "Adjuntar archivos (opcional)" }: {
+  hook: ReturnType<typeof useArchivos>;
+  label?: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+        {label} <span className="font-medium normal-case text-slate-300">· máx. {MAX_FILES} · {MAX_SIZE_MB} MB c/u</span>
+      </label>
+      {hook.archivos.length > 0 && (
+        <div className="space-y-1.5">
+          {hook.archivos.map((f, i) => (
+            <div key={i} className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+              {hook.previews[i] ? (
+                <img src={hook.previews[i]!} className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-slate-200" alt="" />
+              ) : (
+                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center flex-shrink-0">
+                  {getFileIcon(f.name)}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate">{f.name}</p>
+                <p className="text-[10px] text-slate-400">{formatBytes(f.size)}</p>
+              </div>
+              <button type="button" onClick={() => hook.quitar(i)}
+                className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors flex-shrink-0">
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {hook.archivos.length < MAX_FILES && (
+        <button type="button" onClick={() => hook.inputRef.current?.click()}
+          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
+          <Paperclip size={17} className="text-slate-300 group-hover:text-emerald-500 transition-colors" />
+          <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-600">
+            {hook.archivos.length === 0 ? "Clic para adjuntar archivos" : "Agregar más archivos"}
+          </span>
+          <span className="text-[10px] text-slate-300">Imágenes, PDF, Word, Excel, videos y más</span>
+        </button>
+      )}
+      <input ref={hook.inputRef} type="file" multiple onChange={hook.agregar} className="hidden" />
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WIDGET: ver adjuntos guardados (imágenes en galería, resto como chips)
+// ─────────────────────────────────────────────────────────────────────────────
+function AdjuntosVer({ adjuntos, legacyUrls }: {
+  adjuntos?: Adjunto[] | null;
+  legacyUrls?: string[] | null;
+}) {
+  // Normalizar: nuevo campo o legacy imagenes_urls
+  const items: Adjunto[] =
+    adjuntos ||
+    (legacyUrls ? legacyUrls.map(u => ({ url: u, nombre: getFileName(u) })) : []);
+  if (items.length === 0) return null;
+
+  const imagenes = items.filter(a => isImage(a.nombre || a.url));
+  const otros = items.filter(a => !isImage(a.nombre || a.url));
+
+  return (
+    <div className="space-y-2 mt-2">
+      {imagenes.length > 0 && (
+        <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+          {imagenes.map((a, i) => (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer"
+              className="block rounded-xl overflow-hidden border border-slate-200 bg-white hover:opacity-90 transition-opacity group">
+              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-40" />
+            </a>
+          ))}
+        </div>
+      )}
+      {otros.length > 0 && (
+        <div className="space-y-1.5">
+          {otros.map((a, i) => (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
+              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl px-3 py-2.5 transition-all group">
+              <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                {getFileIcon(a.nombre || a.url)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-slate-900">
+                  {a.nombre || getFileName(a.url)}
+                </p>
+                {a.tamanio ? <p className="text-[10px] text-slate-400">{formatBytes(a.tamanio)}</p> : null}
+              </div>
+              <Download size={13} className="text-slate-300 group-hover:text-slate-500 flex-shrink-0 transition-colors" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTIÓN DE PINES
+// ─────────────────────────────────────────────────────────────────────────────
 function GestionPines() {
   const [residentes, setResidentes] = useState<any[]>([]);
   const [sesiones, setSesiones] = useState<any[]>([]);
@@ -33,8 +240,7 @@ function GestionPines() {
     setLoading(true);
     const [rRes, sRes] = await Promise.all([
       supabase.from("residentes").select("id,nombre,torre,apartamento")
-        .neq("torre", "Torre 1") // Excluir Torre 1
-        .order("torre").order("apartamento"),
+        .neq("torre", "Torre 1").order("torre").order("apartamento"),
       supabase.from("sesiones_portal").select("*"),
     ]);
     if (rRes.data) setResidentes(rRes.data);
@@ -49,7 +255,6 @@ function GestionPines() {
   async function guardarPin(resId: number) {
     const pin = nuevoPin[resId]?.trim();
     if (!pin || pin.length < 4) { alert("El PIN debe tener al menos 4 caracteres."); return; }
-    // Alfanumérico: letras y números
     if (!/^[a-zA-Z0-9]+$/.test(pin)) { alert("El PIN solo puede contener letras y números."); return; }
     setGuardando(resId);
     const pinHash = await hashPin(pin.toUpperCase());
@@ -86,7 +291,6 @@ function GestionPines() {
     );
   });
 
-  // Agrupar por torre
   const porTorre: Record<string, any[]> = {};
   filtrados.forEach(r => {
     const t = r.torre;
@@ -105,7 +309,6 @@ function GestionPines() {
 
   return (
     <div className="space-y-5">
-      {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center shadow-sm">
           <p className="text-2xl font-black text-slate-900">{residentes.length}</p>
@@ -127,21 +330,16 @@ function GestionPines() {
         </div>
       </div>
 
-      {/* Nota Torre 1 */}
       <div className="flex items-start gap-2.5 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
         <AlertCircle size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-blue-700 font-medium">La Torre 1 está excluida — sus unidades no requieren acceso al portal. Los PINs aceptan letras y números (mínimo 4 caracteres).</p>
+        <p className="text-xs text-blue-700 font-medium">La Torre 1 está excluida. Los PINs aceptan letras y números (mínimo 4 caracteres).</p>
       </div>
 
-      {/* Buscador */}
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-        <input
-          value={busqueda}
-          onChange={e => setBusqueda(e.target.value)}
+        <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
           placeholder="Buscar por nombre, apartamento, torre..."
-          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-xl outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm"
-        />
+          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-xl outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm" />
         {busqueda && (
           <button onClick={() => setBusqueda("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
             <X size={14} />
@@ -149,13 +347,6 @@ function GestionPines() {
         )}
       </div>
 
-      {busqueda && (
-        <p className="text-xs text-slate-400 font-medium px-1">
-          {filtrados.length} resultado{filtrados.length !== 1 ? "s" : ""} para "{busqueda}"
-        </p>
-      )}
-
-      {/* Listado agrupado por torre */}
       {Object.entries(porTorre).map(([torre, residRes]) => (
         <div key={torre} className="space-y-2">
           <div className="flex items-center gap-2 px-1">
@@ -168,7 +359,6 @@ function GestionPines() {
               {residRes.filter(r => getSesion(r.id)?.activo).length}/{residRes.length} activos
             </span>
           </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
             {residRes.map(r => {
               const ses = getSesion(r.id);
@@ -177,40 +367,30 @@ function GestionPines() {
               const mostrarPin = showPin[r.id];
               const unidad = `T${r.torre.slice(-1)}-${r.apartamento}`;
               const esExito = exito === r.id;
-
               return (
                 <div key={r.id}
                   className={`bg-white rounded-2xl border p-4 transition-all shadow-sm
                     ${esExito ? "border-emerald-300 shadow-emerald-100" : ""}
                     ${tieneAcceso && activo && !esExito ? "border-slate-100" : ""}
                     ${tieneAcceso && !activo && !esExito ? "border-slate-200 opacity-60" : ""}
-                    ${!tieneAcceso && !esExito ? "border-dashed border-slate-200" : ""}
-                  `}
-                >
-                  {/* Header */}
+                    ${!tieneAcceso && !esExito ? "border-dashed border-slate-200" : ""}`}>
                   <div className="flex items-center gap-2.5 mb-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-[10px] flex-shrink-0 leading-tight text-center
                       ${tieneAcceso && activo ? "bg-emerald-500 text-white shadow-sm shadow-emerald-500/30" : "bg-slate-100 text-slate-500"}`}>
                       {unidad}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-black text-slate-900 truncate leading-tight">
-                        {r.nombre.split(" ").slice(0, 2).join(" ")}
-                      </p>
+                      <p className="text-[12px] font-black text-slate-900 truncate leading-tight">{r.nombre.split(" ").slice(0, 2).join(" ")}</p>
                       <p className="text-[10px] text-slate-400 font-medium">{r.torre} · Apto {r.apartamento}</p>
                     </div>
                     {tieneAcceso && (
-                      <button onClick={() => toggleActivo(r.id)} title={activo ? "Desactivar" : "Activar"}
-                        className="flex-shrink-0 transition-colors">
+                      <button onClick={() => toggleActivo(r.id)} className="flex-shrink-0 transition-colors">
                         {activo
                           ? <ToggleRight size={22} className="text-emerald-500 hover:text-rose-400 transition-colors" />
-                          : <ToggleLeft size={22} className="text-slate-300 hover:text-emerald-500 transition-colors" />
-                        }
+                          : <ToggleLeft size={22} className="text-slate-300 hover:text-emerald-500 transition-colors" />}
                       </button>
                     )}
                   </div>
-
-                  {/* Estado badge */}
                   <div className="mb-3">
                     {esExito ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
@@ -228,47 +408,33 @@ function GestionPines() {
                       </span>
                     )}
                   </div>
-
-                  {/* Input PIN alfanumérico */}
                   <div className="flex gap-1.5 mb-1.5">
-                    <button type="button"
-                      onClick={() => {
-                        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-                        const pin = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-                        setNuevoPin(prev => ({ ...prev, [r.id]: pin }));
-                        setShowPin(prev => ({ ...prev, [r.id]: true }));
-                      }}
+                    <button type="button" onClick={() => {
+                      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                      const pin = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+                      setNuevoPin(prev => ({ ...prev, [r.id]: pin }));
+                      setShowPin(prev => ({ ...prev, [r.id]: true }));
+                    }}
                       className="w-full py-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
                       <RefreshCw size={11} /> Generar PIN aleatorio
                     </button>
                   </div>
                   <div className="flex gap-1.5">
                     <div className="relative flex-1 min-w-0">
-                      <input
-                        type={mostrarPin ? "text" : "password"}
-                        maxLength={8}
+                      <input type={mostrarPin ? "text" : "password"} maxLength={8}
                         placeholder={tieneAcceso ? "Cambiar PIN..." : "Asignar PIN"}
                         value={nuevoPin[r.id] || ""}
                         onChange={e => setNuevoPin(prev => ({ ...prev, [r.id]: e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() }))}
                         onKeyDown={e => { if (e.key === "Enter" && nuevoPin[r.id]) guardarPin(r.id); }}
-                        className="w-full bg-slate-50 border border-slate-200 p-2.5 pr-8 rounded-xl text-sm font-black tracking-widest outline-none focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all"
-                      />
-                      <button type="button"
-                        onClick={() => setShowPin(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
+                        className="w-full bg-slate-50 border border-slate-200 p-2.5 pr-8 rounded-xl text-sm font-black tracking-widest outline-none focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all" />
+                      <button type="button" onClick={() => setShowPin(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5">
                         {mostrarPin ? <EyeOff size={12} /> : <Eye size={12} />}
                       </button>
                     </div>
-                    <button
-                      onClick={() => guardarPin(r.id)}
-                      disabled={!nuevoPin[r.id] || guardando === r.id}
+                    <button onClick={() => guardarPin(r.id)} disabled={!nuevoPin[r.id] || guardando === r.id}
                       className="px-3 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-black disabled:opacity-30 hover:bg-slate-700 active:scale-95 transition-all flex items-center gap-1 flex-shrink-0">
-                      {guardando === r.id
-                        ? <Loader2 size={12} className="animate-spin" />
-                        : esExito
-                          ? <CheckCircle2 size={12} className="text-emerald-400" />
-                          : <KeyRound size={12} />
-                      }
+                      {guardando === r.id ? <Loader2 size={12} className="animate-spin" /> : esExito ? <CheckCircle2 size={12} className="text-emerald-400" /> : <KeyRound size={12} />}
                       <span>{tieneAcceso ? "OK" : "Activar"}</span>
                     </button>
                   </div>
@@ -282,32 +448,44 @@ function GestionPines() {
   );
 }
 
-// ── GESTIÓN DE PQRS ────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTIÓN DE PQRS
+// ─────────────────────────────────────────────────────────────────────────────
 function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
   const [abierto, setAbierto] = useState(false);
   const [respuesta, setRespuesta] = useState("");
   const [guardando, setGuardando] = useState(false);
-  const imgs = useMultiImagenes("pqrs/respuestas");
+  const archivosHook = useArchivos("pqrs/respuestas");
   const conf = ESTADO_CONFIG[p.estado] || ESTADO_CONFIG["Abierto"];
   const res = p.residentes;
   const unidad = res ? `T${res.torre?.slice(-1)}-${res.apartamento}` : "—";
   const fecha = new Date(p.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
 
+  // Normalizar adjuntos de la solicitud
+  const adjuntosSolicitud: Adjunto[] | null =
+    p.adjuntos || (p.imagenes_urls ? p.imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
+  const adjuntosRespuesta: Adjunto[] | null =
+    p.respuesta_adjuntos || (p.respuesta_imagenes_urls ? p.respuesta_imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
+
+  const cantAdjuntos = adjuntosSolicitud?.length || 0;
+
   async function guardarRespuesta(estadoNuevo: string) {
     const texto = respuesta.trim();
     if (!texto && estadoNuevo !== "En proceso") { alert("Escribe una respuesta antes de marcar como resuelto."); return; }
     setGuardando(true);
-    const respuesta_imagenes_urls = await imgs.subirTodas();
+    const nuevosAdjuntos = await archivosHook.subirTodos();
     await supabase.from("pqrs").update({
       estado: estadoNuevo,
       respuesta: texto || null,
-      respuesta_imagenes_urls: respuesta_imagenes_urls.length > 0 ? respuesta_imagenes_urls : null,
+      respuesta_adjuntos: nuevosAdjuntos.length > 0 ? nuevosAdjuntos : null,
+      // Legacy compat
+      respuesta_imagenes_urls: nuevosAdjuntos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
       respondido_en: texto ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     }).eq("id", p.id);
     setGuardando(false);
     setRespuesta("");
-    imgs.reset();
+    archivosHook.reset();
     setAbierto(false);
     onRefresh();
   }
@@ -321,9 +499,9 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-[10px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg uppercase">{p.tipo}</span>
             <span className="text-[10px] font-medium text-slate-400">{unidad} · {fecha}</span>
-            {p.imagenes_urls?.length > 0 && (
-              <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                <ImagePlus size={9} /> {p.imagenes_urls.length}
+            {cantAdjuntos > 0 && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                <Paperclip size={9} /> {cantAdjuntos}
               </span>
             )}
           </div>
@@ -355,7 +533,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
           <div className="bg-white rounded-xl border border-slate-100 p-3.5">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Solicitud</p>
             <p className="text-sm text-slate-700 leading-relaxed">{p.descripcion}</p>
-            <GaleriaImagenes urls={p.imagenes_urls} />
+            <AdjuntosVer adjuntos={adjuntosSolicitud} />
           </div>
 
           {/* Respuesta ya registrada */}
@@ -363,7 +541,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
             <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
               <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1.5">Respuesta registrada</p>
               <p className="text-sm text-emerald-800 leading-relaxed">{p.respuesta}</p>
-              <GaleriaImagenes urls={p.respuesta_imagenes_urls} />
+              <AdjuntosVer adjuntos={adjuntosRespuesta} />
             </div>
           )}
 
@@ -374,7 +552,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
                 onChange={e => setRespuesta(e.target.value)}
                 placeholder="Escribe la respuesta para el residente..."
                 className="w-full bg-white border border-slate-200 text-slate-800 text-sm p-3 rounded-xl outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-500/10 transition-all resize-none" />
-              <ImagenesUpload hook={imgs} label="Adjuntar imágenes a la respuesta (opcional)" />
+              <ArchivosUpload hook={archivosHook} label="Adjuntar archivos a la respuesta (opcional)" />
               <div className="flex gap-2">
                 <button onClick={() => guardarRespuesta("En proceso")} disabled={guardando}
                   className="px-4 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wide hover:bg-blue-100 transition-all flex items-center gap-1.5">
@@ -382,7 +560,9 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
                 </button>
                 <button onClick={() => guardarRespuesta("Cerrado")} disabled={guardando}
                   className="flex-1 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                  {guardando ? <Loader2 size={13} className="animate-spin" /> : <><Send size={12} /> Responder y cerrar</>}
+                  {guardando
+                    ? <><Loader2 size={13} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Guardando..."}</>
+                    : <><Send size={12} /> Responder y cerrar</>}
                 </button>
               </div>
             </div>
@@ -412,8 +592,7 @@ function GestionPQRS() {
   const estadoFiltros = ["Todos", "Abierto", "En proceso", "Cerrado"];
   const filtrados = pqrsList.filter(p => filtroEstado === "Todos" ? true : p.estado === filtroEstado);
   const contadores = pqrsList.reduce<Record<string, number>>((acc, p) => {
-    acc[p.estado] = (acc[p.estado] || 0) + 1;
-    return acc;
+    acc[p.estado] = (acc[p.estado] || 0) + 1; return acc;
   }, {});
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-blue-400" size={26} /></div>;
@@ -454,115 +633,159 @@ function GestionPQRS() {
   );
 }
 
-// ── HOOK: subida de múltiples imágenes ────────────────────────────────────
-function useMultiImagenes(carpeta: string) {
-  const [archivos, setArchivos] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
-  const [subiendo, setSubiendo] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTIÓN DE COMUNICADOS
+// ─────────────────────────────────────────────────────────────────────────────
+function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }) {
+  const [reacciones, setReacciones] = useState<any[]>([]);
+  const [numRespuestas, setNumRespuestas] = useState<number>(0);
+  const [loadingStats, setLoadingStats] = useState(false);
+  const [abierto, setAbierto] = useState(false);
 
-  function agregarImagenes(e: React.ChangeEvent<HTMLInputElement>) {
-    const nuevos = Array.from(e.target.files || []);
-    const validos = nuevos.filter(f => {
-      if (f.size > 5 * 1024 * 1024) { alert(`"${f.name}" supera 5 MB.`); return false; }
-      return true;
-    });
-    setArchivos(prev => [...prev, ...validos]);
-    validos.forEach(f => {
-      const r = new FileReader();
-      r.onload = ev => setPreviews(prev => [...prev, ev.target?.result as string]);
-      r.readAsDataURL(f);
-    });
-    if (inputRef.current) inputRef.current.value = "";
+  async function cargarStats() {
+    if (loadingStats || abierto) return;
+    setLoadingStats(true);
+    const [rRes, cRes] = await Promise.all([
+      supabase.from("comunicados_reacciones").select("emoji").eq("comunicado_id", c.id),
+      supabase.from("comunicados_respuestas").select("id", { count: "exact", head: true }).eq("comunicado_id", c.id),
+    ]);
+    if (rRes.data) setReacciones(rRes.data);
+    if (cRes.count !== null) setNumRespuestas(cRes.count);
+    setLoadingStats(false);
+    setAbierto(true);
   }
 
-  function quitar(idx: number) {
-    setArchivos(prev => prev.filter((_, i) => i !== idx));
-    setPreviews(prev => prev.filter((_, i) => i !== idx));
+  async function toggleActivo() {
+    await supabase.from("comunicados").update({ activo: !c.activo }).eq("id", c.id);
+    onRefresh();
   }
 
-  function reset() { setArchivos([]); setPreviews([]); }
-
-  async function subirTodas(): Promise<string[]> {
-    if (archivos.length === 0) return [];
-    setSubiendo(true);
-    const urls: string[] = [];
-    for (const f of archivos) {
-      const ext = f.name.split(".").pop();
-      const path = `${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from("portal-assets").upload(path, f, { upsert: true });
-      if (!error) {
-        const { data } = supabase.storage.from("portal-assets").getPublicUrl(path);
-        urls.push(data.publicUrl);
-      }
-    }
-    setSubiendo(false);
-    return urls;
+  async function eliminar() {
+    if (!confirm("¿Eliminar este comunicado y todas sus reacciones/respuestas?")) return;
+    await supabase.from("comunicados_reacciones").delete().eq("comunicado_id", c.id);
+    await supabase.from("comunicados_respuestas").delete().eq("comunicado_id", c.id);
+    await supabase.from("comunicados").delete().eq("id", c.id);
+    onRefresh();
   }
 
-  return { archivos, previews, subiendo, inputRef, agregarImagenes, quitar, reset, subirTodas };
-}
+  const adjuntos: any[] | null =
+    c.adjuntos || (c.imagenes_urls ? c.imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
 
-// ── WIDGET: previewGrid de imágenes ───────────────────────────────────────
-function ImagenesUpload({ hook, label = "Imágenes (opcional)" }: { hook: ReturnType<typeof useMultiImagenes>; label?: string }) {
+  // Agrupar reacciones
+  const conteos: Record<string, number> = {};
+  reacciones.forEach(r => { conteos[r.emoji] = (conteos[r.emoji] || 0) + 1; });
+
   return (
-    <div className="space-y-2">
-      <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">{label}</label>
-      {hook.previews.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          {hook.previews.map((src, i) => (
-            <div key={i} className="relative rounded-xl overflow-hidden border border-slate-200 aspect-square">
-              <img src={src} className="w-full h-full object-cover" alt={`img-${i}`} />
-              <button type="button" onClick={() => hook.quitar(i)}
-                className="absolute top-1 right-1 w-6 h-6 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center transition-all">
-                <X size={11} />
-              </button>
+    <div className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all
+      ${c.importante ? "border-amber-200" : "border-slate-100"}
+      ${!c.activo ? "opacity-55" : ""}`}>
+
+      <div className="p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              {c.importante && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg uppercase">
+                  <Pin size={8} /> Importante
+                </span>
+              )}
+              <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg uppercase ${c.activo ? "text-emerald-700 bg-emerald-50" : "text-slate-400 bg-slate-50"}`}>
+                {c.activo ? "Visible" : "Oculto"}
+              </span>
+              <span className="text-[10px] text-slate-400 font-medium">
+                {new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
+              </span>
+              {adjuntos && adjuntos.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                  <Paperclip size={9} /> {adjuntos.length}
+                </span>
+              )}
             </div>
-          ))}
-          {hook.previews.length < 6 && (
-            <button type="button" onClick={() => hook.inputRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-1 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
-              <ImagePlus size={18} className="text-slate-300 group-hover:text-emerald-500" />
-              <span className="text-[9px] font-bold text-slate-300 group-hover:text-emerald-500">Agregar</span>
+            <p className="text-sm font-black text-slate-900 leading-snug">{c.titulo}</p>
+            <p className="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">{c.cuerpo}</p>
+          </div>
+
+          {/* Acciones */}
+          <div className="flex flex-col gap-1.5 flex-shrink-0">
+            <button onClick={toggleActivo} title={c.activo ? "Ocultar" : "Mostrar"}
+              className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all">
+              {c.activo ? <Eye size={14} /> : <EyeOff size={14} />}
             </button>
-          )}
+            <button onClick={eliminar} title="Eliminar"
+              className="p-2 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition-all">
+              <Trash2 size={14} />
+            </button>
+          </div>
         </div>
-      )}
-      {hook.previews.length === 0 && (
-        <button type="button" onClick={() => hook.inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-5 flex flex-col items-center gap-2 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
-          <ImagePlus size={20} className="text-slate-300 group-hover:text-emerald-500 transition-colors" />
-          <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-600">Clic para agregar imágenes</span>
-          <span className="text-[10px] text-slate-300">PNG, JPG, WEBP · máx. 5 MB por imagen</span>
+
+        {/* Adjuntos */}
+        {adjuntos && adjuntos.length > 0 && (
+          <AdjuntosVer adjuntos={adjuntos} />
+        )}
+
+        {/* Stats engagement — toggle */}
+        <button onClick={cargarStats}
+          className="mt-3 w-full flex items-center gap-3 text-[11px] text-slate-400 hover:text-slate-600 transition-colors py-1.5 border-t border-slate-100 pt-3">
+          {loadingStats
+            ? <Loader2 size={12} className="animate-spin" />
+            : <>
+              <span className="flex items-center gap-1 font-semibold">
+                <MessageCircle size={12} /> {numRespuestas > 0 ? `${numRespuestas} comentario${numRespuestas !== 1 ? "s" : ""}` : "Ver interacciones"}
+              </span>
+              {Object.entries(conteos).length > 0 && (
+                <span className="flex items-center gap-0.5">
+                  {Object.entries(conteos).map(([emoji, count]) => (
+                    <span key={emoji} className="text-sm">{emoji}</span>
+                  ))}
+                  <span className="ml-1 font-semibold">{reacciones.length}</span>
+                </span>
+              )}
+              {!abierto && <ChevronDown size={11} className="ml-auto" />}
+            </>
+          }
         </button>
-      )}
-      <input ref={hook.inputRef} type="file" accept="image/*" multiple onChange={hook.agregarImagenes} className="hidden" />
+
+        {/* Detalle engagement expandido */}
+        {abierto && (
+          <div className="mt-2 space-y-2 animate-in slide-in-from-top-1 duration-200">
+            {/* Reacciones detalladas */}
+            {Object.entries(conteos).length > 0 ? (
+              <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-3">
+                <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest mb-2">Reacciones</p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(conteos).sort((a, b) => b[1] - a[1]).map(([emoji, count]) => (
+                    <span key={emoji} className="flex items-center gap-1 bg-white border border-amber-200 px-2.5 py-1 rounded-full text-sm font-bold text-slate-700">
+                      {emoji} <span className="text-[11px] text-slate-500">{count}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-300 text-center py-1">Sin reacciones aún.</p>
+            )}
+            {/* Conteo de comentarios */}
+            <div className="flex items-center gap-2 px-1">
+              <MessageCircle size={13} className="text-slate-400" />
+              <p className="text-xs text-slate-500 font-medium">
+                {numRespuestas > 0
+                  ? `${numRespuestas} residente${numRespuestas !== 1 ? "s" : ""} comentaron en este comunicado.`
+                  : "Nadie ha comentado aún."}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-// ── WIDGET: galería de imágenes guardadas ─────────────────────────────────
-function GaleriaImagenes({ urls }: { urls: string[] | null | undefined }) {
-  if (!urls || urls.length === 0) return null;
-  return (
-    <div className={`grid gap-2 mt-2 ${urls.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-      {urls.map((url, i) => (
-        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-          <img src={url} alt={`img-${i}`} className="w-full rounded-xl object-contain border border-slate-100 bg-white hover:opacity-90 transition-opacity" />
-        </a>
-      ))}
-    </div>
-  );
-}
-
-// ── GESTIÓN DE COMUNICADOS (múltiples imágenes) ───────────────────────────
 function GestionComunicados() {
   const [comunicados, setComunicados] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [form, setForm] = useState({ titulo: "", cuerpo: "", importante: false });
-  const imgs = useMultiImagenes("comunicados");
+  const archivosHook = useArchivos("comunicados");
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -577,29 +800,20 @@ function GestionComunicados() {
     e.preventDefault();
     if (!form.titulo.trim() || !form.cuerpo.trim()) return;
     setGuardando(true);
-    const imagenes_urls = await imgs.subirTodas();
+    const adjuntos = await archivosHook.subirTodos();
     await supabase.from("comunicados").insert([{
       titulo: form.titulo.trim(),
       cuerpo: form.cuerpo.trim(),
       importante: form.importante,
       activo: true,
-      imagenes_urls,
+      adjuntos: adjuntos.length > 0 ? adjuntos : null,
+      // Legacy compat
+      imagenes_urls: adjuntos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
     }]);
     setGuardando(false);
     setShowForm(false);
     setForm({ titulo: "", cuerpo: "", importante: false });
-    imgs.reset();
-    cargar();
-  }
-
-  async function toggleActivo(id: number, activo: boolean) {
-    await supabase.from("comunicados").update({ activo: !activo }).eq("id", id);
-    cargar();
-  }
-
-  async function eliminar(id: number) {
-    if (!confirm("¿Eliminar este comunicado?")) return;
-    await supabase.from("comunicados").delete().eq("id", id);
+    archivosHook.reset();
     cargar();
   }
 
@@ -607,7 +821,7 @@ function GestionComunicados() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => { setShowForm(!showForm); if (showForm) { imgs.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
+      <button onClick={() => { setShowForm(!showForm); if (showForm) { archivosHook.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
         className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98] shadow-sm
           ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20"}`}>
         {showForm ? <><X size={15} /> Cancelar</> : <><PlusCircle size={15} /> Nuevo comunicado</>}
@@ -632,7 +846,10 @@ function GestionComunicados() {
                 placeholder="Escribe el contenido del comunicado..."
                 className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none" required />
             </div>
-            <ImagenesUpload hook={imgs} label="Imágenes (opcional · máx. 6)" />
+
+            {/* Adjuntos: cualquier tipo de archivo */}
+            <ArchivosUpload hook={archivosHook} label="Adjuntar archivos (imágenes, PDF, Word, Excel y más)" />
+
             <div className="flex items-center justify-between bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
               <div className="flex items-center gap-2">
                 <Bell size={14} className="text-amber-500" />
@@ -642,12 +859,17 @@ function GestionComunicados() {
                 </div>
               </div>
               <button type="button" onClick={() => setForm({ ...form, importante: !form.importante })}>
-                {form.importante ? <ToggleRight size={28} className="text-amber-500" /> : <ToggleLeft size={28} className="text-slate-300 hover:text-amber-400 transition-colors" />}
+                {form.importante
+                  ? <ToggleRight size={28} className="text-amber-500" />
+                  : <ToggleLeft size={28} className="text-slate-300 hover:text-amber-400 transition-colors" />}
               </button>
             </div>
+
             <button type="submit" disabled={guardando}
               className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-emerald-500/20 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
-              {guardando ? <><Loader2 size={15} className="animate-spin" /> {imgs.subiendo ? "Subiendo imágenes..." : "Publicando..."}</> : <><Send size={14} /> Publicar comunicado</>}
+              {guardando
+                ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Publicando..."}</>
+                : <><Send size={14} /> Publicar comunicado</>}
             </button>
           </form>
         </div>
@@ -662,56 +884,16 @@ function GestionComunicados() {
             <p className="text-sm font-black text-slate-300 uppercase tracking-wide">Sin comunicados publicados</p>
           </div>
         ) : comunicados.map(c => (
-          <div key={c.id}
-            className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all
-              ${c.importante ? "border-amber-200" : "border-slate-100"}
-              ${!c.activo ? "opacity-50" : ""}`}>
-            <div className="p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    {c.importante && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg uppercase">
-                        <Pin size={8} /> Importante
-                      </span>
-                    )}
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg uppercase ${c.activo ? "text-emerald-700 bg-emerald-50" : "text-slate-400 bg-slate-50"}`}>
-                      {c.activo ? "Visible" : "Oculto"}
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-medium">
-                      {new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
-                    </span>
-                    {c.imagenes_urls?.length > 0 && (
-                      <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                        <ImagePlus size={9} /> {c.imagenes_urls.length} foto{c.imagenes_urls.length !== 1 ? "s" : ""}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm font-black text-slate-900 leading-snug">{c.titulo}</p>
-                  <p className="text-xs text-slate-500 leading-relaxed mt-1 line-clamp-2">{c.cuerpo}</p>
-                  <GaleriaImagenes urls={c.imagenes_urls} />
-                </div>
-                <div className="flex flex-col gap-1.5 flex-shrink-0">
-                  <button onClick={() => toggleActivo(c.id, c.activo)} title={c.activo ? "Ocultar" : "Mostrar"}
-                    className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all">
-                    {c.activo ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
-                  <button onClick={() => eliminar(c.id)} title="Eliminar"
-                    className="p-2 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition-all">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <ComunicadoAdminItem key={c.id} c={c} onRefresh={cargar} />
         ))}
       </div>
     </div>
   );
 }
 
-
-// ── COMPONENTE PRINCIPAL ───────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPONENTE PRINCIPAL
+// ─────────────────────────────────────────────────────────────────────────────
 export default function AdminPortal() {
   const [tab, setTab] = useState<AdminTab>("pines");
 
@@ -725,7 +907,6 @@ export default function AdminPortal() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl flex items-center justify-center shadow-sm">
           <KeyRound size={18} className="text-white" />
@@ -740,7 +921,6 @@ export default function AdminPortal() {
         </a>
       </div>
 
-      {/* Tabs rediseñadas */}
       <div className="grid grid-cols-3 gap-2">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
@@ -752,7 +932,6 @@ export default function AdminPortal() {
         ))}
       </div>
 
-      {/* Divider con nombre de sección */}
       <div className="flex items-center gap-3">
         <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-black uppercase tracking-widest ${activeTab.activeBg}`}>
           {activeTab.icon}
@@ -761,7 +940,6 @@ export default function AdminPortal() {
         <div className="flex-1 h-px bg-slate-100" />
       </div>
 
-      {/* Content */}
       {tab === "pines" && <GestionPines />}
       {tab === "pqrs" && <GestionPQRS />}
       {tab === "comunicados" && <GestionComunicados />}
