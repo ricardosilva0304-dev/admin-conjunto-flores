@@ -480,51 +480,53 @@ export default function HistorialRecibos() {
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md transition-all group"
+                      className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md transition-all group"
                     >
-                      {/* Indicador de método de pago */}
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors
-                        ${esTransferencia ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100" : "bg-amber-50 text-amber-600 group-hover:bg-amber-100"}`}>
-                        {esTransferencia ? <ArrowRightLeft size={18} /> : <Wallet size={18} />}
-                      </div>
+                      {/* Fila superior: icono + número de recibo + monto */}
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors
+                          ${esTransferencia ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100" : "bg-amber-50 text-amber-600 group-hover:bg-amber-100"}`}>
+                          {esTransferencia ? <ArrowRightLeft size={17} /> : <Wallet size={17} />}
+                        </div>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-slate-900">
+                        <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
                           <Hash size={12} className="text-slate-300 shrink-0" />
                           <p className="text-sm font-black truncate">Recibo #{p.numero_recibo}</p>
                         </div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                            <Calendar size={10} /> {p.fecha_pago}
-                          </p>
-                          <span className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md
-                            ${esTransferencia ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
-                            {p.metodo_pago}
-                          </span>
-                        </div>
-                      </div>
 
-                      <div className="text-right shrink-0">
-                        <p className="text-sm sm:text-base font-black text-emerald-600 tabular-nums">
+                        <p className="text-sm sm:text-base font-black text-emerald-600 tabular-nums shrink-0 whitespace-nowrap">
                           ${Number(p.monto_total).toLocaleString("es-CO")}
                         </p>
                       </div>
 
-                      <div className="flex gap-1 shrink-0">
-                        <button
-                          onClick={() => setReciboSeleccionado(p)}
-                          title="Ver recibo"
-                          className="p-2 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
-                        >
-                          <Printer size={14} />
-                        </button>
-                        <button
-                          onClick={() => setPagoAEliminar(p)}
-                          title="Eliminar recibo"
-                          className="p-2 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                      {/* Fila inferior: fecha + método + acciones */}
+                      <div className="flex items-center justify-between gap-2 mt-2.5 pl-[3.25rem] sm:pl-[3.5rem]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                            <Calendar size={10} /> {p.fecha_pago}
+                          </p>
+                          <span className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0
+                            ${esTransferencia ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
+                            {p.metodo_pago}
+                          </span>
+                        </div>
+
+                        <div className="flex gap-1 shrink-0">
+                          <button
+                            onClick={() => setReciboSeleccionado(p)}
+                            title="Ver recibo"
+                            className="p-2 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
+                          >
+                            <Printer size={14} />
+                          </button>
+                          <button
+                            onClick={() => setPagoAEliminar(p)}
+                            title="Eliminar recibo"
+                            className="p-2 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
