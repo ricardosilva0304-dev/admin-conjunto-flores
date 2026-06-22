@@ -138,7 +138,9 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                 </div>
             </div>
 
-            {/* KPI GRID — 2 cols móvil, 4 cols desktop */}
+            {/* KPI GRID — 2 cols móvil, 4 cols desktop. @container: el tamaño del monto
+                responde al ancho REAL de cada tarjeta, no al del viewport completo.
+                Así nunca se desborda, sin importar si el sidebar o el DevTools achican la pantalla. */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
                     { label: 'Ingresos Mes', labelShort: 'Ingresos', val: stats.ingresosMes, icon: <TrendingUp size={16} />, c: 'emerald' },
@@ -153,7 +155,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     };
                     const isCartera = item.label === 'Cartera Total';
                     return (
-                        <div key={i} className="bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <div key={i} className="@container bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm min-w-0">
                             <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center mb-2.5 sm:mb-4 ${colorClasses[item.c]}`}>
                                 {item.icon}
                             </div>
@@ -161,8 +163,8 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                 <span className="sm:hidden">{item.labelShort}</span>
                                 <span className="hidden sm:inline">{item.label}</span>
                             </p>
-                            <h3 className={`font-black tabular-nums leading-tight
-                                text-sm sm:text-xl md:text-2xl
+                            <h3 className={`font-black tabular-nums leading-tight truncate
+                                text-[clamp(0.8rem,7.5cqw,1.5rem)]
                                 ${isCartera ? 'text-rose-600' : 'text-slate-800'}`}>
                                 ${item.val.toLocaleString('es-CO')}
                             </h3>
@@ -175,20 +177,21 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
                 {/* Arqueo de Caja */}
-                <div className="lg:col-span-4 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 flex flex-col gap-4 shadow-sm">
+                <div className="@container lg:col-span-4 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 flex flex-col gap-4 shadow-sm min-w-0">
                     <h3 className="text-slate-800 font-bold text-[10px] sm:text-sm uppercase tracking-widest flex items-center gap-2">
                         <LayoutGrid size={13} className="text-slate-400" /> Arqueo de Caja
                     </h3>
 
-                    {/* Horizontal en móvil, vertical en desktop */}
-                    <div className="grid grid-cols-2 sm:grid-cols-1 gap-3 sm:gap-6">
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center sm:border-b border-slate-100 sm:pb-4 bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl sm:rounded-none">
-                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 sm:mb-0">Transferencias</span>
-                            <span className="font-black text-slate-900 tabular-nums text-sm">${stats.banco.toLocaleString('es-CO')}</span>
+                    {/* Cada fila es flex-col por defecto (label arriba, monto abajo) y solo pasa
+                        a una sola línea cuando el CONTENEDOR (no el viewport) tiene ancho de sobra. */}
+                    <div className="grid grid-cols-2 @sm:grid-cols-1 gap-3 sm:gap-6">
+                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center @sm:border-b border-slate-100 @sm:pb-4 bg-slate-50 @sm:bg-transparent p-3 @sm:p-0 rounded-xl @sm:rounded-none min-w-0">
+                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">Transferencias</span>
+                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.banco.toLocaleString('es-CO')}</span>
                         </div>
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl sm:rounded-none">
-                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 sm:mb-0">Efectivo</span>
-                            <span className="font-black text-slate-900 tabular-nums text-sm">${stats.efectivo.toLocaleString('es-CO')}</span>
+                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center bg-slate-50 @sm:bg-transparent p-3 @sm:p-0 rounded-xl @sm:rounded-none min-w-0">
+                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">Efectivo</span>
+                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.efectivo.toLocaleString('es-CO')}</span>
                         </div>
                     </div>
 
