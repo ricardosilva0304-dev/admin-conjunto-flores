@@ -3,8 +3,9 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Search, Printer, FileText, Loader2, Hash,
-  FolderOpen, Folder,
-  Calendar, Trash2, AlertTriangle, X
+  FolderOpen, Building2,
+  Calendar, Trash2, AlertTriangle, X,
+  Wallet, ArrowRightLeft, Receipt, ChevronRight
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
 
@@ -39,7 +40,7 @@ export default function HistorialRecibos() {
   const [busqueda, setBusqueda] = useState("");
   const [filtroTorre, setFiltroTorre] = useState("TODAS");
   const [reciboSeleccionado, setReciboSeleccionado] = useState<any>(null);
-  const [carpetasAbiertas, setCarpetasAbiertas] = useState<number[]>([]);
+  const [unidadModalId, setUnidadModalId] = useState<number | null>(null);
 
   // Estado para el modal de confirmación de eliminación
   const [pagoAEliminar, setPagoAEliminar] = useState<any>(null);
@@ -57,12 +58,6 @@ export default function HistorialRecibos() {
     if (data) setPagos(data);
     setLoading(false);
   }
-
-  const toggleCarpeta = (id: number) => {
-    setCarpetasAbiertas(prev =>
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
-    );
-  };
 
   // ── ELIMINACIÓN CON REVERSIÓN DE DEUDAS ──────────────────────────────────
   async function confirmarEliminar() {
@@ -198,6 +193,39 @@ export default function HistorialRecibos() {
     return m;
   }, [gruposFiltrados]);
 
+  // Mapa de TODOS los grupos (sin filtro de búsqueda/torre), por id de residente.
+  // Así el modal de recibos sigue mostrando datos actualizados aunque cambien
+  // los filtros o se elimine un recibo mientras está abierto.
+  const todosLosGrupos = useMemo(() => {
+    const grupos: Record<number, any> = {};
+    pagos.forEach(p => {
+      if (!p.residentes) return;
+      const idRes = p.residentes.id;
+      if (!grupos[idRes]) {
+        grupos[idRes] = { info: p.residentes, pagos: [], totalHistorico: 0 };
+      }
+      grupos[idRes].pagos.push(p);
+      grupos[idRes].totalHistorico += Number(p.monto_total);
+    });
+    return grupos;
+  }, [pagos]);
+
+  const grupoModal = unidadModalId != null ? todosLosGrupos[unidadModalId] : null;
+
+  useEffect(() => {
+    if (unidadModalId != null && !todosLosGrupos[unidadModalId]) {
+      setUnidadModalId(null);
+    }
+  }, [todosLosGrupos, unidadModalId]);
+
+  // Si la búsqueda es un número de recibo y hay una sola unidad coincidente,
+  // abrir su modal automáticamente para no obligar a un clic extra.
+  useEffect(() => {
+    if (busquedaEsRecibo && gruposFiltrados.length === 1) {
+      setUnidadModalId((gruposFiltrados[0] as any).info.id);
+    }
+  }, [busquedaEsRecibo, gruposFiltrados]);
+
   if (loading)
     return (
       <div className="flex h-screen items-center justify-center">
@@ -207,104 +235,51 @@ export default function HistorialRecibos() {
 
   const torres = ORDEN_TORRES.filter(t => porTorre[t]?.length > 0 || filtroTorre === "TODAS");
 
-  // ── RENDER CARPETA (reutilizable) ────────────────────────────────────────
+  // ── TARJETA DE UNIDAD (grilla) ───────────────────────────────────────────
   function renderCarpeta(grupo: any, apto: string) {
-    const abierto = carpetasAbiertas.includes(grupo.info.id) || busquedaEsRecibo;
     const torreNum = grupo.info.torre?.slice(-1) ?? "?";
     const unidadCorta = `${torreNum} - ${apto}`;
     const nombreCompleto = grupo.info.nombre ?? "";
     const iniciales = nombreCompleto.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase();
+    const destacar = busquedaEsRecibo && grupo.pagos.some((p: any) =>
+      p.numero_recibo?.toLowerCase().includes(busqueda.toLowerCase().trim())
+    );
 
     return (
-      <div
+      <button
         key={grupo.info.id}
-        className={`rounded-2xl overflow-hidden transition-all duration-200 border bg-white
-          ${abierto
-            ? "border-emerald-300 shadow-lg ring-2 ring-emerald-400/15 col-span-2 sm:col-span-4"
-            : "border-slate-200 hover:border-slate-300 hover:shadow-md"
+        onClick={() => setUnidadModalId(grupo.info.id)}
+        className={`group relative flex flex-col items-center text-center gap-2.5 rounded-2xl border bg-white p-4 sm:p-5 text-left transition-all duration-200 hover:-translate-y-0.5
+          ${destacar
+            ? "border-emerald-300 ring-2 ring-emerald-400/20 shadow-md"
+            : "border-slate-200 hover:border-emerald-300/60 hover:shadow-lg hover:shadow-emerald-900/5"
           }`}
       >
-        {/* ── CABECERA DE CARPETA ── */}
-        <div className={`p-4 sm:p-5 transition-colors ${abierto ? "bg-slate-50" : "bg-white"}`}>
-
-          {/* Avatar centrado + info */}
-          <div className="flex flex-col items-center text-center gap-3 mb-4">
-            {/* Avatar con iniciales */}
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-base shrink-0 transition-all
-              ${abierto ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"}`}>
-              {iniciales || <FileText size={20} />}
-            </div>
-
-            {/* Unidad */}
-            <p className="text-xs font-black text-slate-400 tracking-widest uppercase">
-              {unidadCorta}
-            </p>
-
-            {/* Nombre */}
-            <p className="text-sm font-black text-slate-900 uppercase leading-tight line-clamp-2 px-2">
-              {nombreCompleto}
-            </p>
-
-            {/* Cantidad de recibos */}
-            <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide
-              ${abierto ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-              {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
-            </span>
-          </div>
-
-          {/* Botón Ver Recibos */}
-          {!busquedaEsRecibo && (
-            <button
-              onClick={() => toggleCarpeta(grupo.info.id)}
-              className={`w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all active:scale-[0.97]
-                ${abierto
-                  ? "bg-emerald-500 text-white hover:bg-emerald-600"
-                  : "bg-slate-900 text-white hover:bg-slate-700"
-                }`}
-            >
-              {abierto ? "Cerrar" : "Ver recibos"}
-            </button>
-          )}
+        {/* Avatar con degradado de marca */}
+        <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center font-black text-base text-white shrink-0
+          bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 shadow-sm shadow-emerald-900/20 group-hover:shadow-emerald-900/30 transition-shadow">
+          {iniciales || <FileText size={20} />}
         </div>
 
-        {abierto && (
-          <div className="border-t border-slate-100 bg-slate-50/50 p-4 space-y-2.5">
-            {grupo.pagos.map((p: any) => (
-              <div key={p.id} className="bg-white border border-slate-100 px-4 py-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:shadow-md hover:border-slate-200 transition-all group">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-500 transition-colors border border-slate-100 shrink-0">
-                    <Hash size={16} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-black text-slate-800">Recibo #{p.numero_recibo}</p>
-                    <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1 mt-0.5">
-                      <Calendar size={10} /> {p.fecha_pago}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 justify-between sm:justify-end">
-                  <div className="text-right">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{p.metodo_pago}</p>
-                    <p className="text-base font-black text-emerald-600 tabular-nums">
-                      ${Number(p.monto_total).toLocaleString("es-CO")}
-                    </p>
-                  </div>
-                  <div className="flex gap-1.5">
-                    <button onClick={() => setReciboSeleccionado(p)}
-                      className="bg-white border border-slate-200 text-slate-400 p-2.5 rounded-xl hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-colors shadow-sm" title="Ver Recibo">
-                      <Printer size={15} />
-                    </button>
-                    <button onClick={() => setPagoAEliminar(p)}
-                      className="bg-white border border-red-100 text-red-300 p-2.5 rounded-xl hover:bg-red-500 hover:text-white hover:border-red-500 transition-colors shadow-sm" title="Eliminar Recibo">
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+        <p className="text-[11px] font-black text-emerald-600/80 tracking-widest uppercase">
+          {unidadCorta}
+        </p>
+
+        <p className="text-sm font-black text-slate-900 uppercase leading-tight line-clamp-2 px-1 min-h-[2.25rem] flex items-center">
+          {nombreCompleto}
+        </p>
+
+        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-100">
+          <Receipt size={11} />
+          {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
+        </span>
+
+        <div className="w-full mt-1.5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white flex items-center justify-center gap-1.5
+          bg-slate-900 group-hover:bg-emerald-600 transition-colors">
+          Ver recibos
+          <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+        </div>
+      </button>
     );
   }
 
@@ -315,12 +290,12 @@ export default function HistorialRecibos() {
       <section className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sticky top-0 z-20 space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="flex items-center gap-3 flex-1">
-            <div className="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white shrink-0">
+            <div className="w-11 h-11 bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm shadow-emerald-900/20">
               <FileText size={20} />
             </div>
             <div>
               <h2 className="font-black text-sm uppercase tracking-widest text-slate-800">Archivo Digital</h2>
-              <p className="text-[10px] font-bold text-slate-400 uppercase">Historial por Unidades</p>
+              <p className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wide">Historial por Unidades</p>
             </div>
           </div>
           <div className="relative w-full sm:w-72">
@@ -328,7 +303,7 @@ export default function HistorialRecibos() {
             <input
               type="text"
               placeholder="Buscar unidad, nombre o recibo..."
-              className="w-full bg-slate-50 border border-slate-100 pl-9 pr-3 py-2.5 rounded-xl outline-none focus:bg-white focus:border-emerald-500 transition-all font-bold text-slate-700 text-xs"
+              className="w-full bg-slate-50 border border-slate-100 pl-9 pr-3 py-2.5 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all font-bold text-slate-700 text-xs"
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
             />
@@ -410,7 +385,7 @@ export default function HistorialRecibos() {
 
       {/* ── MODAL CONFIRMACIÓN ELIMINAR ── */}
       {pagoAEliminar && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center text-red-500 shrink-0">
@@ -440,6 +415,129 @@ export default function HistorialRecibos() {
                 className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
                 {eliminando ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                 {eliminando ? "Eliminando..." : "Sí, eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL DE RECIBOS POR UNIDAD ── */}
+      {grupoModal && (
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          onClick={() => setUnidadModalId(null)}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+          >
+            {/* Cabecera con degradado de marca */}
+            <div className="relative bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 px-5 sm:px-7 pt-6 pb-7 shrink-0">
+              <button
+                onClick={() => setUnidadModalId(null)}
+                className="absolute top-4 right-4 p-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-colors"
+                aria-label="Cerrar"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center font-black text-lg text-white shrink-0 ring-1 ring-white/20">
+                  {grupoModal.info.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={22} />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black text-emerald-100 tracking-widest uppercase">
+                    {grupoModal.info.torre} · Apto {grupoModal.info.apartamento}
+                  </p>
+                  <h3 className="text-base sm:text-lg font-black text-white uppercase leading-tight truncate">
+                    {grupoModal.info.nombre}
+                  </h3>
+                </div>
+              </div>
+
+              {/* Resumen total histórico */}
+              <div className="mt-5 flex items-center gap-3">
+                <div className="flex-1 bg-white/10 backdrop-blur rounded-xl px-4 py-2.5 ring-1 ring-white/15">
+                  <p className="text-[9px] font-black text-emerald-100 uppercase tracking-widest">Recibos</p>
+                  <p className="text-lg font-black text-white tabular-nums">{grupoModal.pagos.length}</p>
+                </div>
+                <div className="flex-1 bg-white/10 backdrop-blur rounded-xl px-4 py-2.5 ring-1 ring-white/15">
+                  <p className="text-[9px] font-black text-emerald-100 uppercase tracking-widest">Total histórico</p>
+                  <p className="text-lg font-black text-white tabular-nums truncate">
+                    ${Number(grupoModal.totalHistorico).toLocaleString("es-CO")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Lista de recibos */}
+            <div className="overflow-y-auto flex-1 px-3 sm:px-4 py-4 space-y-2.5 bg-slate-50">
+              {grupoModal.pagos
+                .slice()
+                .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
+                .map((p: any) => {
+                  const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
+                  return (
+                    <div
+                      key={p.id}
+                      className="bg-white rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md transition-all group"
+                    >
+                      {/* Indicador de método de pago */}
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors
+                        ${esTransferencia ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100" : "bg-amber-50 text-amber-600 group-hover:bg-amber-100"}`}>
+                        {esTransferencia ? <ArrowRightLeft size={18} /> : <Wallet size={18} />}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 text-slate-900">
+                          <Hash size={12} className="text-slate-300 shrink-0" />
+                          <p className="text-sm font-black truncate">Recibo #{p.numero_recibo}</p>
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                            <Calendar size={10} /> {p.fecha_pago}
+                          </p>
+                          <span className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md
+                            ${esTransferencia ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
+                            {p.metodo_pago}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p className="text-sm sm:text-base font-black text-emerald-600 tabular-nums">
+                          ${Number(p.monto_total).toLocaleString("es-CO")}
+                        </p>
+                      </div>
+
+                      <div className="flex gap-1 shrink-0">
+                        <button
+                          onClick={() => setReciboSeleccionado(p)}
+                          title="Ver recibo"
+                          className="p-2 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
+                        >
+                          <Printer size={14} />
+                        </button>
+                        <button
+                          onClick={() => setPagoAEliminar(p)}
+                          title="Eliminar recibo"
+                          className="p-2 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
+              <button
+                onClick={() => setUnidadModalId(null)}
+                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+              >
+                Cerrar
               </button>
             </div>
           </div>

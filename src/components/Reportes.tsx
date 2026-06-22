@@ -711,13 +711,6 @@ export default function Reportes() {
                       </div>
                     );
                   })()}
-
-                  <div className="border-t-2 border-slate-900 pt-3 flex justify-end">
-                    <div className="text-right">
-                      <p className="text-[8px] font-black uppercase text-slate-700 tracking-widest">Total Cartera en Mora:</p>
-                      <p className="text-xl font-black text-red-900 tabular-nums">${datosReporte.summary.totalEnMora.toLocaleString()}</p>
-                    </div>
-                  </div>
                 </section>
               )}
 
