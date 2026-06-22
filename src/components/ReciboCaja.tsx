@@ -1,6 +1,6 @@
 "use client";
-import React, { useRef } from "react";
-import { X } from "lucide-react";
+import React, { useRef, useState, useEffect } from "react";
+import { X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
 
@@ -178,7 +178,7 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
   const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
 
   return (
-    <div className="w-full bg-white p-12 border border-slate-300 text-slate-800 font-sans text-[11.5px] leading-tight flex flex-col relative box-border overflow-visible shadow-sm print:shadow-none">
+    <div className="w-[896px] max-w-none shrink-0 bg-white p-12 border border-slate-300 text-slate-800 font-sans text-[11.5px] leading-tight flex flex-col relative box-border overflow-visible shadow-sm print:shadow-none">
       {/* HEADER */}
       <div className="flex justify-between items-center mb-6 border-b-2 border-slate-900 pb-4">
         <div className="w-[180px] flex-shrink-0">
@@ -289,6 +289,52 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
 
 export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   const printRef = useRef<HTMLDivElement>(null);
+  const ANCHO_RECIBO = 896; // mismo ancho que max-w-4xl, así desktop queda idéntico
+
+  // ── ZOOM (se activa siempre que el recibo de 896px no quepa completo en
+  // la pantalla; en monitores de escritorio donde sí cabe, queda igual que antes) ──
+  const [zoom, setZoom] = useState(1);
+  const [zoomAjuste, setZoomAjuste] = useState(1); // el "100%" real para esta pantalla
+  const [necesitaZoom, setNecesitaZoom] = useState(false);
+  const [altoRecibo, setAltoRecibo] = useState(0);
+
+  useEffect(() => {
+    function calcularAjuste() {
+      const MARGEN = 24; // 12px a cada lado, para que no quede pegado al borde
+      const disponible = window.innerWidth - MARGEN;
+      const noCabe = disponible < ANCHO_RECIBO;
+      setNecesitaZoom(noCabe);
+      if (noCabe) {
+        const ajuste = Math.min(1, disponible / ANCHO_RECIBO);
+        setZoomAjuste(ajuste);
+        setZoom(ajuste);
+      } else {
+        setZoomAjuste(1);
+        setZoom(1);
+      }
+    }
+    calcularAjuste();
+    window.addEventListener("resize", calcularAjuste);
+    return () => window.removeEventListener("resize", calcularAjuste);
+  }, []);
+
+  // Mide el alto real (sin escalar) del recibo, para reservarle al contenedor
+  // exactamente alto*zoom de espacio y que no queden huecos ni recortes.
+  useEffect(() => {
+    const el = printRef.current;
+    if (!el) return;
+    const medir = () => setAltoRecibo(el.offsetHeight);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [datos]);
+
+  const ZOOM_MIN = 0.4;
+  const ZOOM_MAX = 1.8;
+  const acercar = () => setZoom(z => Math.min(ZOOM_MAX, Math.round((z + 0.15) * 100) / 100));
+  const alejar = () => setZoom(z => Math.max(ZOOM_MIN, Math.round((z - 0.15) * 100) / 100));
+  const restablecer = () => setZoom(zoomAjuste);
 
   const getStyles = () =>
     Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
@@ -374,10 +420,76 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
         </button>
       </div>
 
-      {/* RECIBO VISIBLE EN PANTALLA */}
-      <div ref={printRef} className="w-full max-w-4xl px-2 md:px-0 animate-in zoom-in-95 duration-500 pb-20">
-        <ReciboContenido datos={datos} />
+      {/* RECIBO VISIBLE EN PANTALLA — ancho de diseño fijo (896px), igual en cualquier dispositivo.
+          En móvil se reduce con transform: scale (no con CSS responsivo), por eso se ve idéntico
+          al de escritorio, solo en miniatura, y el usuario puede acercar con los botones de zoom. */}
+      <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
+        <div
+          className="overflow-auto w-full no-scrollbar"
+          style={altoRecibo ? { height: altoRecibo * zoom } : undefined}
+        >
+          <div
+            style={{
+              width: ANCHO_RECIBO * zoom,
+              minWidth: "100%",
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
+            <div
+              style={{
+                width: ANCHO_RECIBO,
+                transform: `scale(${zoom})`,
+                transformOrigin: "top center",
+                flexShrink: 0,
+              }}
+            >
+              <div ref={printRef}>
+                <ReciboContenido datos={datos} />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* CONTROLES DE ZOOM — solo cuando el recibo no cabe completo a 100% en la pantalla */}
+      {necesitaZoom && (
+        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-white/10 rounded-2xl shadow-2xl px-2 py-2">
+          <button
+            onClick={alejar}
+            disabled={zoom <= ZOOM_MIN}
+            className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
+            aria-label="Alejar"
+          >
+            <ZoomOut size={18} />
+          </button>
+          <button
+            onClick={restablecer}
+            className="px-3 py-2.5 rounded-xl text-white text-xs font-black tabular-nums min-w-[3.5rem] text-center active:bg-white/10 transition-colors"
+            aria-label="Restablecer zoom"
+            title="Ajustar a pantalla"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            onClick={acercar}
+            disabled={zoom >= ZOOM_MAX}
+            className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
+            aria-label="Acercar"
+          >
+            <ZoomIn size={18} />
+          </button>
+          <div className="w-px h-6 bg-white/15 mx-1" />
+          <button
+            onClick={restablecer}
+            className="p-2.5 rounded-xl text-white active:bg-white/10 transition-colors"
+            aria-label="Ajustar a pantalla"
+            title="Ajustar a pantalla"
+          >
+            <Maximize2 size={16} />
+          </button>
+        </div>
+      )}
 
     </div>
   );
