@@ -130,7 +130,11 @@ export default function CuentaCobro({ residente, deudas, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-2 sm:p-6 md:p-8">
+    <div className="fixed inset-0 z-[300] flex flex-col items-center overflow-y-auto p-2 sm:p-6 md:p-8" style={{ WebkitOverflowScrolling: "touch" }}>
+      {/* Capa de fondo fija e independiente del scroll: evita el bug de iOS Safari
+          donde backdrop-filter + overflow-y-auto recorta visualmente el contenido
+          que excede la altura inicial del viewport. */}
+      <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md -z-10" />
 
       {/* ── TOOLBAR ──────────────────────────────────────────── */}
       <div className="no-print sticky top-0 w-full max-w-5xl bg-white p-3 sm:p-4 mb-3 sm:mb-6 flex justify-between items-center rounded-2xl shadow-2xl border border-slate-100 z-10">
@@ -163,7 +167,8 @@ export default function CuentaCobro({ residente, deudas, onClose }: Props) {
       {/* ── DOCUMENTO PREVIEW ─────────────────────────────────── */}
       <div
         ref={printRef}
-        className="w-full max-w-5xl bg-white shadow-2xl text-slate-800 flex flex-col border border-slate-200 mb-10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 md:p-14 min-h-[60vh]"
+        className="w-full max-w-5xl bg-white shadow-2xl text-slate-800 flex flex-col border border-slate-200 mb-10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-8 md:p-14 min-h-[60vh] relative"
+        style={{ transform: "translateZ(0)" }}
       >
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b-2 border-slate-900 pb-4 sm:pb-6 mb-4 sm:mb-6 gap-3 doc-header">
