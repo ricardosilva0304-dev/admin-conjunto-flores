@@ -7,11 +7,12 @@ import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight,
-  TrendingDown, BadgeCheck, AlertTriangle
+  TrendingDown, BadgeCheck, AlertTriangle, History
 } from "lucide-react";
 
 import EstadoCuenta from "./EstadoCuenta";
 import CuentaCobro from "./CuentaCobro";
+import HistorialPagosAnual from "./HistorialPagosAnual";
 
 export default function Deudores({ role }: { role?: string }) {
   const [residentes, setResidentes] = useState<any[]>([]);
@@ -24,6 +25,7 @@ export default function Deudores({ role }: { role?: string }) {
 
   const [residenteDetalle, setResidenteDetalle] = useState<any>(null);
   const [cobroResidente, setCobroResidente] = useState<any>(null);
+  const [historialResidente, setHistorialResidente] = useState<any>(null);
   const [busquedaManual, setBusquedaManual] = useState("");
   const [formManual, setFormManual] = useState({
     residente_id: "", concepto: "", mes: mesColStr(), valor: ""
@@ -313,10 +315,10 @@ export default function Deudores({ role }: { role?: string }) {
                   </div>
 
                   {/* Botones de acción */}
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setResidenteDetalle(res)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-slate-700 transition-all active:scale-95"
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-slate-700 transition-all active:scale-95"
                     >
                       <FileText size={11} />
                       <span>Estado de Cuenta</span>
@@ -324,13 +326,20 @@ export default function Deudores({ role }: { role?: string }) {
                     <button
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
-                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide transition-all active:scale-95 ${esMora
+                      className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide transition-all active:scale-95 ${esMora
                           ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
                           : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
                       <DollarSign size={11} />
                       <span>Cuenta de Cobro</span>
+                    </button>
+                    <button
+                      onClick={() => setHistorialResidente(res)}
+                      className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-emerald-700 transition-all active:scale-95"
+                    >
+                      <History size={11} />
+                      <span>Historial de Pagos</span>
                     </button>
                   </div>
                 </div>
@@ -354,6 +363,12 @@ export default function Deudores({ role }: { role?: string }) {
           residente={cobroResidente}
           deudas={deudas.filter(d => d.residente_id === cobroResidente.id)}
           onClose={() => setCobroResidente(null)}
+        />
+      )}
+      {historialResidente && (
+        <HistorialPagosAnual
+          residente={historialResidente}
+          onClose={() => setHistorialResidente(null)}
         />
       )}
 
