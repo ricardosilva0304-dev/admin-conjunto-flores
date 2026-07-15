@@ -94,16 +94,44 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     if (!doc) return;
     const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']")).map(s => s.outerHTML).join("");
     doc.write(`<html><head><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title>${styles}<style>
-      @page { size: letter; margin: 10mm; }
-      body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
+      @page { size: letter; margin: 8mm; }
+      body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; font-size: 8pt; }
       .print-container { width: 100%; height: auto; }
       table { width: 100%; border-collapse: collapse; }
-      th { background: #f8fafc !important; padding: 6px 8px; text-align: left; border-bottom: 1.5pt solid #000; font-size: 8.5pt; text-transform: uppercase; }
-      td { padding: 6px 8px; border-bottom: 0.5pt solid #e2e8f0; font-size: 8.5pt; vertical-align: top; word-wrap: break-word; }
+      th { background: #f8fafc !important; padding: 3px 6px !important; text-align: left; border-bottom: 1pt solid #000; font-size: 6.5pt !important; text-transform: uppercase; }
+      td { padding: 3px 6px !important; border-bottom: 0.5pt solid #e2e8f0; font-size: 7pt !important; vertical-align: top; word-wrap: break-word; line-height: 1.2 !important; }
       .text-right { text-align: right; }
       .no-print { display: none !important; }
-      .recibo-block { box-shadow: none !important; border: 0.75pt solid #cbd5e1 !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 10px !important; }
-      .recibo-block .recibo-head { background: #f1f5f9 !important; }
+
+      /* ── Compactación exclusiva para impresión ─────────────────────── */
+      .doc-root { padding: 0 !important; }
+      .doc-header { padding-bottom: 4px !important; margin-bottom: 6px !important; }
+      .doc-header img { width: 26px !important; }
+      .doc-header h1 { font-size: 9.5pt !important; line-height: 1.15 !important; }
+      .doc-header p { font-size: 6pt !important; margin-top: 1px !important; }
+      .doc-header-badge { font-size: 7pt !important; padding: 2px 6px !important; }
+
+      .doc-summary { margin-bottom: 6px !important; gap: 6px !important; }
+      .doc-summary h2 { font-size: 9pt !important; }
+      .doc-summary p { font-size: 6pt !important; margin-bottom: 0 !important; }
+      .summary-card { padding: 3px 8px !important; border-radius: 6px !important; }
+      .summary-card h3 { font-size: 11pt !important; }
+      .summary-card p { font-size: 6pt !important; margin-bottom: 1px !important; }
+
+      .recibo-block { box-shadow: none !important; border: 0.5pt solid #cbd5e1 !important; border-radius: 6px !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 0 !important; }
+      .recibo-block + .recibo-block { margin-top: 3px !important; }
+      .recibo-head { padding: 2px 6px !important; }
+      .recibo-head span { font-size: 6.5pt !important; }
+      .recibo-total { padding: 2px 6px !important; }
+      .recibo-total span { font-size: 7pt !important; }
+
+      .doc-grand-total { margin-top: 6px !important; padding: 6px 10px !important; border-radius: 6px !important; }
+      .doc-grand-total p { font-size: 6pt !important; margin-top: 0 !important; }
+      .doc-grand-total .doc-grand-total-value { font-size: 12pt !important; }
+
+      .doc-footer { margin-top: 6px !important; padding-top: 4px !important; gap: 6px !important; }
+      .doc-footer p { font-size: 5.5pt !important; }
+
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     </style></head><body><div class="print-container">${content.innerHTML}</div><script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement.remove(),200);};<\/script></body></html>`);
     doc.close();
@@ -184,10 +212,10 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
       </div>
 
       {/* ── DOCUMENTO ─────────────────────────────────────── */}
-      <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl text-slate-800 flex flex-col border border-slate-100 mb-10 rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-16">
+      <div ref={printRef} className="doc-root w-full max-w-4xl bg-white shadow-2xl text-slate-800 flex flex-col border border-slate-100 mb-10 rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-16">
 
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b-2 border-slate-900 pb-4 sm:pb-6 mb-5 sm:mb-8 gap-3">
+        <div className="doc-header flex flex-col sm:flex-row sm:justify-between sm:items-center border-b-2 border-slate-900 pb-4 sm:pb-6 mb-5 sm:mb-8 gap-3">
           <div className="flex items-center gap-3 sm:gap-5">
             <img src="/logo.png" alt="Logo" className="w-12 h-auto sm:w-20 object-contain flex-shrink-0" />
             <div>
@@ -200,7 +228,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             </div>
           </div>
           <div className="flex sm:flex-col sm:text-right items-center sm:items-end gap-2 sm:gap-1">
-            <div className="bg-slate-900 text-white px-2.5 py-1 rounded text-[9px] sm:text-xs font-black uppercase">
+            <div className="doc-header-badge bg-slate-900 text-white px-2.5 py-1 rounded text-[9px] sm:text-xs font-black uppercase">
               Historial de Pagos {anio}
             </div>
             <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase">
@@ -210,7 +238,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
         </div>
 
         {/* RESUMEN UNIDAD */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-6 sm:mb-10 gap-3 sm:gap-6">
+        <div className="doc-summary flex flex-col sm:flex-row sm:justify-between sm:items-end mb-6 sm:mb-10 gap-3 sm:gap-6">
           <div className="border-l-4 border-slate-200 pl-3 sm:pl-4">
             <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase mb-0.5">Residente</p>
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase leading-tight">{residente.nombre || "PROPIETARIO"}</h2>
@@ -219,13 +247,13 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full sm:w-auto">
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 sm:px-6 text-left sm:text-right">
+            <div className="summary-card bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 sm:px-6 text-left sm:text-right">
               <p className="text-[8px] sm:text-[9px] font-black uppercase mb-1 text-slate-400">Recibos en {anio}</p>
               <h3 className="text-lg sm:text-2xl font-black tabular-nums text-slate-700">
                 {pagosDelAnio.length}
               </h3>
             </div>
-            <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 sm:p-4 sm:px-6 text-left sm:text-right">
+            <div className="summary-card bg-emerald-50 border border-emerald-100 rounded-2xl p-3 sm:p-4 sm:px-6 text-left sm:text-right">
               <p className="text-[8px] sm:text-[9px] font-black uppercase mb-1 text-emerald-600">Total Pagado {anio}</p>
               <h3 className="text-lg sm:text-2xl font-black tabular-nums text-emerald-700">
                 ${totalAnio.toLocaleString("es-CO")}
@@ -298,7 +326,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
                   </table>
 
                   {/* Total del recibo */}
-                  <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-50/60 border-t border-emerald-100">
+                  <div className="recibo-total flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3 bg-emerald-50/60 border-t border-emerald-100">
                     <span className="text-[9px] sm:text-[10px] font-black uppercase text-emerald-700 tracking-widest">
                       Total Recibo
                     </span>
@@ -314,7 +342,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
 
         {/* TOTAL GENERAL */}
         {pagosDelAnio.length > 0 && (
-          <div className="mt-5 sm:mt-6 flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 sm:px-8 py-4 sm:py-5">
+          <div className="doc-grand-total mt-5 sm:mt-6 flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 sm:px-8 py-4 sm:py-5">
             <div>
               <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest">
                 Total Pagado en {anio}
@@ -323,14 +351,14 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
                 {pagosDelAnio.length} recibo{pagosDelAnio.length !== 1 ? "s" : ""} registrado{pagosDelAnio.length !== 1 ? "s" : ""}
               </p>
             </div>
-            <p className="text-xl sm:text-3xl font-black tabular-nums text-emerald-400">
+            <p className="doc-grand-total-value text-xl sm:text-3xl font-black tabular-nums text-emerald-400">
               ${totalAnio.toLocaleString("es-CO")}
             </p>
           </div>
         )}
 
         {/* FOOTER */}
-        <div className="mt-8 sm:mt-10 pt-4 sm:pt-6 border-t-2 border-slate-100 flex flex-col sm:grid sm:grid-cols-2 gap-4 sm:gap-10 items-start sm:items-end">
+        <div className="doc-footer mt-8 sm:mt-10 pt-4 sm:pt-6 border-t-2 border-slate-100 flex flex-col sm:grid sm:grid-cols-2 gap-4 sm:gap-10 items-start sm:items-end">
           <div className="text-[8px] sm:text-[9px] text-slate-400 font-bold uppercase space-y-1">
             <p>Banco: <b>Caja Social</b> • Ahorros • <b>24511819298</b></p>
             <p>Convenio: <b>15939402</b> • Referencia: <b>{residente.torre?.slice(-1)}{residente.apartamento}</b></p>
