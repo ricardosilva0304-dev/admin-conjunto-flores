@@ -1,7 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy } from "@/lib/utils";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
 interface ReporteFinancieroData {
@@ -114,10 +113,7 @@ const ESTILOS_IMPRESION = `
   .td-muted { color: #475569 !important; }
   .badge-unit { display: inline-block; background: #0f172a !important; color: #fff !important; border-radius: 4px; padding: 1px 6px; font-size: 8px; font-weight: 900; }
 
-  /* Layout 2 columnas */
-  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .col3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .col-span2 { grid-column: span 2; }
+  /* Layout */
   .space { margin-bottom: 14px; }
   .mt { margin-top: 14px; }
 
@@ -211,14 +207,39 @@ export default function Reportes() {
           }
         });
       } else if (tipoReporte === "Estado Cartera") {
-        const [resRes, deudasRes] = await Promise.all([
+        if (!mes) { setLoading(false); return alert("Selecciona un mes"); }
+        const [anioC, mesNumC] = mes.split("-").map(Number);
+        const ultimoDiaCorte = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
+
+        const [resRes, deudasRes, pagosRes] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          supabase.from("deudas_residentes").select("*, causaciones_globales(mes_causado, tipo_cobro)").neq("saldo_pendiente", 0)
+          supabase.from("deudas_residentes").select("residente_id, monto_original, fecha_vencimiento, causaciones_globales(mes_causado)"),
+          supabase.from("pagos").select("residente_id, monto_total").lte("fecha_pago", ultimoDiaCorte),
         ]);
+
+        // Saldo pendiente a la fecha de corte = todo lo causado hasta ese mes (inclusive)
+        // menos todo lo que el residente ya había pagado hasta esa misma fecha de corte.
+        // Así obtenemos cuál era la deuda real de cada residente al último día del mes elegido,
+        // sin importar lo que haya pasado con esa deuda después (pagos posteriores no se descuentan).
+        const causadoPorResidente: Record<number, number> = {};
+        (deudasRes.data || []).forEach((d: any) => {
+          const mesCausado = d.causaciones_globales?.mes_causado;
+          const fechaPertenece = mesCausado ? `${mesCausado}-01` : d.fecha_vencimiento;
+          if (!fechaPertenece || fechaPertenece <= ultimoDiaCorte) {
+            causadoPorResidente[d.residente_id] = (causadoPorResidente[d.residente_id] || 0) + Number(d.monto_original || 0);
+          }
+        });
+
+        const pagadoPorResidente: Record<number, number> = {};
+        (pagosRes.data || []).forEach((p: any) => {
+          pagadoPorResidente[p.residente_id] = (pagadoPorResidente[p.residente_id] || 0) + Number(p.monto_total || 0);
+        });
+
         const enMora = (resRes.data || []).map(r => {
-          const saldoReal = (deudasRes.data || []).filter(d => d.residente_id === r.id).reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0);
+          const saldoReal = (causadoPorResidente[r.id] || 0) - (pagadoPorResidente[r.id] || 0);
           return { ...r, saldoReal };
         }).filter(r => r.saldoReal > 0).sort((a, b) => a.torre.localeCompare(b.torre) || parseInt(a.apartamento) - parseInt(b.apartamento));
+
         setDatosReporte({ tipo: 'CARTERA', enMora, summary: { totalEnMora: enMora.reduce((acc, r) => acc + r.saldoReal, 0), unidadesEnMora: enMora.length } });
       } else if (tipoReporte === "Directorio Residentes") {
         const { data } = await supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS).order('torre').order('apartamento');
@@ -250,7 +271,7 @@ export default function Reportes() {
     finally { setLoading(false); }
   }
 
-  const needsMes = tipoReporte === "General" || tipoReporte.includes("Solo");
+  const needsMes = tipoReporte === "General" || tipoReporte.includes("Solo") || tipoReporte === "Estado Cartera";
 
   /* ── Sub-componentes reutilizables (solo para la vista web) ── */
   const WebTableHead = ({ cols }: { cols: { label: string; right?: boolean }[] }) => (
@@ -432,10 +453,10 @@ export default function Reportes() {
                     </div>
                   </div>
 
-                  {/* 2 COLUMNAS: Efectivo | Egresos */}
-                  <div className="col2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {/* Ingresos en Efectivo, luego Egresos — una sola columna */}
+                  <div className="space-y-7">
 
-                    {/* Columna izq: Ingresos en Efectivo */}
+                    {/* Ingresos en Efectivo */}
                     <div>
                       <div className="sec-title">
                         <span className="dot dot-green w-2 h-2 rounded-full bg-green-600" />
@@ -469,7 +490,7 @@ export default function Reportes() {
                       </table>
                     </div>
 
-                    {/* Columna der: Egresos */}
+                    {/* Egresos */}
                     <div>
                       <div className="sec-title">
                         <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
@@ -529,8 +550,8 @@ export default function Reportes() {
                     </div>
                   </div>
 
-                  {/* 2 COLUMNAS: Efectivo | Transferencias */}
-                  <div className="col2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {/* Efectivo, luego Transferencias — una sola columna */}
+                  <div className="space-y-7">
                     <div>
                       <div className="sec-title">
                         <span className="dot dot-green w-2 h-2 rounded-full bg-green-600" />
@@ -678,39 +699,26 @@ export default function Reportes() {
                     </div>
                   </div>
 
-                  {/* 2 COLUMNAS: tabla dividida en mitades */}
-                  {(() => {
-                    const mitad = Math.ceil(datosReporte.enMora.length / 2);
-                    const col1 = datosReporte.enMora.slice(0, mitad);
-                    const col2 = datosReporte.enMora.slice(mitad);
-                    const TablaCartera = ({ rows, titulo }: { rows: any[]; titulo: string }) => (
-                      <div>
-                        <div className="sec-title">
-                          <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
-                          {titulo}
-                        </div>
-                        <table className="w-full text-left border-collapse">
-                          <WebTableHead cols={[{ label: "Unidad" }, { label: "Titular" }, { label: "Teléfono" }, { label: "Deuda", right: true }]} />
-                          <tbody>
-                            {rows.map((r, i) => (
-                              <tr key={r.id} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                <td className="py-2 px-2 text-[9px] font-black text-slate-900">T{r.torre.slice(-1)}-{r.apartamento}</td>
-                                <td className="py-2 px-2 text-[9px] uppercase text-slate-800">{r.nombre}</td>
-                                <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '--'}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">${r.saldoReal.toLocaleString()}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    );
-                    return (
-                      <div className="col2 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <TablaCartera rows={col1} titulo="Listado de Morosos" />
-                        {col2.length > 0 && <TablaCartera rows={col2} titulo="Continuación" />}
-                      </div>
-                    );
-                  })()}
+                  {/* Listado completo — una sola columna */}
+                  <div>
+                    <div className="sec-title">
+                      <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
+                      Listado de Morosos
+                    </div>
+                    <table className="w-full text-left border-collapse">
+                      <WebTableHead cols={[{ label: "Unidad" }, { label: "Titular" }, { label: "Teléfono" }, { label: "Deuda", right: true }]} />
+                      <tbody>
+                        {datosReporte.enMora.map((r, i) => (
+                          <tr key={r.id} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                            <td className="py-2 px-2 text-[9px] font-black text-slate-900">T{r.torre.slice(-1)}-{r.apartamento}</td>
+                            <td className="py-2 px-2 text-[9px] uppercase text-slate-800">{r.nombre}</td>
+                            <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '--'}</td>
+                            <td className="py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">${r.saldoReal.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               )}
 
@@ -718,9 +726,6 @@ export default function Reportes() {
                   DIRECTORIO RESIDENTES (CENSO)
               ══════════════════════════════════════════ */}
               {datosReporte.tipo === 'CENSO' && (() => {
-                const mitad = Math.ceil(datosReporte.residentes.length / 2);
-                const col1 = datosReporte.residentes.slice(0, mitad);
-                const col2 = datosReporte.residentes.slice(mitad);
                 const TablaCenso = ({ rows, titulo }: { rows: any[]; titulo: string }) => (
                   <div>
                     <div className="sec-title">
@@ -758,10 +763,7 @@ export default function Reportes() {
                         <p className="kpi-val text-3xl font-black text-slate-900">5 · 6 · 7 · 8</p>
                       </div>
                     </div>
-                    <div className="col2 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <TablaCenso rows={col1} titulo="Directorio de Residentes" />
-                      {col2.length > 0 && <TablaCenso rows={col2} titulo="Continuación" />}
-                    </div>
+                    <TablaCenso rows={datosReporte.residentes} titulo="Directorio de Residentes" />
                   </section>
                 );
               })()}
@@ -775,9 +777,6 @@ export default function Reportes() {
                 }: {
                   titulo: string; datos: any[]; color: string; num: number; dotColor: string;
                 }) => {
-                  const mitad = Math.ceil(datos.length / 2);
-                  const col1 = datos.slice(0, mitad);
-                  const col2 = datos.slice(mitad);
                   return (
                     <div className="space-y-3">
                       {/* Header del tipo de vehículo */}
@@ -788,30 +787,26 @@ export default function Reportes() {
                       {datos.length === 0 ? (
                         <p className="text-center text-[9.5px] text-slate-500 italic py-3">Sin registros</p>
                       ) : (
-                        <div className="col2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {[col1, col2].map((col, ci) => col.length > 0 && (
-                            <table key={ci} className="w-full text-left border-collapse">
-                              <WebTableHead cols={[{ label: "#" }, { label: "Unidad" }, { label: "Torre" }, { label: "Propietario" }, { label: "Teléfono" }]} />
-                              <tbody>
-                                {col.map((r, i) => (
-                                  <tr key={`${r.id}-${r.vehiculo_num}`} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                    <td className="py-2 px-2 text-[9px] font-bold text-slate-600 tabular-nums">
-                                      {datos.indexOf(r) + 1}
-                                    </td>
-                                    <td className="py-2 px-2">
-                                      <span className="badge-unit inline-block bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded">
-                                        {r.unidad}
-                                      </span>
-                                    </td>
-                                    <td className="py-2 px-2 text-[9px] font-semibold text-slate-700">{r.torre}</td>
-                                    <td className="py-2 px-2 text-[9px] font-black text-slate-900 uppercase">{r.nombre}</td>
-                                    <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '—'}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          ))}
-                        </div>
+                        <table className="w-full text-left border-collapse">
+                          <WebTableHead cols={[{ label: "#" }, { label: "Unidad" }, { label: "Torre" }, { label: "Propietario" }, { label: "Teléfono" }]} />
+                          <tbody>
+                            {datos.map((r, i) => (
+                              <tr key={`${r.id}-${r.vehiculo_num}`} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                                <td className="py-2 px-2 text-[9px] font-bold text-slate-600 tabular-nums">
+                                  {i + 1}
+                                </td>
+                                <td className="py-2 px-2">
+                                  <span className="badge-unit inline-block bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded">
+                                    {r.unidad}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-2 text-[9px] font-semibold text-slate-700">{r.torre}</td>
+                                <td className="py-2 px-2 text-[9px] font-black text-slate-900 uppercase">{r.nombre}</td>
+                                <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       )}
                     </div>
                   );
@@ -848,4 +843,4 @@ export default function Reportes() {
       )}
     </div>
   );
-}
+}

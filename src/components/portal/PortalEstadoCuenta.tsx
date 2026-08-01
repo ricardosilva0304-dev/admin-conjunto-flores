@@ -5,10 +5,11 @@ import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
 import { calcularValorDeudaHoy, formatPeriodo, hoyCol, numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
+import HistorialPagosAnual from "../HistorialPagosAnual";
 import {
   CheckCircle2, AlertTriangle, Loader2, FileDown,
   Receipt, ChevronDown, ChevronUp, BadgeCheck,
-  Clock, Calendar, X, Banknote, CreditCard, TrendingDown,
+  Clock, Calendar, X, Banknote, CreditCard, TrendingDown, History,
 } from "lucide-react";
 
 interface Deuda {
@@ -197,6 +198,7 @@ export default function PortalEstadoCuenta() {
   const [descargando, setDescargando] = useState<number | null>(null);
 
   const [historialAbierto, setHistorialAbierto] = useState(false);
+  const [mostrarHistorialAnual, setMostrarHistorialAnual] = useState(false);
 
   async function descargarPDF(p: Pago) {
     if (!residente) return;
@@ -391,15 +393,25 @@ export default function PortalEstadoCuenta() {
 
       {/* ── HISTORIAL DE PAGOS ── */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-        <button onClick={() => setHistorialAbierto(!historialAbierto)}
-          className="w-full px-4 py-3.5 flex items-center gap-3 hover:bg-slate-50 transition-colors">
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
-            <Receipt size={15} className="text-slate-500" />
-          </div>
-          <span className="text-sm font-black text-slate-900 flex-1 text-left">Historial de pagos</span>
-          <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{pagos.length}</span>
-          {historialAbierto ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
-        </button>
+        <div className="w-full px-4 py-3.5 flex items-center gap-3">
+          <button onClick={() => setHistorialAbierto(!historialAbierto)}
+            className="flex-1 min-w-0 flex items-center gap-3 text-left hover:opacity-80 transition-opacity">
+            <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
+              <Receipt size={15} className="text-slate-500" />
+            </div>
+            <span className="text-sm font-black text-slate-900 flex-1 truncate">Historial de pagos</span>
+            <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full flex-shrink-0">{pagos.length}</span>
+          </button>
+          <button onClick={() => setMostrarHistorialAnual(true)}
+            title="Ver historial anual e imprimir"
+            className="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-400 transition-all active:scale-95 border border-slate-100 flex-shrink-0">
+            <History size={15} />
+          </button>
+          <button onClick={() => setHistorialAbierto(!historialAbierto)}
+            className="p-1 text-slate-400 flex-shrink-0">
+            {historialAbierto ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
+        </div>
 
         {historialAbierto && (
           <div className="border-t border-slate-100">
@@ -439,6 +451,13 @@ export default function PortalEstadoCuenta() {
           </div>
         )}
       </div>
+
+      {mostrarHistorialAnual && residente && (
+        <HistorialPagosAnual
+          residente={residente}
+          onClose={() => setMostrarHistorialAnual(false)}
+        />
+      )}
 
     </div>
   );
