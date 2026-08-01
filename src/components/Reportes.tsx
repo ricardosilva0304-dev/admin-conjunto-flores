@@ -39,6 +39,26 @@ function periodoLabel(mes: string) {
   return `${MESES[parseInt(m) - 1]} ${anio}`;
 }
 
+/**
+ * Supabase/PostgREST limita cada consulta a un máximo de filas por defecto
+ * (normalmente 1000). Para tablas que crecen con el tiempo (como deudas_residentes
+ * o pagos) eso puede truncar los resultados silenciosamente. Esta función pagina
+ * automáticamente con .range() hasta traer TODAS las filas que cumplan el filtro.
+ */
+async function fetchAllRows<T>(buildQuery: () => any, pageSize = 1000): Promise<T[]> {
+  let allRows: T[] = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    allRows = allRows.concat(data as T[]);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return allRows;
+}
+
 // Estilos inyectados al imprimir — optimizados para que todo quede oscuro y legible en papel
 const ESTILOS_IMPRESION = `
   @page { size: letter portrait; margin: 13mm 15mm; }
@@ -211,10 +231,10 @@ export default function Reportes() {
         const [anioC, mesNumC] = mes.split("-").map(Number);
         const ultimoDiaCorte = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
 
-        const [resRes, deudasRes, pagosRes] = await Promise.all([
+        const [resRes, deudasData, pagosData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          supabase.from("deudas_residentes").select("residente_id, monto_original, fecha_vencimiento, causaciones_globales(mes_causado)"),
-          supabase.from("pagos").select("residente_id, monto_total").lte("fecha_pago", ultimoDiaCorte),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, monto_original, fecha_vencimiento, causaciones_globales(mes_causado)")),
+          fetchAllRows<any>(() => supabase.from("pagos").select("residente_id, monto_total").lte("fecha_pago", ultimoDiaCorte)),
         ]);
 
         // Saldo pendiente a la fecha de corte = todo lo causado hasta ese mes (inclusive)
@@ -222,7 +242,7 @@ export default function Reportes() {
         // Así obtenemos cuál era la deuda real de cada residente al último día del mes elegido,
         // sin importar lo que haya pasado con esa deuda después (pagos posteriores no se descuentan).
         const causadoPorResidente: Record<number, number> = {};
-        (deudasRes.data || []).forEach((d: any) => {
+        deudasData.forEach((d: any) => {
           const mesCausado = d.causaciones_globales?.mes_causado;
           const fechaPertenece = mesCausado ? `${mesCausado}-01` : d.fecha_vencimiento;
           if (!fechaPertenece || fechaPertenece <= ultimoDiaCorte) {
@@ -231,7 +251,7 @@ export default function Reportes() {
         });
 
         const pagadoPorResidente: Record<number, number> = {};
-        (pagosRes.data || []).forEach((p: any) => {
+        pagosData.forEach((p: any) => {
           pagadoPorResidente[p.residente_id] = (pagadoPorResidente[p.residente_id] || 0) + Number(p.monto_total || 0);
         });
 
@@ -843,4 +863,4 @@ export default function Reportes() {
       )}
     </div>
   );
-}
+}
