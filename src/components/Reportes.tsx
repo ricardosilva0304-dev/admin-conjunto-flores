@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
+import { calcularValorDeudaHoy } from "@/lib/utils";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
 interface ReporteFinancieroData {
@@ -231,34 +232,30 @@ export default function Reportes() {
         const [anioC, mesNumC] = mes.split("-").map(Number);
         const ultimoDiaCorte = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
 
-        const [resRes, deudasData, pagosData] = await Promise.all([
+        const [resRes, deudasData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, monto_original, fecha_vencimiento, causaciones_globales(mes_causado)")),
-          fetchAllRows<any>(() => supabase.from("pagos").select("residente_id, monto_total").lte("fecha_pago", ultimoDiaCorte)),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
         ]);
 
-        // Saldo pendiente a la fecha de corte = todo lo causado hasta ese mes (inclusive)
-        // menos todo lo que el residente ya había pagado hasta esa misma fecha de corte.
-        // Así obtenemos cuál era la deuda real de cada residente al último día del mes elegido,
-        // sin importar lo que haya pasado con esa deuda después (pagos posteriores no se descuentan).
-        const causadoPorResidente: Record<number, number> = {};
+        // Saldo pendiente a la fecha de corte = para cada deuda CAUSADA hasta ese mes
+        // (inclusive), se toma su saldo_pendiente real (vía calcularValorDeudaHoy, la misma
+        // fuente de verdad que usa la sección Deudores). Esto respeta los pagos ya aplicados
+        // y los descuentos por pronto pago (tarifa m1) que reducen saldo_pendiente sin pasar
+        // por monto_original — usar monto_original (que siempre guarda la tarifa m2/tardía)
+        // generaba un "saldo fantasma" en quienes pagaban a tiempo.
+        const saldoPorResidente: Record<number, number> = {};
         deudasData.forEach((d: any) => {
           const mesCausado = d.causaciones_globales?.mes_causado;
           const fechaPertenece = mesCausado ? `${mesCausado}-01` : d.fecha_vencimiento;
-          if (!fechaPertenece || fechaPertenece <= ultimoDiaCorte) {
-            causadoPorResidente[d.residente_id] = (causadoPorResidente[d.residente_id] || 0) + Number(d.monto_original || 0);
+          if (fechaPertenece && fechaPertenece > ultimoDiaCorte) return; // aún no se había causado a la fecha de corte
+          const saldoHoy = calcularValorDeudaHoy(d);
+          if (saldoHoy > 0) {
+            saldoPorResidente[d.residente_id] = (saldoPorResidente[d.residente_id] || 0) + saldoHoy;
           }
         });
 
-        const pagadoPorResidente: Record<number, number> = {};
-        pagosData.forEach((p: any) => {
-          pagadoPorResidente[p.residente_id] = (pagadoPorResidente[p.residente_id] || 0) + Number(p.monto_total || 0);
-        });
-
-        const enMora = (resRes.data || []).map(r => {
-          const saldoReal = (causadoPorResidente[r.id] || 0) - (pagadoPorResidente[r.id] || 0);
-          return { ...r, saldoReal };
-        }).filter(r => r.saldoReal > 0).sort((a, b) => a.torre.localeCompare(b.torre) || parseInt(a.apartamento) - parseInt(b.apartamento));
+        const enMora = (resRes.data || []).map(r => ({ ...r, saldoReal: saldoPorResidente[r.id] || 0 }))
+          .filter(r => r.saldoReal > 0).sort((a, b) => a.torre.localeCompare(b.torre) || parseInt(a.apartamento) - parseInt(b.apartamento));
 
         setDatosReporte({ tipo: 'CARTERA', enMora, summary: { totalEnMora: enMora.reduce((acc, r) => acc + r.saldoReal, 0), unidadesEnMora: enMora.length } });
       } else if (tipoReporte === "Directorio Residentes") {
