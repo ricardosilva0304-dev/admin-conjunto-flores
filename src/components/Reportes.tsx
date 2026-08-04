@@ -160,6 +160,13 @@ const ESTILOS_IMPRESION = `
   .mini-val { font-size: 15px; font-weight: 900; color: #0f172a !important; font-variant-numeric: tabular-nums; }
   .mini-val-red { color: #7f1d1d !important; }
   .mini-val-blue { color: #1e3a8a !important; }
+
+  /* Fila de ingreso con concepto detallado (varios items por recibo) */
+  tr.ingreso-row td { padding-top: 7px; padding-bottom: 7px; vertical-align: top; }
+  .rpt-concepto-list { display: flex; flex-direction: column; gap: 3px; }
+  .rpt-concepto-item { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .rpt-concepto-item .cn { color: #334155 !important; text-transform: uppercase; font-size: 8.5px; }
+  .rpt-concepto-item .cv { color: #64748b !important; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 8.5px; }
 `;
 
 export default function Reportes() {
@@ -172,6 +179,24 @@ export default function Reportes() {
 
   const fmt = (n: number) => `$${Math.abs(n).toLocaleString("es-CO")}`;
   const neg = (n: number) => n < 0;
+
+  // Convierte "NOMBRE|$VALOR||NOMBRE|$VALOR" en una lista de items { nombre, valor }
+  function parseConceptos(concepto: string | null | undefined, montoTotal?: number) {
+    if (!concepto) return [];
+    if (concepto.includes("|")) {
+      return concepto.split("||").map((item) => {
+        const [nombre, precio] = item.split("|");
+        return { nombre: (nombre || "").trim(), valor: precio ? precio.replace("$", "").trim() : null };
+      });
+    }
+    return [{ nombre: concepto, valor: montoTotal != null ? montoTotal.toLocaleString("es-CO") : null }];
+  }
+
+  // "T7-401" -> "7 - 401"
+  function formatUnidad(unidad: string | null | undefined) {
+    if (!unidad) return "";
+    return unidad.replace(/^T/i, "").replace("-", " - ");
+  }
 
   const handlePrint = () => {
     const content = printRef.current;
@@ -582,15 +607,27 @@ export default function Reportes() {
                           {datosReporte.ingresos.filter(i => i.metodo_pago === 'Efectivo').length === 0 ? (
                             <tr><td colSpan={5} className="py-4 text-center text-[9.5px] text-slate-500 italic">Sin registros</td></tr>
                           ) : (
-                            datosReporte.ingresos.filter(i => i.metodo_pago === 'Efectivo').map((i, idx) => (
-                              <tr key={i.id} className={idx % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-slate-900">{i.unidad}</td>
-                                <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
-                                <td className="py-2 px-2 text-[9px] text-slate-600 uppercase">{i.concepto_texto?.split("||")[0].split("|")[0]}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-green-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
-                              </tr>
-                            ))
+                            [...datosReporte.ingresos]
+                              .filter(i => i.metodo_pago === 'Efectivo')
+                              .sort((a, b) => Number(a.numero_recibo) - Number(b.numero_recibo))
+                              .map((i, idx) => (
+                                <tr key={i.id} className={`ingreso-row ${idx % 2 !== 0 ? 'alt bg-slate-50' : ''}`}>
+                                  <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-slate-900">{formatUnidad(i.unidad)}</td>
+                                  <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
+                                  <td className="py-2 px-2">
+                                    <div className="rpt-concepto-list flex flex-col gap-1">
+                                      {parseConceptos(i.concepto_texto, Number(i.monto_total)).map((c, ci) => (
+                                        <div key={ci} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                          <span className="cn text-[9px] text-slate-700 uppercase">{c.nombre}</span>
+                                          {c.valor && <span className="cv text-[9px] text-slate-500 font-bold tabular-nums flex-shrink-0">${c.valor}</span>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-green-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
+                                </tr>
+                              ))
                           )}
                         </tbody>
                         <tfoot>
@@ -615,15 +652,27 @@ export default function Reportes() {
                           {datosReporte.ingresos.filter(i => i.metodo_pago === 'Transferencia').length === 0 ? (
                             <tr><td colSpan={5} className="py-4 text-center text-[9.5px] text-slate-500 italic">Sin registros</td></tr>
                           ) : (
-                            datosReporte.ingresos.filter(i => i.metodo_pago === 'Transferencia').map((i, idx) => (
-                              <tr key={i.id} className={idx % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-slate-900">{i.unidad}</td>
-                                <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
-                                <td className="py-2 px-2 text-[9px] text-slate-600 uppercase">{i.concepto_texto?.split("||")[0].split("|")[0]}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-blue-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
-                              </tr>
-                            ))
+                            [...datosReporte.ingresos]
+                              .filter(i => i.metodo_pago === 'Transferencia')
+                              .sort((a, b) => Number(a.numero_recibo) - Number(b.numero_recibo))
+                              .map((i, idx) => (
+                                <tr key={i.id} className={`ingreso-row ${idx % 2 !== 0 ? 'alt bg-slate-50' : ''}`}>
+                                  <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-slate-900">{formatUnidad(i.unidad)}</td>
+                                  <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
+                                  <td className="py-2 px-2">
+                                    <div className="rpt-concepto-list flex flex-col gap-1">
+                                      {parseConceptos(i.concepto_texto, Number(i.monto_total)).map((c, ci) => (
+                                        <div key={ci} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                          <span className="cn text-[9px] text-slate-700 uppercase">{c.nombre}</span>
+                                          {c.valor && <span className="cv text-[9px] text-slate-500 font-bold tabular-nums flex-shrink-0">${c.valor}</span>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-blue-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
+                                </tr>
+                              ))
                           )}
                         </tbody>
                         <tfoot>
