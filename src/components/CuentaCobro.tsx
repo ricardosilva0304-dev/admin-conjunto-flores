@@ -3,8 +3,10 @@ import React, { useMemo, useRef } from "react";
 import { X, FileText } from "lucide-react";
 import { hoyCol } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
+  const { config } = useConfigGlobal();
   const printRef = useRef<HTMLDivElement>(null);
 
   // Solo deudas con valor POSITIVO (excluye saldos a favor)
@@ -67,10 +69,10 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
                   <div class="header-box">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                       <div style="display: flex; align-items: center;">
-                        <img src="/logo.png" class="logo" />
+                        <img src="${config.logoUrl}" class="logo" />
                         <div>
-                          <h1 style="font-size: 14px; margin: 0; text-transform: uppercase;">Agrupación Res. El Parque de las Flores</h1>
-                          <p style="font-size: 9px; margin: 2px 0; color: #64748b;">NIT. 832.011.421-3 • Soacha, Cundinamarca</p>
+                          <h1 style="font-size: 14px; margin: 0; text-transform: uppercase;">${config.nombreConjunto}</h1>
+                          <p style="font-size: 9px; margin: 2px 0; color: #64748b;">NIT. ${config.nit} • ${config.ciudad}</p>
                         </div>
                       </div>
                       <div style="text-align: right;">
@@ -176,12 +178,12 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start border-b-2 border-slate-900 pb-4 mb-5 sm:mb-6 gap-3">
           <div className="flex items-center gap-3 sm:gap-4">
-            <img src="/logo.png" alt="Logo" className="w-12 sm:w-16 h-auto object-contain flex-shrink-0" />
+            <img src={config.logoUrl} alt="Logo" className="w-12 sm:w-16 h-auto object-contain flex-shrink-0" />
             <div>
               <h1 className="text-sm sm:text-base font-black uppercase leading-tight">
-                Agrupación Res. El Parque de las Flores
+                {config.nombreConjunto}
               </h1>
-              <p className="text-[8px] sm:text-[10px] text-slate-500 font-bold mt-0.5">NIT. 832.011.421-3 • Soacha</p>
+              <p className="text-[8px] sm:text-[10px] text-slate-500 font-bold mt-0.5">NIT. {config.nit} • {config.ciudad}</p>
             </div>
           </div>
           <div className="flex sm:flex-col items-center sm:items-end gap-2 sm:gap-1">

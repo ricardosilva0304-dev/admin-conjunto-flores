@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { Printer, X } from "lucide-react";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface PazYSalvoProps {
     datos: {
@@ -17,6 +18,7 @@ interface PazYSalvoProps {
 }
 
 export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
+    const { config } = useConfigGlobal();
     return (
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 md:p-8 overflow-y-auto no-scrollbar">
 
@@ -79,17 +81,17 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                     {/* ── ENCABEZADO ─────────────────────────────────────── */}
                     <div style={{ display: "flex", alignItems: "center", gap: "16px", borderBottom: "2px solid #cbd5e1", paddingBottom: "12px", marginBottom: "28px" }}>
                         <div style={{ width: "88px", flexShrink: 0 }}>
-                            <img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+                            <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
                         </div>
                         <div style={{ flex: 1, textAlign: "center" }}>
                             <p style={{ fontWeight: 900, fontSize: "12.5pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
-                                AGRUPACIÓN RESIDENCIAL EL PARQUE DE LAS FLORES
+                                {config.nombreConjunto.toUpperCase()}
                             </p>
                             <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: "0 0 1px" }}>
-                                NIT. 832.011.421-3 &nbsp;|&nbsp; Diagonal 9 # 4B - 90, Soacha, Cundinamarca
+                                NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}
                             </p>
                             <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: 0 }}>
-                                Tel: 315 340 0657 &nbsp;|&nbsp; cr.parquedelasflores@gmail.com
+                                Tel: {config.telefono} &nbsp;|&nbsp; {config.email}
                             </p>
                         </div>
                     </div>
@@ -105,8 +107,8 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                     {/* ── PÁRRAFO INTRO ──────────────────────────────────── */}
                     <p style={{ textAlign: "justify", marginBottom: "22px", fontSize: "10.5pt" }}>
                         En calidad de Administradora y Representante Legal de la{" "}
-                        <strong>Agrupación Residencial El Parque de las Flores PH</strong>, NIT{" "}
-                        <strong>832.011.421-3</strong>, de conformidad con lo establecido en la{" "}
+                        <strong>{config.nombreConjunto}</strong>, NIT{" "}
+                        <strong>{config.nit}</strong>, de conformidad con lo establecido en la{" "}
                         <strong>Ley 675 de 2001 (Ley de Propiedad Horizontal)</strong>,{" "}
                         <strong>CERTIFICO</strong> que:
                     </p>
@@ -166,7 +168,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
 
                     <p style={{ textAlign: "justify", marginBottom: "20px", fontSize: "10.5pt" }}>
                         El presente certificado se expide a solicitud del interesado, para los fines que estime
-                        conveniente, en el municipio de Soacha, Cundinamarca.
+                        conveniente, en el municipio de {config.ciudad}.
                     </p>
 
                     {/* ── NOTA ───────────────────────────────────────────── */}
@@ -182,7 +184,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                         <strong style={{ fontStyle: "normal" }}>Nota:</strong>{" "}
                         Este certificado tiene una vigencia de 30 días a partir de la fecha de expedición ({datos.fecha_expedicion}).
                         Para verificar su autenticidad, comuníquese con la administración al correo{" "}
-                        <span style={{ fontWeight: 700 }}>cr.parquedelasflores@gmail.com</span>.
+                        <span style={{ fontWeight: 700 }}>{config.email}</span>.
                     </div>
 
                     {/* ── FIRMA ──────────────────────────────────────────── */}

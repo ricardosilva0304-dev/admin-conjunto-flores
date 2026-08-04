@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { fechaColStr } from "@/lib/utils";
 import { Printer, X, Loader2, History, Receipt, Calendar, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface Props { residente: any; onClose: () => void; }
 
@@ -40,6 +41,7 @@ function formatFecha(fechaStr: string) {
 }
 
 export default function HistorialPagosAnual({ residente, onClose }: Props) {
+  const { config } = useConfigGlobal();
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
   const anioActual = fechaColStr().slice(0, 4);
@@ -217,13 +219,13 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
         {/* HEADER */}
         <div className="doc-header flex flex-col sm:flex-row sm:justify-between sm:items-center border-b-2 border-slate-900 pb-4 sm:pb-6 mb-5 sm:mb-8 gap-3">
           <div className="flex items-center gap-3 sm:gap-5">
-            <img src="/logo.png" alt="Logo" className="w-12 h-auto sm:w-20 object-contain flex-shrink-0" />
+            <img src={config.logoUrl} alt="Logo" className="w-12 h-auto sm:w-20 object-contain flex-shrink-0" />
             <div>
               <h1 className="text-sm sm:text-lg font-black text-slate-900 uppercase leading-tight">
-                Agrupación Res. El Parque de las Flores
+                {config.nombreConjunto}
               </h1>
               <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
-                NIT. 832.011.421-3 • Soacha, Cundinamarca
+                NIT. {config.nit} • {config.ciudad}
               </p>
             </div>
           </div>

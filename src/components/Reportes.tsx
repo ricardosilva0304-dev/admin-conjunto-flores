@@ -2,6 +2,7 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
 interface ReporteFinancieroData {
@@ -162,6 +163,7 @@ const ESTILOS_IMPRESION = `
 `;
 
 export default function Reportes() {
+  const { config } = useConfigGlobal();
   const [tipoReporte, setTipoReporte] = useState("General");
   const [mes, setMes] = useState("");
   const [loading, setLoading] = useState(false);
@@ -373,13 +375,13 @@ export default function Reportes() {
               {/* ── CABECERA COMÚN ── */}
               <header className="rpt-header flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-5 border-b-[2.5px] border-slate-900 mb-8">
                 <div className="flex items-center gap-4">
-                  <img src="/logo.png" alt="Logo" className="w-12 h-12 sm:w-14 sm:h-14 object-contain flex-shrink-0" />
+                  <img src={config.logoUrl} alt="Logo" className="w-12 h-12 sm:w-14 sm:h-14 object-contain flex-shrink-0" />
                   <div>
                     <h1 className="rpt-empresa text-sm font-black uppercase leading-tight text-slate-900">
-                      Agrupación Res. El Parque de las Flores
+                      {config.nombreConjunto}
                     </h1>
                     <p className="rpt-nit text-[9px] font-bold text-slate-600 uppercase tracking-widest mt-0.5">
-                      NIT 832.011.421-3 · Soacha, Cundinamarca
+                      NIT {config.nit} · {config.ciudad}
                     </p>
                   </div>
                 </div>

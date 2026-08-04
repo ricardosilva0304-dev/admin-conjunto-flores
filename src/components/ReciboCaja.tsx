@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
+import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 
 interface ReciboProps {
   datos: {
@@ -15,7 +16,7 @@ interface ReciboProps {
 }
 
 // ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
-const ReciboParaPDF = ({ datos }: { datos: any }) => {
+const ReciboParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
@@ -45,17 +46,17 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
       {/* HEADER */}
       <div style={s.header}>
         <div style={s.logo}>
-          <img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto" }} />
+          <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto" }} />
         </div>
         <div style={s.infoCenter}>
-          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>Agrupación Res. El Parque de las Flores</div>
-          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. 832.011.421-3</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Diagonal 9 # 4B-90 • Soacha, Cundinamarca</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: 315 340 0657</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Banco Caja Social</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Cuenta de Ahorros 24511819298</div>
-          <div style={{ ...s.red, fontSize: "10px", fontWeight: 700 }}>Convenio 15939402 • Ref.: Torre y Apat.</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: cr.parquedelasflores@gmail.com</div>
+          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>{config.nombreConjunto}</div>
+          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. {config.nit}</div>
+          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{config.direccion}</div>
+          {config.telefono && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: {config.telefono}</div>}
+          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
+            <div key={i} style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{linea}</div>
+          ))}
+          {config.email && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: {config.email}</div>}
         </div>
         <div style={s.badge}>
           <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
@@ -170,7 +171,7 @@ const ReciboParaPDF = ({ datos }: { datos: any }) => {
 };
 
 // ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
-const ReciboContenido = ({ datos }: { datos: any }) => {
+const ReciboContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
@@ -182,17 +183,17 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
       {/* HEADER */}
       <div className="flex justify-between items-center mb-6 border-b-2 border-slate-900 pb-4">
         <div className="w-[180px] flex-shrink-0">
-          <img src="/logo.png" alt="Logo" className="w-full h-auto object-contain" />
+          <img src={config.logoUrl} alt="Logo" className="w-full h-auto object-contain" />
         </div>
         <div className="flex-1 text-center px-4">
-          <h2 className="font-black text-[11px] uppercase leading-none mb-1">Agrupación Res. El Parque de las Flores</h2>
-          <h2 className="font-black text-[10px] uppercase leading-none mb-1">NIT. 832.011.421-3</h2>
-          <p className="font-bold text-[10px] text-slate-500">Diagonal 9 # 4B-90 • Soacha, Cundinamarca</p>
-          <p className="font-bold text-[10px] text-slate-500">Celular: 315 340 0657</p>
-          <p className="font-bold text-[10px] text-slate-500">Banco Caja Social</p>
-          <p className="font-bold text-[10px] text-slate-500">Cuenta de Ahorros 24511819298</p>
-          <p className="font-bold text-[10px] text-red-600">Convenio 15939402 • Ref.: Torre y Apat.</p>
-          <p className="font-bold text-[10px] text-slate-500">E-MAIL: cr.parquedelasflores@gmail.com</p>
+          <h2 className="font-black text-[11px] uppercase leading-none mb-1">{config.nombreConjunto}</h2>
+          <h2 className="font-black text-[10px] uppercase leading-none mb-1">NIT. {config.nit}</h2>
+          <p className="font-bold text-[10px] text-slate-500">{config.direccion}</p>
+          {config.telefono && <p className="font-bold text-[10px] text-slate-500">Celular: {config.telefono}</p>}
+          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
+            <p key={i} className="font-bold text-[10px] text-slate-500">{linea}</p>
+          ))}
+          {config.email && <p className="font-bold text-[10px] text-slate-500">E-MAIL: {config.email}</p>}
         </div>
         <div className="w-[140px] flex-shrink-0 border-2 border-slate-900 p-2 text-center rounded-sm bg-slate-50 shadow-inner">
           <p className="font-black text-[8px] uppercase text-slate-400 mb-0.5 tracking-widest">Recibo de Caja</p>
@@ -288,6 +289,7 @@ const ReciboContenido = ({ datos }: { datos: any }) => {
 };
 
 export default function ReciboCaja({ datos, onClose }: ReciboProps) {
+  const { config } = useConfigGlobal();
   const printRef = useRef<HTMLDivElement>(null);
   const ANCHO_RECIBO = 896; // mismo ancho que max-w-4xl, así desktop queda idéntico
 
@@ -375,7 +377,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
       const { createRoot } = await import("react-dom/client");
       const { flushSync } = await import("react-dom");
       const root = createRoot(container);
-      flushSync(() => { root.render(<ReciboParaPDF datos={datos} />); });
+      flushSync(() => { root.render(<ReciboParaPDF datos={datos} config={config} />); });
 
       const html2canvas = (await import("html2canvas")).default;
       const canvas = await html2canvas(container, {
@@ -445,7 +447,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
               }}
             >
               <div ref={printRef}>
-                <ReciboContenido datos={datos} />
+                <ReciboContenido datos={datos} config={config} />
               </div>
             </div>
           </div>

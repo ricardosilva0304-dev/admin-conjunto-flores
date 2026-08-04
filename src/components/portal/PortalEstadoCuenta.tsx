@@ -6,6 +6,7 @@ import { usePortal } from "./PortalContext";
 import { calcularValorDeudaHoy, formatPeriodo, hoyCol, numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
 import HistorialPagosAnual from "../HistorialPagosAnual";
+import { useConfigGlobal, ConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   CheckCircle2, AlertTriangle, Loader2, FileDown,
   Receipt, ChevronDown, ChevronUp, BadgeCheck,
@@ -33,7 +34,7 @@ interface Pago {
 }
 
 // ── Recibo PDF (igual que antes) ────────────────────────────────────────────
-function ReciboParaPDF({ datos }: { datos: any }) {
+function ReciboParaPDF({ datos, config }: { datos: any; config: ConfigGlobal }) {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
@@ -58,16 +59,16 @@ function ReciboParaPDF({ datos }: { datos: any }) {
   return (
     <div style={s.wrap}>
       <div style={s.header}>
-        <div style={s.logo}><img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto" }} /></div>
+        <div style={s.logo}><img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto" }} /></div>
         <div style={s.infoCenter}>
-          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>Agrupación Res. El Parque de las Flores</div>
-          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. 832.011.421-3</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Diagonal 9 # 4B-90 • Soacha, Cundinamarca</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: 315 340 0657</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Banco Caja Social</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Cuenta de Ahorros 24511819298</div>
-          <div style={{ ...s.red, fontSize: "10px", fontWeight: 700 }}>Convenio 15939402 • Ref.: Torre y Apat.</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: cr.parquedelasflores@gmail.com</div>
+          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>{config.nombreConjunto}</div>
+          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. {config.nit}</div>
+          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{config.direccion}</div>
+          {config.telefono && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: {config.telefono}</div>}
+          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
+            <div key={i} style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{linea}</div>
+          ))}
+          {config.email && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: {config.email}</div>}
         </div>
         <div style={s.badge}>
           <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
@@ -144,6 +145,7 @@ function ReciboParaPDF({ datos }: { datos: any }) {
 }
 
 function ReciboModal({ pago, residente, onClose }: { pago: Pago; residente: any; onClose: () => void }) {
+  const { config } = useConfigGlobal();
   const printRef = useRef<HTMLDivElement>(null);
   const [guardando, setGuardando] = useState(false);
   const unidad = `T${residente.torre.slice(-1)}-${residente.apartamento}`;
@@ -183,7 +185,7 @@ function ReciboModal({ pago, residente, onClose }: { pago: Pago; residente: any;
         <button onClick={onClose} className="p-2.5 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-xl transition-all"><X size={20} /></button>
       </div>
       <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl mb-10 overflow-hidden" style={{ borderRadius: 0 }}>
-        <ReciboParaPDF datos={datos} />
+        <ReciboParaPDF datos={datos} config={config} />
       </div>
     </div>,
     document.body
@@ -192,6 +194,7 @@ function ReciboModal({ pago, residente, onClose }: { pago: Pago; residente: any;
 
 export default function PortalEstadoCuenta() {
   const { residente } = usePortal();
+  const { config } = useConfigGlobal();
   const [deudas, setDeudas] = useState<Deuda[]>([]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
@@ -224,7 +227,7 @@ export default function PortalEstadoCuenta() {
       const root = createRoot(container);
       const { flushSync } = await import("react-dom");
       flushSync(() => {
-        root.render(<ReciboParaPDF datos={datos} />);
+        root.render(<ReciboParaPDF datos={datos} config={config} />);
       });
 
       const html2canvas = (await import("html2canvas")).default;

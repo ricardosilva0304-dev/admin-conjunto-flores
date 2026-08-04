@@ -1,7 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { Plus, Edit, X, Loader2, Percent, Settings } from "lucide-react";
+import { Plus, Edit, X, Loader2, Percent, Settings, Image as ImageIcon, Trash2, Upload, Building2, Save, CheckCircle2 } from "lucide-react";
+import { LOGO_GENERICO } from "@/lib/useConfigGlobal";
 
 export default function Configuracion({ role }: { role?: string }) {
   const [conceptos, setConceptos] = useState<any[]>([]);
@@ -11,6 +12,16 @@ export default function Configuracion({ role }: { role?: string }) {
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [nuevo, setNuevo] = useState({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" });
 
+  // ── Datos del conjunto (logo, nombre, NIT, etc.) ──
+  const [datosConjunto, setDatosConjunto] = useState({
+    nombre_conjunto: "", nit: "", direccion: "", ciudad: "", telefono: "", email: "", texto_pie_recibo: "",
+  });
+  const [logoUrl, setLogoUrl] = useState<string>(LOGO_GENERICO);
+  const [subiendoLogo, setSubiendoLogo] = useState(false);
+  const [guardandoDatos, setGuardandoDatos] = useState(false);
+  const [guardadoOk, setGuardadoOk] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => { cargarDatos(); }, []);
 
   async function cargarDatos() {
@@ -18,10 +29,83 @@ export default function Configuracion({ role }: { role?: string }) {
     try {
       const { data: cData } = await supabase.from("conceptos_pago").select("*").order('id', { ascending: true });
       if (cData) setConceptos(cData);
-      const { data: gData } = await supabase.from("configuracion_global").select("tasa_mora").eq("id", 1).single();
-      if (gData) setTasaMora(gData.tasa_mora.toString());
+      const { data: gData } = await supabase.from("configuracion_global").select("*").eq("id", 1).maybeSingle();
+      if (gData) {
+        setTasaMora((gData.tasa_mora ?? 0).toString());
+        setDatosConjunto({
+          nombre_conjunto: gData.nombre_conjunto || "",
+          nit: gData.nit || "",
+          direccion: gData.direccion || "",
+          ciudad: gData.ciudad || "",
+          telefono: gData.telefono || "",
+          email: gData.email || "",
+          texto_pie_recibo: gData.texto_pie_recibo || "",
+        });
+        setLogoUrl(gData.logo_url || LOGO_GENERICO);
+      }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function subirLogo(file: File) {
+    if (role === 'contador') return alert("No tienes permiso para modificar el logo.");
+    if (!file.type.startsWith("image/")) return alert("Selecciona un archivo de imagen (PNG, JPG o SVG).");
+    if (file.size > 2 * 1024 * 1024) return alert("La imagen no debe superar 2MB.");
+    setSubiendoLogo(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `logo-conjunto.${ext}`;
+      const { error: upErr } = await supabase.storage.from("logos").upload(path, file, { upsert: true, cacheControl: "0" });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from("logos").getPublicUrl(path);
+      const urlConCache = `${pub.publicUrl}?t=${Date.now()}`; // evita cache del navegador al reemplazar
+      const { error: dbErr } = await supabase.from("configuracion_global").update({ logo_url: urlConCache }).eq("id", 1);
+      if (dbErr) throw dbErr;
+      setLogoUrl(urlConCache);
+    } catch (e: any) {
+      alert("No se pudo subir el logo: " + (e.message || "revisa que el bucket 'logos' exista en Supabase Storage."));
+    } finally {
+      setSubiendoLogo(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function eliminarLogo() {
+    if (role === 'contador') return alert("No tienes permiso para modificar el logo.");
+    if (!confirm("¿Quitar el logo actual? Se mostrará el logo genérico mientras no subas uno nuevo.")) return;
+    setSubiendoLogo(true);
+    try {
+      await supabase.from("configuracion_global").update({ logo_url: null }).eq("id", 1);
+      setLogoUrl(LOGO_GENERICO);
+    } catch (e: any) {
+      alert("No se pudo quitar el logo: " + e.message);
+    } finally {
+      setSubiendoLogo(false);
+    }
+  }
+
+  async function guardarDatosConjunto(e: React.FormEvent) {
+    e.preventDefault();
+    if (role === 'contador') return alert("No tienes permiso para modificar estos datos.");
+    setGuardandoDatos(true);
+    try {
+      const { error } = await supabase.from("configuracion_global").update({
+        nombre_conjunto: datosConjunto.nombre_conjunto.trim(),
+        nit: datosConjunto.nit.trim(),
+        direccion: datosConjunto.direccion.trim(),
+        ciudad: datosConjunto.ciudad.trim(),
+        telefono: datosConjunto.telefono.trim(),
+        email: datosConjunto.email.trim(),
+        texto_pie_recibo: datosConjunto.texto_pie_recibo.trim(),
+      }).eq("id", 1);
+      if (error) throw error;
+      setGuardadoOk(true);
+      setTimeout(() => setGuardadoOk(false), 2500);
+    } catch (e: any) {
+      alert("No se pudo guardar: " + e.message);
+    } finally {
+      setGuardandoDatos(false);
+    }
   }
 
   async function actualizarTasaMora(valor: string) {
@@ -86,6 +170,134 @@ export default function Configuracion({ role }: { role?: string }) {
           <span className="sm:hidden">Nuevo</span>
         </button>
       </div>
+
+      {/* ── DATOS DEL CONJUNTO (logo, nombre, NIT, etc.) ──────── */}
+      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+          <Building2 size={15} className="text-slate-400" />
+          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Datos del Conjunto</span>
+        </div>
+
+        <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
+          {/* Logo */}
+          <div className="flex flex-col items-center gap-3 flex-shrink-0">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative">
+              {subiendoLogo ? (
+                <Loader2 className="animate-spin text-slate-300" size={24} />
+              ) : (
+                <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-2" />
+              )}
+            </div>
+            <input
+              ref={fileInputRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) subirLogo(f); }}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button" disabled={subiendoLogo || role === 'contador'}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-black transition-colors disabled:opacity-40"
+              >
+                <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
+              </button>
+              {logoUrl !== LOGO_GENERICO && (
+                <button
+                  type="button" disabled={subiendoLogo || role === 'contador'}
+                  onClick={eliminarLogo}
+                  className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
+            </div>
+            <p className="text-slate-300 text-[8px] text-center uppercase tracking-wide font-bold max-w-[130px]">PNG, JPG o SVG · máx 2MB</p>
+          </div>
+
+          {/* Formulario de datos */}
+          <form onSubmit={guardarDatosConjunto} className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="sm:col-span-2">
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
+              <input
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.nombre_conjunto}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
+                placeholder="Agrupación Residencial El Parque de las Flores PH"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
+              <input
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.nit}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
+                placeholder="832.011.421-3"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
+              <input
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.ciudad}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
+                placeholder="Soacha, Cundinamarca"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
+              <input
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.direccion}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
+                placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
+              <input
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.telefono}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
+                placeholder="3XX XXX XXXX"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
+              <input
+                type="email"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                value={datosConjunto.email}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
+                placeholder="administracion@conjunto.com"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
+              <textarea
+                rows={2}
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-medium text-sm mt-1 resize-none"
+                value={datosConjunto.texto_pie_recibo}
+                onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
+                placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
+              />
+            </div>
+
+            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
+              <button
+                type="submit" disabled={guardandoDatos || role === 'contador'}
+                className="flex items-center gap-2 bg-emerald-600 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50"
+              >
+                {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                Guardar Datos
+              </button>
+              {guardadoOk && (
+                <span className="flex items-center gap-1.5 text-emerald-600 text-[10px] font-black uppercase">
+                  <CheckCircle2 size={14} /> Guardado
+                </span>
+              )}
+            </div>
+          </form>
+        </div>
+      </section>
 
       {/* ── CATÁLOGO ─────────────────────────────────────────── */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">

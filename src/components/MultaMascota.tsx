@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { Printer, X } from "lucide-react";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface MultaMascotaProps {
     datos: {
@@ -16,6 +17,7 @@ interface MultaMascotaProps {
 }
 
 export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
+    const { config } = useConfigGlobal();
     return (
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 md:p-8 overflow-y-auto no-scrollbar">
 
@@ -81,17 +83,17 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
                     {/* ENCABEZADO */}
                     <div style={{ display: "flex", alignItems: "center", gap: "16px", borderBottom: "2.5px solid #1a5c3a", paddingBottom: "12px", marginBottom: "20px" }}>
                         <div style={{ width: "88px", flexShrink: 0 }}>
-                            <img src="/logo.png" alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+                            <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
                         </div>
                         <div style={{ flex: 1, textAlign: "center" }}>
                             <p style={{ fontWeight: 900, fontSize: "12.5pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
-                                AGRUPACIÓN RESIDENCIAL EL PARQUE DE LAS FLORES
+                                {config.nombreConjunto.toUpperCase()}
                             </p>
                             <p style={{ fontSize: "9pt", fontWeight: 700, color: "#444", margin: "0 0 1px" }}>
-                                NIT. 832.011.421-3 &nbsp;|&nbsp; Diagonal 9 # 4B - 90, Soacha, Cundinamarca
+                                NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}
                             </p>
                             <p style={{ fontSize: "9pt", fontWeight: 700, color: "#444", margin: 0 }}>
-                                Tel: 315 340 0657 &nbsp;|&nbsp; cr.parquedelasflores@gmail.com
+                                Tel: {config.telefono} &nbsp;|&nbsp; {config.email}
                             </p>
                         </div>
                         <div style={{ width: "84px", flexShrink: 0, border: "2px solid #1a5c3a", borderRadius: "4px", padding: "6px", textAlign: "center" }}>
@@ -115,7 +117,7 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
                     </p>
 
                     <p style={{ fontWeight: 900, marginBottom: "10px" }}>
-                        Obligaciones para los dueños de mascotas caninas en la Agrupación Residencial Parque de las Flores
+                        Obligaciones para los dueños de mascotas caninas en {config.nombreConjunto}
                     </p>
 
                     <ul style={{ paddingLeft: "24px", marginBottom: "18px", lineHeight: "1.75" }}>

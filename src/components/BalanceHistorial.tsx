@@ -5,8 +5,10 @@ import {
   Landmark, Banknote, Calendar, Loader2, Wallet,
   ArrowDownLeft, Printer
 } from "lucide-react";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function BalanceHistorial() {
+  const { config } = useConfigGlobal();
   const [loading, setLoading] = useState(false);
   const [periodo, setPeriodo] = useState("");
   const [resumen, setResumen] = useState<any>(null);
@@ -252,10 +254,10 @@ export default function BalanceHistorial() {
               {/* Encabezado solo visible al imprimir */}
               <div className="hidden rpt-block doc-header">
                 <div className="doc-header-left">
-                  <img src="/logo.png" alt="Logo" />
+                  <img src={config.logoUrl} alt="Logo" />
                   <div>
-                    <p className="doc-title">Agrupación Res. El Parque de las Flores</p>
-                    <p className="doc-subtitle">NIT. 832.011.421-3 · Soacha, Cundinamarca</p>
+                    <p className="doc-title">{config.nombreConjunto}</p>
+                    <p className="doc-subtitle">NIT. {config.nit} · {config.ciudad}</p>
                   </div>
                 </div>
                 <div className="doc-badge">
