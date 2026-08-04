@@ -25,7 +25,7 @@ export default function BalanceHistorial() {
     try {
       const [recaudado, egresos] = await Promise.all([
         supabase.from("pagos")
-          .select("monto_total, metodo_pago")
+          .select("numero_recibo, fecha_pago, monto_total, metodo_pago, concepto_texto, residentes(nombre, torre, apartamento)")
           .gte("fecha_pago", primerDia)
           .lte("fecha_pago", ultimoDia),
         supabase.from("egresos")
@@ -43,8 +43,10 @@ export default function BalanceHistorial() {
       const gastosEfectivo = listaEgresosEfectivo.reduce((acc, e) => acc + Number(e.monto), 0);
       const gastosTransferencia = listaEgresosTransferencia.reduce((acc, e) => acc + Number(e.monto), 0);
 
+      const listaIngresosEfectivo = (recaudado.data || []).filter(p => p.metodo_pago === 'Efectivo');
+
       const ingresosBanco = recaudado.data?.filter(p => p.metodo_pago === 'Transferencia').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
-      const ingresosEfectivoBruto = recaudado.data?.filter(p => p.metodo_pago === 'Efectivo').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
+      const ingresosEfectivoBruto = listaIngresosEfectivo.reduce((acc, p) => acc + Number(p.monto_total), 0);
       const efectivoNetoMes = ingresosEfectivoBruto - gastosEfectivo;
 
       const [pagosAnteriores, egresosAnteriores] = await Promise.all([
@@ -73,6 +75,7 @@ export default function BalanceHistorial() {
         gastosTransferencia,
         listaEgresosEfectivo,
         listaEgresosTransferencia,
+        listaIngresosEfectivo,
       });
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -80,6 +83,22 @@ export default function BalanceHistorial() {
 
   const fmt = (n: number) => `$${Math.abs(n).toLocaleString("es-CO")}`;
   const neg = (n: number) => n < 0;
+
+  // Convierte el texto crudo de concepto ("NOMBRE|$VALOR||NOMBRE|$VALOR")
+  // en una lista de items { nombre, valor } lista para mostrar de forma detallada.
+  function parseConceptos(concepto: string | null | undefined, montoTotal?: number) {
+    if (!concepto) return [];
+    if (concepto.includes("|")) {
+      return concepto.split("||").map((item) => {
+        const [nombre, precio] = item.split("|");
+        return {
+          nombre: (nombre || "").trim(),
+          valor: precio ? precio.replace("$", "").trim() : null,
+        };
+      });
+    }
+    return [{ nombre: concepto, valor: montoTotal != null ? montoTotal.toLocaleString("es-CO") : null }];
+  }
 
   const periodoLabel = (() => {
     if (!periodo) return "";
@@ -168,9 +187,13 @@ export default function BalanceHistorial() {
   }
   .rpt-egreso-row .rpt-info { min-width: 0; }
   .rpt-pagado-a { font-size: 9.5pt; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 0; line-height: 1.25; }
-  .rpt-concepto { font-size: 8.5pt; color: #475569; margin: 1px 0 0 0; font-style: italic; line-height: 1.2; }
+  .rpt-conceptos { margin: 2px 0 0 0; }
+  .rpt-concepto-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0.5px 0; }
+  .rpt-concepto-nombre { font-size: 8.3pt; color: #475569; font-style: italic; line-height: 1.3; }
+  .rpt-concepto-valor { font-size: 8.3pt; color: #334155; font-weight: 800; white-space: nowrap; }
   .rpt-fecha { font-size: 8pt; color: #64748b; font-weight: 700; margin-top: 2px; }
   .rpt-monto { font-size: 10pt; font-weight: 800; color: #b91c1c; white-space: nowrap; flex-shrink: 0; }
+  .rpt-monto-ingreso { font-size: 10pt; font-weight: 800; color: #047857; white-space: nowrap; flex-shrink: 0; }
 
   .rpt-empty-msg { padding: 14px 0; text-align: center; font-size: 9pt; color: #64748b; font-style: italic; grid-column: 1 / -1; }
 
@@ -343,6 +366,71 @@ export default function BalanceHistorial() {
                 </div>
               </div>
 
+              {/* ── INGRESOS EN EFECTIVO ── */}
+              <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
+                <div className="px-5 sm:px-6 py-4 border-b-2 border-slate-200 flex items-center justify-between rpt-section-head">
+                  <div className="flex items-center gap-2">
+                    <Banknote size={15} className="text-emerald-600 no-print" />
+                    <h3 className="text-xs font-black uppercase tracking-widest text-slate-700">
+                      Ingresos en Efectivo
+                    </h3>
+                  </div>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300 rpt-count rpt-cash-tag">
+                    {resumen.listaIngresosEfectivo.length} {resumen.listaIngresosEfectivo.length === 1 ? 'registro' : 'registros'} · +{fmt(resumen.efectivoBruto)}
+                  </span>
+                </div>
+
+                {/* Grid de dos columnas: ingresos en efectivo */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 px-5 sm:px-6 py-2 rpt-egresos-cols">
+                  {resumen.listaIngresosEfectivo.length === 0 ? (
+                    <p className="col-span-1 sm:col-span-2 py-10 text-center text-slate-500 text-sm italic rpt-empty-msg">
+                      Sin ingresos en efectivo en este periodo
+                    </p>
+                  ) : (
+                    resumen.listaIngresosEfectivo.map((p: any, i: number) => (
+                      <div key={i} className="flex items-start justify-between gap-3 py-3 border-b border-slate-200 rpt-egreso-row">
+                        <div className="min-w-0 rpt-info">
+                          <p className="text-[13px] font-black text-slate-900 uppercase leading-snug rpt-pagado-a">
+                            {p.residentes?.nombre || "Residente"}
+                            {(p.residentes?.torre || p.residentes?.apartamento) && (
+                              <span className="text-slate-400 font-semibold normal-case text-[11px]">
+                                {" "}({p.residentes?.torre ? `${p.residentes.torre} - ` : ""}Apto {p.residentes?.apartamento})
+                              </span>
+                            )}
+                          </p>
+                          <div className="mt-1 space-y-0.5 rpt-conceptos">
+                            {parseConceptos(p.concepto_texto, Number(p.monto_total)).map((c, ci) => (
+                              <div key={ci} className="flex items-baseline justify-between gap-2 rpt-concepto-item">
+                                <span className="text-[11.5px] text-slate-600 italic leading-snug rpt-concepto-nombre">– {c.nombre}</span>
+                                {c.valor && (
+                                  <span className="text-[11px] font-bold text-slate-700 tabular-nums flex-shrink-0 rpt-concepto-valor">${c.valor}</span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[11px] font-bold text-slate-500 uppercase mt-1 tracking-wide rpt-fecha">
+                            RC-{p.numero_recibo} · {p.fecha_pago}
+                          </p>
+                        </div>
+                        <p className="text-sm font-black text-emerald-700 tabular-nums flex-shrink-0 rpt-monto-ingreso">
+                          +{fmt(Number(p.monto_total))}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Subtotal ingresos efectivo */}
+                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-emerald-100 border-t-2 border-emerald-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-lg rpt-subtotal-bar rpt-cash-bar">
+                  <span className="text-[11px] font-black text-emerald-800 uppercase tracking-widest rpt-lbl">
+                    Total Ingresos en Efectivo
+                  </span>
+                  <span className="font-black text-emerald-800 tabular-nums text-base rpt-val">
+                    +{fmt(resumen.efectivoBruto)}
+                  </span>
+                </div>
+              </div>
+
               {/* ── EGRESOS EN EFECTIVO ── */}
               <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
                 <div className="px-5 sm:px-6 py-4 border-b-2 border-slate-200 flex items-center justify-between rpt-section-head">
@@ -368,7 +456,16 @@ export default function BalanceHistorial() {
                       <div key={i} className="flex items-start justify-between gap-3 py-3 border-b border-slate-200 rpt-egreso-row">
                         <div className="min-w-0 rpt-info">
                           <p className="text-[13px] font-black text-slate-900 uppercase leading-snug rpt-pagado-a">{e.pagado_a}</p>
-                          <p className="text-[12px] text-slate-600 italic mt-0.5 leading-snug rpt-concepto">{e.concepto}</p>
+                          <div className="mt-1 space-y-0.5 rpt-conceptos">
+                            {parseConceptos(e.concepto, Number(e.monto)).map((c, ci) => (
+                              <div key={ci} className="flex items-baseline justify-between gap-2 rpt-concepto-item">
+                                <span className="text-[11.5px] text-slate-600 italic leading-snug rpt-concepto-nombre">– {c.nombre}</span>
+                                {c.valor && (
+                                  <span className="text-[11px] font-bold text-slate-700 tabular-nums flex-shrink-0 rpt-concepto-valor">${c.valor}</span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                           <p className="text-[11px] font-bold text-slate-500 uppercase mt-1 tracking-wide rpt-fecha">{e.fecha}</p>
                         </div>
                         <p className="text-sm font-black text-rose-700 tabular-nums flex-shrink-0 rpt-monto">
@@ -415,7 +512,16 @@ export default function BalanceHistorial() {
                       <div key={i} className="flex items-start justify-between gap-3 py-3 border-b border-slate-200 rpt-egreso-row">
                         <div className="min-w-0 rpt-info">
                           <p className="text-[13px] font-black text-slate-900 uppercase leading-snug rpt-pagado-a">{e.pagado_a}</p>
-                          <p className="text-[12px] text-slate-600 italic mt-0.5 leading-snug rpt-concepto">{e.concepto}</p>
+                          <div className="mt-1 space-y-0.5 rpt-conceptos">
+                            {parseConceptos(e.concepto, Number(e.monto)).map((c, ci) => (
+                              <div key={ci} className="flex items-baseline justify-between gap-2 rpt-concepto-item">
+                                <span className="text-[11.5px] text-slate-600 italic leading-snug rpt-concepto-nombre">– {c.nombre}</span>
+                                {c.valor && (
+                                  <span className="text-[11px] font-bold text-slate-700 tabular-nums flex-shrink-0 rpt-concepto-valor">${c.valor}</span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                           <p className="text-[11px] font-bold text-slate-500 uppercase mt-1 tracking-wide rpt-fecha">{e.fecha}</p>
                         </div>
                         <p className="text-sm font-black text-rose-700 tabular-nums flex-shrink-0 rpt-monto">
@@ -440,7 +546,7 @@ export default function BalanceHistorial() {
               {/* Pie solo visible al imprimir */}
               <div className="hidden rpt-flex doc-footer">
                 <span>Reporte generado el {new Date().toLocaleDateString("es-CO")}</span>
-                <span>Total egresos del periodo: {fmt(resumen.gastos)}</span>
+                <span>Ingresos efectivo: {fmt(resumen.efectivoBruto)} · Total egresos del periodo: {fmt(resumen.gastos)}</span>
               </div>
 
             </div>
