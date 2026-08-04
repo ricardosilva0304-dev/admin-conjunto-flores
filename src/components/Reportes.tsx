@@ -512,15 +512,27 @@ export default function Reportes() {
                           {datosReporte.ingresos.filter(i => i.metodo_pago === 'Efectivo').length === 0 ? (
                             <tr><td colSpan={5} className="py-4 text-center text-[9.5px] text-slate-500 italic">Sin ingresos en efectivo</td></tr>
                           ) : (
-                            datosReporte.ingresos.filter(i => i.metodo_pago === 'Efectivo').map((i, idx) => (
-                              <tr key={i.id} className={idx % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-slate-900">{i.unidad}</td>
-                                <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
-                                <td className="py-2 px-2 text-[9px] text-slate-600 uppercase">{i.concepto_texto?.split("||")[0].split("|")[0]}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-green-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
-                              </tr>
-                            ))
+                            [...datosReporte.ingresos]
+                              .filter(i => i.metodo_pago === 'Efectivo')
+                              .sort((a, b) => Number(a.numero_recibo) - Number(b.numero_recibo))
+                              .map((i, idx) => (
+                                <tr key={i.id} className={`ingreso-row ${idx % 2 !== 0 ? 'alt bg-slate-50' : ''}`}>
+                                  <td className="py-2 px-2 text-[9px] font-bold text-slate-600">RC-{i.numero_recibo}</td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-slate-900">{formatUnidad(i.unidad)}</td>
+                                  <td className="py-2 px-2 text-[9px] uppercase text-slate-700">{i.residentes?.nombre}</td>
+                                  <td className="py-2 px-2">
+                                    <div className="rpt-concepto-list flex flex-col gap-1">
+                                      {parseConceptos(i.concepto_texto, Number(i.monto_total)).map((c, ci) => (
+                                        <div key={ci} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                          <span className="cn text-[9px] text-slate-700 uppercase">{c.nombre}</span>
+                                          {c.valor && <span className="cv text-[9px] text-slate-500 font-bold tabular-nums flex-shrink-0">${c.valor}</span>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-green-900 tabular-nums text-right">{fmt(Number(i.monto_total))}</td>
+                                </tr>
+                              ))
                           )}
                         </tbody>
                         <tfoot>
@@ -546,15 +558,26 @@ export default function Reportes() {
                           {datosReporte.egresos.length === 0 ? (
                             <tr><td colSpan={5} className="py-4 text-center text-[9.5px] text-slate-500 italic">Sin egresos en este periodo</td></tr>
                           ) : (
-                            datosReporte.egresos.map((e, idx) => (
-                              <tr key={e.id} className={idx % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                <td className="py-2 px-2 text-[9px] font-bold text-slate-600">CE-{e.recibo_n}</td>
-                                <td className="py-2 px-2 text-[9px] text-slate-600">{e.fecha}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-slate-900 uppercase">{e.pagado_a}</td>
-                                <td className="py-2 px-2 text-[9px] italic text-slate-600 uppercase">{e.concepto}</td>
-                                <td className="py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(Number(e.monto))}</td>
-                              </tr>
-                            ))
+                            [...datosReporte.egresos]
+                              .sort((a, b) => Number(a.recibo_n) - Number(b.recibo_n))
+                              .map((e, idx) => (
+                                <tr key={e.id} className={`ingreso-row ${idx % 2 !== 0 ? 'alt bg-slate-50' : ''}`}>
+                                  <td className="py-2 px-2 text-[9px] font-bold text-slate-600">CE-{e.recibo_n}</td>
+                                  <td className="py-2 px-2 text-[9px] text-slate-600">{e.fecha}</td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-slate-900 uppercase">{e.pagado_a}</td>
+                                  <td className="py-2 px-2">
+                                    <div className="rpt-concepto-list flex flex-col gap-1">
+                                      {parseConceptos(e.concepto, Number(e.monto)).map((c, ci) => (
+                                        <div key={ci} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                          <span className="cn text-[9px] text-slate-700 uppercase italic">{c.nombre}</span>
+                                          {c.valor && <span className="cv text-[9px] text-slate-500 font-bold tabular-nums flex-shrink-0">${c.valor}</span>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(Number(e.monto))}</td>
+                                </tr>
+                              ))
                           )}
                         </tbody>
                         <tfoot>
@@ -725,16 +748,27 @@ export default function Reportes() {
                         { label: "Gasto No." }, { label: "Fecha" }, { label: "Tercero" }, { label: "Descripción" }, { label: "Método" }, { label: "Monto", right: true }
                       ]} />
                       <tbody>
-                        {datosReporte.egresos.map((e, i) => (
-                          <tr key={e.id} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                            <td className="py-2.5 px-2 text-[9px] font-bold text-slate-600">CE-{e.recibo_n}</td>
-                            <td className="py-2.5 px-2 text-[9px] text-slate-600">{e.fecha}</td>
-                            <td className="py-2.5 px-2 text-[9px] font-black text-slate-900 uppercase">{e.pagado_a}</td>
-                            <td className="py-2.5 px-2 text-[9px] italic text-slate-600 uppercase">{e.concepto}</td>
-                            <td className="py-2.5 px-2 text-[9px] text-slate-600">{e.metodo_pago || 'Efectivo'}</td>
-                            <td className="py-2.5 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(Number(e.monto))}</td>
-                          </tr>
-                        ))}
+                        {[...datosReporte.egresos]
+                          .sort((a, b) => Number(a.recibo_n) - Number(b.recibo_n))
+                          .map((e, i) => (
+                            <tr key={e.id} className={`ingreso-row ${i % 2 !== 0 ? 'alt bg-slate-50' : ''}`}>
+                              <td className="py-2.5 px-2 text-[9px] font-bold text-slate-600">CE-{e.recibo_n}</td>
+                              <td className="py-2.5 px-2 text-[9px] text-slate-600">{e.fecha}</td>
+                              <td className="py-2.5 px-2 text-[9px] font-black text-slate-900 uppercase">{e.pagado_a}</td>
+                              <td className="py-2.5 px-2">
+                                <div className="rpt-concepto-list flex flex-col gap-1">
+                                  {parseConceptos(e.concepto, Number(e.monto)).map((c, ci) => (
+                                    <div key={ci} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                      <span className="cn text-[9px] text-slate-700 uppercase italic">{c.nombre}</span>
+                                      {c.valor && <span className="cv text-[9px] text-slate-500 font-bold tabular-nums flex-shrink-0">${c.valor}</span>}
+                                    </div>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-2 text-[9px] text-slate-600">{e.metodo_pago || 'Efectivo'}</td>
+                              <td className="py-2.5 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(Number(e.monto))}</td>
+                            </tr>
+                          ))}
                       </tbody>
                       <tfoot>
                         <tr className="border-t-2 border-slate-900">
@@ -778,7 +812,7 @@ export default function Reportes() {
                       <tbody>
                         {datosReporte.enMora.map((r, i) => (
                           <tr key={r.id} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                            <td className="py-2 px-2 text-[9px] font-black text-slate-900">T{r.torre.slice(-1)}-{r.apartamento}</td>
+                            <td className="py-2 px-2 text-[9px] font-black text-slate-900">{formatUnidad(`T${r.torre.slice(-1)}-${r.apartamento}`)}</td>
                             <td className="py-2 px-2 text-[9px] uppercase text-slate-800">{r.nombre}</td>
                             <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '--'}</td>
                             <td className="py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">${r.saldoReal.toLocaleString()}</td>
@@ -804,7 +838,7 @@ export default function Reportes() {
                       <tbody>
                         {rows.map((r, i) => (
                           <tr key={r.id} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                            <td className="py-2 px-2 text-[9px] font-black text-slate-900">T{r.torre.slice(-1)}-{r.apartamento}</td>
+                            <td className="py-2 px-2 text-[9px] font-black text-slate-900">{formatUnidad(`T${r.torre.slice(-1)}-${r.apartamento}`)}</td>
                             <td className="py-2 px-2 text-[9px] uppercase text-slate-800">{r.nombre}</td>
                             <td className="py-2 px-2 text-[9px] text-slate-600">{r.celular || '--'}</td>
                             <td className="py-2 px-2 text-[9px] text-slate-700">
@@ -865,7 +899,7 @@ export default function Reportes() {
                                 </td>
                                 <td className="py-2 px-2">
                                   <span className="badge-unit inline-block bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded">
-                                    {r.unidad}
+                                    {formatUnidad(r.unidad)}
                                   </span>
                                 </td>
                                 <td className="py-2 px-2 text-[9px] font-semibold text-slate-700">{r.torre}</td>
