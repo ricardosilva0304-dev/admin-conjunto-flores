@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularTarifaAFecha } from "@/lib/utils";
+import { calcularTarifaAFecha, fechaColStr } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
@@ -257,7 +257,15 @@ export default function Reportes() {
       } else if (tipoReporte === "Estado Cartera") {
         if (!mes) { setLoading(false); return alert("Selecciona un mes"); }
         const [anioC, mesNumC] = mes.split("-").map(Number);
-        const ultimoDiaCorte = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
+        const ultimoDiaMes = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
+        // El reporte mensual se corta al FINAL de cada mes. Pero si se genera el
+        // reporte del mes EN CURSO (aún no ha terminado), no hay que asumir que ya
+        // pasaron todos sus días (eso aplicaría de más la tarifa tardía m2 y
+        // contaría pagos de días que todavía no han ocurrido) — en ese caso se usa
+        // hoy como fecha de corte real. Para meses ya cerrados, ultimoDiaMes < hoy,
+        // así que esto no cambia nada.
+        const hoyStr = fechaColStr();
+        const ultimoDiaCorte = ultimoDiaMes < hoyStr ? ultimoDiaMes : hoyStr;
 
         const [resRes, deudasData, pagosData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
