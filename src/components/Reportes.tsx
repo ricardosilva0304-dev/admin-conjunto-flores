@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularTarifaAFecha, fechaColStr } from "@/lib/utils";
+import { calcularValorDeudaHoy } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
@@ -257,73 +257,27 @@ export default function Reportes() {
       } else if (tipoReporte === "Estado Cartera") {
         if (!mes) { setLoading(false); return alert("Selecciona un mes"); }
         const [anioC, mesNumC] = mes.split("-").map(Number);
-        const ultimoDiaMes = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
-        // El reporte mensual se corta al FINAL de cada mes. Pero si se genera el
-        // reporte del mes EN CURSO (aún no ha terminado), no hay que asumir que ya
-        // pasaron todos sus días (eso aplicaría de más la tarifa tardía m2 y
-        // contaría pagos de días que todavía no han ocurrido) — en ese caso se usa
-        // hoy como fecha de corte real. Para meses ya cerrados, ultimoDiaMes < hoy,
-        // así que esto no cambia nada.
-        const hoyStr = fechaColStr();
-        const ultimoDiaCorte = ultimoDiaMes < hoyStr ? ultimoDiaMes : hoyStr;
+        const ultimoDiaCorte = `${mes}-${new Date(anioC, mesNumC, 0).getDate().toString().padStart(2, '0')}`;
 
-        const [resRes, deudasData, pagosData] = await Promise.all([
+        const [resRes, deudasData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, monto_original, fecha_vencimiento, concepto_nombre, causaciones_globales(mes_causado, tipo_cobro, concepto_nombre)")),
-          // Todos los pagos aplicados HASTA la fecha de corte (no interesan los posteriores).
-          fetchAllRows<any>(() => supabase.from("pagos").select("residente_id, fecha_pago, concepto_texto, monto_total").lte("fecha_pago", ultimoDiaCorte)),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
         ]);
 
-        // Saldo pendiente a la fecha de corte (reporte histórico) ─────────────────
-        //
-        // OJO: calcularValorDeudaHoy() NO sirve aquí — evalúa la tarifa m1/m2 contra
-        // la fecha de HOY y parte de saldo_pendiente actual, un campo que se sigue
-        // mutando con cada pago que se registre después. Resultado: si una deuda de
-        // Junio se pagó en Julio, generar el reporte de Junio en Agosto mostraba
-        // saldo 0 para esa deuda (porque saldo_pendiente ya estaba en 0 hoy), y el
-        // residente "desaparecía" retroactivamente del reporte de Junio.
-        //
-        // Para que el reporte sea realmente histórico, reconstruimos el saldo así:
-        //   1) tarifaBase = calcularTarifaAFecha(deuda, fechaCorte) → la tarifa plena
-        //      (m1 o m2 según el día) vigente EN la fecha de corte, asumiendo nada
-        //      abonado todavía.
-        //   2) pagado = suma de los pagos reales aplicados a esa deuda con
-        //      fecha_pago <= fechaCorte (se identifican por nombre de concepto,
-        //      guardado en pagos.concepto_texto junto con el valor abonado a cada
-        //      obligación en ese recibo).
-        //   3) saldoHistorico = max(0, tarifaBase - pagado).
-        //
-        // Los anticipos se pagan bajo el nombre "ANTICIPO - <concepto> (<mes>)" antes
-        // de que exista la deuda del mes; al causarse el mes, la deuda queda con el
-        // nombre normal "<concepto> (<mes>)". Por eso se busca el pago tanto bajo el
-        // nombre normal como bajo su variante "ANTICIPO - ..." para no contarlo como
-        // deuda pendiente cuando en realidad ya se cubrió por anticipado.
-        const pagosPorResidenteConcepto: Record<string, number> = {};
-        (pagosData || []).forEach((p: any) => {
-          parseConceptos(p.concepto_texto, p.monto_total).forEach((it) => {
-            if (!it.nombre) return;
-            const valorNum = it.valor ? parseFloat(String(it.valor).replace(/\./g, "").replace(",", ".")) : 0;
-            if (isNaN(valorNum)) return;
-            const key = `${p.residente_id}::${it.nombre.trim().toUpperCase()}`;
-            pagosPorResidenteConcepto[key] = (pagosPorResidenteConcepto[key] || 0) + valorNum;
-          });
-        });
-
+        // Saldo pendiente a la fecha de corte = para cada deuda CAUSADA hasta ese mes
+        // (inclusive), se toma su saldo_pendiente real (vía calcularValorDeudaHoy, la misma
+        // fuente de verdad que usa la sección Deudores). Esto respeta los pagos ya aplicados
+        // y los descuentos por pronto pago (tarifa m1) que reducen saldo_pendiente sin pasar
+        // por monto_original — usar monto_original (que siempre guarda la tarifa m2/tardía)
+        // generaba un "saldo fantasma" en quienes pagaban a tiempo.
         const saldoPorResidente: Record<number, number> = {};
         deudasData.forEach((d: any) => {
           const mesCausado = d.causaciones_globales?.mes_causado;
           const fechaPertenece = mesCausado ? `${mesCausado}-01` : d.fecha_vencimiento;
           if (fechaPertenece && fechaPertenece > ultimoDiaCorte) return; // aún no se había causado a la fecha de corte
-
-          const nombreConcepto = (d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "").trim().toUpperCase();
-          const tarifaBase = calcularTarifaAFecha(d, ultimoDiaCorte);
-          const pagado =
-            (pagosPorResidenteConcepto[`${d.residente_id}::${nombreConcepto}`] || 0) +
-            (pagosPorResidenteConcepto[`${d.residente_id}::ANTICIPO - ${nombreConcepto}`] || 0);
-          const saldoHistorico = Math.max(0, tarifaBase - pagado);
-
-          if (saldoHistorico > 0) {
-            saldoPorResidente[d.residente_id] = (saldoPorResidente[d.residente_id] || 0) + saldoHistorico;
+          const saldoHoy = calcularValorDeudaHoy(d);
+          if (saldoHoy > 0) {
+            saldoPorResidente[d.residente_id] = (saldoPorResidente[d.residente_id] || 0) + saldoHoy;
           }
         });
 
