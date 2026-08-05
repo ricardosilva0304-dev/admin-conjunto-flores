@@ -171,6 +171,56 @@ export function calcularValorDeudaHoy(deuda: any) {
 }
 
 /**
+ * Version "a fecha" (histórica) de la lógica m1/m2 de calcularValorDeudaHoy.
+ *
+ * calcularValorDeudaHoy siempre evalúa la tarifa vigente contra la fecha de HOY,
+ * y además parte del saldo_pendiente actual en la base de datos — un valor que
+ * se sigue mutando con cada pago futuro. Por eso no sirve para reportes de un
+ * mes cerrado: si la deuda se pagó después, saldo_pendiente ya quedó en 0 y
+ * "hoy" ya no es el mes del reporte.
+ *
+ * Esta función, en cambio, calcula la tarifa PLENA (m1 o m2 según corresponda)
+ * que estaría vigente en una fecha de corte específica, asumiendo que nada se
+ * ha abonado todavía. No toca saldo_pendiente: el llamador debe restarle aparte
+ * los pagos reales aplicados a esa deuda con fecha <= fechaCorte (ver Reportes.tsx,
+ * reporte "Estado Cartera").
+ *
+ * @param fechaCorte "YYYY-MM-DD"
+ */
+export function calcularTarifaAFecha(deuda: any, fechaCorte: string): number {
+  const [yC, mC, dC] = fechaCorte.split("-").map(Number);
+
+  // Anticipo o cargo sin causación global
+  if (!deuda.causaciones_globales) {
+    const m1b = Number(deuda.precio_m1 || 0);
+    const m2b = Number(deuda.precio_m2 || 0);
+    if (m1b > 0 && m2b > 0 && m1b !== m2b && deuda.fecha_vencimiento) {
+      const [yV, mV] = deuda.fecha_vencimiento.substring(0, 7).split("-").map(Number);
+      if (yC > yV || (yC === yV && mC > mV)) return m2b; // ya vencido a la fecha de corte
+      if (yC === yV && mC === mV) return dC <= 10 ? m1b : m2b; // mismo mes del vencimiento
+      return m1b; // fecha de corte es anterior al mes de vencimiento (anticipo)
+    }
+    // Cargo manual sin precios diferenciados -> valor fijo, no depende de la fecha
+    return Number(deuda.monto_original) || m1b || 0;
+  }
+
+  const m1 = Number(deuda.precio_m1 || deuda.monto_original || 0);
+  const m2 = Number(deuda.precio_m2 || m1);
+  const m3 = Number(deuda.precio_m3 || m2);
+  const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
+
+  if (modo === 'M1') return m1;
+  if (modo === 'M2') return m2;
+  if (modo === 'M3') return m3;
+
+  // AUTOMATICO: dia 1-10 -> m1, dia 11 en adelante -> m2, evaluado en fechaCorte
+  const [yMc, mMc] = deuda.causaciones_globales.mes_causado.split("-").map(Number);
+  if (yC > yMc || (yC === yMc && mC > mMc)) return m2; // mes ya vencido a la fecha de corte
+  if (yC === yMc && mC === mMc) return dC <= 10 ? m1 : m2; // mismo mes causado
+  return m1; // fecha de corte antes del mes causado (no debería incluirse en el reporte)
+}
+
+/**
  * Formatea el periodo de la deuda (Ej: FEBRERO 2026)
  */
 export function formatPeriodo(deuda: any) {
