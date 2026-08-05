@@ -99,8 +99,20 @@ export function calcularValorDeudaHoy(deuda: any) {
         // Mes futuro (anticipo pagado antes de que llegue el mes) -> siempre m1
         tarifa = m1b;
       }
-      // Si hay pago parcial, respetar el saldo
-      return saldo < tarifa ? saldo : tarifa;
+      // Si hubo un pago parcial (saldo < m1b), calculamos cuanto se ha abonado
+      // en total (tomando m1b como base) y lo restamos de la tarifa vigente HOY.
+      // Asi, si el abono se hizo dentro del plazo puntual pero ya estamos en
+      // fecha de tarifa tardia, el recargo (m2b - m1b) queda reflejado en el
+      // saldo, en vez de congelarse en la tarifa puntual.
+      if (saldo < m1b) {
+        const pagado = m1b - saldo;
+        if (tarifa > m1b) {
+          return Math.max(tarifa - pagado, 0);
+        }
+        // Tarifa vigente sigue siendo la puntual: el saldo ya refleja lo que falta.
+        return saldo;
+      }
+      return tarifa;
     }
     // Cargo manual sin precios diferenciados -> devuelve el saldo directo
     return saldo;
@@ -139,13 +151,18 @@ export function calcularValorDeudaHoy(deuda: any) {
     }
   }
 
-  // Si el residente ya hizo un pago parcial (saldo_pendiente < m1),
-  // el saldo_pendiente es la fuente de verdad: no se le cobra más
-  // de lo que ya figura como deuda real en la BD.
-  // Solo se aplica la tarifa mayor (m2) cuando NO hubo ningún pago previo
-  // (es decir, saldo_pendiente == m1, o sea, no se pagó nada).
+  // Si el residente ya hizo un pago parcial (saldo_pendiente < m1), calculamos
+  // cuanto ha abonado en total (tomando m1 como base) y se lo restamos a la
+  // tarifa vigente HOY. Asi, si el pago se hizo dentro del plazo puntual pero
+  // ya estamos en fecha de tarifa tardia, el recargo (m2 - m1) se refleja en
+  // lo que falta por pagar, en vez de quedar "congelado" en la tarifa puntual.
   if (saldoPendiente < m1) {
-    // Pago parcial realizado: respetar el saldo pendiente tal cual
+    const pagado = m1 - saldoPendiente;
+    if (precioTarifa > m1) {
+      return Math.max(precioTarifa - pagado, 0);
+    }
+    // Tarifa vigente sigue siendo la puntual: el saldo pendiente ya refleja
+    // correctamente lo que falta.
     return saldoPendiente;
   }
 
