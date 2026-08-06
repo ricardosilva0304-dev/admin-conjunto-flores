@@ -7,6 +7,26 @@ import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface Props { residente: any; deudas: any[]; onClose: () => void; }
 
+interface ConceptoLinea { nombre: string; valor: number; }
+
+/** Descompone el texto guardado en "pagos.concepto_texto" (formato "NOMBRE|$VALOR||NOMBRE|$VALOR")
+ *  en líneas individuales de concepto + valor, para mostrarlas desglosadas —
+ *  igual que en Reportes e Historial de Pagos Anual. */
+function parseConceptosPago(pago: any): ConceptoLinea[] {
+  if (!pago.concepto_texto || !pago.concepto_texto.trim()) {
+    return [{ nombre: "Pago de Cartera", valor: Number(pago.monto_total) || 0 }];
+  }
+  const lineas = pago.concepto_texto.split("||").map((s: string) => s.trim()).filter(Boolean);
+  const items = lineas.map((l: string) => {
+    const partes = l.split("|");
+    const nombre = (partes[0] || "").trim();
+    const valorStr = (partes[1] || "").replace(/[^0-9]/g, "");
+    const valor = valorStr ? parseInt(valorStr, 10) : 0;
+    return { nombre: nombre || "Concepto", valor };
+  });
+  return items.length ? items : [{ nombre: "Pago de Cartera", valor: Number(pago.monto_total) || 0 }];
+}
+
 export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   const { config } = useConfigGlobal();
   const [pagos, setPagos] = useState<any[]>([]);
@@ -65,6 +85,16 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       .text-right { text-align: right; }
       .no-print { display: none !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+      /* ── Bloques de recibo (Últimos Movimientos) — compactos y sin cortes de página ── */
+      .recibo-block { break-inside: avoid; page-break-inside: avoid; border: 0.5pt solid #cbd5e1 !important; border-radius: 6px !important; margin-bottom: 5pt !important; overflow: hidden; }
+      .recibo-block table { table-layout: auto !important; margin-bottom: 0 !important; }
+      .recibo-block th { background: transparent !important; padding: 2.5pt 8pt !important; border-bottom: 0.5pt solid #e2e8f0 !important; font-size: 6pt !important; }
+      .recibo-block td { padding: 2.5pt 8pt !important; font-size: 7.5pt !important; border-bottom: none !important; border-top: 0.4pt solid #f1f5f9 !important; }
+      .recibo-head { padding: 3pt 8pt !important; }
+      .recibo-head span { font-size: 6.5pt !important; }
+      .recibo-total { padding: 3pt 8pt !important; }
+      .recibo-total span { font-size: 7.5pt !important; }
     </style></head><body><div class="print-container">${content.innerHTML}</div><script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement.remove(),200);};<\/script></body></html>`);
     doc.close();
   };
@@ -298,49 +328,69 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
               <History size={12} /> Últimos Movimientos Registrados
             </h3>
 
-            {/* Móvil: cards compactas */}
-            <div className="sm:hidden space-y-2">
-              {pagos.slice(0, 10).map(p => (
-                <div key={p.id} className="flex items-start justify-between gap-3 py-2.5 border-b border-slate-50">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[9px] font-black text-slate-500">RC-{p.numero_recibo}</span>
-                      <span className="text-[8px] text-slate-300">{p.fecha_pago}</span>
+            <div className="space-y-2.5 sm:space-y-3">
+              {pagos.slice(0, 10).map(p => {
+                const conceptos = parseConceptosPago(p);
+                return (
+                  <div key={p.id} className="recibo-block rounded-xl border border-slate-200 overflow-hidden">
+                    {/* Encabezado del recibo */}
+                    <div className="recibo-head bg-slate-50 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200">
+                      <span className="text-[9.5px] sm:text-[10.5px] font-black text-slate-800 uppercase">
+                        Recibo No. {p.numero_recibo}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[8px] sm:text-[9px] font-bold text-slate-400">
+                          {p.fecha_pago}
+                        </span>
+                        {p.metodo_pago && (
+                          <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">
+                            {p.metodo_pago}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-[10px] font-bold text-slate-600 uppercase leading-tight truncate">
-                      {p.concepto_texto ? p.concepto_texto.split("||").map((c: any) => c.split("|")[0]).join(" + ") : "Pago de Cartera"}
-                    </p>
-                  </div>
-                  <p className="text-sm font-black text-emerald-600 tabular-nums flex-shrink-0">
-                    ${Number(p.monto_total).toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
 
-            {/* Desktop: tabla */}
-            <table className="hidden sm:table w-full">
-              <thead>
-                <tr>
-                  <th className="w-24">Recibo No.</th>
-                  <th className="w-24">Fecha</th>
-                  <th>Concepto Pagado</th>
-                  <th className="text-right w-28">Monto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagos.slice(0, 10).map(p => (
-                  <tr key={p.id}>
-                    <td className="font-bold">RC-{p.numero_recibo}</td>
-                    <td className="text-slate-500">{p.fecha_pago}</td>
-                    <td className="uppercase text-slate-600">
-                      {p.concepto_texto ? p.concepto_texto.split("||").map((c: any) => c.split("|")[0]).join(" + ") : "Pago de Cartera"}
-                    </td>
-                    <td className="text-right font-black text-emerald-600">${Number(p.monto_total).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    {/* Conceptos pagados — desglosados uno por uno */}
+                    <table className="w-full">
+                      <thead>
+                        <tr>
+                          <th className="text-left px-3 sm:px-4 py-1.5 text-[7.5px] sm:text-[8px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                            Concepto
+                          </th>
+                          <th className="text-right px-3 sm:px-4 py-1.5 text-[7.5px] sm:text-[8px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 w-28">
+                            Valor Pagado
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {conceptos.map((c, i) => (
+                          <tr key={i} className="border-t border-slate-50">
+                            <td className="px-3 sm:px-4 py-1.5 text-[10px] sm:text-[11px] font-bold text-slate-600 uppercase">
+                              {c.nombre}
+                            </td>
+                            <td className="px-3 sm:px-4 py-1.5 text-right text-[10px] sm:text-[11px] font-black text-slate-700 tabular-nums whitespace-nowrap">
+                              ${c.valor.toLocaleString("es-CO")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {/* Total del recibo (solo si hay más de un concepto en el mismo pago) */}
+                    {conceptos.length > 1 && (
+                      <div className="recibo-total flex items-center justify-between px-3 sm:px-4 py-2 bg-emerald-50/60 border-t border-emerald-100">
+                        <span className="text-[8px] sm:text-[9px] font-black uppercase text-emerald-700 tracking-widest">
+                          Total Recibo
+                        </span>
+                        <span className="text-[11px] sm:text-xs font-black text-emerald-700 tabular-nums">
+                          ${Number(p.monto_total).toLocaleString("es-CO")}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
