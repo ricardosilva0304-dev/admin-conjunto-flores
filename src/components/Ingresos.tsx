@@ -284,11 +284,6 @@ export default function Ingresos({ role }: { role?: string }) {
     setAbonos(prev => ({ ...prev, [d.id]: valorCrudo }));
   }
 
-  function pagarCompleto(d: any) {
-    const max = maxPagoDeuda(d);
-    setAbonos(prev => ({ ...prev, [d.id]: max > 0 ? String(max) : "" }));
-  }
-
   function pagarTodoCompleto() {
     const nuevo: { [key: string]: string } = {};
     deudas.forEach(d => {
@@ -738,7 +733,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
                 </div>
               ) : (
-                <div className="p-3 sm:p-4 space-y-2.5">
+                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {deudas.map(d => {
                     const sHoy = calcularValorDeudaHoy(d);
                     const max = maxPagoDeuda(d);
@@ -749,7 +744,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     return (
                       <div
                         key={d.id}
-                        className={`relative rounded-2xl border p-3.5 sm:p-4 transition-all ${enTope
+                        className={`relative rounded-2xl border p-3.5 sm:p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "border-emerald-300 bg-emerald-50/50 shadow-sm shadow-emerald-100"
@@ -767,56 +762,58 @@ export default function Ingresos({ role }: { role?: string }) {
                             : <Trash2 size={11} />}
                         </button>
 
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                          <div className="flex-1 min-w-0 pr-6">
-                            <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
-                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                            </h4>
-                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
-                              {formatPeriodo(d)}
-                            </p>
-                            <p className="text-[9px] font-black text-slate-400 uppercase mt-1.5">
-                              Saldo: <span className="text-slate-700 tabular-nums">${sHoy.toLocaleString("es-CO")}</span>
-                            </p>
-                          </div>
+                        <div className="min-w-0 pr-6">
+                          <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
+                          </h4>
+                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
+                            {formatPeriodo(d)}
+                          </p>
+                        </div>
 
-                          <div className="flex items-start gap-2 flex-shrink-0">
-                            <div className="w-28 sm:w-32">
-                              <div className="relative">
-                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  min={0}
-                                  max={max}
-                                  className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm outline-none transition-all shadow-inner ${enTope
-                                    ? "border-rose-400 bg-white focus:border-rose-500"
-                                    : tienePago
-                                      ? "border-emerald-400 bg-white focus:border-emerald-500"
-                                      : "border-slate-200 bg-white focus:border-emerald-400"
-                                    }`}
-                                  value={abonos[d.id] || ""}
-                                  onChange={e => handleAbonoChange(d, e.target.value)}
-                                  placeholder="0"
-                                />
-                              </div>
-                              <div className="h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-300 ${enTope ? "bg-rose-400" : "bg-emerald-500"}`}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                              {enTope && (
-                                <p className="text-[8px] font-black text-rose-500 uppercase mt-1 flex items-center gap-0.5">
-                                  <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
-                                </p>
-                              )}
-                            </div>
-                            <button type="button" onClick={() => pagarCompleto(d)}
-                              className="text-[8px] font-black text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 px-2 py-2.5 rounded-lg uppercase tracking-wide whitespace-nowrap transition-all active:scale-95">
-                              Total
-                            </button>
+                        {/* Saldo — el dato más importante de la tarjeta */}
+                        <div className="flex items-end justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
+                            <p className={`text-2xl sm:text-3xl font-black tabular-nums leading-none ${tienePago ? "text-emerald-700" : "text-slate-800"}`}>
+                              ${sHoy.toLocaleString("es-CO")}
+                            </p>
                           </div>
+                        </div>
+
+                        {/* Valor a pagar */}
+                        <div className="mt-auto">
+                          <div className="flex items-center gap-2">
+                            <div className="relative flex-1 min-w-0">
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs pointer-events-none">$</span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                max={max}
+                                className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all shadow-inner ${enTope
+                                  ? "border-rose-400 bg-white focus:border-rose-500"
+                                  : tienePago
+                                    ? "border-emerald-400 bg-white focus:border-emerald-500"
+                                    : "border-slate-200 bg-white focus:border-emerald-400"
+                                  }`}
+                                value={abonos[d.id] || ""}
+                                onChange={e => handleAbonoChange(d, e.target.value)}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div className="h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${enTope ? "bg-rose-400" : "bg-emerald-500"}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          {enTope && (
+                            <p className="text-[8px] font-black text-rose-500 uppercase mt-1 flex items-center gap-0.5">
+                              <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
+                            </p>
+                          )}
                         </div>
                       </div>
                     );
