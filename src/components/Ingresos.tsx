@@ -7,7 +7,8 @@ import {
   Search, Wallet, Loader2, X, Receipt,
   Calendar, ChevronRight, Hash, CreditCard,
   CheckCircle2, Plus, DollarSign, Clock,
-  Trash2, AlertCircle, ChevronDown, Pencil
+  Trash2, AlertCircle, Pencil,
+  ShieldCheck, Banknote, TrendingUp, Lock
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -161,13 +162,37 @@ export default function Ingresos({ role }: { role?: string }) {
     });
   }
 
+  // ── KPIs EN TIEMPO REAL ───────────────────────────────────────────────────
+  const [kpi, setKpi] = useState({ recaudadoHoy: 0, recibosHoy: 0, carteraTotal: 0 });
+  const [kpiLoading, setKpiLoading] = useState(true);
+
+  async function cargarKPIs() {
+    const hoy = fechaColStr();
+    const [pagosHoyRes, deudasRes] = await Promise.all([
+      supabase.from("pagos").select("monto_total").eq("fecha_pago", hoy),
+      supabase.from("deudas_residentes")
+        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
+        .gt("saldo_pendiente", 0),
+    ]);
+    const recaudadoHoy = (pagosHoyRes.data || []).reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
+    const recibosHoy = (pagosHoyRes.data || []).length;
+    const carteraTotal = (deudasRes.data || []).reduce((acc, d: any) => acc + calcularValorDeudaHoy(d), 0);
+    setKpi({ recaudadoHoy, recibosHoy, carteraTotal });
+    setKpiLoading(false);
+  }
+
   useEffect(() => {
-    cargarResidentes(); cargarConceptos(); cargarUltimoRecibo();
+    cargarResidentes(); cargarConceptos(); cargarUltimoRecibo(); cargarKPIs();
     const canal = supabase.channel("ingresos-rt")
       .on("postgres_changes", { event: "*", schema: "public", table: "deudas_residentes" }, () => {
         if (resSeleccionadoRef.current) cargarDeudasResidente(resSeleccionadoRef.current);
+        cargarKPIs();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "residentes" }, cargarResidentes)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pagos" }, () => {
+        cargarUltimoRecibo();
+        cargarKPIs();
+      })
       .subscribe();
     return () => { supabase.removeChannel(canal); };
   }, []);
@@ -223,6 +248,55 @@ export default function Ingresos({ role }: { role?: string }) {
   );
   const totalAPagarRecibo = Object.values(abonos)
     .reduce((acc, val) => acc + (Number(val) || 0), 0);
+
+  // ── SEGURIDAD DE COBRO: tope máximo por concepto ──────────────────────────
+  // Ningún abono puede superar el saldo vigente de su propia obligación.
+  const [avisoTope, setAvisoTope] = useState<{ [key: number]: boolean }>({});
+  const avisoTimers = useRef<{ [key: number]: any }>({});
+
+  function maxPagoDeuda(d: any): number {
+    return Math.max(0, Math.round(Number(calcularValorDeudaHoy(d)) || 0));
+  }
+
+  function handleAbonoChange(d: any, valorCrudo: string) {
+    if (valorCrudo === "") {
+      setAbonos(prev => ({ ...prev, [d.id]: "" }));
+      return;
+    }
+    const nRaw = Number(valorCrudo);
+    if (isNaN(nRaw)) return;
+    const max = maxPagoDeuda(d);
+
+    if (nRaw < 0) {
+      setAbonos(prev => ({ ...prev, [d.id]: "" }));
+      return;
+    }
+    if (nRaw > max) {
+      // Tope de seguridad: nunca se permite ingresar más del saldo real.
+      setAbonos(prev => ({ ...prev, [d.id]: max > 0 ? String(max) : "" }));
+      setAvisoTope(prev => ({ ...prev, [d.id]: true }));
+      if (avisoTimers.current[d.id]) clearTimeout(avisoTimers.current[d.id]);
+      avisoTimers.current[d.id] = setTimeout(() => {
+        setAvisoTope(prev => ({ ...prev, [d.id]: false }));
+      }, 2400);
+      return;
+    }
+    setAbonos(prev => ({ ...prev, [d.id]: valorCrudo }));
+  }
+
+  function pagarCompleto(d: any) {
+    const max = maxPagoDeuda(d);
+    setAbonos(prev => ({ ...prev, [d.id]: max > 0 ? String(max) : "" }));
+  }
+
+  function pagarTodoCompleto() {
+    const nuevo: { [key: string]: string } = {};
+    deudas.forEach(d => {
+      const max = maxPagoDeuda(d);
+      nuevo[d.id] = max > 0 ? String(max) : "";
+    });
+    setAbonos(nuevo);
+  }
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
   async function guardarCargoManual(e: React.FormEvent) {
@@ -348,6 +422,19 @@ export default function Ingresos({ role }: { role?: string }) {
       return alert("Verifica montos y número de recibo.");
     setProcesando(true);
     try {
+      // Segunda barrera de seguridad: se recalculan y limitan los abonos
+      // contra el saldo vigente de cada obligación justo antes de guardar,
+      // por si el saldo cambió (p.ej. por otro pago simultáneo) entre que
+      // se cargó la pantalla y se dio clic en "Procesar".
+      const abonosSeguros: { [key: string]: number } = {};
+      deudas.forEach(d => {
+        const crudo = Number(abonos[d.id] || 0);
+        const max = maxPagoDeuda(d);
+        abonosSeguros[d.id] = Math.min(Math.max(crudo, 0), max);
+      });
+      const totalSeguro = Object.values(abonosSeguros).reduce((a, b) => a + b, 0);
+      if (totalSeguro <= 0) return alert("Verifica montos y número de recibo.");
+
       const { data: existe } = await supabase.from("pagos").select("numero_recibo")
         .eq("numero_recibo", formRecibo.numero).maybeSingle();
       if (existe) {
@@ -359,17 +446,17 @@ export default function Ingresos({ role }: { role?: string }) {
 
       const saldoPrevio = totalDeudaAcumulada;
       const conceptoTextoParaDB = deudas
-        .filter(d => Number(abonos[d.id]) > 0)
+        .filter(d => abonosSeguros[d.id] > 0)
         .map(d => {
           const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
-          return `${nombre}|$${Number(abonos[d.id]).toLocaleString("es-CO")}`;
+          return `${nombre}|$${abonosSeguros[d.id].toLocaleString("es-CO")}`;
         }).join("||");
 
       const { error: errP } = await supabase.from("pagos").insert([{
         residente_id: resSeleccionado.id,
         unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
         numero_recibo: formRecibo.numero,
-        monto_total: totalAPagarRecibo,
+        monto_total: totalSeguro,
         fecha_pago: formRecibo.fecha,
         metodo_pago: formRecibo.metodo,
         comprobante: formRecibo.referencia.toUpperCase(),
@@ -379,14 +466,14 @@ export default function Ingresos({ role }: { role?: string }) {
       }]);
       if (errP) throw errP;
 
-      for (const [dId, montoAbono] of Object.entries(abonos)) {
-        if (Number(montoAbono) > 0) {
+      for (const [dId, montoAbono] of Object.entries(abonosSeguros)) {
+        if (montoAbono > 0) {
           const orig = deudas.find(d => d.id === Number(dId));
           // El saldo real a cobrar hoy es calcularValorDeudaHoy (respeta m1 o m2 según el día).
           // Si el abono cubre ese valor, la deuda queda en 0.
           // Si es un pago parcial, queda la diferencia del valor real de hoy.
           const valorHoy = calcularValorDeudaHoy(orig);
-          const nuevoSaldo = Math.max(0, valorHoy - Number(montoAbono));
+          const nuevoSaldo = Math.max(0, valorHoy - montoAbono);
           await supabase.from("deudas_residentes")
             .update({ saldo_pendiente: nuevoSaldo }).eq("id", dId);
         }
@@ -397,7 +484,7 @@ export default function Ingresos({ role }: { role?: string }) {
         fecha: formRecibo.fecha,
         nombre: resSeleccionado.nombre,
         unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
-        valor: totalAPagarRecibo,
+        valor: totalSeguro,
         concepto: conceptoTextoParaDB,
         metodo: formRecibo.metodo,
         comprobante: formRecibo.referencia,
@@ -451,39 +538,94 @@ export default function Ingresos({ role }: { role?: string }) {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 px-3 sm:px-4 md:px-6 lg:px-0 font-sans text-slate-800">
+    <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-24 px-3 sm:px-4 md:px-6 lg:px-0 font-sans text-slate-800">
       {datosRecibo && <ReciboCaja datos={datosRecibo} onClose={() => setDatosRecibo(null)} />}
 
-      {/* ── ÚLTIMO RECIBO ─────────────────────────────────────── */}
-      {ultimoRecibo && (
-        <div className="bg-slate-900 border border-slate-700/60 rounded-2xl px-5 py-4 flex items-center justify-between gap-4 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-800 border border-slate-600 rounded-xl flex items-center justify-center flex-shrink-0">
-              <Receipt size={15} className="text-emerald-400" />
+      {/* ══════════════════════════════════════════════════════════════════
+          ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
+      ══════════════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden bg-slate-900 rounded-3xl border border-slate-800 shadow-xl shadow-slate-900/10">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:22px_22px]" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl" />
+
+        <div className="relative p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                <Banknote size={17} className="text-emerald-400" />
+              </div>
+              <div>
+                <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none">Centro de Recaudo</h2>
+                <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Ingresos y cartera de la propiedad horizontal</p>
+              </div>
             </div>
-            <div>
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Último recibo</p>
-              <p className="text-sm font-black text-white">N° {ultimoRecibo.numero}
-                <span className="font-semibold text-slate-300 ml-2.5 text-sm">{ultimoRecibo.nombre}</span>
-              </p>
+            <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full flex-shrink-0">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+              </span>
+              <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest">En vivo</span>
             </div>
           </div>
-          <div className="text-right flex-shrink-0">
-            <p className="text-base font-black text-emerald-400 tabular-nums">${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
-            <p className="text-[9px] font-semibold text-slate-500 mt-0.5">{ultimoRecibo.fecha}</p>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 mb-2">
+                <TrendingUp size={11} className="text-emerald-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recaudado hoy</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-20 bg-white/10 rounded animate-pulse" />
+                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 mb-2">
+                <Receipt size={11} className="text-sky-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recibos hoy</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-10 bg-white/10 rounded animate-pulse" />
+                : <p className="text-base sm:text-xl font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 mb-2">
+                <AlertCircle size={11} className="text-amber-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Cartera pendiente</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-24 bg-white/10 rounded animate-pulse" />
+                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 mb-2">
+                <Hash size={11} className="text-slate-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último recibo</p>
+              </div>
+              {ultimoRecibo ? (
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-white truncate">N° {ultimoRecibo.numero}</p>
+                  <p className="text-[9px] text-slate-400 font-bold truncate">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
+                </div>
+              ) : <p className="text-[10px] text-slate-500 font-bold">Sin registros aún</p>}
+            </div>
           </div>
         </div>
-      )}
+      </section>
 
-      {/* ── BUSCADOR ─────────────────────────────────────────────── */}
-      <section className="bg-slate-800 p-4 sm:p-6 rounded-2xl border border-slate-700 shadow-lg relative z-[40]">
-        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-2">
-          Unidad Responsable del Pago
+      {/* ══════════════════════════════════════════════════════════════════
+          BUSCADOR DE UNIDAD
+      ══════════════════════════════════════════════════════════════════ */}
+      <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm relative z-[40]">
+        <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] block mb-2">
+          Unidad responsable del pago
         </label>
         <div className="relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-400 transition-colors" size={17} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={17} />
           <input
-            className="w-full bg-slate-700 border border-slate-600 pl-12 pr-12 py-4 rounded-xl outline-none font-bold text-white text-sm focus:bg-slate-600 focus:border-emerald-500 focus:ring-4 ring-emerald-500/10 transition-all placeholder:text-slate-500"
+            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-emerald-500 focus:ring-4 ring-emerald-500/10 transition-all placeholder:text-slate-400"
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
               ? `${resSeleccionado.nombre} | T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`
@@ -493,7 +635,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {(busqueda || resSeleccionado) && (
             <button
               onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-400 p-1.5 hover:bg-slate-600 rounded-xl transition-all"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-slate-100 rounded-xl transition-all"
             >
               <X size={17} />
             </button>
@@ -511,17 +653,12 @@ export default function Ingresos({ role }: { role?: string }) {
                   <button key={r.id} onClick={() => cargarDeudasResidente(r)}
                     className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-800 flex items-center gap-3 group transition-all active:scale-[0.99]"
                   >
-                    {/* Badge unidad — pill horizontal, nunca se rompe */}
                     <span className="flex-shrink-0 bg-emerald-950 text-emerald-400 border border-emerald-900 group-hover:bg-emerald-500 group-hover:text-white group-hover:border-emerald-500 transition-all font-black text-[11px] tracking-wide px-2.5 py-1 rounded-lg whitespace-nowrap">
                       {unidad}
                     </span>
-
-                    {/* Nombre */}
                     <span className="flex-1 min-w-0 font-black text-[12px] text-white uppercase truncate group-hover:text-emerald-300 transition-colors">
                       {r.nombre}
                     </span>
-
-                    {/* Deuda */}
                     <div className="flex-shrink-0 text-right">
                       {deudaTotal === undefined ? (
                         <div className="w-14 h-4 bg-slate-700 rounded animate-pulse" />
@@ -535,7 +672,6 @@ export default function Ingresos({ role }: { role?: string }) {
                         </span>
                       )}
                     </div>
-
                     <ChevronRight size={13} className="text-slate-600 group-hover:text-emerald-400 flex-shrink-0 transition-all" />
                   </button>
                 );
@@ -548,12 +684,14 @@ export default function Ingresos({ role }: { role?: string }) {
         )}
       </section>
 
-      {/* ── CONTENIDO PRINCIPAL ──────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════════════════════
+          CONTENIDO PRINCIPAL — LIBRO DE OBLIGACIONES + TICKET DE CAJA
+      ══════════════════════════════════════════════════════════════════ */}
       {resSeleccionado && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 animate-in slide-in-from-bottom-2 duration-500">
 
-          {/* ── COLUMNA IZQUIERDA ── */}
-          <div className="lg:col-span-8 space-y-4">
+          {/* ── COLUMNA IZQUIERDA — Libro de obligaciones ── */}
+          <div className="lg:col-span-7 space-y-4">
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
@@ -577,6 +715,12 @@ export default function Ingresos({ role }: { role?: string }) {
                     className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
                     <Clock size={10} /> Anticipo
                   </button>
+                  {deudas.length > 1 && (
+                    <button type="button" onClick={pagarTodoCompleto}
+                      className="text-[9px] font-black text-emerald-600 hover:text-emerald-700 uppercase tracking-widest underline decoration-dotted underline-offset-4 px-1">
+                      Pagar todo
+                    </button>
+                  )}
                 </div>
                 <span className={`text-[10px] font-black ${totalDeudaAcumulada < 0 ? "text-emerald-600" : "text-rose-600"}`}>
                   TOTAL: ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
@@ -584,7 +728,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 </span>
               </div>
 
-              {/* Filas */}
+              {/* Libro de líneas */}
               {deudas.length === 0 ? (
                 <div className="py-14 text-center flex flex-col items-center gap-3">
                   <div className="w-13 h-13 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center">
@@ -593,108 +737,85 @@ export default function Ingresos({ role }: { role?: string }) {
                   <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">Unidad al día</h4>
                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
                 </div>
-              ) : deudas.length === 1 ? (
-                /* ── 1 sola deuda: fila completa ── */
-                <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  {(() => {
-                    const d = deudas[0];
-                    const sHoy = calcularValorDeudaHoy(d);
-                    return (
-                      <>
-                        <div className="flex-1 min-w-0 relative">
-                          <button
-                            onClick={() => eliminarObligacion(d)}
-                            disabled={eliminandoId === d.id}
-                            title="Eliminar obligación"
-                            className="absolute -top-1 -right-1 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
-                          >
-                            {eliminandoId === d.id
-                              ? <Loader2 size={12} className="animate-spin" />
-                              : <Trash2 size={12} />}
-                          </button>
-                          <h4 className="text-sm sm:text-base font-black text-slate-800 uppercase leading-tight break-words pr-6">
-                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                          </h4>
-                          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-tight mt-1">
-                            {formatPeriodo(d)}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6">
-                          <div className="text-left sm:text-right">
-                            <p className="text-[9px] font-black text-slate-500 uppercase leading-none mb-1 tracking-widest">Saldo</p>
-                            <p className="font-black text-sm tabular-nums">${sHoy.toLocaleString()}</p>
-                          </div>
-                          <div className="relative w-28 sm:w-32">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
-                            <input type="number" inputMode="numeric"
-                              className="w-full bg-white border border-slate-200 p-2.5 pl-7 rounded-xl text-right font-black text-sm outline-none focus:border-emerald-500 shadow-inner"
-                              value={abonos[d.id] || ""}
-                              onChange={e => setAbonos({ ...abonos, [d.id]: e.target.value })}
-                              placeholder="0"
-                            />
-                          </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
               ) : (
-                /* ── 2+ deudas: grilla de 2 columnas ── */
-                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3 sm:p-4 space-y-2.5">
                   {deudas.map(d => {
                     const sHoy = calcularValorDeudaHoy(d);
+                    const max = maxPagoDeuda(d);
                     const abonado = Number(abonos[d.id] || 0);
+                    const pct = max > 0 ? Math.min(100, Math.round((abonado / max) * 100)) : 0;
                     const tienePago = abonado > 0;
+                    const enTope = !!avisoTope[d.id];
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-xl border p-4 flex flex-col gap-3 transition-all relative ${tienePago
-                          ? "border-emerald-300 bg-emerald-50/60 shadow-sm shadow-emerald-100"
-                          : "border-slate-100 bg-slate-50/40 hover:bg-white hover:border-slate-200"
+                        className={`relative rounded-2xl border p-3.5 sm:p-4 transition-all ${enTope
+                          ? "border-rose-300 bg-rose-50/60"
+                          : tienePago
+                            ? "border-emerald-300 bg-emerald-50/50 shadow-sm shadow-emerald-100"
+                            : "border-slate-150 bg-slate-50/60 hover:bg-white hover:border-slate-200"
                           }`}
                       >
-                        {/* Botón eliminar — esquina superior derecha */}
                         <button
                           onClick={() => eliminarObligacion(d)}
                           disabled={eliminandoId === d.id}
                           title="Eliminar obligación"
-                          className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40 z-10"
+                          className="absolute top-2.5 right-2.5 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40 z-10"
                         >
                           {eliminandoId === d.id
                             ? <Loader2 size={11} className="animate-spin" />
                             : <Trash2 size={11} />}
                         </button>
 
-                        {/* Concepto + periodo */}
-                        <div className="min-w-0 pr-6">
-                          <h4 className="text-[13px] font-black text-slate-800 uppercase leading-tight break-words line-clamp-2">
-                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                          </h4>
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
-                            {formatPeriodo(d)}
-                          </p>
-                        </div>
-                        {/* Saldo + input */}
-                        <div className="flex items-center gap-2 mt-auto">
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[9px] font-black text-slate-500 uppercase leading-none mb-1 tracking-widest">Saldo</p>
-                            <p className={`font-black text-base tabular-nums ${tienePago ? "text-emerald-700" : "text-slate-700"}`}>
-                              ${sHoy.toLocaleString()}
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <div className="flex-1 min-w-0 pr-6">
+                            <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
+                            </h4>
+                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
+                              {formatPeriodo(d)}
+                            </p>
+                            <p className="text-[9px] font-black text-slate-400 uppercase mt-1.5">
+                              Saldo: <span className="text-slate-700 tabular-nums">${sHoy.toLocaleString("es-CO")}</span>
                             </p>
                           </div>
-                          <div className="relative w-28 flex-shrink-0">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm outline-none transition-all ${tienePago
-                                ? "border-emerald-400 bg-white focus:border-emerald-500"
-                                : "border-slate-200 bg-white focus:border-emerald-400"
-                                } shadow-inner`}
-                              value={abonos[d.id] || ""}
-                              onChange={e => setAbonos({ ...abonos, [d.id]: e.target.value })}
-                              placeholder="0"
-                            />
+
+                          <div className="flex items-start gap-2 flex-shrink-0">
+                            <div className="w-28 sm:w-32">
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={0}
+                                  max={max}
+                                  className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm outline-none transition-all shadow-inner ${enTope
+                                    ? "border-rose-400 bg-white focus:border-rose-500"
+                                    : tienePago
+                                      ? "border-emerald-400 bg-white focus:border-emerald-500"
+                                      : "border-slate-200 bg-white focus:border-emerald-400"
+                                    }`}
+                                  value={abonos[d.id] || ""}
+                                  onChange={e => handleAbonoChange(d, e.target.value)}
+                                  placeholder="0"
+                                />
+                              </div>
+                              <div className="h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-300 ${enTope ? "bg-rose-400" : "bg-emerald-500"}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              {enTope && (
+                                <p className="text-[8px] font-black text-rose-500 uppercase mt-1 flex items-center gap-0.5">
+                                  <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
+                                </p>
+                              )}
+                            </div>
+                            <button type="button" onClick={() => pagarCompleto(d)}
+                              className="text-[8px] font-black text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 px-2 py-2.5 rounded-lg uppercase tracking-wide whitespace-nowrap transition-all active:scale-95">
+                              Total
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -704,68 +825,50 @@ export default function Ingresos({ role }: { role?: string }) {
               )}
             </div>
 
-            {/* Totales */}
-            <div className="space-y-3">
-              {/* Panel anticipos activos */}
-              {anticiposActivos.length > 0 && (
-                <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Clock size={12} className="text-amber-500" />
-                    <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">
-                      Anticipos pendientes de pago — incluidos arriba
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {anticiposActivos.map(a => (
-                      <div key={a.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-100">
-                        <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
-                          {a.concepto_nombre}
-                        </p>
-                        <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
-                          ${Number(a.saldo_pendiente).toLocaleString("es-CO")}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-[9px] text-amber-400 font-semibold mt-2.5 text-right">
-                    Al pagar, quedarán como crédito para la causación
+            {/* Panel anticipos activos */}
+            {anticiposActivos.length > 0 && (
+              <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Clock size={12} className="text-amber-500" />
+                  <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">
+                    Anticipos pendientes de pago — incluidos arriba
                   </p>
                 </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-emerald-600 p-4 sm:p-5 rounded-2xl text-white shadow-lg flex items-center justify-between">
-                  <div>
-                    <p className="text-emerald-100 text-[9px] font-black uppercase tracking-widest mb-1">Total a Recibir</p>
-                    <h4 className="text-xl sm:text-2xl font-black tabular-nums">${totalAPagarRecibo.toLocaleString()}</h4>
-                  </div>
-                  <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Wallet size={17} />
-                  </div>
+                <div className="space-y-2">
+                  {anticiposActivos.map(a => (
+                    <div key={a.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-100">
+                      <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
+                        {a.concepto_nombre}
+                      </p>
+                      <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
+                        ${Number(a.saldo_pendiente).toLocaleString("es-CO")}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <div className="bg-slate-900 p-4 sm:p-5 rounded-2xl text-white shadow-lg flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-400 text-[9px] font-black uppercase tracking-widest mb-1">Saldo Estimado</p>
-                    <h4 className="text-xl sm:text-2xl font-black tabular-nums opacity-60">
-                      ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString()}
-                    </h4>
-                  </div>
-                </div>
+                <p className="text-[9px] text-amber-400 font-semibold mt-2.5 text-right">
+                  Al pagar, quedarán como crédito para la causación
+                </p>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* ── COLUMNA DERECHA — Caja ── */}
-          <div className="lg:col-span-4">
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 lg:sticky lg:top-6">
-              <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
-                <div className="w-7 h-7 bg-slate-100 rounded-lg flex items-center justify-center text-slate-500 flex-shrink-0">
-                  <CreditCard size={14} />
+          {/* ── COLUMNA DERECHA — Ticket de caja ── */}
+          <div className="lg:col-span-5">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-6">
+              <div className="bg-slate-900 px-4 sm:px-5 py-4 flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <CreditCard size={14} className="text-emerald-400" />
                 </div>
-                <h3 className="font-black text-slate-800 text-xs uppercase tracking-widest">Trámite de Caja</h3>
+                <div className="min-w-0">
+                  <h3 className="font-black text-white text-xs uppercase tracking-widest leading-none">Comprobante de Caja</h3>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase mt-1 truncate">
+                    {resSeleccionado.nombre} · T{resSeleccionado.torre.slice(-1)}-{resSeleccionado.apartamento}
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-3.5">
+              <div className="p-4 sm:p-5 space-y-3.5 [border-top:2px_dashed_theme(colors.slate.100)]">
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Fecha del Recibo</label>
                   <div className="relative">
@@ -823,18 +926,45 @@ export default function Ingresos({ role }: { role?: string }) {
                     />
                   </div>
                 </div>
-              </div>
 
-              <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
-                className="w-full bg-emerald-600 text-white font-black py-4 rounded-xl shadow-md shadow-emerald-600/20 uppercase tracking-widest text-[11px] hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 mt-2">
-                {procesando ? <Loader2 className="animate-spin" size={16} /> : "PROCESAR Y GUARDAR"}
-              </button>
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="bg-emerald-600 p-4 rounded-2xl text-white shadow-lg flex items-center justify-between">
+                    <div className="min-w-0">
+                      <p className="text-emerald-100 text-[8px] font-black uppercase tracking-widest mb-1">A Recibir</p>
+                      <h4 className="text-lg sm:text-xl font-black tabular-nums truncate">${totalAPagarRecibo.toLocaleString()}</h4>
+                    </div>
+                    <Wallet size={16} className="flex-shrink-0 opacity-70" />
+                  </div>
+                  <div className="bg-slate-900 p-4 rounded-2xl text-white shadow-lg flex items-center justify-between">
+                    <div className="min-w-0">
+                      <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest mb-1">Saldo Restante</p>
+                      <h4 className="text-lg sm:text-xl font-black tabular-nums opacity-60 truncate">
+                        ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString()}
+                      </h4>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5">
+                  <ShieldCheck size={13} className="text-slate-400 mt-0.5 flex-shrink-0" />
+                  <p className="text-[9px] font-bold text-slate-500 leading-relaxed">
+                    Cada valor queda limitado automáticamente al saldo exacto de su concepto: no es posible cobrar de más.
+                  </p>
+                </div>
+
+                <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
+                  className="w-full bg-emerald-600 text-white font-black py-4 rounded-xl shadow-md shadow-emerald-600/20 uppercase tracking-widest text-[11px] hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 mt-1">
+                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y Guardar <ChevronRight size={14} /></>}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── MODAL CARGO MANUAL ───────────────────────────────────── */}
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL CARGO MANUAL
+      ══════════════════════════════════════════════════════════════════ */}
       {showManualModal && resSeleccionado && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
@@ -879,7 +1009,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   <label className="text-[9px] font-black text-rose-400 uppercase tracking-widest block">Valor</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-300" size={12} />
-                    <input type="number" inputMode="numeric"
+                    <input type="number" inputMode="numeric" min={0}
                       className="w-full bg-rose-50 border border-rose-100 p-3 pl-8 rounded-xl font-black text-sm text-rose-600 outline-none"
                       placeholder="0" value={formManual.valor}
                       onChange={e => setFormManual({ ...formManual, valor: e.target.value })}
@@ -897,7 +1027,9 @@ export default function Ingresos({ role }: { role?: string }) {
         </div>
       )}
 
-      {/* ── MODAL PAGO ANTICIPADO (MULTI-LÍNEA) ─────────────────── */}
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL PAGO ANTICIPADO (MULTI-LÍNEA)
+      ══════════════════════════════════════════════════════════════════ */}
       {showAnticipoModal && resSeleccionado && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col max-h-[95vh]">
@@ -955,124 +1087,124 @@ export default function Ingresos({ role }: { role?: string }) {
                       </div>
                     </div>
                   </div>
-
-                  {/* Preview del valor sugerido */}
-                  {nuevaLinea.concepto_id && nuevaLinea.mes && (() => {
-                    const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id);
-                    return vals.m1 > 0 ? (
-                      <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-200">
-                        <div>
-                          <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">Valor con descuento (días 1–10)</p>
-                          <p className="text-[8px] text-slate-400 mt-0.5">Se puede ajustar después de agregar</p>
-                        </div>
-                        <span className="text-base font-black text-amber-700 tabular-nums">${vals.m1.toLocaleString("es-CO")}</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 bg-rose-50 rounded-xl px-3 py-2 border border-rose-100">
-                        <AlertCircle size={12} className="text-rose-400 flex-shrink-0" />
-                        <span className="text-[9px] font-black text-rose-500 uppercase">Sin vehículos registrados para este concepto</span>
-                      </div>
-                    );
-                  })()}
-
-                  <button type="button" onClick={agregarLineaAnticipo}
-                    disabled={!nuevaLinea.concepto_id || !nuevaLinea.mes}
-                    className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-30 text-white font-black py-3 rounded-xl text-[10px] uppercase tracking-widest transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-                    <Plus size={12} /> Agregar al recibo
-                  </button>
                 </div>
 
-                {/* ── Lista de conceptos agregados ── */}
-                {lineasAnticipo.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest pt-1">
-                      Conceptos en este recibo ({lineasAnticipo.length})
-                    </p>
-                    {lineasAnticipo.map((l, idx) => {
-                      const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id));
-                      const valorFinal = getValorLinea(l);
-                      const esPersonalizado = Number(l.valorPersonalizado) > 0;
-                      return (
-                        <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
-                          <span className="w-6 h-6 bg-amber-100 text-amber-700 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-black">
-                            {idx + 1}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-black text-slate-900 uppercase leading-tight">{c?.nombre}</p>
-                            <p className="text-[9px] text-amber-600 font-bold">{mesLabel(l.mes)}</p>
-                          </div>
+                {/* Preview del valor sugerido */}
+                {nuevaLinea.concepto_id && nuevaLinea.mes && (() => {
+                  const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id);
+                  return vals.m1 > 0 ? (
+                    <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border border-amber-200">
+                      <div>
+                        <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">Valor con descuento (días 1–10)</p>
+                        <p className="text-[8px] text-slate-400 mt-0.5">Se puede ajustar después de agregar</p>
+                      </div>
+                      <span className="text-base font-black text-amber-700 tabular-nums">${vals.m1.toLocaleString("es-CO")}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-rose-50 rounded-xl px-3 py-2 border border-rose-100">
+                      <AlertCircle size={12} className="text-rose-400 flex-shrink-0" />
+                      <span className="text-[9px] font-black text-rose-500 uppercase">Sin vehículos registrados para este concepto</span>
+                    </div>
+                  );
+                })()}
 
-                          {/* Valor + editar inline */}
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            {l.editandoValor ? (
-                              <>
-                                <div className="relative w-24">
-                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
-                                  <input type="number" inputMode="numeric" autoFocus
-                                    className="w-full bg-slate-50 border border-emerald-300 p-2 pl-6 rounded-lg text-sm font-black outline-none focus:border-emerald-500"
-                                    placeholder={l.valorSugerido.toString()}
-                                    value={l.valorPersonalizado}
-                                    onChange={e => setLineasAnticipo(prev => prev.map(x =>
-                                      x.id === l.id ? { ...x, valorPersonalizado: e.target.value } : x
-                                    ))}
-                                  />
-                                </div>
+                <button type="button" onClick={agregarLineaAnticipo}
+                  disabled={!nuevaLinea.concepto_id || !nuevaLinea.mes}
+                  className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-30 text-white font-black py-3 rounded-xl text-[10px] uppercase tracking-widest transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                  <Plus size={12} /> Agregar al recibo
+                </button>
+              </div>
+
+              {/* ── Lista de conceptos agregados ── */}
+              {lineasAnticipo.length > 0 ? (
+                <div className="px-4 sm:px-5 space-y-2">
+                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest pt-1">
+                    Conceptos en este recibo ({lineasAnticipo.length})
+                  </p>
+                  {lineasAnticipo.map((l, idx) => {
+                    const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id));
+                    const valorFinal = getValorLinea(l);
+                    const esPersonalizado = Number(l.valorPersonalizado) > 0;
+                    return (
+                      <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                        <span className="w-6 h-6 bg-amber-100 text-amber-700 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-black">
+                          {idx + 1}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-black text-slate-900 uppercase leading-tight">{c?.nombre}</p>
+                          <p className="text-[9px] text-amber-600 font-bold">{mesLabel(l.mes)}</p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {l.editandoValor ? (
+                            <>
+                              <div className="relative w-24">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
+                                <input type="number" inputMode="numeric" autoFocus
+                                  className="w-full bg-slate-50 border border-emerald-300 p-2 pl-6 rounded-lg text-sm font-black outline-none focus:border-emerald-500"
+                                  placeholder={l.valorSugerido.toString()}
+                                  value={l.valorPersonalizado}
+                                  onChange={e => setLineasAnticipo(prev => prev.map(x =>
+                                    x.id === l.id ? { ...x, valorPersonalizado: e.target.value } : x
+                                  ))}
+                                />
+                              </div>
+                              <button type="button"
+                                onClick={() => setLineasAnticipo(prev => prev.map(x =>
+                                  x.id === l.id ? { ...x, editandoValor: false } : x
+                                ))}
+                                className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-1.5 rounded-lg hover:bg-emerald-100 whitespace-nowrap">
+                                OK
+                              </button>
+                            </>
+                          ) : (
+                            <div className="text-right">
+                              <div className="flex items-center gap-1">
+                                <span className={`text-sm font-black tabular-nums ${esPersonalizado ? "text-emerald-700" : "text-amber-700"}`}>
+                                  ${valorFinal.toLocaleString("es-CO")}
+                                </span>
                                 <button type="button"
                                   onClick={() => setLineasAnticipo(prev => prev.map(x =>
-                                    x.id === l.id ? { ...x, editandoValor: false } : x
+                                    x.id === l.id ? { ...x, editandoValor: true } : x
                                   ))}
-                                  className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-1.5 rounded-lg hover:bg-emerald-100 whitespace-nowrap">
-                                  OK
+                                  className="text-slate-300 hover:text-amber-500 transition-colors p-0.5">
+                                  <Pencil size={10} />
                                 </button>
-                              </>
-                            ) : (
-                              <div className="text-right">
-                                <div className="flex items-center gap-1">
-                                  <span className={`text-sm font-black tabular-nums ${esPersonalizado ? "text-emerald-700" : "text-amber-700"}`}>
-                                    ${valorFinal.toLocaleString("es-CO")}
-                                  </span>
-                                  <button type="button"
-                                    onClick={() => setLineasAnticipo(prev => prev.map(x =>
-                                      x.id === l.id ? { ...x, editandoValor: true } : x
-                                    ))}
-                                    className="text-slate-300 hover:text-amber-500 transition-colors p-0.5">
-                                    <Pencil size={10} />
-                                  </button>
-                                </div>
-                                {esPersonalizado && (
-                                  <p className="text-[8px] text-slate-400">sugerido ${l.valorSugerido.toLocaleString("es-CO")}</p>
-                                )}
                               </div>
-                            )}
-                          </div>
-
-                          <button type="button"
-                            onClick={() => setLineasAnticipo(prev => prev.filter(x => x.id !== l.id))}
-                            className="text-slate-200 hover:text-rose-500 transition-colors flex-shrink-0 p-1">
-                            <Trash2 size={14} />
-                          </button>
+                              {esPersonalizado && (
+                                <p className="text-[8px] text-slate-400">sugerido ${l.valorSugerido.toLocaleString("es-CO")}</p>
+                              )}
+                            </div>
+                          )}
                         </div>
-                      );
-                    })}
 
-                    {/* Total */}
-                    <div className="bg-amber-500 rounded-xl px-4 py-3 flex items-center justify-between">
-                      <span className="text-[9px] font-black text-amber-100 uppercase tracking-widest">Total anticipo</span>
-                      <span className="text-lg font-black text-white tabular-nums">${totalAnticipo.toLocaleString("es-CO")}</span>
-                    </div>
+                        <button type="button"
+                          onClick={() => setLineasAnticipo(prev => prev.filter(x => x.id !== l.id))}
+                          className="text-slate-200 hover:text-rose-500 transition-colors flex-shrink-0 p-1">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div className="bg-amber-500 rounded-xl px-4 py-3 flex items-center justify-between">
+                    <span className="text-[9px] font-black text-amber-100 uppercase tracking-widest">Total anticipo</span>
+                    <span className="text-lg font-black text-white tabular-nums">${totalAnticipo.toLocaleString("es-CO")}</span>
                   </div>
-                ) : (
+                </div>
+              ) : (
+                <div className="px-4 sm:px-5">
                   <div className="py-4 text-center border border-dashed border-amber-200 rounded-xl bg-amber-50/40">
                     <Clock size={18} className="text-amber-300 mx-auto mb-1.5" />
                     <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
                       Agrega al menos un concepto arriba
                     </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* ══ BOTÓN FINAL ════════════════════════════════════════ */}
-              <div className="px-4 sm:px-5 pb-5 pt-2">
+              <div className="px-4 sm:px-5 pb-5 pt-4">
                 <div className="bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-3 flex items-start gap-2">
                   <Clock size={13} className="text-amber-500 mt-0.5 flex-shrink-0" />
                   <p className="text-[9px] font-bold text-amber-700 leading-relaxed">
