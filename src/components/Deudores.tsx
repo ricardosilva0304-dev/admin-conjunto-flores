@@ -7,12 +7,15 @@ import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight,
-  TrendingDown, BadgeCheck, AlertTriangle, History
+  TrendingDown, BadgeCheck, AlertTriangle, History,
+  UserPlus, Edit, Trash2, Phone, AtSign
 } from "lucide-react";
 
 import EstadoCuenta from "./EstadoCuenta";
 import CuentaCobro from "./CuentaCobro";
 import HistorialPagosAnual from "./HistorialPagosAnual";
+import ResidenteFormModal from "./ResidenteFormModal";
+import { CarIcon, MotoIcon, BikeIcon, VehicleMiniBadge } from "./vehicleIcons";
 
 export default function Deudores({ role }: { role?: string }) {
   const [residentes, setResidentes] = useState<any[]>([]);
@@ -30,6 +33,26 @@ export default function Deudores({ role }: { role?: string }) {
   const [formManual, setFormManual] = useState({
     residente_id: "", concepto: "", mes: mesColStr(), valor: ""
   });
+
+  // ── Edición/creación de residentes (fusionado desde la sección Residentes) ──
+  const [showResidenteModal, setShowResidenteModal] = useState(false);
+  const [residenteEditando, setResidenteEditando] = useState<any>(null);
+
+  function abrirNuevoResidente() {
+    setResidenteEditando(null);
+    setShowResidenteModal(true);
+  }
+  function abrirEditarResidente(res: any) {
+    setResidenteEditando(res);
+    setShowResidenteModal(true);
+  }
+  async function eliminarResidente(res: any) {
+    if (role === "contador") return alert("No tienes permiso para eliminar residentes.");
+    if (!confirm(`¿Eliminar a ${res.nombre} (${res.torre} - ${res.apartamento})? Esta acción no se puede deshacer.`)) return;
+    const { error } = await supabase.from("residentes").delete().eq("id", res.id);
+    if (error) alert("Error al eliminar: " + error.message);
+    else cargarInformacion();
+  }
 
   useEffect(() => {
     cargarInformacion();
@@ -161,8 +184,8 @@ export default function Deudores({ role }: { role?: string }) {
       {/* ── FILTROS ─────────────────────────────────────────────────── */}
       <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
 
-        {/* Buscador + botón cargo */}
-        <div className="flex gap-2">
+        {/* Buscador + botones */}
+        <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1 group">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors pointer-events-none" size={15} />
             <input
@@ -173,14 +196,24 @@ export default function Deudores({ role }: { role?: string }) {
             />
           </div>
           {role !== "contador" && (
-            <button
-              onClick={() => setShowManualModal(true)}
-              className="flex-shrink-0 flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
-            >
-              <Plus size={13} />
-              <span className="hidden sm:inline">Cargo Manual</span>
-              <span className="sm:hidden">Cargo</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={abrirNuevoResidente}
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-black text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+              >
+                <UserPlus size={13} />
+                <span className="hidden sm:inline">Nuevo Residente</span>
+                <span className="sm:hidden">Residente</span>
+              </button>
+              <button
+                onClick={() => setShowManualModal(true)}
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+              >
+                <Plus size={13} />
+                <span className="hidden sm:inline">Cargo Manual</span>
+                <span className="sm:hidden">Cargo</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -200,8 +233,8 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroTorre(key)}
                 className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white"
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
                 {label}
@@ -224,11 +257,11 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroEstado(key)}
                 className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroEstado === key
-                  ? key === "MORA" ? "bg-rose-600 text-white shadow-sm"
-                    : key === "FAVOR" ? "bg-emerald-600 text-white shadow-sm"
-                      : key === "ALDIA" ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-800 hover:bg-white"
+                    ? key === "MORA" ? "bg-rose-600 text-white shadow-sm"
+                      : key === "FAVOR" ? "bg-emerald-600 text-white shadow-sm"
+                        : key === "ALDIA" ? "bg-blue-600 text-white shadow-sm"
+                          : "bg-slate-900 text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
                 {label}
@@ -263,28 +296,47 @@ export default function Deudores({ role }: { role?: string }) {
               <div
                 key={res.id}
                 className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300"
-                  : esFavor ? "border-slate-200 hover:border-emerald-200"
-                    : "border-slate-100 hover:border-slate-200"
+                    : esFavor ? "border-slate-200 hover:border-emerald-200"
+                      : "border-slate-100 hover:border-slate-200"
                   }`}
               >
-                {/* Franja superior — unidad + estado, fondo siempre blanco/slate */}
-                <div className="px-4 pt-4 pb-0 flex items-center justify-between">
+                {/* Franja superior — unidad + estado + acciones de residente */}
+                <div className="px-4 pt-4 pb-0 flex items-center justify-between gap-2">
                   <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                     {/* Badge unidad */}
                     <span className={`shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] border whitespace-nowrap ${esMora ? "bg-slate-50 text-slate-700 border-slate-200"
-                      : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
-                        : "bg-slate-50 text-slate-500 border-slate-200"
+                        : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
+                          : "bg-slate-50 text-slate-500 border-slate-200"
                       }`}>
                       {torreNum}-{res.apartamento}
                     </span>
                     {/* Estado pill */}
                     <span className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full border whitespace-nowrap ${esMora ? "bg-white text-slate-500 border-slate-200"
-                      : esFavor ? "bg-white text-emerald-600 border-emerald-200"
-                        : "bg-white text-slate-400 border-slate-200"
+                        : esFavor ? "bg-white text-emerald-600 border-emerald-200"
+                          : "bg-white text-slate-400 border-slate-200"
                       }`}>
                       {esMora ? "En mora" : esFavor ? "Saldo a favor" : "Paz y salvo"}
                     </span>
                   </div>
+                  {/* Editar / Eliminar residente */}
+                  {role !== "contador" && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        title="Editar residente"
+                        onClick={() => abrirEditarResidente(res)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                      >
+                        <Edit size={14} />
+                      </button>
+                      <button
+                        title="Eliminar residente"
+                        onClick={() => eliminarResidente(res)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Cuerpo principal — nombre grande + monto */}
@@ -296,10 +348,10 @@ export default function Deudores({ role }: { role?: string }) {
                   </h3>
 
                   {/* Monto sin signo negativo */}
-                  <div className="flex items-baseline gap-1.5 mb-4">
+                  <div className="flex items-baseline gap-1.5 mb-3">
                     <span className={`font-black tabular-nums text-2xl sm:text-3xl leading-none ${esMora ? "text-rose-500"
-                      : esFavor ? "text-emerald-500"
-                        : "text-slate-300"
+                        : esFavor ? "text-emerald-500"
+                          : "text-slate-300"
                       }`}>
                       ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
                     </span>
@@ -313,6 +365,36 @@ export default function Deudores({ role }: { role?: string }) {
                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">paz y salvo</span>
                     )}
                   </div>
+
+                  {/* Contacto + vehículos — siempre visibles */}
+                  {(res.celular || res.email || res.torre !== "Torre 1") && (
+                    <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-3 min-w-0">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        {res.celular && (
+                          <span className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600 truncate">
+                            <Phone size={11} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{res.celular}</span>
+                          </span>
+                        )}
+                        {res.email && (
+                          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 min-w-0">
+                            <AtSign size={11} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{res.email}</span>
+                          </span>
+                        )}
+                        {!res.celular && !res.email && (
+                          <span className="text-[10px] font-semibold text-slate-300 italic">Sin datos de contacto</span>
+                        )}
+                      </div>
+                      {res.torre !== "Torre 1" && (
+                        <div className="flex items-center gap-2.5 shrink-0 pl-2 border-l border-slate-200">
+                          <VehicleMiniBadge icon={CarIcon} count={res.carros || 0} activeColor="text-emerald-600" />
+                          <VehicleMiniBadge icon={MotoIcon} count={res.motos || 0} activeColor="text-amber-600" />
+                          <VehicleMiniBadge icon={BikeIcon} count={res.bicis || 0} activeColor="text-blue-600" />
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Botones de acción */}
                   <div className="grid grid-cols-2 gap-2 items-stretch">
@@ -329,8 +411,8 @@ export default function Deudores({ role }: { role?: string }) {
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
                       className={`flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-xl transition-all active:scale-95 ${esMora
-                        ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
-                        : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
+                          ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
+                          : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
                       <DollarSign size={14} className="shrink-0" />
@@ -375,6 +457,16 @@ export default function Deudores({ role }: { role?: string }) {
         <HistorialPagosAnual
           residente={historialResidente}
           onClose={() => setHistorialResidente(null)}
+        />
+      )}
+      {showResidenteModal && (
+        <ResidenteFormModal
+          key={residenteEditando?.id ?? "nuevo"}
+          role={role}
+          residenteEditando={residenteEditando}
+          residentesExistentes={residentes}
+          onClose={() => setShowResidenteModal(false)}
+          onGuardado={cargarInformacion}
         />
       )}
 

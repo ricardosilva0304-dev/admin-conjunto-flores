@@ -45,7 +45,6 @@ export const navGroups: NavGroup[] = [
     id: "comunidad",
     label: "Comunidad",
     children: [
-      { id: "residentes", label: "Residentes" },
       { id: "zonas", label: "Zonas Comunes" },
       { id: "documentos", label: "Documentos" },
     ],

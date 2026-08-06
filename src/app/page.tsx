@@ -4,7 +4,6 @@ import { supabase } from "@/lib/supabase";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
 import Sidebar from "@/components/Sidebar";
-import Residentes from "@/components/Residentes";
 import Configuracion from "@/components/Configuracion";
 import ZonasComunes from "@/components/ZonasComunes";
 import Causacion from "@/components/Causacion";
@@ -18,6 +17,8 @@ import BalanceHistorial from "@/components/BalanceHistorial";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
 import GlobalSearch from "@/components/GlobalSearch";
+import GroupTabs from "@/components/GroupTabs";
+import { findGroupByTab } from "@/lib/navConfig";
 
 // --- ICONOS ---
 import {
@@ -134,7 +135,6 @@ export default function App() {
     causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
     egresos: { label: "Gestión de Gastos", labelShort: "Egresos", icon: <LogOut size={20} strokeWidth={2.5} /> },
     deudores: { label: "Control Cartera", labelShort: "Cartera", icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
-    residentes: { label: "Base Residentes", labelShort: "Residentes", icon: <Users size={20} strokeWidth={2.5} /> },
     documentos: { label: "Documentos", labelShort: "Docs", icon: <FolderOpen size={20} strokeWidth={2.5} /> },
     zonas: { label: "Reservas Áreas", labelShort: "Zonas", icon: <MapPin size={20} strokeWidth={2.5} /> },
     reportes: { label: "Reporte Mensual", labelShort: "Reportes", icon: <BarChart3 size={20} strokeWidth={2.5} /> },
@@ -143,6 +143,7 @@ export default function App() {
   };
 
   const currentMeta = sectionMeta[activeTab] || { label: activeTab, labelShort: activeTab, icon: <Info size={20} /> };
+  const activeGroup = findGroupByTab(activeTab);
 
   // ── LOADING inicial ────────────────────────────────────────────────
   if (authLoading) {
@@ -284,6 +285,12 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          {activeGroup && (
+            <div className="-mx-3 md:-mx-8 -mb-2.5 md:-mb-3 mt-2.5 md:mt-3">
+              <GroupTabs group={activeGroup} activeTab={activeTab} setActiveTab={setActiveTab} />
+            </div>
+          )}
         </header>
 
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
@@ -296,7 +303,6 @@ export default function App() {
           {activeTab === "causacion" && <Causacion role={userRole} />}
           {activeTab === "egresos" && <Egresos role={userRole} />}
           {activeTab === "deudores" && <Deudores role={userRole} />}
-          {activeTab === "residentes" && <Residentes role={userRole} />}
           {activeTab === "documentos" && <Documentos role={userRole} />}
           {activeTab === "zonas" && <ZonasComunes />}
           {activeTab === "reportes" && <Reportes />}
