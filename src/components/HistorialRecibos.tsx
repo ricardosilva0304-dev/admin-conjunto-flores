@@ -235,12 +235,13 @@ export default function HistorialRecibos() {
 
   const torres = ORDEN_TORRES.filter(t => porTorre[t]?.length > 0 || filtroTorre === "TODAS");
 
-  // ── TARJETA DE UNIDAD (grilla) ───────────────────────────────────────────
+  // ── TARJETA DE UNIDAD (grilla) — estilo expediente/carpeta ───────────────
   function renderCarpeta(grupo: any, apto: string) {
     const torreNum = grupo.info.torre?.slice(-1) ?? "?";
-    const unidadCorta = `${torreNum} - ${apto}`;
+    const unidadCorta = `T${torreNum}-${apto}`;
     const nombreCompleto = grupo.info.nombre ?? "";
     const iniciales = nombreCompleto.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase();
+    const numRecibos = grupo.pagos.length;
     const destacar = busquedaEsRecibo && grupo.pagos.some((p: any) =>
       p.numero_recibo?.toLowerCase().includes(busqueda.toLowerCase().trim())
     );
@@ -249,35 +250,61 @@ export default function HistorialRecibos() {
       <button
         key={grupo.info.id}
         onClick={() => setUnidadModalId(grupo.info.id)}
-        className={`group relative flex flex-col items-center text-center gap-2.5 rounded-2xl border bg-white p-4 sm:p-5 text-left transition-all duration-200 hover:-translate-y-0.5
+        className={`group relative flex h-full flex-col rounded-xl border bg-white text-left overflow-hidden transition-all duration-200 hover:-translate-y-0.5
           ${destacar
-            ? "border-emerald-300 ring-2 ring-emerald-400/20 shadow-md"
-            : "border-slate-200 hover:border-emerald-300/60 hover:shadow-lg hover:shadow-emerald-900/5"
+            ? "border-emerald-300 ring-2 ring-emerald-400/25 shadow-md shadow-emerald-900/5"
+            : "border-slate-200 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/[0.06]"
           }`}
       >
-        {/* Avatar con degradado de marca */}
-        <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center font-black text-base text-white shrink-0
-          bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 shadow-sm shadow-emerald-900/20 group-hover:shadow-emerald-900/30 transition-shadow">
-          {iniciales || <FileText size={20} />}
+        {/* Pestaña superior tipo carpeta */}
+        <div className={`h-1 w-full shrink-0 transition-colors
+          ${destacar ? "bg-emerald-500" : "bg-slate-200 group-hover:bg-emerald-500"}`}
+        />
+
+        <div className="flex flex-col gap-2.5 p-3 sm:p-4 flex-1">
+          {/* Encabezado: ícono de carpeta + código de unidad */}
+          <div className="flex items-center justify-between gap-2">
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border transition-colors
+              ${destacar
+                ? "bg-emerald-50 border-emerald-100 text-emerald-600"
+                : "bg-slate-50 border-slate-100 text-slate-400 group-hover:text-emerald-600 group-hover:bg-emerald-50 group-hover:border-emerald-100"
+              }`}>
+              <FolderOpen size={17} strokeWidth={2.2} />
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md tabular-nums tracking-wide">
+              {unidadCorta}
+            </span>
+          </div>
+
+          {/* Nombre del residente */}
+          <div className="flex-1 flex items-start gap-2">
+            <span className="flex mt-0.5 w-6 h-6 rounded-md bg-slate-900 text-white text-[9px] font-black items-center justify-center shrink-0">
+              {iniciales || <FileText size={11} />}
+            </span>
+            <p className="text-[12.5px] sm:text-[13px] font-bold text-slate-800 leading-snug line-clamp-2 min-h-[2.2em]">
+              {nombreCompleto}
+            </p>
+          </div>
+
+          {/* Conteo de recibos */}
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+            <Receipt size={12} className="text-slate-300" />
+            {numRecibos} recibo{numRecibos !== 1 ? "s" : ""}
+          </div>
         </div>
 
-        <p className="text-[11px] font-black text-emerald-600/80 tracking-widest uppercase">
-          {unidadCorta}
-        </p>
-
-        <p className="text-sm font-black text-slate-900 uppercase leading-tight line-clamp-2 px-1 min-h-[2.25rem] flex items-center">
-          {nombreCompleto}
-        </p>
-
-        <span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-100">
-          <Receipt size={11} />
-          {grupo.pagos.length} recibo{grupo.pagos.length !== 1 ? "s" : ""}
-        </span>
-
-        <div className="w-full mt-1.5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white flex items-center justify-center gap-1.5
-          bg-slate-900 group-hover:bg-emerald-600 transition-colors">
-          Ver recibos
-          <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+        {/* Pie: acción */}
+        <div className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-t transition-colors
+          ${destacar
+            ? "border-emerald-100 bg-emerald-50/60"
+            : "border-slate-100 bg-slate-50/60 group-hover:bg-emerald-50/50 group-hover:border-emerald-100"
+          }`}>
+          <span className={`text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide transition-colors
+            ${destacar ? "text-emerald-700" : "text-slate-500 group-hover:text-emerald-700"}`}>
+            Ver expediente
+          </span>
+          <ChevronRight size={14} className={`shrink-0 transition-all
+            ${destacar ? "text-emerald-500" : "text-slate-300 group-hover:text-emerald-500 group-hover:translate-x-0.5"}`} />
         </div>
       </button>
     );
@@ -350,8 +377,9 @@ export default function HistorialRecibos() {
                     const grupo = mapaGrupo[`Torre 1__${apto}`];
                     if (!grupo) {
                       return (
-                        <div key={apto} className="h-24 bg-slate-50 border border-dashed border-slate-100 rounded-2xl flex items-center justify-center">
-                          <span className="text-[10px] font-bold text-slate-200">{apto}</span>
+                        <div key={apto} className="h-full min-h-[120px] bg-slate-50/60 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1">
+                          <FolderOpen size={16} className="text-slate-200" />
+                          <span className="text-[10px] font-bold text-slate-300 tracking-wide">Apto {apto}</span>
                         </div>
                       );
                     }
@@ -368,8 +396,9 @@ export default function HistorialRecibos() {
                       const grupo = mapaGrupo[key];
                       if (!grupo) {
                         return (
-                          <div key={`${piso}-${col}`} className="h-24 bg-slate-50 border border-dashed border-slate-100 rounded-2xl flex items-center justify-center">
-                            <span className="text-[10px] font-bold text-slate-200 uppercase">{apto}</span>
+                          <div key={`${piso}-${col}`} className="h-full min-h-[120px] bg-slate-50/60 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1">
+                            <FolderOpen size={16} className="text-slate-200" />
+                            <span className="text-[10px] font-bold text-slate-300 tracking-wide uppercase">Apto {apto}</span>
                           </div>
                         );
                       }
