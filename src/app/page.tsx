@@ -17,8 +17,6 @@ import BalanceHistorial from "@/components/BalanceHistorial";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
 import GlobalSearch from "@/components/GlobalSearch";
-import GroupTabs from "@/components/GroupTabs";
-import { findGroupByTab } from "@/lib/navConfig";
 
 // --- ICONOS ---
 import {
@@ -143,7 +141,6 @@ export default function App() {
   };
 
   const currentMeta = sectionMeta[activeTab] || { label: activeTab, labelShort: activeTab, icon: <Info size={20} /> };
-  const activeGroup = findGroupByTab(activeTab);
 
   // ── LOADING inicial ────────────────────────────────────────────────
   if (authLoading) {
@@ -285,12 +282,6 @@ export default function App() {
               </div>
             </div>
           </div>
-
-          {activeGroup && (
-            <div className="-mx-3 md:-mx-8 -mb-2.5 md:-mb-3 mt-2.5 md:mt-3">
-              <GroupTabs group={activeGroup} activeTab={activeTab} setActiveTab={setActiveTab} />
-            </div>
-          )}
         </header>
 
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
