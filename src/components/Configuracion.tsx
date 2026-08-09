@@ -6,7 +6,7 @@ import {
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
   Hash, Sparkles, GripVertical, Info,
 } from "lucide-react";
-import { LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad } from "@/lib/useConfigGlobal";
+import { LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal } from "@/lib/useConfigGlobal";
 import { hexToRgba, formatearUnidad } from "@/lib/utils";
 
 // Paleta de colores sugeridos para el acento de la plataforma
@@ -23,7 +23,14 @@ const COLORES_SUGERIDOS = [
   "#64748b", // slate (neutro)
 ];
 
-export default function Configuracion({ role }: { role?: string }) {
+interface ConfiguracionProps {
+  role?: string;
+  /** Notifica a la app (Sidebar, encabezado, etc.) un cambio en la config global
+   *  para que se refleje al instante, sin esperar a Supabase Realtime. */
+  onConfigChange?: (cambios: Partial<ConfigGlobal>) => void;
+}
+
+export default function Configuracion({ role, onConfigChange }: ConfiguracionProps) {
   const [conceptos, setConceptos] = useState<any[]>([]);
   const [tasaMora, setTasaMora] = useState("");
   const [loading, setLoading] = useState(true);
@@ -97,10 +104,13 @@ export default function Configuracion({ role }: { role?: string }) {
   // ══════════════════════════════════════════════════════════════════
   async function actualizarColor(hex: string) {
     setColorAcento(hex);
+    // Refleja el color al instante en el resto de la app (sidebar, encabezado, etc.)
+    onConfigChange?.({ colorAcento: hex });
     if (role === 'contador') return;
     setGuardandoColor(true);
     try {
-      await supabase.from("configuracion_global").update({ color_acento: hex }).eq("id", 1);
+      const { error } = await supabase.from("configuracion_global").update({ color_acento: hex }).eq("id", 1);
+      if (error) throw error;
     } catch (e: any) {
       alert("No se pudo guardar el color: " + e.message);
     } finally {

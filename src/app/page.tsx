@@ -40,7 +40,7 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [userRole, setUserRole] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const { config } = useConfigGlobal();
+  const { config, actualizarLocal } = useConfigGlobal();
 
   // ── RESTAURAR SESIÓN AL RECARGAR ──────────────────────────────────────────
   useEffect(() => {
@@ -304,7 +304,7 @@ export default function App() {
           {activeTab === "documentos" && <Documentos role={userRole} />}
           {activeTab === "zonas" && <ZonasComunes />}
           {activeTab === "reportes" && <Reportes />}
-          {activeTab === "config" && <Configuracion role={userRole} />}
+          {activeTab === "config" && <Configuracion role={userRole} onConfigChange={actualizarLocal} />}
           {activeTab === "portal" && <AdminPortal />}
 
           {!sectionMeta[activeTab] && (

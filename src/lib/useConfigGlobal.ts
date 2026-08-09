@@ -97,5 +97,12 @@ export function useConfigGlobal() {
     return () => { supabase.removeChannel(canal); };
   }, []);
 
-  return { config, loading, refrescar: cargar };
+  // Permite que otros componentes (p. ej. Configuración) reflejen un cambio
+  // de inmediato en toda la app, sin esperar al round-trip de Supabase
+  // Realtime (que puede no estar habilitado o tardar unos segundos).
+  function actualizarLocal(cambios: Partial<ConfigGlobal>) {
+    setConfig(prev => ({ ...prev, ...cambios }));
+  }
+
+  return { config, loading, refrescar: cargar, actualizarLocal };
 }
