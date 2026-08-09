@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { useConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 import { hexToRgba } from "@/lib/utils";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
@@ -24,7 +24,7 @@ import {
   Lock, Fingerprint, Loader2,
   LayoutDashboard, Settings, Users, MapPin, Zap,
   PieChart, Wallet, LogOut, UserCircle2, BarChart3, Receipt,
-  Menu, Info, Calendar, FolderOpen, Globe,
+  Menu, Info, Calendar, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
 } from "lucide-react";
 
 export default function App() {
@@ -40,6 +40,7 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [userRole, setUserRole] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { config, actualizarLocal } = useConfigGlobal();
 
   // ── RESTAURAR SESIÓN AL RECARGAR ──────────────────────────────────────────
@@ -154,58 +155,127 @@ export default function App() {
 
   // ── LOGIN ──────────────────────────────────────────────────────────
   if (!isLoggedIn) {
-    return (
-      <main className="min-h-screen bg-[#09090b] flex items-center justify-center p-6 relative overflow-hidden font-sans text-white">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/10 blur-[130px] rounded-full"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-emerald-500/5 blur-[130px] rounded-full"></div>
+    const acento = config.colorAcento;
+    const tieneLogo = config.logoUrl && config.logoUrl !== LOGO_GENERICO;
 
-        <div className="w-full max-w-[420px] z-10 animate-in fade-in zoom-in-95 duration-700">
-          <div className="flex flex-col items-center mb-10">
-            <div className="w-20 h-20 bg-gradient-to-tr from-emerald-600 to-emerald-400 rounded-[2rem] flex items-center justify-center shadow-2xl shadow-emerald-500/20 mb-8 rotate-3 transition-all hover:rotate-0 duration-500">
-              <Fingerprint className="text-black" size={42} strokeWidth={2.5} />
+    return (
+      <main
+        className="min-h-screen bg-[#09090b] flex items-center justify-center p-5 xs:p-6 relative overflow-hidden font-sans text-white"
+        style={{ ["--accent" as any]: acento }}
+      >
+        {/* Halos de fondo con el color de acento configurado */}
+        <div
+          className="absolute top-[-15%] left-[-15%] w-[70%] h-[70%] blur-[110px] rounded-full pointer-events-none"
+          style={{ backgroundColor: hexToRgba(acento, 0.14) }}
+        ></div>
+        <div
+          className="absolute bottom-[-15%] right-[-15%] w-[70%] h-[70%] blur-[110px] rounded-full pointer-events-none"
+          style={{ backgroundColor: hexToRgba(acento, 0.07) }}
+        ></div>
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[size:24px_24px]"></div>
+
+        <div className="w-full max-w-[400px] sm:max-w-[420px] z-10 animate-in fade-in zoom-in-95 duration-700">
+
+          {/* MARCA */}
+          <div className="flex flex-col items-center mb-8 sm:mb-10">
+            <div
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 overflow-hidden flex-shrink-0"
+              style={{
+                background: tieneLogo ? "#ffffff" : `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.55)})`,
+                boxShadow: `0 20px 45px -12px ${hexToRgba(acento, 0.4)}`,
+              }}
+            >
+              {tieneLogo ? (
+                <img src={config.logoUrl} alt="Logo" className="w-full h-full object-contain p-2.5" />
+              ) : (
+                <Fingerprint className="text-black" size={34} strokeWidth={2.5} />
+              )}
             </div>
-            <h1 className="text-4xl font-black tracking-tighter mb-2 italic">ADMIN.</h1>
-            <p className="text-zinc-500 font-bold uppercase text-[10px] tracking-[0.4em]">Parque de las Flores</p>
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tighter mb-2 italic text-center leading-none">
+              ADMIN.
+            </h1>
+            <p className="text-zinc-500 font-bold uppercase text-[9px] sm:text-[10px] tracking-[0.3em] sm:tracking-[0.4em] text-center px-2 leading-relaxed">
+              {config.nombreConjunto || "Panel Administrativo"}
+            </p>
           </div>
 
-          <div className="bg-zinc-900/40 backdrop-blur-3xl border border-white/5 p-10 rounded-[3rem] shadow-2xl">
-            <form onSubmit={handleLogin} className="space-y-6">
+          {/* TARJETA DE ACCESO */}
+          <div className="bg-zinc-900/50 backdrop-blur-2xl border border-white/[0.06] p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] shadow-2xl">
+            <form onSubmit={handleLogin} className="space-y-5 sm:space-y-6">
               <div className="space-y-2">
-                <label className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.2em] ml-2">Correo Electrónico</label>
+                <label className="text-zinc-500 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ml-1.5">
+                  Correo Electrónico
+                </label>
                 <div className="relative group">
-                  <Fingerprint className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-emerald-500 transition-colors" size={20} />
+                  <Mail
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 transition-colors group-focus-within:text-[var(--accent)]"
+                    size={19}
+                  />
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     placeholder="usuario@correo.com"
-                    className="w-full bg-black/40 border border-white/5 text-white pl-12 pr-4 py-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/10 focus:border-emerald-500 font-bold transition-all"
+                    value={correo}
+                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
                     onChange={(e) => setCorreo(e.target.value)}
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.2em] ml-2">Clave Acceso</label>
+                <label className="text-zinc-500 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ml-1.5">
+                  Clave de Acceso
+                </label>
                 <div className="relative group">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-emerald-500 transition-colors" size={20} />
-                  <input type="password" required placeholder="••••••••" className="w-full bg-black/40 border border-white/5 text-white pl-12 pr-4 py-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/10 focus:border-emerald-500 font-bold transition-all" onChange={(e) => setPassword(e.target.value)} />
+                  <Lock
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 transition-colors group-focus-within:text-[var(--accent)]"
+                    size={19}
+                  />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setShowPassword(v => !v)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300 transition-colors"
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
                 </div>
               </div>
+
               {error && (
-                <p className="text-rose-500 text-center text-[11px] font-black bg-rose-500/10 py-4 rounded-2xl border border-rose-500/10">
+                <p className="text-rose-400 text-center text-[11px] font-black bg-rose-500/10 py-3.5 sm:py-4 rounded-2xl border border-rose-500/10 leading-relaxed px-3">
                   {error}
                 </p>
               )}
-              <button type="submit" disabled={loading} className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-5 rounded-2xl transition-all shadow-xl active:scale-95 disabled:opacity-30 uppercase tracking-widest text-xs">
-                {loading ? <Loader2 className="animate-spin mx-auto" /> : "Iniciar Gestión"}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full text-black font-black py-4 sm:py-5 rounded-2xl transition-all shadow-xl active:scale-95 disabled:opacity-40 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+                style={{ backgroundColor: acento, boxShadow: `0 20px 35px -12px ${hexToRgba(acento, 0.45)}` }}
+              >
+                {loading ? <Loader2 className="animate-spin" size={16} /> : <>Iniciar Gestión <ShieldCheck size={15} /></>}
               </button>
             </form>
           </div>
 
           {/* Link al portal de residentes */}
-          <p className="text-center mt-6 text-[11px] text-zinc-600">
+          <p className="text-center mt-6 text-[11px] text-zinc-600 px-4">
             ¿Eres residente?{" "}
-            <a href="/portal" className="text-emerald-400 font-bold hover:underline">
+            <a href="/portal" className="font-bold hover:underline transition-colors" style={{ color: acento }}>
               Ir al portal de residentes →
             </a>
           </p>
