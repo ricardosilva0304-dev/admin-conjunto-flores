@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck } from "lucide-react";
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
-import { hoyCol } from "@/lib/utils";
+import { hoyCol, formatearUnidad } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 // ── TIPOS ─────────────────────────────────────────────────────────────────────
@@ -307,7 +307,7 @@ export default function Documentos({ role }: { role?: string }) {
                                         </td>
                                         <td className="px-4 py-3 text-slate-500 hidden md:table-cell">{doc.fecha}</td>
                                         <td className="px-4 py-3 font-bold text-slate-700">
-                                            {doc.torre} – {doc.apartamento}
+                                            {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
                                         </td>
                                         <td className="px-4 py-3 text-slate-600 hidden lg:table-cell">{doc.residente}</td>
                                         <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[200px] truncate">{doc.motivo}</td>

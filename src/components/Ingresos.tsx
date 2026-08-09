@@ -2,7 +2,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
-import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Wallet, Loader2, X, Receipt,
   Calendar, ChevronRight, Hash, CreditCard,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
+  const { config } = useConfigGlobal();
   const [residentes, setResidentes] = useState<any[]>([]);
   const [deudas, setDeudas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -623,7 +625,7 @@ export default function Ingresos({ role }: { role?: string }) {
             className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-emerald-500 focus:ring-4 ring-emerald-500/10 transition-all placeholder:text-slate-400"
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
-              ? `${resSeleccionado.nombre} | T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`
+              ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
               : busqueda}
             onChange={e => { setBusqueda(e.target.value); setResSeleccionado(null); }}
           />
@@ -642,7 +644,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="p-2 space-y-0.5">
               {filteredRes.map(r => {
                 const deudaTotal = deudasPorResidente[r.id];
-                const unidad = `T${r.torre.slice(-1)}-${r.apartamento}`;
+                const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
                 const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
                 return (
                   <button key={r.id} onClick={() => cargarDeudasResidente(r)}
@@ -860,7 +862,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 <div className="min-w-0">
                   <h3 className="font-black text-white text-xs uppercase tracking-widest leading-none">Comprobante de Caja</h3>
                   <p className="text-[9px] font-bold text-slate-400 uppercase mt-1 truncate">
-                    {resSeleccionado.nombre} · T{resSeleccionado.torre.slice(-1)}-{resSeleccionado.apartamento}
+                    {resSeleccionado.nombre} · {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}
                   </p>
                 </div>
               </div>
@@ -972,7 +974,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   Cargo Extraordinario
                 </h3>
                 <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
-                  T{resSeleccionado.torre.slice(-1)}-{resSeleccionado.apartamento} · {resSeleccionado.nombre}
+                  {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)} · {resSeleccionado.nombre}
                 </p>
               </div>
               <button onClick={() => setShowManualModal(false)} className="p-2 rounded-xl text-slate-300 hover:text-rose-500 transition-colors">
@@ -1039,7 +1041,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   Pagos Anticipados
                 </h3>
                 <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
-                  {resSeleccionado.nombre} · T{resSeleccionado.torre.slice(-1)}-{resSeleccionado.apartamento}
+                  {resSeleccionado.nombre} · {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}
                 </p>
               </div>
               <button onClick={() => setShowAnticipoModal(false)} className="p-2 rounded-xl text-slate-300 hover:text-rose-500 transition-colors">

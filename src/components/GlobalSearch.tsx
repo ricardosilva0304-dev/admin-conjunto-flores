@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { formatearUnidad } from "@/lib/utils";
 import {
   Search, X, User, Receipt, AlertTriangle,
   CalendarCheck, FileText, Loader2, ArrowRight,
@@ -160,12 +161,11 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
       residentes.forEach((r: any) => {
         const torreNum = r.torre?.replace(/[^0-9]/g, "") || "";
-        const unidad   = `T${torreNum}-${r.apartamento}`;
         found.push({
           id: `r-${r.id}`, type: "residente",
           title:    r.nombre,
-          subtitle: `${r.torre} · Apto ${r.apartamento}`,
-          meta:     unidad,
+          subtitle: formatearUnidad(r.torre, r.apartamento, config.formatoUnidad),
+          meta:     formatearUnidad(`T${torreNum}`, r.apartamento, config.formatoUnidad),
           tab:      "residentes",
         });
       });
@@ -196,7 +196,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             found.push({
               id: `p-${p.id}`, type: "pago",
               title:    `Recibo #${p.numero_recibo}`,
-              subtitle: res ? `${res.nombre} · T${torNum}-${res.apartamento}` : "—",
+              subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
               meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
               tab:      "recibos",
             });
@@ -232,7 +232,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             found.push({
               id: `p-${p.id}`, type: "pago",
               title:    `Recibo #${p.numero_recibo}`,
-              subtitle: res ? `${res.nombre} · T${torNum}-${res.apartamento}` : "—",
+              subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
               meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
               tab:      "recibos",
             });
@@ -275,7 +275,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             found.push({
               id: `d-${d.id}`, type: "deuda",
               title:    d.concepto_nombre,
-              subtitle: `${res.nombre} · T${torNum}-${res.apartamento}`,
+              subtitle: `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}`,
               meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
               tab:      "deudores",
             });
@@ -317,7 +317,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             found.push({
               id: `d-${d.id}`, type: "deuda",
               title:    d.concepto_nombre,
-              subtitle: `${res.nombre} · T${torNum}-${res.apartamento}`,
+              subtitle: `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}`,
               meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
               tab:      "deudores",
             });
@@ -354,10 +354,11 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       }
 
       reservas?.forEach((r: any) => {
+        const [ , unidadTorre, unidadApto ] = r.residente_unidad?.match(/^T?(\d+)-?(.*)$/i) || [];
         found.push({
           id: `z-${r.id}`, type: "reserva",
           title:    r.zona,
-          subtitle: `${r.residente_nombre} · ${r.residente_unidad}`,
+          subtitle: `${r.residente_nombre} · ${unidadTorre ? formatearUnidad(`T${unidadTorre}`, unidadApto, config.formatoUnidad) : (r.residente_unidad || "")}`,
           meta:     r.fecha,
           tab:      "zonas",
         });

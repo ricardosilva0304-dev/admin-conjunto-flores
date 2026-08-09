@@ -2,7 +2,7 @@
 import React, { useMemo, useRef } from "react";
 import { X, FileText } from "lucide-react";
 import { hoyCol } from "@/lib/utils";
-import { numeroALetras, calcularValorDeudaHoy, formatPeriodo } from "@/lib/utils";
+import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
@@ -84,7 +84,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
                       <div class="info-text">
                         <span class="total-label">Deudor:</span><br/>
                         <b>${residente.nombre || 'PROPIETARIO'}</b><br/>
-                        Unidad T${residente.torre.slice(-1)} - Apto ${residente.apartamento}
+                        Unidad ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
                       </div>
                       <div class="total-banner">
                         <span class="total-label">Saldo a la Fecha</span>
@@ -153,7 +153,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
               Documento de Cobro
             </h2>
             <p className="text-[9px] text-slate-500 font-bold tracking-widest">
-              T{residente.torre.slice(-1)} - {residente.apartamento}
+              {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
         </div>
@@ -202,7 +202,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
             <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase mb-0.5">Responsable</p>
             <h2 className="text-sm sm:text-base font-black uppercase leading-tight">{residente.nombre || "PROPIETARIO"}</h2>
             <p className="text-[9px] sm:text-xs font-bold text-slate-500 mt-0.5">
-              Unidad T{residente.torre.slice(-1)} - Apto {residente.apartamento}
+              Unidad {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
           <div className="text-left sm:text-right">

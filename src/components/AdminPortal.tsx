@@ -2,6 +2,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { hashPin } from "./portal/PortalContext";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { formatearUnidad } from "@/lib/utils";
 import {
   KeyRound, MessageSquare, Megaphone, Loader2, CheckCircle2,
   PlusCircle, X, Send, Trash2, Pin, Eye, EyeOff,
@@ -227,6 +229,7 @@ function AdjuntosVer({ adjuntos, legacyUrls }: {
 // GESTIÓN DE PINES
 // ─────────────────────────────────────────────────────────────────────────────
 function GestionPines() {
+  const { config } = useConfigGlobal();
   const [residentes, setResidentes] = useState<any[]>([]);
   const [sesiones, setSesiones] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -365,7 +368,7 @@ function GestionPines() {
               const tieneAcceso = !!ses;
               const activo = ses?.activo ?? false;
               const mostrarPin = showPin[r.id];
-              const unidad = `T${r.torre.slice(-1)}-${r.apartamento}`;
+              const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
               const esExito = exito === r.id;
               return (
                 <div key={r.id}
@@ -381,7 +384,7 @@ function GestionPines() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[12px] font-black text-slate-900 truncate leading-tight">{r.nombre.split(" ").slice(0, 2).join(" ")}</p>
-                      <p className="text-[10px] text-slate-400 font-medium">{r.torre} · Apto {r.apartamento}</p>
+                      <p className="text-[10px] text-slate-400 font-medium">{formatearUnidad(r.torre, r.apartamento, config.formatoUnidad)}</p>
                     </div>
                     {tieneAcceso && (
                       <button onClick={() => toggleActivo(r.id)} className="flex-shrink-0 transition-colors">
@@ -452,13 +455,14 @@ function GestionPines() {
 // GESTIÓN DE PQRS
 // ─────────────────────────────────────────────────────────────────────────────
 function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
+  const { config } = useConfigGlobal();
   const [abierto, setAbierto] = useState(false);
   const [respuesta, setRespuesta] = useState("");
   const [guardando, setGuardando] = useState(false);
   const archivosHook = useArchivos("pqrs/respuestas");
   const conf = ESTADO_CONFIG[p.estado] || ESTADO_CONFIG["Abierto"];
   const res = p.residentes;
-  const unidad = res ? `T${res.torre?.slice(-1)}-${res.apartamento}` : "—";
+  const unidad = res ? formatearUnidad(`T${res.torre?.slice(-1)}`, res.apartamento, config.formatoUnidad) : "—";
   const fecha = new Date(p.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
 
   // Normalizar adjuntos de la solicitud

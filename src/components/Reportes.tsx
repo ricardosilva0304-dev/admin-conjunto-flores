@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatearUnidad } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
 
@@ -192,10 +192,13 @@ export default function Reportes() {
     return [{ nombre: concepto, valor: montoTotal != null ? montoTotal.toLocaleString("es-CO") : null }];
   }
 
-  // "T7-401" -> "7 - 401"
+  // "T7-401" -> "7 - 401" o "7401", según el formato elegido en Configuración
   function formatUnidad(unidad: string | null | undefined) {
     if (!unidad) return "";
-    return unidad.replace(/^T/i, "").replace("-", " - ");
+    const m = unidad.match(/^T?(\d+)-(.+)$/i);
+    if (!m) return unidad;
+    const [, torreNum, apto] = m;
+    return formatearUnidad(torreNum, apto, config.formatoUnidad);
   }
 
   const handlePrint = () => {

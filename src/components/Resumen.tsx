@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, hoyCol, fechaColStr } from "@/lib/utils";
+import { calcularValorDeudaHoy, hoyCol, fechaColStr, formatearUnidad } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
     TrendingUp, TrendingDown, Wallet, AlertTriangle,
     LayoutGrid, Calendar, ChevronRight, Loader2,
@@ -14,6 +15,7 @@ interface ResumenProps {
 }
 
 export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
+    const { config } = useConfigGlobal();
     const [stats, setStats] = useState({
         ingresosMes: 0, egresosMes: 0, balanceMes: 0,
         carteraPendiente: 0, banco: 0, efectivo: 0
@@ -226,7 +228,10 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                             {renderRankIcon(i)}
                                         </div>
                                         <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-900 text-white rounded-lg sm:rounded-xl flex items-center justify-center font-black text-[7px] sm:text-[9px] flex-shrink-0 text-center leading-tight px-0.5">
-                                            {m.unidad}
+                                            {(() => {
+                                                const mu = m.unidad?.match(/^T?(\d+)-(.+)$/i);
+                                                return mu ? formatearUnidad(`T${mu[1]}`, mu[2], config.formatoUnidad) : m.unidad;
+                                            })()}
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-[9px] sm:text-xs font-black text-slate-800 uppercase truncate">

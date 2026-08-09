@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, fechaColStr } from "@/lib/utils";
+import { calcularValorDeudaHoy, fechaColStr, formatearUnidad } from "@/lib/utils";
 import { Printer, X, Loader2, Wallet, History, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
@@ -87,7 +87,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
           <div>
             <p className="text-[9px] font-black uppercase text-slate-400 leading-none">Estado de Cuenta</p>
             <h2 className="text-xs sm:text-sm font-black uppercase text-slate-800">
-              T{residente.torre.slice(-1)} - {residente.apartamento}
+              {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </h2>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
             <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase mb-0.5">Responsable</p>
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase leading-tight">{residente.nombre || 'PROPIETARIO'}</h2>
             <p className="text-[9px] sm:text-[10px] font-bold text-emerald-600 uppercase mt-0.5">
-              Unidad T{residente.torre.slice(-1)} - Apto {residente.apartamento}
+              Unidad {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 sm:px-8 text-left sm:text-right">

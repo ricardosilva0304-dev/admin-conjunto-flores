@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { fechaColStr } from "@/lib/utils";
+import { fechaColStr, formatearUnidad } from "@/lib/utils";
 import { Printer, X, Loader2, History, Receipt, Calendar, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
@@ -152,7 +152,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             <div>
               <p className="text-[9px] font-black uppercase text-slate-400 leading-none">Historial de Pagos</p>
               <h2 className="text-xs sm:text-sm font-black uppercase text-slate-800">
-                T{residente.torre?.slice(-1)} - {residente.apartamento}
+                {formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
               </h2>
             </div>
           </div>
@@ -245,7 +245,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase mb-0.5">Residente</p>
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase leading-tight">{residente.nombre || "PROPIETARIO"}</h2>
             <p className="text-[9px] sm:text-[10px] font-bold text-emerald-600 uppercase mt-0.5">
-              Unidad T{residente.torre?.slice(-1)} - Apto {residente.apartamento}
+              Unidad {formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full sm:w-auto">

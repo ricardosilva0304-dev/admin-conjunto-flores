@@ -9,17 +9,17 @@ import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 
 // Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
 const menuItems = [
-  { id: 'resumen',    label: 'Resumen',            icon: <LayoutDashboard size={18} /> },
-  { id: 'reportes',   label: 'Reportes Mensuales',  icon: <BarChart3 size={18} /> },
-  { id: 'ingresos',   label: 'Ingresos',            icon: <Wallet size={18} /> },
-  { id: 'recibos',    label: 'Historial Recibos',   icon: <Receipt size={18} /> },
-  { id: 'causacion',  label: 'Causación Mensual',   icon: <Zap size={18} /> },
-  { id: 'egresos',    label: 'Egresos',             icon: <LogOut size={18} className="rotate-180" /> },
-  { id: 'deudores',   label: 'Cartera & Mora',      icon: <UserCircle2 size={18} /> },
-  { id: 'documentos', label: 'Documentos',          icon: <FolderOpen size={18} /> },
-  { id: 'zonas',      label: 'Reservas Áreas',      icon: <MapPin size={18} /> },
-  { id: 'portal',     label: 'Portal Residentes',   icon: <Globe size={18} /> },
-  { id: 'config',     label: 'Configuración',       icon: <Settings size={18} /> },
+  { id: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={18} /> },
+  { id: 'reportes', label: 'Reportes Mensuales', icon: <BarChart3 size={18} /> },
+  { id: 'ingresos', label: 'Ingresos', icon: <Wallet size={18} /> },
+  { id: 'recibos', label: 'Historial Recibos', icon: <Receipt size={18} /> },
+  { id: 'causacion', label: 'Causación Mensual', icon: <Zap size={18} /> },
+  { id: 'egresos', label: 'Egresos', icon: <LogOut size={18} className="rotate-180" /> },
+  { id: 'deudores', label: 'Cartera & Mora', icon: <UserCircle2 size={18} /> },
+  { id: 'documentos', label: 'Documentos', icon: <FolderOpen size={18} /> },
+  { id: 'zonas', label: 'Reservas Áreas', icon: <MapPin size={18} /> },
+  { id: 'portal', label: 'Portal Residentes', icon: <Globe size={18} /> },
+  { id: 'config', label: 'Configuración', icon: <Settings size={18} /> },
 ];
 
 interface SidebarProps {
@@ -39,9 +39,9 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
     if (role === 'contador') {
       return ['resumen', 'recibos', 'deudores', 'reportes'].includes(item.id);
     }
-    return true; 
+    return true;
   });
-  
+
   return (
     <>
       {isOpen && (
@@ -86,7 +86,10 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
                     : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]"
                   }
                 `}
-                style={isActive ? { backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento } : undefined}
+                style={{
+                  ...(isActive ? { backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento } : {}),
+                  ["--accent" as any]: colorAcento,
+                }}
               >
                 {isActive && (
                   <div
@@ -95,7 +98,7 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
                   ></div>
                 )}
                 <span
-                  className={!isActive ? "group-hover:text-emerald-400" : ""}
+                  className={!isActive ? "group-hover:text-[var(--accent)]" : ""}
                   style={isActive ? { color: colorAcento } : undefined}
                 >
                   {item.icon}

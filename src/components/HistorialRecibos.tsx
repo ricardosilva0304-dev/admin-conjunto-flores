@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { formatearUnidad } from "@/lib/utils";
 
 export default function HistorialRecibos() {
   const { config } = useConfigGlobal();
@@ -434,7 +435,7 @@ export default function HistorialRecibos() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-black text-emerald-100 tracking-widest uppercase">
-                    {grupoModal.info.torre} · Apto {grupoModal.info.apartamento}
+                    {formatearUnidad(grupoModal.info.torre, grupoModal.info.apartamento, config.formatoUnidad)}
                   </p>
                   <h3 className="text-base sm:text-lg font-black text-white uppercase leading-tight truncate">
                     {grupoModal.info.nombre}

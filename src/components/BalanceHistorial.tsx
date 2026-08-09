@@ -6,6 +6,7 @@ import {
   ArrowDownLeft, Printer
 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { formatearUnidad } from "@/lib/utils";
 
 export default function BalanceHistorial() {
   const { config } = useConfigGlobal();
@@ -394,7 +395,7 @@ export default function BalanceHistorial() {
                             {p.residentes?.nombre || "Residente"}
                             {(p.residentes?.torre || p.residentes?.apartamento) && (
                               <span className="text-slate-400 font-semibold normal-case text-[11px]">
-                                {" "}({p.residentes?.torre ? `${p.residentes.torre} - ` : ""}Apto {p.residentes?.apartamento})
+                                {" "}({formatearUnidad(p.residentes?.torre || "", p.residentes?.apartamento || "", config.formatoUnidad)})
                               </span>
                             )}
                           </p>

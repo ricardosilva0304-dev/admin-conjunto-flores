@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatearUnidad } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Zap, History, Trash2, Eye, X, Loader2,
   CheckCircle2, Calendar, Search, ChevronDown, ChevronUp, Printer,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 
 // ── IMPRESIÓN ─────────────────────────────────────────────────────────────────
-function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number) {
+function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number, formato: string = "guion") {
   const hoy = new Date();
   const fechaStr = hoy.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" }).toUpperCase();
   const torreIndex = (unidad: string) => {
@@ -30,12 +31,17 @@ function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (
   const totalPagado = deudasDetalle.reduce((acc, d) => acc + (Number(d.monto_original) - Number(d.saldo_pendiente)), 0);
   const totalUnidades = deudasDetalle.length;
   const totalPagadas = deudasDetalle.filter(d => Number(d.saldo_pendiente) === 0).length;
+  const unidadFmt = (unidad: string) => {
+    const m = unidad?.match(/^T?(\d+)-(.+)$/i);
+    if (!m) return unidad || "";
+    return formatearUnidad(`T${m[1]}`, m[2], formato);
+  };
   const filas = (lista: any[]) => lista.map(d => {
     const abonado = Number(d.monto_original) - Number(d.saldo_pendiente);
     const saldo = calcFn(d);
     const tieneAbono = abonado > 0;
     return `<tr>
-      <td class="uni">${d.unidad}</td>
+      <td class="uni">${unidadFmt(d.unidad)}</td>
       <td>${d.residentes?.nombre || "—"}</td>
       ${tieneAbono ? `<td class="num muted">Abonó: ${fmt(abonado)}</td>` : `<td></td>`}
       <td class="num debe">${fmt(saldo)}</td>
@@ -106,6 +112,13 @@ function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (
 }
 
 export default function Causacion({ role }: { role?: string }) {
+  const { config } = useConfigGlobal();
+  // "T5-101" -> "Torre 5 - 101" o "5101" según el formato elegido en Configuración
+  const dispUnidad = (unidad: string | null | undefined) => {
+    const m = unidad?.match(/^T?(\d+)-(.+)$/i);
+    if (!m) return unidad || "";
+    return formatearUnidad(`T${m[1]}`, m[2], config.formatoUnidad);
+  };
   const [conceptos, setConceptos] = useState<any[]>([]);
   const [residentes, setResidentes] = useState<any[]>([]);
   const [historial, setHistorial] = useState<any[]>([]);
@@ -574,7 +587,7 @@ export default function Causacion({ role }: { role?: string }) {
                       </div>
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0
                         ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                        T{r.torre?.slice(-1)}-{r.apartamento}
+                        {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-700 truncate">{r.nombre}</span>
                       {sel && <CheckCircle2 size={14} className="text-violet-500 ml-auto flex-shrink-0" />}
@@ -742,7 +755,7 @@ export default function Causacion({ role }: { role?: string }) {
                   </button>
                 )}
                 <button
-                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy)}
+                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
                   className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-900 text-white rounded-xl text-[10px] sm:text-xs font-black hover:bg-emerald-600 transition-all active:scale-95"
                 >
                   <Printer size={13} />
@@ -827,7 +840,7 @@ export default function Causacion({ role }: { role?: string }) {
                           <td className="px-4 sm:px-6 py-3">
                             <span className={`inline-block font-black text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg
                               ${pagado ? "bg-emerald-500 text-white" : "bg-slate-900 text-white"}`}>
-                              {d.unidad}
+                              {dispUnidad(d.unidad)}
                             </span>
                           </td>
                           <td className="px-2 py-3">
@@ -933,7 +946,7 @@ export default function Causacion({ role }: { role?: string }) {
                       </div>
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0
                         ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
-                        T{r.torre?.slice(-1)}-{r.apartamento}
+                        {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-700 truncate">{r.nombre}</span>
                     </button>

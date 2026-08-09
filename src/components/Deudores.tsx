@@ -1,8 +1,9 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatearUnidad } from "@/lib/utils";
 import { mesColStr } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
@@ -18,6 +19,7 @@ import ResidenteFormModal from "./ResidenteFormModal";
 import { CarIcon, MotoIcon, BikeIcon, VehicleMiniBadge } from "./vehicleIcons";
 
 export default function Deudores({ role }: { role?: string }) {
+  const { config } = useConfigGlobal();
   const [residentes, setResidentes] = useState<any[]>([]);
   const [deudas, setDeudas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -308,7 +310,7 @@ export default function Deudores({ role }: { role?: string }) {
                         : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
                           : "bg-slate-50 text-slate-500 border-slate-200"
                       }`}>
-                      {torreNum}-{res.apartamento}
+                      {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
                     </span>
                     {/* Estado pill */}
                     <span className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full border whitespace-nowrap ${esMora ? "bg-white text-slate-500 border-slate-200"
@@ -502,7 +504,7 @@ export default function Deudores({ role }: { role?: string }) {
                     className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-11 rounded-2xl outline-none font-bold text-sm focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
                     placeholder="Busca por Nombre o Apto (ej: 5-101)"
                     value={formManual.residente_id
-                      ? `${residentes.find(r => r.id === Number(formManual.residente_id))?.nombre} | T${residentes.find(r => r.id === Number(formManual.residente_id))?.torre.slice(-1)}-${residentes.find(r => r.id === Number(formManual.residente_id))?.apartamento}`
+                      ? `${residentes.find(r => r.id === Number(formManual.residente_id))?.nombre} | ${formatearUnidad(`T${residentes.find(r => r.id === Number(formManual.residente_id))?.torre.slice(-1)}`, residentes.find(r => r.id === Number(formManual.residente_id))?.apartamento, config.formatoUnidad)}`
                       : busquedaManual
                     }
                     onChange={(e) => {

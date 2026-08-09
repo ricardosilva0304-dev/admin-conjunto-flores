@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { hoyCol } from "@/lib/utils";
+import { hoyCol, formatearUnidad } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   CalendarDays, ChevronLeft, ChevronRight,
   X, Loader2, Sun, Moon, Flame, Search,
@@ -25,6 +26,7 @@ function capitalizar(s: string) {
 }
 
 export default function ZonasComunes() {
+  const { config } = useConfigGlobal();
   const [currentMonth, setCurrentMonth] = useState(hoyCol());
   const [reservas, setReservas] = useState<any[]>([]);
   const [residentes, setResidentes] = useState<any[]>([]);
@@ -203,7 +205,7 @@ export default function ZonasComunes() {
                 <input
                   placeholder="Buscar por nombre, T5-101 o 5101..."
                   className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 transition-all"
-                  value={resSeleccionado ? `${resSeleccionado.nombre} | T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}` : searchRes}
+                  value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
                   onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
                 />
                 {resSeleccionado && <button type="button" onClick={() => { setResSeleccionado(null); setSearchRes(""); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X size={16} /></button>}
@@ -214,7 +216,7 @@ export default function ZonasComunes() {
                   {sugerencias.map(r => (
                     <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }} className="w-full p-3.5 text-left hover:bg-slate-50 flex items-center justify-between gap-2 border-b last:border-0 font-bold text-xs">
                       <span className="uppercase truncate">{r.nombre}</span>
-                      <span className="shrink-0 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-black">T{r.torre.slice(-1)}-{r.apartamento}</span>
+                      <span className="shrink-0 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-black">{formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}</span>
                     </button>
                   ))}
                 </div>
