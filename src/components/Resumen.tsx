@@ -1,12 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, hoyCol, fechaColStr, formatearUnidad } from "@/lib/utils";
+import { calcularValorDeudaHoy, hoyCol, fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
     TrendingUp, TrendingDown, Wallet, AlertTriangle,
     LayoutGrid, Calendar, ChevronRight, Loader2,
-    CheckCircle2, Trophy, Medal
+    CheckCircle2, Trophy, Medal, Landmark, Banknote,
 } from "lucide-react";
 
 interface ResumenProps {
@@ -16,6 +16,7 @@ interface ResumenProps {
 
 export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
     const { config } = useConfigGlobal();
+    const acento = config.colorAcento;
     const [stats, setStats] = useState({
         ingresosMes: 0, egresosMes: 0, balanceMes: 0,
         carteraPendiente: 0, banco: 0, efectivo: 0
@@ -101,7 +102,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
 
     if (loading) return (
         <div className="flex flex-col h-64 items-center justify-center gap-4">
-            <Loader2 className="animate-spin text-slate-300" size={28} />
+            <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Sincronizando...</p>
         </div>
     );
@@ -109,27 +110,27 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
     const eficiencia = stats.ingresosMes + stats.carteraPendiente > 0
         ? Math.round((stats.ingresosMes / (stats.ingresosMes + stats.carteraPendiente)) * 100)
         : 0;
+    const eficienciaClamp = Math.max(0, Math.min(100, eficiencia));
 
     return (
         <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 font-sans animate-in fade-in duration-1000">
 
             {/* SALUDO + FECHA */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-slate-900 font-black tracking-tighter italic leading-none text-2xl sm:text-4xl md:text-5xl">
-                        {getSaludo()},&nbsp;
-                        <span className="text-emerald-600">{adminName.split(' ')[0]}</span>
+                    <h1 className="text-slate-900 font-black tracking-tighter italic leading-tight sm:leading-none text-[1.65rem] xs:text-3xl sm:text-4xl md:text-5xl break-words">
+                        {getSaludo()},{' '}
+                        <span style={{ color: acento }}>{adminName.split(' ')[0] || 'Admin'}</span>
                     </h1>
                     <div className="text-slate-400 font-bold text-[9px] uppercase tracking-[0.2em] flex items-center gap-2 mt-1.5">
-                        <div className="w-5 h-[1.5px] bg-emerald-500 flex-shrink-0"></div>
-                        <span className="truncate hidden sm:inline">Panel de control administrativo</span>
-                        <span className="truncate sm:hidden">Dashboard</span>
+                        <div className="w-5 h-[1.5px] flex-shrink-0" style={{ backgroundColor: acento }}></div>
+                        <span className="truncate">Panel de control administrativo</span>
                     </div>
                 </div>
 
-                <div className="bg-slate-900 text-white px-3 sm:px-5 py-2 sm:py-3 rounded-xl flex items-center gap-2 shadow-xl flex-shrink-0">
-                    <Calendar size={13} className="text-emerald-400 flex-shrink-0" />
-                    <p className="text-[9px] sm:text-[11px] font-black uppercase tracking-widest whitespace-nowrap">
+                <div className="bg-slate-900 text-white px-3.5 sm:px-5 py-2 sm:py-3 rounded-xl flex items-center gap-2 shadow-xl flex-shrink-0 self-start sm:self-auto">
+                    <Calendar size={13} className="flex-shrink-0" style={{ color: acento }} />
+                    <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest whitespace-nowrap">
                         <span className="sm:hidden">
                             {new Intl.DateTimeFormat('es-CO', { month: 'short', year: 'numeric' }).format(new Date())}
                         </span>
@@ -145,20 +146,20 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                 Así nunca se desborda, sin importar si el sidebar o el DevTools achican la pantalla. */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
-                    { label: 'Ingresos Mes', labelShort: 'Ingresos', val: stats.ingresosMes, icon: <TrendingUp size={16} />, c: 'emerald' },
-                    { label: 'Gastos Mes', labelShort: 'Gastos', val: stats.egresosMes, icon: <TrendingDown size={16} />, c: 'rose' },
-                    { label: 'Balance Caja', labelShort: 'Balance', val: stats.balanceMes, icon: <Wallet size={16} />, c: 'blue' },
-                    { label: 'Cartera Total', labelShort: 'Cartera', val: stats.carteraPendiente, icon: <AlertTriangle size={16} />, c: 'rose' },
+                    { label: 'Ingresos Mes', labelShort: 'Ingresos', val: stats.ingresosMes, icon: <TrendingUp size={16} />, mode: 'acento' as const },
+                    { label: 'Gastos Mes', labelShort: 'Gastos', val: stats.egresosMes, icon: <TrendingDown size={16} />, mode: 'rose' as const },
+                    { label: 'Balance Caja', labelShort: 'Balance', val: stats.balanceMes, icon: <Wallet size={16} />, mode: 'blue' as const },
+                    { label: 'Cartera Total', labelShort: 'Cartera', val: stats.carteraPendiente, icon: <AlertTriangle size={16} />, mode: 'rose' as const },
                 ].map((item, i) => {
-                    const colorClasses: any = {
-                        emerald: "bg-emerald-50 text-emerald-600",
-                        rose: "bg-rose-50 text-rose-600",
-                        blue: "bg-blue-50 text-blue-600"
-                    };
+                    const isRose = item.mode === 'rose';
+                    const isBlue = item.mode === 'blue';
+                    const iconBg = isRose ? '#fff1f2' : isBlue ? '#eff6ff' : hexToRgba(acento, 0.12);
+                    const iconColor = isRose ? '#e11d48' : isBlue ? '#2563eb' : acento;
                     const isCartera = item.label === 'Cartera Total';
                     return (
-                        <div key={i} className="@container bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm min-w-0">
-                            <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center mb-2.5 sm:mb-4 ${colorClasses[item.c]}`}>
+                        <div key={i} className="@container relative bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm min-w-0 overflow-hidden">
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center mb-2.5 sm:mb-4"
+                                style={{ backgroundColor: iconBg, color: iconColor }}>
                                 {item.icon}
                             </div>
                             <p className="text-slate-400 text-[8px] sm:text-[9px] font-black uppercase tracking-widest mb-1 leading-tight">
@@ -179,32 +180,49 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
                 {/* Arqueo de Caja */}
-                <div className="@container lg:col-span-4 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 flex flex-col gap-4 shadow-sm min-w-0">
+                <div className="@container lg:col-span-4 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 flex flex-col gap-4 sm:gap-6 shadow-sm min-w-0">
                     <h3 className="text-slate-800 font-bold text-[10px] sm:text-sm uppercase tracking-widest flex items-center gap-2">
                         <LayoutGrid size={13} className="text-slate-400" /> Arqueo de Caja
                     </h3>
 
-                    {/* Cada fila es flex-col por defecto (label arriba, monto abajo) y solo pasa
-                        a una sola línea cuando el CONTENEDOR (no el viewport) tiene ancho de sobra. */}
-                    <div className="grid grid-cols-2 @sm:grid-cols-1 gap-3 sm:gap-6">
-                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center @sm:border-b border-slate-100 @sm:pb-4 bg-slate-50 @sm:bg-transparent p-3 @sm:p-0 rounded-xl @sm:rounded-none min-w-0">
-                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">Transferencias</span>
-                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.banco.toLocaleString('es-CO')}</span>
-                        </div>
-                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center bg-slate-50 @sm:bg-transparent p-3 @sm:p-0 rounded-xl @sm:rounded-none min-w-0">
-                            <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">Efectivo</span>
-                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.efectivo.toLocaleString('es-CO')}</span>
+                    {/* Gauge circular de eficiencia — usa el color de acento configurado */}
+                    <div className="flex flex-col items-center py-1 sm:py-2">
+                        <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
+                            <div
+                                className="absolute inset-0 rounded-full transition-all duration-700"
+                                style={{ background: `conic-gradient(${acento} ${eficienciaClamp * 3.6}deg, #eef2f6 0deg)` }}
+                            />
+                            <div className="absolute inset-[7px] sm:inset-2 bg-white rounded-full flex flex-col items-center justify-center">
+                                <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none" style={{ color: acento }}>
+                                    {eficienciaClamp}%
+                                </span>
+                                <span className="text-[7px] sm:text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1.5">
+                                    Recaudo
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="bg-emerald-50 p-4 sm:p-6 rounded-2xl text-center border border-emerald-100">
-                        <p className="text-[8px] sm:text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-2">Eficiencia Recaudo</p>
-                        <div className="text-2xl sm:text-3xl font-black text-emerald-800 tabular-nums">{eficiencia}%</div>
+                    {/* Cada fila es flex-col por defecto (label arriba, monto abajo) y solo pasa
+                        a una sola línea cuando el CONTENEDOR (no el viewport) tiene ancho de sobra. */}
+                    <div className="grid grid-cols-2 @sm:grid-cols-1 gap-3 sm:gap-3">
+                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center bg-slate-50 p-3 rounded-xl min-w-0">
+                            <span className="flex items-center gap-1.5 text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">
+                                <Landmark size={12} className="text-slate-400 flex-shrink-0" /> Transferencias
+                            </span>
+                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.banco.toLocaleString('es-CO')}</span>
+                        </div>
+                        <div className="flex flex-col @sm:flex-row @sm:justify-between @sm:items-center bg-slate-50 p-3 rounded-xl min-w-0">
+                            <span className="flex items-center gap-1.5 text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase mb-1 @sm:mb-0 shrink-0">
+                                <Banknote size={12} className="text-slate-400 flex-shrink-0" /> Efectivo
+                            </span>
+                            <span className="font-black text-slate-900 tabular-nums text-sm truncate">${stats.efectivo.toLocaleString('es-CO')}</span>
+                        </div>
                     </div>
                 </div>
 
                 {/* Ranking Deudores */}
-                <div className="lg:col-span-8 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 shadow-sm">
+                <div className="lg:col-span-8 bg-white border border-slate-100 rounded-2xl sm:rounded-[2rem] p-4 sm:p-8 shadow-sm min-w-0">
                     <div className="flex items-center justify-between mb-4 sm:mb-8">
                         <h3 className="text-slate-800 font-bold text-[10px] sm:text-sm uppercase tracking-widest flex items-center gap-2">
                             <div className="w-1.5 h-5 bg-rose-600 rounded-full flex-shrink-0"></div>
@@ -220,7 +238,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                             </div>
                         ) : (
                             morosos.map((m, i) => (
-                                <div key={i} className="group flex items-center justify-between p-2.5 sm:p-4 bg-slate-50/50 border border-slate-100 rounded-xl sm:rounded-2xl hover:bg-white hover:border-rose-200 transition-all gap-2">
+                                <div key={i} className="group flex items-center justify-between p-2.5 sm:p-4 bg-slate-50/50 border border-slate-100 rounded-xl sm:rounded-2xl hover:bg-white hover:border-rose-200 transition-all gap-2 min-w-0">
 
                                     {/* Rank + badge unidad + nombre */}
                                     <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
@@ -254,7 +272,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
 
                     <button
                         onClick={goToDeudores}
-                        className="w-full mt-4 sm:mt-8 py-3 sm:py-4 bg-slate-50 text-slate-500 font-black text-[9px] sm:text-[10px] uppercase tracking-[0.3em] rounded-xl hover:bg-slate-900 hover:text-white transition-all flex items-center justify-center gap-2"
+                        className="w-full mt-4 sm:mt-8 py-3 sm:py-4 bg-slate-50 text-slate-500 font-black text-[9px] sm:text-[10px] uppercase tracking-[0.3em] rounded-xl hover:bg-slate-900 hover:text-white transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
                     >
                         Gestionar Cartera Completa <ChevronRight size={12} />
                     </button>
