@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
-import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Wallet, Loader2, X, Receipt,
@@ -14,6 +14,7 @@ import {
 
 export default function Ingresos({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [residentes, setResidentes] = useState<any[]>([]);
   const [deudas, setDeudas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -530,12 +531,15 @@ export default function Ingresos({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-96 items-center justify-center">
-      <Loader2 className="animate-spin text-slate-300" size={32} />
+      <Loader2 className="animate-spin" size={32} style={{ color: hexToRgba(acento, 0.5) }} />
     </div>
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-24 px-3 sm:px-4 md:px-6 lg:px-0 font-sans text-slate-800">
+    <div
+      className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-24 px-3 sm:px-4 md:px-6 lg:px-0 font-sans text-slate-800"
+      style={{ ["--accent" as any]: acento }}
+    >
       {datosRecibo && <ReciboCaja datos={datosRecibo} onClose={() => setDatosRecibo(null)} />}
 
       {/* ══════════════════════════════════════════════════════════════════
@@ -543,32 +547,34 @@ export default function Ingresos({ role }: { role?: string }) {
       ══════════════════════════════════════════════════════════════════ */}
       <section className="relative overflow-hidden bg-slate-900 rounded-3xl border border-slate-800 shadow-xl shadow-slate-900/10">
         <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:22px_22px]" />
-        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl" style={{ backgroundColor: hexToRgba(acento, 0.12) }} />
 
-        <div className="relative p-5 sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                <Banknote size={17} className="text-emerald-400" />
+        <div className="relative p-4 xs:p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-5 sm:mb-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl border flex items-center justify-center flex-shrink-0"
+                style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+                <Banknote size={17} style={{ color: acento }} />
               </div>
-              <div>
-                <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none">Centro de Recaudo</h2>
+              <div className="min-w-0">
+                <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Recaudo</h2>
                 <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Ingresos y cartera de la propiedad horizontal</p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full flex-shrink-0">
+            <div className="flex items-center gap-1.5 border px-3 py-1.5 rounded-full flex-shrink-0"
+              style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25) }}>
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: acento }} />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ backgroundColor: acento }} />
               </span>
-              <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest">En vivo</span>
+              <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: acento }}>En vivo</span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
-                <TrendingUp size={11} className="text-emerald-400 flex-shrink-0" />
+                <TrendingUp size={11} className="flex-shrink-0" style={{ color: acento }} />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recaudado hoy</p>
               </div>
               {kpiLoading
@@ -576,7 +582,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <Receipt size={11} className="text-sky-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recibos hoy</p>
@@ -586,7 +592,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <AlertCircle size={11} className="text-amber-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Cartera pendiente</p>
@@ -596,7 +602,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 sm:p-4 backdrop-blur-sm min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <Hash size={11} className="text-slate-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último recibo</p>
@@ -620,9 +626,10 @@ export default function Ingresos({ role }: { role?: string }) {
           Unidad responsable del pago
         </label>
         <div className="relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={17} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={17} />
           <input
-            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-emerald-500 focus:ring-4 ring-emerald-500/10 transition-all placeholder:text-slate-400"
+            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400"
+            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
               ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
@@ -648,12 +655,19 @@ export default function Ingresos({ role }: { role?: string }) {
                 const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
                 return (
                   <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                    className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-800 flex items-center gap-3 group transition-all active:scale-[0.99]"
+                    className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-800 flex items-center gap-2 sm:gap-3 group transition-all active:scale-[0.99]"
                   >
-                    <span className="flex-shrink-0 bg-emerald-950 text-emerald-400 border border-emerald-900 group-hover:bg-emerald-500 group-hover:text-white group-hover:border-emerald-500 transition-all font-black text-[11px] tracking-wide px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    <span
+                      className="flex-shrink-0 border transition-all font-black text-[11px] tracking-wide px-2.5 py-1 rounded-lg whitespace-nowrap"
+                      style={{
+                        backgroundColor: hexToRgba(acento, 0.12),
+                        color: acento,
+                        borderColor: hexToRgba(acento, 0.3),
+                      }}
+                    >
                       {unidad}
                     </span>
-                    <span className="flex-1 min-w-0 font-black text-[12px] text-white uppercase truncate group-hover:text-emerald-300 transition-colors">
+                    <span className="flex-1 min-w-0 font-black text-[12px] text-white uppercase truncate group-hover:text-[var(--accent)] transition-colors">
                       {r.nombre}
                     </span>
                     <div className="flex-shrink-0 text-right">
@@ -664,12 +678,15 @@ export default function Ingresos({ role }: { role?: string }) {
                           ${deudaTotal.toLocaleString("es-CO")}
                         </span>
                       ) : (
-                        <span className="bg-emerald-950 text-emerald-500 border border-emerald-900 px-2 py-1 rounded-lg text-[10px] font-black whitespace-nowrap">
+                        <span
+                          className="border px-2 py-1 rounded-lg text-[10px] font-black whitespace-nowrap"
+                          style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento, borderColor: hexToRgba(acento, 0.3) }}
+                        >
                           Al día ✓
                         </span>
                       )}
                     </div>
-                    <ChevronRight size={13} className="text-slate-600 group-hover:text-emerald-400 flex-shrink-0 transition-all" />
+                    <ChevronRight size={13} className="text-slate-600 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
                   </button>
                 );
               })}
@@ -698,7 +715,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     <Receipt size={12} /> Obligaciones
                   </span>
                   <button onClick={() => setShowManualModal(true)}
-                    className="bg-slate-900 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
+                    className="bg-slate-900 hover:bg-[var(--accent)] text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
                     <Plus size={10} /> Cargo Extra
                   </button>
                   <button
@@ -714,12 +731,13 @@ export default function Ingresos({ role }: { role?: string }) {
                   </button>
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
-                      className="text-[9px] font-black text-emerald-600 hover:text-emerald-700 uppercase tracking-widest underline decoration-dotted underline-offset-4 px-1">
+                      className="text-[9px] font-black uppercase tracking-widest underline decoration-dotted underline-offset-4 px-1 hover:opacity-80 transition-opacity"
+                      style={{ color: acento }}>
                       Pagar todo
                     </button>
                   )}
                 </div>
-                <span className={`text-[10px] font-black ${totalDeudaAcumulada < 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                <span className="text-[10px] font-black" style={{ color: totalDeudaAcumulada < 0 ? acento : '#e11d48' }}>
                   TOTAL: ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
                   {totalDeudaAcumulada < 0 ? " CR" : ""}
                 </span>
@@ -728,7 +746,7 @@ export default function Ingresos({ role }: { role?: string }) {
               {/* Libro de líneas */}
               {deudas.length === 0 ? (
                 <div className="py-14 text-center flex flex-col items-center gap-3">
-                  <div className="w-13 h-13 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center">
+                  <div className="w-13 h-13 rounded-full flex items-center justify-center" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
                     <CheckCircle2 size={26} />
                   </div>
                   <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">Unidad al día</h4>
@@ -749,9 +767,14 @@ export default function Ingresos({ role }: { role?: string }) {
                         className={`relative rounded-2xl border p-3.5 sm:p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
-                            ? "border-emerald-300 bg-emerald-50/50 shadow-sm shadow-emerald-100"
+                            ? "shadow-sm"
                             : "border-slate-150 bg-slate-50/60 hover:bg-white hover:border-slate-200"
                           }`}
+                        style={tienePago && !enTope ? {
+                          borderColor: hexToRgba(acento, 0.4),
+                          backgroundColor: hexToRgba(acento, 0.06),
+                          boxShadow: `0 1px 2px 0 ${hexToRgba(acento, 0.08)}`,
+                        } : undefined}
                       >
                         <button
                           onClick={() => eliminarObligacion(d)}
@@ -777,7 +800,8 @@ export default function Ingresos({ role }: { role?: string }) {
                         <div className="flex items-end justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
-                            <p className={`text-2xl sm:text-3xl font-black tabular-nums leading-none ${tienePago ? "text-emerald-700" : "text-slate-800"}`}>
+                            <p className="text-2xl sm:text-3xl font-black tabular-nums leading-none truncate"
+                              style={{ color: tienePago ? acento : '#1e293b' }}>
                               ${sHoy.toLocaleString("es-CO")}
                             </p>
                           </div>
@@ -787,18 +811,15 @@ export default function Ingresos({ role }: { role?: string }) {
                         <div className="mt-auto">
                           <div className="flex items-center gap-2">
                             <div className="relative flex-1 min-w-0">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs pointer-events-none">$</span>
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
                               <input
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
                                 max={max}
-                                className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all shadow-inner ${enTope
-                                  ? "border-rose-400 bg-white focus:border-rose-500"
-                                  : tienePago
-                                    ? "border-emerald-400 bg-white focus:border-emerald-500"
-                                    : "border-slate-200 bg-white focus:border-emerald-400"
+                                className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all shadow-inner bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
                                   }`}
+                                style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
                                 value={abonos[d.id] || ""}
                                 onChange={e => handleAbonoChange(d, e.target.value)}
                                 placeholder="0"
@@ -807,8 +828,8 @@ export default function Ingresos({ role }: { role?: string }) {
                           </div>
                           <div className="h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${enTope ? "bg-rose-400" : "bg-emerald-500"}`}
-                              style={{ width: `${pct}%` }}
+                              className="h-full rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%`, backgroundColor: enTope ? '#fb7185' : acento }}
                             />
                           </div>
                           {enTope && (
@@ -857,7 +878,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-6">
               <div className="bg-slate-900 px-4 sm:px-5 py-4 flex items-center gap-2.5">
                 <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <CreditCard size={14} className="text-emerald-400" />
+                  <CreditCard size={14} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-black text-white text-xs uppercase tracking-widest leading-none">Comprobante de Caja</h3>
@@ -927,9 +948,9 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="bg-emerald-600 p-4 rounded-2xl text-white shadow-lg flex items-center justify-between">
+                  <div className="p-4 rounded-2xl text-white shadow-lg flex items-center justify-between min-w-0" style={{ backgroundColor: acento }}>
                     <div className="min-w-0">
-                      <p className="text-emerald-100 text-[8px] font-black uppercase tracking-widest mb-1">A Recibir</p>
+                      <p className="text-[8px] font-black uppercase tracking-widest mb-1 opacity-80">A Recibir</p>
                       <h4 className="text-lg sm:text-xl font-black tabular-nums truncate">${totalAPagarRecibo.toLocaleString()}</h4>
                     </div>
                     <Wallet size={16} className="flex-shrink-0 opacity-70" />
@@ -952,7 +973,8 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
-                  className="w-full bg-emerald-600 text-white font-black py-4 rounded-xl shadow-md shadow-emerald-600/20 uppercase tracking-widest text-[11px] hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 mt-1">
+                  className="w-full text-white font-black py-4 rounded-xl shadow-md uppercase tracking-widest text-[11px] transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 mt-1"
+                  style={{ backgroundColor: acento, boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.4)}` }}>
                   {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y Guardar <ChevronRight size={14} /></>}
                 </button>
               </div>
@@ -970,7 +992,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-slate-50 px-5 py-4 border-b border-slate-100 flex justify-between items-center">
               <div>
                 <h3 className="font-black text-slate-900 uppercase text-xs tracking-[0.2em] flex items-center gap-2">
-                  <div className="w-1.5 h-4 bg-emerald-500 rounded-full" />
+                  <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
                   Cargo Extraordinario
                 </h3>
                 <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
@@ -1018,7 +1040,8 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
               </div>
               <button type="submit" disabled={guardandoManual}
-                className="w-full bg-slate-900 text-white font-black py-4 rounded-xl uppercase text-[10px] tracking-[0.15em] hover:bg-emerald-600 active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-xl uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                style={{ ["--accent" as any]: acento }}>
                 {guardandoManual ? <Loader2 className="animate-spin" size={15} /> : <>AGREGAR Y RECARGAR <ChevronRight size={13} /></>}
               </button>
             </form>
@@ -1138,9 +1161,10 @@ export default function Ingresos({ role }: { role?: string }) {
                           {l.editandoValor ? (
                             <>
                               <div className="relative w-24">
-                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 font-black text-xs">$</span>
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs" style={{ color: acento }}>$</span>
                                 <input type="number" inputMode="numeric" autoFocus
-                                  className="w-full bg-slate-50 border border-emerald-300 p-2 pl-6 rounded-lg text-sm font-black outline-none focus:border-emerald-500"
+                                  className="w-full bg-slate-50 border p-2 pl-6 rounded-lg text-sm font-black outline-none focus:border-[var(--accent)]"
+                                  style={{ borderColor: hexToRgba(acento, 0.5) }}
                                   placeholder={l.valorSugerido.toString()}
                                   value={l.valorPersonalizado}
                                   onChange={e => setLineasAnticipo(prev => prev.map(x =>
@@ -1152,14 +1176,15 @@ export default function Ingresos({ role }: { role?: string }) {
                                 onClick={() => setLineasAnticipo(prev => prev.map(x =>
                                   x.id === l.id ? { ...x, editandoValor: false } : x
                                 ))}
-                                className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-2 py-1.5 rounded-lg hover:bg-emerald-100 whitespace-nowrap">
+                                className="text-[9px] font-black px-2 py-1.5 rounded-lg whitespace-nowrap transition-colors"
+                                style={{ color: acento, backgroundColor: hexToRgba(acento, 0.1) }}>
                                 OK
                               </button>
                             </>
                           ) : (
                             <div className="text-right">
                               <div className="flex items-center gap-1">
-                                <span className={`text-sm font-black tabular-nums ${esPersonalizado ? "text-emerald-700" : "text-amber-700"}`}>
+                                <span className="text-sm font-black tabular-nums" style={{ color: esPersonalizado ? acento : '#b45309' }}>
                                   ${valorFinal.toLocaleString("es-CO")}
                                 </span>
                                 <button type="button"
