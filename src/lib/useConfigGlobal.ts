@@ -4,6 +4,29 @@ import { supabase } from "@/lib/supabase";
 
 export const LOGO_GENERICO = "/logo-generico.svg";
 
+// Color de acento por defecto (verde esmeralda, el look original del panel)
+export const COLOR_ACENTO_DEFAULT = "#10b981";
+
+// Estructura de torres/bloques por defecto — se usa solo si en la base de
+// datos aún no hay nada configurado (primer arranque / instalación nueva).
+export const ESTRUCTURA_TORRES_DEFAULT: Record<string, string[]> = {
+  "Torre 1": ["101", "102", "103", "104", "105", "106", "107", "108", "109", "110"],
+  "Torre 5": generarAptosEstandar(),
+  "Torre 6": generarAptosEstandar(),
+  "Torre 7": generarAptosEstandar(),
+  "Torre 8": generarAptosEstandar(),
+};
+
+export function generarAptosEstandar() {
+  const aptos: string[] = [];
+  for (let piso = 1; piso <= 6; piso++)
+    for (let apto = 1; apto <= 4; apto++)
+      aptos.push(`${piso}0${apto}`);
+  return aptos;
+}
+
+export type FormatoUnidad = "guion" | "junto";
+
 export interface ConfigGlobal {
   nombreConjunto: string;
   nit: string;
@@ -14,6 +37,9 @@ export interface ConfigGlobal {
   logoUrl: string;
   textoPieRecibo: string;
   tasaMora: number;
+  estructuraTorres: Record<string, string[]>;
+  colorAcento: string;
+  formatoUnidad: FormatoUnidad;
 }
 
 const DEFAULTS: ConfigGlobal = {
@@ -26,6 +52,9 @@ const DEFAULTS: ConfigGlobal = {
   logoUrl: LOGO_GENERICO,
   textoPieRecibo: "Banco Caja Social\nCuenta de Ahorros 24511819298\nConvenio 15939402 • Ref.: Torre y Apat.",
   tasaMora: 0,
+  estructuraTorres: ESTRUCTURA_TORRES_DEFAULT,
+  colorAcento: COLOR_ACENTO_DEFAULT,
+  formatoUnidad: "guion",
 };
 
 /**
@@ -50,6 +79,10 @@ export function useConfigGlobal() {
         logoUrl: data.logo_url || LOGO_GENERICO,
         textoPieRecibo: data.texto_pie_recibo || DEFAULTS.textoPieRecibo,
         tasaMora: Number(data.tasa_mora) || 0,
+        estructuraTorres: (data.estructura_torres && Object.keys(data.estructura_torres).length > 0)
+          ? data.estructura_torres : ESTRUCTURA_TORRES_DEFAULT,
+        colorAcento: data.color_acento || COLOR_ACENTO_DEFAULT,
+        formatoUnidad: (data.formato_unidad === "junto" ? "junto" : "guion"),
       });
     }
     setLoading(false);

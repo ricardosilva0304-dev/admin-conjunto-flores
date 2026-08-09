@@ -8,33 +8,12 @@ import {
   Wallet, ArrowRightLeft, Receipt, ChevronRight
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
-
-const APTOS_TORRE1 = ["101", "102", "103", "104", "105", "106", "107", "108", "109", "110"];
-
-const ESTRUCTURA_TORRES: any = {
-  "Torre 1": APTOS_TORRE1,
-  "Torre 5": generarAptosEstandar(),
-  "Torre 6": generarAptosEstandar(),
-  "Torre 7": generarAptosEstandar(),
-  "Torre 8": generarAptosEstandar(),
-};
-
-// Orden de visualización: 5,6,7,8,1
-const ORDEN_TORRES = ["Torre 5", "Torre 6", "Torre 7", "Torre 8", "Torre 1"];
-
-function generarAptosEstandar() {
-  const aptos = [];
-  for (let piso = 1; piso <= 6; piso++)
-    for (let apto = 1; apto <= 4; apto++)
-      aptos.push(`${piso}0${apto}`);
-  return aptos;
-}
-
-// Pisos del 1 al 6, 4 aptos por piso → columnas 01, 02, 03, 04
-const COLUMNAS_APTO = ["01", "02", "03", "04"];
-const PISOS = [1, 2, 3, 4, 5, 6];
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function HistorialRecibos() {
+  const { config } = useConfigGlobal();
+  const ESTRUCTURA_TORRES = config.estructuraTorres;
+  const ORDEN_TORRES = Object.keys(ESTRUCTURA_TORRES);
   const [pagos, setPagos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
@@ -370,43 +349,22 @@ export default function HistorialRecibos() {
                 </span>
               </div>
 
-              {/* ── TORRE 1: fila plana de 10 aptos ── */}
-              {torre === "Torre 1" ? (
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {APTOS_TORRE1.map(apto => {
-                    const grupo = mapaGrupo[`Torre 1__${apto}`];
-                    if (!grupo) {
-                      return (
-                        <div key={apto} className="h-full min-h-[120px] bg-slate-50/60 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1">
-                          <FolderOpen size={16} className="text-slate-200" />
-                          <span className="text-[10px] font-bold text-slate-300 tracking-wide">Apto {apto}</span>
-                        </div>
-                      );
-                    }
-                    return renderCarpeta(grupo, apto);
-                  })}
-                </div>
-              ) : (
-                /* ── TORRES 5-8: grilla piso × columna ── */
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {PISOS.map(piso =>
-                    COLUMNAS_APTO.map(col => {
-                      const apto = `${piso}${col}`;
-                      const key = `${torre}__${apto}`;
-                      const grupo = mapaGrupo[key];
-                      if (!grupo) {
-                        return (
-                          <div key={`${piso}-${col}`} className="h-full min-h-[120px] bg-slate-50/60 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1">
-                            <FolderOpen size={16} className="text-slate-200" />
-                            <span className="text-[10px] font-bold text-slate-300 tracking-wide uppercase">Apto {apto}</span>
-                          </div>
-                        );
-                      }
-                      return renderCarpeta(grupo, apto);
-                    })
-                  )}
-                </div>
-              )}
+              {/* ── Grilla plana de todos los aptos configurados para esta torre/bloque ── */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(ESTRUCTURA_TORRES[torre] || []).map((apto: string) => {
+                  const key = `${torre}__${apto}`;
+                  const grupo = mapaGrupo[key];
+                  if (!grupo) {
+                    return (
+                      <div key={apto} className="h-full min-h-[120px] bg-slate-50/60 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center gap-1">
+                        <FolderOpen size={16} className="text-slate-200" />
+                        <span className="text-[10px] font-bold text-slate-300 tracking-wide uppercase">Apto {apto}</span>
+                      </div>
+                    );
+                  }
+                  return renderCarpeta(grupo, apto);
+                })}
+              </div>
             </div>
           );
         })

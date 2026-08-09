@@ -6,25 +6,7 @@ import {
    Trash2, Edit, X, Loader2,
    Users, AtSign, ChevronDown
 } from "lucide-react";
-
-const ESTRUCTURA_TORRES: any = {
-   "Torre 1": ["101", "102", "103", "104", "105", "106", "107", "108", "109", "110"],
-   "Torre 5": generarAptosEstandar(),
-   "Torre 6": generarAptosEstandar(),
-   "Torre 7": generarAptosEstandar(),
-   "Torre 8": generarAptosEstandar(),
-};
-
-// Orden de visualización: 5,6,7,8,1
-const ORDEN_TORRES = ["Torre 5", "Torre 6", "Torre 7", "Torre 8", "Torre 1"];
-
-function generarAptosEstandar() {
-   const aptos = [];
-   for (let piso = 1; piso <= 6; piso++)
-      for (let apto = 1; apto <= 4; apto++)
-         aptos.push(`${piso}0${apto}`);
-   return aptos;
-}
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 // ── ICONOS SVG ────────────────────────────────────────────────────────────────
 
@@ -90,6 +72,9 @@ const VehicleBadge = ({
 // ── COMPONENTE PRINCIPAL ───────────────────────────────────────────────────────
 
 export default function Residentes({ role }: { role?: string }) {
+   const { config } = useConfigGlobal();
+   const ESTRUCTURA_TORRES = config.estructuraTorres;
+   const ORDEN_TORRES = Object.keys(ESTRUCTURA_TORRES);
    const [residentes, setResidentes] = useState<any[]>([]);
    const [loading, setLoading] = useState(true);
    const [guardando, setGuardando] = useState(false);
@@ -478,7 +463,7 @@ export default function Residentes({ role }: { role?: string }) {
                                     disabled={!form.torre} required
                                  >
                                     <option value="">Elegir apto…</option>
-                                    {form.torre && ESTRUCTURA_TORRES[form.torre].map((a: any) => (
+                                    {form.torre && (ESTRUCTURA_TORRES[form.torre] || []).map((a: any) => (
                                        <option key={a} value={a}>{a}</option>
                                     ))}
                                  </select>

@@ -1,13 +1,16 @@
 "use client";
 import {
-  LayoutDashboard, History, Wallet, Receipt, Zap,
-  LogOut, UserCircle2, Users, MapPin, BarChart3, Settings,
+  LayoutDashboard, Wallet, Receipt, Zap,
+  LogOut, UserCircle2, MapPin, BarChart3, Settings,
   Flower2, ChevronRight, FolderOpen, Globe
 } from "lucide-react";
+import { hexToRgba } from "@/lib/utils";
+import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 
+// Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
 const menuItems = [
   { id: 'resumen',    label: 'Resumen',            icon: <LayoutDashboard size={18} /> },
-  { id: 'balance',    label: 'Saldos',              icon: <History size={18} /> },
+  { id: 'reportes',   label: 'Reportes Mensuales',  icon: <BarChart3 size={18} /> },
   { id: 'ingresos',   label: 'Ingresos',            icon: <Wallet size={18} /> },
   { id: 'recibos',    label: 'Historial Recibos',   icon: <Receipt size={18} /> },
   { id: 'causacion',  label: 'Causación Mensual',   icon: <Zap size={18} /> },
@@ -15,7 +18,6 @@ const menuItems = [
   { id: 'deudores',   label: 'Cartera & Mora',      icon: <UserCircle2 size={18} /> },
   { id: 'documentos', label: 'Documentos',          icon: <FolderOpen size={18} /> },
   { id: 'zonas',      label: 'Reservas Áreas',      icon: <MapPin size={18} /> },
-  { id: 'reportes',   label: 'Reportes Mensuales',  icon: <BarChart3 size={18} /> },
   { id: 'portal',     label: 'Portal Residentes',   icon: <Globe size={18} /> },
   { id: 'config',     label: 'Configuración',       icon: <Settings size={18} /> },
 ];
@@ -26,15 +28,16 @@ interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   onLogout: () => void;
-  role: string; 
+  role: string;
+  colorAcento?: string;
 }
 
-export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role }: SidebarProps) {
-  
+export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role, colorAcento = COLOR_ACENTO_DEFAULT }: SidebarProps) {
+
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
     if (role === 'contador') {
-      return ['resumen', 'recibos', 'balance', 'deudores', 'reportes'].includes(item.id);
+      return ['resumen', 'recibos', 'deudores', 'reportes'].includes(item.id);
     }
     return true; 
   });
@@ -53,7 +56,10 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
 
         {/* LOGO COMPACTO */}
         <div className="px-6 py-6 flex items-center gap-3">
-          <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <div
+            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0"
+            style={{ backgroundColor: colorAcento, boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.2)}` }}
+          >
             <Flower2 className="text-black" size={22} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col">
@@ -76,15 +82,22 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
                 className={`
                   w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group relative
                   ${isActive
-                    ? "bg-emerald-500/10 text-emerald-400"
+                    ? ""
                     : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]"
                   }
                 `}
+                style={isActive ? { backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento } : undefined}
               >
                 {isActive && (
-                  <div className="absolute left-0 w-1 h-5 bg-emerald-500 rounded-r-full shadow-[0_0_10px_emerald]"></div>
+                  <div
+                    className="absolute left-0 w-1 h-5 rounded-r-full"
+                    style={{ backgroundColor: colorAcento, boxShadow: `0 0 10px ${colorAcento}` }}
+                  ></div>
                 )}
-                <span className={`${isActive ? "text-emerald-500" : "group-hover:text-emerald-400"}`}>
+                <span
+                  className={!isActive ? "group-hover:text-emerald-400" : ""}
+                  style={isActive ? { color: colorAcento } : undefined}
+                >
                   {item.icon}
                 </span>
                 <span className={`text-[12px] tracking-tight ${isActive ? "font-black" : "font-semibold"}`}>

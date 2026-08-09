@@ -1,3 +1,30 @@
+/** Convierte un color HEX ("#10b981") a "rgba(r,g,b,alpha)". Si el valor no es
+ *  un hex válido, retorna un gris neutro para no romper el render. */
+export function hexToRgba(hex: string, alpha: number): string {
+  const limpio = (hex || "").replace("#", "");
+  const valido = /^[0-9A-Fa-f]{6}$/.test(limpio) ? limpio : "10b981";
+  const r = parseInt(valido.substring(0, 2), 16);
+  const g = parseInt(valido.substring(2, 4), 16);
+  const b = parseInt(valido.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Formatea una unidad (torre + apartamento) según el formato elegido en
+ * Configuración: "guion" -> "Torre 5 - 101" | "junto" -> "5101".
+ * `torre` puede ser el nombre completo ("Torre 5") o ya el identificador corto.
+ */
+export function formatearUnidad(torre: string, apto: string, formato: string = "guion"): string {
+  const t = (torre || "").trim();
+  const a = (apto || "").trim();
+  if (!t && !a) return "";
+  if (formato === "junto") {
+    const num = t.replace(/[^0-9A-Za-z]/g, "");
+    return `${num}${a}`;
+  }
+  return a ? `${t} - ${a}` : t;
+}
+
 /** Retorna un Date con la hora actual en zona Colombia (UTC-5) */
 export function hoyCol(): Date {
   return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bogota" }));

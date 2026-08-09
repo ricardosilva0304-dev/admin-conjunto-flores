@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, X, User, Receipt, AlertTriangle,
   CalendarCheck, FileText, Loader2, ArrowRight,
@@ -53,16 +54,16 @@ function normalizarUnidad(q: string): string {
 
 /**
  * Intenta parsear "TORRE + APARTAMENTO" de un string numérico.
- * Torres válidas: 1, 5, 6, 7, 8. Aptos tienen 3 dígitos.
+ * `torresValidas` son los dígitos iniciales de torre configurados en
+ * Configuración (ej: ["1","5","6","7","8"]) — ya no está fijo en el código.
  * "7302" → { torre: "7", apto: "302" }
  * "5101" → { torre: "5", apto: "101" }
  * "302"  → null (sin torre)
  */
-function parsearTorreApto(norm: string): { torre: string; apto: string } | null {
+function parsearTorreApto(norm: string, torresValidas: string[]): { torre: string; apto: string } | null {
   if (norm.length < 4) return null;
   const torreDigit = norm[0];
   const aptoDigits = norm.slice(1);
-  const torresValidas = ["1", "5", "6", "7", "8"];
   if (!torresValidas.includes(torreDigit)) return null;
   if (aptoDigits.length < 3) return null;
   return { torre: torreDigit, apto: aptoDigits };
@@ -79,6 +80,11 @@ interface GlobalSearchProps {
 }
 
 export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
+  const { config } = useConfigGlobal();
+  // Dígitos iniciales de cada torre/bloque configurado (ej: "Torre 7" -> "7")
+  const torresValidas = Object.keys(config.estructuraTorres)
+    .map(t => t.replace(/[^0-9]/g, ""))
+    .filter(Boolean);
   const [open, setOpen]       = useState(false);
   const [query, setQuery]     = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -121,7 +127,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       // ══════════════════════════════════════════════════════════════════
       let residentes: any[] = [];
 
-      const parsedUnidad = parsearTorreApto(norm); // ej: "7302" → {torre:"7", apto:"302"}
+      const parsedUnidad = parsearTorreApto(norm, torresValidas); // ej: "7302" → {torre:"7", apto:"302"}
 
       if (isNum) {
         if (parsedUnidad) {
@@ -279,7 +285,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
       // Buscar deudas también por apartamento (soporta "302", "7302", "7-302")
       if (isNum) {
-        const parsedU = parsearTorreApto(norm);
+        const parsedU = parsearTorreApto(norm, torresValidas);
         let resPorAptoQuery = supabase
           .from("residentes")
           .select("id, nombre, torre, apartamento");
@@ -333,7 +339,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
       // Si es búsqueda de apartamento, también buscar en residente_unidad (formato T7-302)
       if (isNum) {
-        const parsedU = parsearTorreApto(norm);
+        const parsedU = parsearTorreApto(norm, torresValidas);
         // residente_unidad está guardado como "T7-302"
         const searchUnidad = parsedU ? `T${parsedU.torre}-${parsedU.apto}` : norm;
         const { data: reservasApto } = await supabase
@@ -432,7 +438,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     setResults(dedup(found));
     setSelected(0);
     setLoading(false);
-  }, []);
+  }, [torresValidas.join(",")]);
 
   useEffect(() => {
     clearTimeout(debounceRef.current);

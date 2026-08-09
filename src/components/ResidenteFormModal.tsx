@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { X, Loader2, ChevronDown } from "lucide-react";
-import { CarIcon, MotoIcon, BikeIcon, ESTRUCTURA_TORRES } from "./vehicleIcons";
+import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface Residente {
   id: number;
@@ -30,6 +31,8 @@ interface ResidenteFormModalProps {
 export default function ResidenteFormModal({
   role, residenteEditando, residentesExistentes, onClose, onGuardado
 }: ResidenteFormModalProps) {
+  const { config } = useConfigGlobal();
+  const ESTRUCTURA_TORRES = config.estructuraTorres;
   const [guardando, setGuardando] = useState(false);
   const [form, setForm] = useState(() => residenteEditando ? {
     nombre: residenteEditando.nombre, celular: residenteEditando.celular || "",
@@ -150,7 +153,7 @@ export default function ResidenteFormModal({
                     disabled={!form.torre} required
                   >
                     <option value="">Elegir apto…</option>
-                    {form.torre && ESTRUCTURA_TORRES[form.torre].map((a: string) => (
+                    {form.torre && (ESTRUCTURA_TORRES[form.torre] || []).map((a: string) => (
                       <option key={a} value={a}>{a}</option>
                     ))}
                   </select>

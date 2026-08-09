@@ -5,6 +5,7 @@ import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
 import { hoyCol } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 // ── TIPOS ─────────────────────────────────────────────────────────────────────
 
@@ -47,22 +48,6 @@ const PLANTILLAS = [
     },
 ];
 
-const ESTRUCTURA_TORRES: Record<string, string[]> = {
-    "Torre 1": ["101", "102", "103", "104", "105", "106", "107", "108"],
-    "Torre 5": generarAptos(),
-    "Torre 6": generarAptos(),
-    "Torre 7": generarAptos(),
-    "Torre 8": generarAptos(),
-};
-
-function generarAptos() {
-    const aptos: string[] = [];
-    for (let piso = 1; piso <= 6; piso++)
-        for (let apt = 1; apt <= 4; apt++)
-            aptos.push(`${piso}0${apt}`);
-    return aptos;
-}
-
 const LABEL_TIPO: Record<string, string> = {
     multa_mascota: "Multa Mascota",
     paz_y_salvo: "Paz y Salvo",
@@ -76,6 +61,8 @@ const ICONO_TIPO: Record<string, React.ReactElement> = {
 // ── COMPONENTE PRINCIPAL ──────────────────────────────────────────────────────
 
 export default function Documentos({ role }: { role?: string }) {
+    const { config } = useConfigGlobal();
+    const ESTRUCTURA_TORRES = config.estructuraTorres;
     const [documentos, setDocumentos] = useState<DocumentoGuardado[]>([]);
     const [cargando, setCargando] = useState(true);
     const [busqueda, setBusqueda] = useState("");

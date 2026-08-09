@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { hexToRgba } from "@/lib/utils";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
 import Sidebar from "@/components/Sidebar";
@@ -13,7 +15,6 @@ import Resumen from "@/components/Resumen";
 import Reportes from "@/components/Reportes";
 import Egresos from "@/components/Egresos";
 import Deudores from "@/components/Deudores";
-import BalanceHistorial from "@/components/BalanceHistorial";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
 import GlobalSearch from "@/components/GlobalSearch";
@@ -23,7 +24,7 @@ import {
   Lock, Fingerprint, Loader2,
   LayoutDashboard, Settings, Users, MapPin, Zap,
   PieChart, Wallet, LogOut, UserCircle2, BarChart3, Receipt,
-  Menu, History, Info, Calendar, FolderOpen, Globe,
+  Menu, Info, Calendar, FolderOpen, Globe,
 } from "lucide-react";
 
 export default function App() {
@@ -39,6 +40,7 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [userRole, setUserRole] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { config } = useConfigGlobal();
 
   // ── RESTAURAR SESIÓN AL RECARGAR ──────────────────────────────────────────
   useEffect(() => {
@@ -127,7 +129,6 @@ export default function App() {
 
   const sectionMeta: any = {
     resumen: { label: "Panel Principal", labelShort: "Dashboard", icon: <LayoutDashboard size={20} strokeWidth={2.5} /> },
-    balance: { label: "Balance Histórico", labelShort: "Balance", icon: <History size={20} strokeWidth={2.5} /> },
     ingresos: { label: "Caja de Ingresos", labelShort: "Ingresos", icon: <Wallet size={20} strokeWidth={2.5} /> },
     recibos: { label: "Historial Recibos", labelShort: "Recibos", icon: <Receipt size={20} strokeWidth={2.5} /> },
     causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
@@ -224,6 +225,7 @@ export default function App() {
         setIsOpen={setIsSidebarOpen}
         onLogout={handleLogout}
         role={userRole}
+        colorAcento={config.colorAcento}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
@@ -241,7 +243,10 @@ export default function App() {
                 <Menu size={18} strokeWidth={2.5} />
               </button>
 
-              <div className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 bg-white/10 text-emerald-400 rounded-xl items-center justify-center flex-shrink-0">
+              <div
+                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-xl items-center justify-center flex-shrink-0"
+                style={{ backgroundColor: "rgba(255,255,255,0.1)", color: config.colorAcento }}
+              >
                 {currentMeta.icon}
               </div>
 
@@ -252,7 +257,10 @@ export default function App() {
                 <h1 className="font-black tracking-tight leading-none text-white truncate text-base sm:text-lg">
                   <span className="sm:hidden">{currentMeta.labelShort}</span>
                   <span className="hidden sm:inline">{currentMeta.label}</span>
-                  <span className="inline-block w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse ml-2 align-middle" />
+                  <span
+                    className="inline-block w-1.5 h-1.5 rounded-full animate-pulse ml-2 align-middle"
+                    style={{ backgroundColor: config.colorAcento }}
+                  />
                 </h1>
               </div>
             </div>
@@ -288,7 +296,6 @@ export default function App() {
         <div className="flex-1 p-3 sm:p-6 md:p-12 max-w-[1400px] w-full mx-auto animate-in fade-in duration-1000">
 
           {activeTab === "resumen" && <Resumen adminName={adminName} goToDeudores={() => setActiveTab("deudores")} />}
-          {activeTab === "balance" && <BalanceHistorial />}
           {activeTab === "ingresos" && <Ingresos role={userRole} />}
           {activeTab === "recibos" && <HistorialRecibos />}
           {activeTab === "causacion" && <Causacion role={userRole} />}
