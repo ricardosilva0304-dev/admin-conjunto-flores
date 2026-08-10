@@ -9,19 +9,33 @@ import {
 import { LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal } from "@/lib/useConfigGlobal";
 import { hexToRgba, formatearUnidad } from "@/lib/utils";
 
-// Paleta de colores sugeridos para el acento de la plataforma
+// Paleta ampliada de colores para el acento de la plataforma,
+// organizada por familia de tono (2 variantes por familia = mucha más variedad)
 const COLORES_SUGERIDOS = [
-  "#10b981", // esmeralda (original)
-  "#0ea5e9", // celeste
-  "#6366f1", // índigo
-  "#8b5cf6", // violeta
-  "#ec4899", // rosa
-  "#f43f5e", // rosado-rojo
-  "#f59e0b", // ámbar
-  "#84cc16", // lima
-  "#14b8a6", // teal
-  "#64748b", // slate (neutro)
+  // Rojos / Naranjas / Ámbares
+  "#ef4444", "#dc2626", "#f97316", "#ea580c", "#f59e0b", "#d97706",
+  // Amarillos / Limas / Verdes
+  "#eab308", "#ca8a04", "#84cc16", "#65a30d", "#22c55e", "#16a34a",
+  // Esmeraldas / Teals / Cyans
+  "#10b981", "#059669", "#14b8a6", "#0d9488", "#06b6d4", "#0891b2",
+  // Celestes / Azules / Índigos
+  "#0ea5e9", "#0284c7", "#3b82f6", "#2563eb", "#6366f1", "#4f46e5",
+  // Violetas / Púrpuras / Fucsias
+  "#8b5cf6", "#7c3aed", "#a855f7", "#9333ea", "#d946ef", "#c026d3",
+  // Rosas / Rosados-rojos
+  "#ec4899", "#db2777", "#f43f5e", "#e11d48",
+  // Neutros
+  "#64748b", "#475569", "#57534e", "#0f172a",
 ];
+
+// Determina si un color hex es "claro" (para elegir un check oscuro sobre él)
+function esColorClaro(hex: string): boolean {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminancia > 0.68;
+}
 
 interface ConfiguracionProps {
   role?: string;
@@ -304,12 +318,12 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin text-slate-300" size={28} />
+      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(colorAcento, 0.5) }} />
     </div>
   );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0">
+    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── HEADER ──────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-3 bg-white p-4 sm:p-6 rounded-xl border border-slate-200">
@@ -381,7 +395,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div className="sm:col-span-2">
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
               <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.nombre_conjunto}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
                 placeholder="Agrupación Residencial El Parque de las Flores PH"
@@ -390,7 +404,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div>
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
               <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.nit}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
                 placeholder="832.011.421-3"
@@ -399,7 +413,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div>
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
               <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.ciudad}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
                 placeholder="Soacha, Cundinamarca"
@@ -408,7 +422,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div className="sm:col-span-2">
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
               <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.direccion}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
                 placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
@@ -417,7 +431,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div>
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
               <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.telefono}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
                 placeholder="3XX XXX XXXX"
@@ -427,7 +441,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
               <input
                 type="email"
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold text-sm mt-1"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                 value={datosConjunto.email}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
                 placeholder="administracion@conjunto.com"
@@ -437,7 +451,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
               <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
               <textarea
                 rows={2}
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-medium text-sm mt-1 resize-none"
+                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
                 value={datosConjunto.texto_pie_recibo}
                 onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
                 placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
@@ -447,13 +461,13 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <div className="sm:col-span-2 flex items-center gap-3 pt-1">
               <button
                 type="submit" disabled={guardandoDatos || role === 'contador'}
-                className="flex items-center gap-2 bg-emerald-600 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50"
+                className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
               >
                 {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 Guardar Datos
               </button>
               {guardadoOk && (
-                <span className="flex items-center gap-1.5 text-emerald-600 text-[10px] font-black uppercase">
+                <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
                   <CheckCircle2 size={14} /> Guardado
                 </span>
               )}
@@ -463,30 +477,50 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
       </section>
 
       {/* ── APARIENCIA (color de acento) ─────────────────────── */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
         <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
           <Palette size={15} className="text-slate-400" />
           <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Apariencia</span>
+          {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
         </div>
-        <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
-          <div className="flex-1 space-y-3">
+        <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
+          <div className="flex-1 space-y-4 min-w-0">
             <p className="text-slate-500 text-xs leading-relaxed">
-              Elige el color que se usa en el logo del panel y para resaltar la sección activa en el menú lateral.
+              Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {COLORES_SUGERIDOS.map(c => (
-                <button
-                  key={c} type="button" disabled={role === 'contador'}
-                  onClick={() => actualizarColor(c)}
-                  title={c}
-                  className="w-8 h-8 rounded-lg border-2 transition-all disabled:opacity-40 active:scale-90"
-                  style={{
-                    backgroundColor: c,
-                    borderColor: colorAcento.toLowerCase() === c.toLowerCase() ? "#0f172a" : "transparent",
-                  }}
-                />
-              ))}
-              <div className="relative w-8 h-8">
+
+            {/* Paleta ampliada — grid responsivo */}
+            <div className="grid grid-cols-8 min-[420px]:grid-cols-9 sm:grid-cols-11 md:grid-cols-12 gap-1.5 sm:gap-2">
+              {COLORES_SUGERIDOS.map(c => {
+                const activo = colorAcento.toLowerCase() === c.toLowerCase();
+                return (
+                  <button
+                    key={c} type="button" disabled={role === 'contador'}
+                    onClick={() => actualizarColor(c)}
+                    title={c}
+                    className="relative aspect-square rounded-lg transition-all disabled:opacity-40 active:scale-90 hover:scale-110"
+                    style={{
+                      backgroundColor: c,
+                      boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "0 0 0 1px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    {activo && (
+                      <CheckCircle2
+                        size={13}
+                        className="absolute inset-0 m-auto drop-shadow"
+                        style={{ color: esColorClaro(c) ? "#0f172a" : "#ffffff" }}
+                        strokeWidth={3}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Color personalizado */}
+            <div className="flex items-center gap-2 pt-1">
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-1">Personalizado</p>
+              <div className="relative w-8 h-8 flex-shrink-0">
                 <input
                   type="color" value={colorAcento} disabled={role === 'contador'}
                   onChange={(e) => actualizarColor(e.target.value)}
@@ -497,13 +531,12 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                 type="text" value={colorAcento} disabled={role === 'contador'}
                 onChange={(e) => setColorAcento(e.target.value)}
                 onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
-                className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-slate-300"
+                className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
               />
-              {guardandoColor && <Loader2 size={14} className="animate-spin text-slate-400" />}
             </div>
           </div>
           {/* Vista previa */}
-          <div className="w-full sm:w-56 flex-shrink-0 bg-[#09090b] rounded-xl p-3 flex flex-col gap-1.5">
+          <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-xl p-3 flex flex-col gap-1.5 h-fit">
             <div className="flex items-center gap-2 px-2 py-1.5">
               <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
                 <Sparkles size={12} className="text-black" />
@@ -538,9 +571,8 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
             <button
               key={f} type="button" disabled={role === 'contador'}
               onClick={() => actualizarFormatoUnidad(f)}
-              className={`flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center ${
-                formatoUnidad === f ? "bg-white shadow-sm border border-slate-100" : "text-slate-400"
-              }`}
+              className={`flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center ${formatoUnidad === f ? "bg-white shadow-sm border border-slate-100" : "text-slate-400"
+                }`}
             >
               <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
                 {f === "guion" ? "Con separador" : "Sin separador"}
@@ -572,7 +604,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
               onChange={(e) => setNuevaTorre(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
               placeholder="Ej: Torre 9, Bloque A, Casa..."
-              className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-sm font-bold outline-none focus:ring-4 ring-emerald-500/5"
+              className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
             />
             <button
               type="button" disabled={role === 'contador'}
@@ -612,7 +644,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                         type="button"
                         disabled={role === 'contador'}
                         onClick={() => { setEditandoNombreTorre(torre); setNombreTorreTmp(torre); }}
-                        className="flex-1 text-left font-black text-sm text-slate-800 hover:text-emerald-600 transition-colors flex items-center gap-1.5"
+                        className="flex-1 text-left font-black text-sm text-slate-800 hover:text-[var(--accent)] transition-colors flex items-center gap-1.5"
                       >
                         {torre} <Edit size={11} className="text-slate-300" />
                       </button>
@@ -662,7 +694,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                           onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
                           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
                           placeholder="N° apto (ej: 101)"
-                          className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-emerald-500/5"
+                          className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
                         />
                         <button
                           type="button" disabled={role === 'contador'}
@@ -674,14 +706,14 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                         <button
                           type="button" disabled={role === 'contador'}
                           onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
-                          className="flex items-center gap-1 bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-emerald-100 transition-colors disabled:opacity-40"
+                          className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
                         >
                           <Sparkles size={12} /> Generar en bloque
                         </button>
                       </div>
 
                       {showGenerador === torre && (
-                        <div className="flex flex-wrap items-end gap-3 bg-emerald-50/50 border border-emerald-100 rounded-xl p-3">
+                        <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
                           <div>
                             <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
                             <input
@@ -703,7 +735,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                           </p>
                           <button
                             type="button" onClick={() => generarAptosMasivo(torre)}
-                            className="bg-emerald-600 text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+                            className="bg-[var(--accent)] text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
                           >
                             Generar
                           </button>
@@ -750,8 +782,8 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                 {/* Tramos en fila */}
                 <div className="flex gap-3">
                   <div className="text-center">
-                    <p className="text-[7px] font-black text-emerald-600 uppercase mb-0.5">Con descuento · 1-10</p>
-                    <p className="text-sm font-black text-emerald-600 tabular-nums">${Number(c.monto_1_10).toLocaleString()}</p>
+                    <p className="text-[7px] font-black uppercase mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
+                    <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-[7px] font-black text-rose-500 uppercase mb-0.5">Sin descuento · 11-31</p>
@@ -763,7 +795,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
               {/* Botón editar */}
               <button
                 onClick={() => abrirEditar(c)}
-                className="p-2 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition-colors flex-shrink-0"
+                className="p-2 text-slate-300 hover:text-[var(--accent)] rounded-lg transition-colors flex-shrink-0"
               >
                 <Edit size={15} />
               </button>
@@ -792,10 +824,10 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                       {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-center font-black text-emerald-600 tabular-nums">${Number(c.monto_1_10).toLocaleString()}</td>
+                  <td className="px-6 py-4 text-center font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</td>
                   <td className="px-6 py-4 text-center font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</td>
                   <td className="px-6 py-4 text-right">
-                    <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-emerald-500 transition-colors">
+                    <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-[var(--accent)] transition-colors">
                       <Edit size={16} />
                     </button>
                   </td>
@@ -851,7 +883,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                 <div>
                   <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre Concepto</label>
                   <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl outline-none focus:ring-4 ring-emerald-500/5 font-bold uppercase text-sm mt-1"
+                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold uppercase text-sm mt-1"
                     value={nuevo.nombre}
                     onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })}
                     required placeholder="EJ: ADMINISTRACIÓN"
@@ -875,14 +907,14 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
 
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {[
-                    { t: 'Con Descuento (Día 1 - 10)', f: 'm1', c: 'emerald' },
-                    { t: 'Sin Descuento (Día 11 - 31)', f: 'm2', c: 'rose' },
+                    { t: 'Con Descuento (Día 1 - 10)', f: 'm1' },
+                    { t: 'Sin Descuento (Día 11 - 31)', f: 'm2' },
                   ].map(item => (
                     <div key={item.f} className="space-y-1">
                       <label className="text-slate-400 text-[8px] font-black uppercase ml-1">{item.t}</label>
                       <input
                         type="number" inputMode="numeric"
-                        className={`w-full bg-slate-50 p-3 sm:p-4 rounded-xl font-bold outline-none border border-slate-100 tabular-nums text-sm focus:border-${item.c}-500`}
+                        className={`w-full bg-slate-50 p-3 sm:p-4 rounded-xl font-bold outline-none border border-slate-100 tabular-nums text-sm ${item.f === 'm1' ? 'focus:border-[var(--accent)]' : 'focus:border-rose-500'}`}
                         value={nuevo[item.f as keyof typeof nuevo]}
                         onChange={(e) => setNuevo({ ...nuevo, [item.f]: e.target.value })}
                         required
@@ -912,7 +944,7 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
                 <div className="flex gap-2 sm:gap-3 pt-2">
                   <button
                     type="submit"
-                    className="flex-1 bg-emerald-600 text-white font-black py-3.5 sm:py-4 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-600/20 transition-all"
+                    className="flex-1 bg-[var(--accent)] text-white font-black py-3.5 sm:py-4 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all"
                   >
                     Guardar Datos
                   </button>
