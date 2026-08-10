@@ -24,7 +24,7 @@ import {
   Lock, Fingerprint, Loader2,
   LayoutDashboard, Settings, Users, MapPin, Zap,
   PieChart, Wallet, LogOut, UserCircle2, BarChart3, Receipt,
-  Menu, Info, Calendar, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
+  Menu, Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
 } from "lucide-react";
 
 export default function App() {
@@ -296,6 +296,8 @@ export default function App() {
         onLogout={handleLogout}
         role={userRole}
         colorAcento={config.colorAcento}
+        logoUrl={config.logoUrl}
+        nombreConjunto={config.nombreConjunto}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
@@ -346,17 +348,32 @@ export default function App() {
                 <span className="font-black tabular-nums tracking-tighter text-lg md:text-2xl text-white">
                   {currentTime.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })}
                 </span>
-                <span className="text-[10px] md:text-xs font-bold text-emerald-500 tabular-nums ml-0.5">
+                <span className="text-[10px] md:text-xs font-bold tabular-nums ml-0.5" style={{ color: config.colorAcento }}>
                   {currentTime.getSeconds().toString().padStart(2, '0')}
                 </span>
               </div>
 
-              {/* Fecha */}
-              <div className="hidden sm:flex items-center gap-1.5 pl-3 border-l border-white/10">
-                <Calendar size={10} className="text-white/30 flex-shrink-0" />
-                <span className="text-[10px] font-bold text-white/50 uppercase tracking-wide">
-                  {currentTime.toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}
-                </span>
+              {/* Fecha — bloque tipo hoja de calendario de escritorio */}
+              <div className="hidden sm:flex items-center gap-2 pl-3 md:pl-4 border-l border-white/10">
+                <div className="flex flex-col items-center rounded-lg overflow-hidden border border-white/10 shadow-sm leading-none shrink-0">
+                  <div
+                    className="w-9 text-center text-[7px] font-black uppercase py-0.5 tracking-wider"
+                    style={{ backgroundColor: config.colorAcento, color: "#000" }}
+                  >
+                    {currentTime.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
+                  </div>
+                  <div className="w-9 text-center text-[13px] font-black text-white py-1 bg-white/5">
+                    {currentTime.getDate().toString().padStart(2, '0')}
+                  </div>
+                </div>
+                <div className="flex flex-col leading-none">
+                  <span className="text-[10px] font-black text-white uppercase tracking-wide">
+                    {currentTime.toLocaleDateString('es-CO', { weekday: 'long' })}
+                  </span>
+                  <span className="text-[9px] font-bold text-white/35 uppercase tracking-wide mt-1">
+                    {currentTime.getFullYear()}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

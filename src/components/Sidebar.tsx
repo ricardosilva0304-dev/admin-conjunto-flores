@@ -5,7 +5,7 @@ import {
   Flower2, ChevronRight, FolderOpen, Globe
 } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
-import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
+import { COLOR_ACENTO_DEFAULT, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 
 // Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
 const menuItems = [
@@ -30,9 +30,15 @@ interface SidebarProps {
   onLogout: () => void;
   role: string;
   colorAcento?: string;
+  logoUrl?: string;
+  nombreConjunto?: string;
 }
 
-export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role, colorAcento = COLOR_ACENTO_DEFAULT }: SidebarProps) {
+export default function Sidebar({
+  activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
+  colorAcento = COLOR_ACENTO_DEFAULT, logoUrl, nombreConjunto,
+}: SidebarProps) {
+  const tieneLogo = logoUrl && logoUrl !== LOGO_GENERICO;
 
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
@@ -57,14 +63,22 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
         {/* LOGO COMPACTO */}
         <div className="px-6 py-6 flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0"
-            style={{ backgroundColor: colorAcento, boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.2)}` }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0 overflow-hidden"
+            style={{
+              backgroundColor: tieneLogo ? "#ffffff" : colorAcento,
+              boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.2)}`,
+            }}
           >
-            <Flower2 className="text-black" size={22} strokeWidth={2.5} />
+            {tieneLogo
+              ? <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
+              : <Flower2 className="text-black" size={22} strokeWidth={2.5} />
+            }
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <h1 className="text-white text-base font-black tracking-tighter italic leading-none">ADMIN</h1>
-            <p className="text-zinc-600 font-bold uppercase text-[7px] tracking-[0.2em] mt-1">Parque de las Flores</p>
+            <p className="text-zinc-600 font-bold uppercase text-[7px] tracking-[0.2em] mt-1 truncate">
+              {nombreConjunto || "Panel Administrativo"}
+            </p>
           </div>
         </div>
 
@@ -116,9 +130,9 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, on
         <div className="p-4 border-t border-white/5">
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-all group"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-rose-500 border border-transparent hover:border-rose-500/20 hover:bg-rose-500/10 active:scale-[0.98] transition-all group"
           >
-            <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white transition-all">
+            <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 group-hover:bg-rose-500 group-hover:text-white transition-all">
               <LogOut size={16} />
             </div>
             <span className="text-xs font-black uppercase tracking-widest">Cerrar Sesión</span>
