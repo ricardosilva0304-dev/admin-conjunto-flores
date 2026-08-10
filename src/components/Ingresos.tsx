@@ -621,16 +621,21 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           BUSCADOR DE UNIDAD
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm relative z-[40]">
-        <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] block mb-2">
+      <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm relative z-[40]" style={{ ["--accent" as any]: acento }}>
+        <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] block mb-2.5">
           Unidad responsable del pago
         </label>
         <div className="relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={17} />
+          <div
+            className="absolute left-2 sm:left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors pointer-events-none"
+            style={{ backgroundColor: hexToRgba(acento, 0.12) }}
+          >
+            <Search style={{ color: acento }} size={15} />
+          </div>
           <input
-            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400"
-            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
-            placeholder="Nombre o Unidad (ej: 1101)"
+            className="w-full bg-slate-50 border-2 border-slate-100 pl-12 sm:pl-14 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-semibold"
+            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
+            placeholder="Busca por nombre o unidad (ej: 1101)"
             value={resSeleccionado
               ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
               : busqueda}
@@ -639,7 +644,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {(busqueda || resSeleccionado) && (
             <button
               onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-slate-100 rounded-xl transition-all"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-rose-50 rounded-xl transition-all"
             >
               <X size={17} />
             </button>
@@ -647,52 +652,52 @@ export default function Ingresos({ role }: { role?: string }) {
         </div>
 
         {filteredRes.length > 0 && (
-          <div className="absolute top-[calc(100%-6px)] left-3 right-3 sm:left-6 sm:right-6 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="p-2 space-y-0.5">
+          <div className="absolute top-[calc(100%-6px)] left-3 right-3 sm:left-6 sm:right-6 bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-900/10 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="p-2 space-y-0.5 max-h-[55vh] overflow-y-auto">
               {filteredRes.map(r => {
                 const deudaTotal = deudasPorResidente[r.id];
                 const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
                 const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
                 return (
                   <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                    className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-800 flex items-center gap-2 sm:gap-3 group transition-all active:scale-[0.99]"
+                    className="w-full px-2.5 py-2.5 text-left rounded-xl hover:bg-slate-50 flex items-center gap-2 sm:gap-3 group transition-all active:scale-[0.99]"
                   >
                     <span
-                      className="flex-shrink-0 border transition-all font-black text-[11px] tracking-wide px-2.5 py-1 rounded-lg whitespace-nowrap"
+                      className="flex-shrink-0 border transition-all font-black text-[11px] tracking-wide px-2.5 py-1.5 rounded-lg whitespace-nowrap"
                       style={{
-                        backgroundColor: hexToRgba(acento, 0.12),
+                        backgroundColor: hexToRgba(acento, 0.1),
                         color: acento,
-                        borderColor: hexToRgba(acento, 0.3),
+                        borderColor: hexToRgba(acento, 0.2),
                       }}
                     >
                       {unidad}
                     </span>
-                    <span className="flex-1 min-w-0 font-black text-[12px] text-white uppercase truncate group-hover:text-[var(--accent)] transition-colors">
+                    <span className="flex-1 min-w-0 font-black text-[12px] text-slate-800 uppercase truncate group-hover:text-[var(--accent)] transition-colors">
                       {r.nombre}
                     </span>
                     <div className="flex-shrink-0 text-right">
                       {deudaTotal === undefined ? (
-                        <div className="w-14 h-4 bg-slate-700 rounded animate-pulse" />
+                        <div className="w-14 h-4 bg-slate-100 rounded animate-pulse" />
                       ) : tieneDeuda ? (
-                        <span className="bg-rose-950 text-rose-400 border border-rose-900 px-2 py-1 rounded-lg text-[10px] font-black tabular-nums whitespace-nowrap">
+                        <span className="bg-rose-50 text-rose-600 border border-rose-100 px-2 py-1 rounded-lg text-[10px] font-black tabular-nums whitespace-nowrap">
                           ${deudaTotal.toLocaleString("es-CO")}
                         </span>
                       ) : (
                         <span
                           className="border px-2 py-1 rounded-lg text-[10px] font-black whitespace-nowrap"
-                          style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento, borderColor: hexToRgba(acento, 0.3) }}
+                          style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento, borderColor: hexToRgba(acento, 0.2) }}
                         >
                           Al día ✓
                         </span>
                       )}
                     </div>
-                    <ChevronRight size={13} className="text-slate-600 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
+                    <ChevronRight size={13} className="text-slate-300 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
                   </button>
                 );
               })}
             </div>
-            <div className="bg-slate-800 px-4 py-1.5 text-center border-t border-slate-700">
-              <p className="text-[8px] font-black text-slate-500 uppercase tracking-[0.25em]">Selecciona una unidad</p>
+            <div className="bg-slate-50 px-4 py-2 text-center border-t border-slate-100">
+              <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.25em]">Selecciona una unidad</p>
             </div>
           </div>
         )}
@@ -709,13 +714,13 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="px-4 py-3.5 sm:px-5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1.5">
-                    <Receipt size={12} /> Obligaciones
-                  </span>
+              <div className="px-4 py-3.5 sm:px-5 bg-slate-900 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5 mr-1">
+                  <Receipt size={12} style={{ color: acento }} /> Obligaciones
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <button onClick={() => setShowManualModal(true)}
-                    className="bg-slate-900 hover:bg-[var(--accent)] text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
+                    className="bg-white/10 hover:bg-white/15 border border-white/10 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95">
                     <Plus size={10} /> Cargo Extra
                   </button>
                   <button
@@ -726,21 +731,17 @@ export default function Ingresos({ role }: { role?: string }) {
                       setNuevaLinea({ concepto_id: "", mes: "" });
                       setShowAnticipoModal(true);
                     }}
-                    className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
+                    className="bg-amber-500 hover:bg-amber-400 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm shadow-amber-900/30">
                     <Clock size={10} /> Anticipo
                   </button>
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
-                      className="text-[9px] font-black uppercase tracking-widest underline decoration-dotted underline-offset-4 px-1 hover:opacity-80 transition-opacity"
-                      style={{ color: acento }}>
-                      Pagar todo
+                      className="text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
+                      style={{ backgroundColor: acento, boxShadow: `0 1px 8px -1px ${hexToRgba(acento, 0.5)}` }}>
+                      <CheckCircle2 size={10} /> Pagar Todo
                     </button>
                   )}
                 </div>
-                <span className="text-[10px] font-black" style={{ color: totalDeudaAcumulada < 0 ? acento : '#e11d48' }}>
-                  TOTAL: ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
-                  {totalDeudaAcumulada < 0 ? " CR" : ""}
-                </span>
               </div>
 
               {/* Libro de líneas */}
