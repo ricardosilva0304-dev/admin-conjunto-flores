@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { fechaColStr } from "@/lib/utils";
+import { fechaColStr, hexToRgba } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Plus, Search, Trash2, Printer,
   Loader2, X, Receipt,
@@ -17,6 +18,8 @@ const MESES: Record<string, string> = {
 };
 
 export default function Egresos({ role }: { role?: string }) {
+  const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [egresos, setEgresos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -126,12 +129,12 @@ export default function Egresos({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin text-slate-400" size={28} />
+      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
     </div>
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-24 px-0 font-sans">
+    <div className="max-w-6xl mx-auto space-y-5 pb-24 px-0 font-sans" style={{ ["--accent" as any]: acento }}>
 
       {/* ── FORMULARIO INLINE ─────────────────────────────────────────── */}
       {showForm ? (
@@ -224,7 +227,7 @@ export default function Egresos({ role }: { role?: string }) {
                     onChange={(e) => actualizarItem(index, 'concepto', e.target.value)}
                   />
                   <div className="relative w-32 flex-shrink-0">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-sm">$</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-bold text-sm">$</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -267,7 +270,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 onClick={guardarEgreso}
                 disabled={procesando || totalGasto === 0}
-                className="flex-1 sm:flex-none bg-slate-900 text-white px-6 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-rose-600 transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2"
+                className="flex-1 sm:flex-none bg-slate-900 hover:bg-[var(--accent)] text-white px-6 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2"
               >
                 {procesando ? <Loader2 className="animate-spin" size={15} /> : "Procesar"}
               </button>
@@ -287,17 +290,18 @@ export default function Egresos({ role }: { role?: string }) {
           {/* Fila superior: búsqueda + botón */}
           <div className="flex gap-2 items-center">
             <div className="relative flex-1 group">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-rose-500 transition-colors" size={15} />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
               <input
                 placeholder="Buscar beneficiario o concepto..."
                 value={busqueda}
-                className="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-2.5 rounded-xl outline-none font-semibold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-slate-300 focus:ring-2 ring-rose-500/10 transition-all"
+                className="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-2.5 rounded-xl outline-none font-semibold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
                 onChange={(e) => setBusqueda(e.target.value)}
               />
             </div>
             <button
               onClick={() => { setShowForm(true); sugerirSiguienteEgreso(); }}
-              className="flex-shrink-0 bg-slate-900 text-white px-4 sm:px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md active:scale-95 flex items-center gap-1.5"
+              className="flex-shrink-0 bg-slate-900 hover:bg-[var(--accent)] text-white px-4 sm:px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5"
             >
               <Plus size={14} />
               <span className="hidden sm:inline">Registrar Gasto</span>
@@ -428,7 +432,10 @@ export default function Egresos({ role }: { role?: string }) {
                               </p>
                               <button
                                 onClick={() => setEgreSeleccionado(e)}
-                                className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                                className="p-1.5 text-slate-400 rounded-lg transition-all hover:text-white"
+                                style={{ backgroundColor: 'transparent' }}
+                                onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = acento)}
+                                onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = 'transparent')}
                                 title="Imprimir"
                               >
                                 <Printer size={13} />
