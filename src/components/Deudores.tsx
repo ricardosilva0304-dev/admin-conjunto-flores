@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, formatearUnidad } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { mesColStr } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
@@ -20,6 +20,7 @@ import { CarIcon, MotoIcon, BikeIcon, VehicleMiniBadge } from "./vehicleIcons";
 
 export default function Deudores({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [residentes, setResidentes] = useState<any[]>([]);
   const [deudas, setDeudas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,12 +142,12 @@ export default function Deudores({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin text-slate-400" size={28} />
+      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
     </div>
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 pb-20 px-0 font-sans text-slate-800">
+    <div className="max-w-6xl mx-auto space-y-4 pb-20 px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── KPI CARDS ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -154,21 +155,22 @@ export default function Deudores({ role }: { role?: string }) {
         <div className="bg-slate-900 p-3 sm:p-5 rounded-2xl text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Cartera en Calle</p>
-            <h3 className="text-sm sm:text-2xl font-black text-rose-400 tabular-nums leading-tight truncate">
+            <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
               ${totalCartera.toLocaleString("es-CO")}
             </h3>
           </div>
           <Wallet className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
         </div>
         {/* Saldos a favor */}
-        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-emerald-100 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
+        <div className="bg-white p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0"
+          style={{ borderColor: hexToRgba(acento, 0.25) }}>
           <div className="min-w-0">
-            <p className="text-[8px] sm:text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-1 truncate">Saldos a Favor</p>
-            <h3 className="text-sm sm:text-2xl font-black text-emerald-600 tabular-nums leading-tight truncate">
+            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest leading-none mb-1 truncate" style={{ color: acento }}>Saldos a Favor</p>
+            <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
               ${totalAnticipos.toLocaleString("es-CO")}
             </h3>
           </div>
-          <CheckCircle2 className="hidden sm:block text-emerald-100 flex-shrink-0" size={30} />
+          <CheckCircle2 className="hidden sm:block flex-shrink-0" style={{ color: hexToRgba(acento, 0.2) }} size={30} />
         </div>
         {/* Morosos */}
         <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
@@ -209,7 +211,8 @@ export default function Deudores({ role }: { role?: string }) {
               </button>
               <button
                 onClick={() => setShowManualModal(true)}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
+                style={{ backgroundColor: acento }}
               >
                 <Plus size={13} />
                 <span className="hidden sm:inline">Cargo Manual</span>
@@ -235,8 +238,8 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroTorre(key)}
                 className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
-                    ? "bg-slate-900 text-white shadow-sm"
-                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
+                  ? "bg-slate-900 text-white shadow-sm"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
                 {label}
@@ -254,21 +257,26 @@ export default function Deudores({ role }: { role?: string }) {
               { key: "MORA", label: "En mora" },
               { key: "FAVOR", label: "Saldo a favor" },
               { key: "ALDIA", label: "Paz y salvo" },
-            ].map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setFiltroEstado(key)}
-                className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroEstado === key
-                    ? key === "MORA" ? "bg-rose-600 text-white shadow-sm"
-                      : key === "FAVOR" ? "bg-emerald-600 text-white shadow-sm"
-                        : key === "ALDIA" ? "bg-blue-600 text-white shadow-sm"
-                          : "bg-slate-900 text-white shadow-sm"
-                    : "text-slate-500 hover:text-slate-800 hover:bg-white"
-                  }`}
-              >
-                {label}
-              </button>
-            ))}
+            ].map(({ key, label }) => {
+              const activo = filtroEstado === key;
+              const styleActivo = activo
+                ? (key === "MORA" || key === "FAVOR")
+                  ? { backgroundColor: acento, color: "#fff" }
+                  : key === "ALDIA"
+                    ? { backgroundColor: "#2563eb", color: "#fff" }
+                    : { backgroundColor: "#0f172a", color: "#fff" }
+                : undefined;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setFiltroEstado(key)}
+                  className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight shadow-sm ${activo ? "" : "text-slate-500 hover:text-slate-800 hover:bg-white"}`}
+                  style={styleActivo}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -297,26 +305,28 @@ export default function Deudores({ role }: { role?: string }) {
             return (
               <div
                 key={res.id}
-                className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300"
-                    : esFavor ? "border-slate-200 hover:border-emerald-200"
-                      : "border-slate-100 hover:border-slate-200"
+                className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300" : "border-slate-100 hover:border-slate-200"
                   }`}
+                style={esFavor ? { ["--hover-border" as any]: hexToRgba(acento, 0.4) } : undefined}
+                onMouseEnter={esFavor ? (e => (e.currentTarget.style.borderColor = hexToRgba(acento, 0.4))) : undefined}
+                onMouseLeave={esFavor ? (e => (e.currentTarget.style.borderColor = '')) : undefined}
               >
                 {/* Franja superior — unidad + estado + acciones de residente */}
                 <div className="px-4 pt-4 pb-0 flex items-center justify-between gap-2">
                   <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                     {/* Badge unidad */}
                     <span className={`shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] border whitespace-nowrap ${esMora ? "bg-slate-50 text-slate-700 border-slate-200"
-                        : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
-                          : "bg-slate-50 text-slate-500 border-slate-200"
+                      : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
+                        : "bg-slate-50 text-slate-500 border-slate-200"
                       }`}>
                       {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
                     </span>
                     {/* Estado pill */}
-                    <span className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full border whitespace-nowrap ${esMora ? "bg-white text-slate-500 border-slate-200"
-                        : esFavor ? "bg-white text-emerald-600 border-emerald-200"
-                          : "bg-white text-slate-400 border-slate-200"
-                      }`}>
+                    <span
+                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full border whitespace-nowrap bg-white ${esMora ? "text-slate-500 border-slate-200" : esFavor ? "" : "text-slate-400 border-slate-200"
+                        }`}
+                      style={esFavor ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : undefined}
+                    >
                       {esMora ? "En mora" : esFavor ? "Saldo a favor" : "Paz y salvo"}
                     </span>
                   </div>
@@ -326,7 +336,10 @@ export default function Deudores({ role }: { role?: string }) {
                       <button
                         title="Editar residente"
                         onClick={() => abrirEditarResidente(res)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--accent)] transition-colors"
+                        style={{ backgroundColor: 'transparent' }}
+                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
+                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
                       >
                         <Edit size={14} />
                       </button>
@@ -351,17 +364,22 @@ export default function Deudores({ role }: { role?: string }) {
 
                   {/* Monto sin signo negativo */}
                   <div className="flex items-baseline gap-1.5 mb-3">
-                    <span className={`font-black tabular-nums text-2xl sm:text-3xl leading-none ${esMora ? "text-rose-500"
-                        : esFavor ? "text-emerald-500"
-                          : "text-slate-300"
-                      }`}>
+                    {!esAlDia && (
+                      esMora
+                        ? <TrendingDown size={16} className="mb-0.5 flex-shrink-0" style={{ color: acento }} />
+                        : <CheckCircle2 size={16} className="mb-0.5 flex-shrink-0" style={{ color: acento }} />
+                    )}
+                    <span
+                      className={`font-black tabular-nums text-2xl sm:text-3xl leading-none ${esAlDia ? "text-slate-300" : ""}`}
+                      style={!esAlDia ? { color: acento } : undefined}
+                    >
                       ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
                     </span>
                     {esMora && (
-                      <span className="text-[9px] font-black text-rose-400 uppercase tracking-wider">deuda</span>
+                      <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: acento }}>deuda</span>
                     )}
                     {esFavor && (
-                      <span className="text-[9px] font-black text-emerald-500 uppercase tracking-wider">a favor</span>
+                      <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: acento }}>a favor</span>
                     )}
                     {esAlDia && (
                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">paz y salvo</span>
@@ -413,8 +431,8 @@ export default function Deudores({ role }: { role?: string }) {
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
                       className={`flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-xl transition-all active:scale-95 ${esMora
-                          ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
-                          : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
+                        ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
+                        : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
                       <DollarSign size={14} className="shrink-0" />
@@ -424,7 +442,10 @@ export default function Deudores({ role }: { role?: string }) {
                     </button>
                     <button
                       onClick={() => setHistorialResidente(res)}
-                      className="col-span-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 border border-emerald-200 bg-emerald-50 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 rounded-xl text-emerald-700 transition-all active:scale-95"
+                      className="col-span-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 border rounded-xl transition-all active:scale-95"
+                      style={{ borderColor: hexToRgba(acento, 0.3), backgroundColor: hexToRgba(acento, 0.08), color: acento }}
+                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; }}
+                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.08); e.currentTarget.style.color = acento; }}
                     >
                       <History size={14} className="shrink-0" />
                       <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wide leading-none">
@@ -480,7 +501,7 @@ export default function Deudores({ role }: { role?: string }) {
             <div className="bg-slate-50 px-6 sm:px-8 py-5 sm:py-6 border-b border-slate-100 flex justify-between items-center">
               <div>
                 <h3 className="font-black text-slate-900 uppercase text-xs tracking-[0.2em] flex items-center gap-2">
-                  <div className="w-1.5 h-4 bg-emerald-500 rounded-full" />
+                  <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
                   Cargar Obligación Manual
                 </h3>
                 <p className="text-[9px] font-bold text-slate-500 uppercase mt-1">Gestión Extraordinaria de Cartera</p>
@@ -499,7 +520,7 @@ export default function Deudores({ role }: { role?: string }) {
               <div className="relative group">
                 <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest ml-1 mb-1.5 block">Unidad Responsable</label>
                 <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={15} />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
                   <input
                     className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-11 rounded-2xl outline-none font-bold text-sm focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
                     placeholder="Busca por Nombre o Apto (ej: 5-101)"
@@ -536,7 +557,10 @@ export default function Deudores({ role }: { role?: string }) {
                           <span className="text-xs font-black text-slate-700 uppercase">{r.nombre}</span>
                           <span className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">{r.torre}</span>
                         </div>
-                        <span className="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-lg text-[10px] font-black group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                        <span
+                          className="px-2 py-1 rounded-lg text-[10px] font-black"
+                          style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
+                        >
                           Apto {r.apartamento}
                         </span>
                       </button>
@@ -576,7 +600,7 @@ export default function Deudores({ role }: { role?: string }) {
               </div>
 
               <div className="pt-2">
-                <button type="submit" className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-black active:scale-[0.98] transition-all flex items-center justify-center gap-3">
+                <button type="submit" className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-2xl uppercase text-[10px] tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3">
                   {loading ? <Loader2 className="animate-spin" size={16} /> : <>Guardar en Cartera <ChevronRight size={14} /></>}
                 </button>
               </div>
