@@ -248,22 +248,26 @@ export default function HistorialRecibos() {
           {/* Encabezado: ícono de carpeta + código de unidad */}
           <div className="flex items-center justify-between gap-2">
             <div
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border transition-colors"
-              style={destacar
-                ? { backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25), color: acento }
-                : { backgroundColor: '#f8fafc', borderColor: '#f1f5f9', color: '#94a3b8' }
-              }
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border"
+              style={{
+                background: `linear-gradient(135deg, ${hexToRgba(acento, 0.18)}, ${hexToRgba(acento, 0.05)})`,
+                borderColor: hexToRgba(acento, 0.25),
+                color: acento,
+              }}
             >
               <FolderOpen size={17} strokeWidth={2.2} />
             </div>
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md tabular-nums tracking-wide">
+            <span className="text-[10px] sm:text-[11px] font-black bg-slate-900 text-white px-2 py-1 rounded-md tabular-nums tracking-wide">
               {unidadCorta}
             </span>
           </div>
 
           {/* Nombre del residente */}
           <div className="flex-1 flex items-start gap-2">
-            <span className="flex mt-0.5 w-6 h-6 rounded-md bg-slate-900 text-white text-[9px] font-black items-center justify-center shrink-0">
+            <span
+              className="flex mt-0.5 w-6 h-6 rounded-md text-white text-[9px] font-black items-center justify-center shrink-0"
+              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})` }}
+            >
               {iniciales || <FileText size={11} />}
             </span>
             <p className="text-[12.5px] sm:text-[13px] font-bold text-slate-800 leading-snug line-clamp-2 min-h-[2.2em]">
@@ -272,30 +276,30 @@ export default function HistorialRecibos() {
           </div>
 
           {/* Conteo de recibos */}
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-            <Receipt size={12} className="text-slate-300" />
+          <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-900">
+            <Receipt size={12} style={{ color: acento }} />
             {numRecibos} recibo{numRecibos !== 1 ? "s" : ""}
           </div>
         </div>
 
         {/* Pie: acción */}
         <div
-          className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-t transition-colors"
-          style={destacar
-            ? { borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }
-            : undefined
-          }
+          className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-t"
+          style={{
+            borderColor: hexToRgba(acento, 0.18),
+            background: `linear-gradient(135deg, ${hexToRgba(acento, 0.12)}, ${hexToRgba(acento, 0.04)})`,
+          }}
         >
           <span
-            className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide transition-colors"
-            style={{ color: destacar ? acento : undefined }}
+            className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide"
+            style={{ color: acento }}
           >
             Ver expediente
           </span>
           <ChevronRight
             size={14}
-            className="shrink-0 transition-all"
-            style={{ color: destacar ? acento : undefined }}
+            className="shrink-0"
+            style={{ color: acento }}
           />
         </div>
       </button>
@@ -333,12 +337,25 @@ export default function HistorialRecibos() {
           </div>
         </div>
         <div className="flex gap-1.5 flex-wrap">
-          {["TODAS", ...ORDEN_TORRES].map(t => (
-            <button key={t} onClick={() => setFiltroTorre(t)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all ${filtroTorre === t ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}>
-              {t === "TODAS" ? "Todas" : t.replace("Torre ", "T-")}
-            </button>
-          ))}
+          {["TODAS", ...ORDEN_TORRES].map(t => {
+            const activo = filtroTorre === t;
+            return (
+              <button
+                key={t}
+                onClick={() => setFiltroTorre(t)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all ${activo ? "text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+                style={activo
+                  ? {
+                    background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`,
+                    boxShadow: `0 2px 10px -3px ${hexToRgba(acento, 0.5)}`,
+                  }
+                  : undefined
+                }
+              >
+                {t === "TODAS" ? "Todas" : t.replace("Torre ", "T-")}
+              </button>
+            );
+          })}
         </div>
       </section>
 
