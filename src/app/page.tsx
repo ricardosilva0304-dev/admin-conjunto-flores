@@ -391,7 +391,15 @@ export default function App() {
           {activeTab === "documentos" && <Documentos role={userRole} />}
           {activeTab === "zonas" && <ZonasComunes />}
           {activeTab === "reportes" && <Reportes />}
-          {activeTab === "config" && <Configuracion role={userRole} onConfigChange={actualizarLocal} />}
+          {activeTab === "config" && (
+            <Configuracion
+              role={userRole}
+              adminName={adminName}
+              onConfigChange={actualizarLocal}
+              onAdminNameChange={setAdminName}
+              onLogout={handleLogout}
+            />
+          )}
           {activeTab === "portal" && <AdminPortal />}
 
           {!sectionMeta[activeTab] && (

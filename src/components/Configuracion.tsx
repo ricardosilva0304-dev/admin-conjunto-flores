@@ -2,9 +2,10 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  Plus, Edit, X, Loader2, Percent, Settings, Image as ImageIcon, Trash2, Upload,
+  Plus, Edit, X, Loader2, Percent, Settings, Trash2, Upload,
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
-  Hash, Sparkles, GripVertical, Info,
+  Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
+  LogOut, Mail, AlertTriangle, Wallet,
 } from "lucide-react";
 import { LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal } from "@/lib/useConfigGlobal";
 import { hexToRgba, formatearUnidad } from "@/lib/utils";
@@ -37,14 +38,24 @@ function esColorClaro(hex: string): boolean {
   return luminancia > 0.68;
 }
 
+type TabId = "cuenta" | "general" | "apariencia" | "estructura" | "cobranza";
+
 interface ConfiguracionProps {
   role?: string;
+  /** Nombre del usuario actualmente autenticado (mostrado en el encabezado / sidebar). */
+  adminName?: string;
   /** Notifica a la app (Sidebar, encabezado, etc.) un cambio en la config global
    *  para que se refleje al instante, sin esperar a Supabase Realtime. */
   onConfigChange?: (cambios: Partial<ConfigGlobal>) => void;
+  /** Notifica a la app que el nombre del usuario logueado cambió, para reflejarlo al instante. */
+  onAdminNameChange?: (nombre: string) => void;
+  /** Permite cerrar sesión desde la pestaña "Mi Cuenta". Opcional. */
+  onLogout?: () => void;
 }
 
-export default function Configuracion({ role, onConfigChange }: ConfiguracionProps) {
+export default function Configuracion({ role, adminName, onConfigChange, onAdminNameChange, onLogout }: ConfiguracionProps) {
+  const [tab, setTab] = useState<TabId>("cuenta");
+
   const [conceptos, setConceptos] = useState<any[]>([]);
   const [tasaMora, setTasaMora] = useState("");
   const [loading, setLoading] = useState(true);
@@ -81,7 +92,21 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
   const [genPisos, setGenPisos] = useState("6");
   const [genPorPiso, setGenPorPiso] = useState("4");
 
-  useEffect(() => { cargarDatos(); }, []);
+  // ── Mi Cuenta (perfil + seguridad) ──
+  const [correoUsuario, setCorreoUsuario] = useState("");
+  const [nombrePerfil, setNombrePerfil] = useState("");
+  const [cargandoPerfil, setCargandoPerfil] = useState(true);
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
+  const [nombreGuardadoOk, setNombreGuardadoOk] = useState(false);
+  const [nuevaPassword, setNuevaPassword] = useState("");
+  const [confirmarPassword, setConfirmarPassword] = useState("");
+  const [showPass1, setShowPass1] = useState(false);
+  const [showPass2, setShowPass2] = useState(false);
+  const [guardandoPassword, setGuardandoPassword] = useState(false);
+  const [passwordOk, setPasswordOk] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+
+  useEffect(() => { cargarDatos(); cargarPerfil(); }, []);
 
   async function cargarDatos() {
     setLoading(true);
@@ -111,6 +136,78 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
       }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // MI CUENTA — nombre y contraseña del usuario autenticado
+  // ══════════════════════════════════════════════════════════════════
+  async function cargarPerfil() {
+    setCargandoPerfil(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        setCorreoUsuario(user.email || "");
+        const { data } = await supabase
+          .from("perfiles_admin")
+          .select("nombre")
+          .eq("auth_user_id", user.id)
+          .maybeSingle();
+        setNombrePerfil(data?.nombre || adminName || "");
+      } else if (adminName) {
+        setNombrePerfil(adminName);
+      }
+    } catch (e) {
+      console.error(e);
+      if (adminName) setNombrePerfil(adminName);
+    } finally {
+      setCargandoPerfil(false);
+    }
+  }
+
+  async function actualizarNombrePerfil(e: React.FormEvent) {
+    e.preventDefault();
+    const nombre = nombrePerfil.trim();
+    if (!nombre) return;
+    setGuardandoNombre(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("No se encontró la sesión activa.");
+      const { error } = await supabase.from("perfiles_admin").update({ nombre }).eq("auth_user_id", user.id);
+      if (error) throw error;
+      onAdminNameChange?.(nombre);
+      setNombreGuardadoOk(true);
+      setTimeout(() => setNombreGuardadoOk(false), 2500);
+    } catch (e: any) {
+      alert("No se pudo actualizar el nombre: " + e.message);
+    } finally {
+      setGuardandoNombre(false);
+    }
+  }
+
+  async function actualizarPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError("");
+    if (nuevaPassword.length < 6) {
+      setPasswordError("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+    if (nuevaPassword !== confirmarPassword) {
+      setPasswordError("Las dos contraseñas no coinciden.");
+      return;
+    }
+    setGuardandoPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: nuevaPassword });
+      if (error) throw error;
+      setPasswordOk(true);
+      setNuevaPassword("");
+      setConfirmarPassword("");
+      setTimeout(() => setPasswordOk(false), 3000);
+    } catch (e: any) {
+      setPasswordError(e.message || "No se pudo actualizar la contraseña.");
+    } finally {
+      setGuardandoPassword(false);
+    }
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -316,6 +413,14 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
     setShowModal(true);
   };
 
+  const TABS: { id: TabId; label: string; labelCorto: string; icon: React.ReactNode }[] = [
+    { id: "cuenta", label: "Mi Cuenta", labelCorto: "Cuenta", icon: <User size={16} /> },
+    { id: "general", label: "Datos del Conjunto", labelCorto: "Conjunto", icon: <Building2 size={16} /> },
+    { id: "apariencia", label: "Apariencia", labelCorto: "Apariencia", icon: <Palette size={16} /> },
+    { id: "estructura", label: "Torres y Unidades", labelCorto: "Torres", icon: <LayoutGrid size={16} /> },
+    { id: "cobranza", label: "Servicios y Cobranza", labelCorto: "Cobranza", icon: <Percent size={16} /> },
+  ];
+
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
       <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(colorAcento, 0.5) }} />
@@ -323,541 +428,761 @@ export default function Configuracion({ role, onConfigChange }: ConfiguracionPro
   );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
+    <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── HEADER ──────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-3 bg-white p-4 sm:p-6 rounded-xl border border-slate-200">
         <div className="min-w-0">
           <h1 className="text-slate-800 font-bold flex items-center gap-2 text-base sm:text-xl">
             <Settings size={16} className="text-slate-400 flex-shrink-0" />
-            <span className="truncate">PARÁMETROS FINANCIEROS</span>
+            <span className="truncate">CONFIGURACIÓN</span>
           </h1>
           <p className="text-slate-400 text-[9px] sm:text-xs mt-0.5 uppercase tracking-widest font-medium">
-            Configuración de tarifas base
+            Cuenta, apariencia, unidades y parámetros financieros
           </p>
         </div>
-        <button
-          onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
-          className="flex-shrink-0 bg-slate-900 text-white rounded-lg font-black tracking-widest hover:bg-black transition-all flex items-center gap-1.5 active:scale-95 shadow-lg shadow-slate-900/20
-            px-3 py-2.5 text-[9px]
-            sm:px-5 sm:py-3 sm:text-xs"
-        >
-          <Plus size={14} />
-          <span className="hidden sm:inline">NUEVO CONCEPTO</span>
-          <span className="sm:hidden">Nuevo</span>
-        </button>
+        {role === 'contador' && (
+          <span className="flex-shrink-0 flex items-center gap-1.5 bg-amber-50 text-amber-600 border border-amber-100 rounded-lg px-3 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide">
+            <AlertTriangle size={12} /> <span className="hidden sm:inline">Acceso de solo lectura</span><span className="sm:hidden">Solo lectura</span>
+          </span>
+        )}
       </div>
 
-      {/* ── DATOS DEL CONJUNTO (logo, nombre, NIT, etc.) ──────── */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-          <Building2 size={15} className="text-slate-400" />
-          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Datos del Conjunto</span>
-        </div>
+      {/* ── NAVEGACIÓN POR PESTAÑAS + CONTENIDO ───────────────── */}
+      <div className="flex flex-col md:flex-row gap-4 sm:gap-6 items-start">
 
-        <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
-          {/* Logo */}
-          <div className="flex flex-col items-center gap-3 flex-shrink-0">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative">
-              {subiendoLogo ? (
-                <Loader2 className="animate-spin text-slate-300" size={24} />
-              ) : (
-                <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-2" />
-              )}
-            </div>
-            <input
-              ref={fileInputRef} type="file" accept="image/*" className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) subirLogo(f); }}
-            />
-            <div className="flex gap-2">
-              <button
-                type="button" disabled={subiendoLogo || role === 'contador'}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-black transition-colors disabled:opacity-40"
-              >
-                <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
-              </button>
-              {logoUrl !== LOGO_GENERICO && (
-                <button
-                  type="button" disabled={subiendoLogo || role === 'contador'}
-                  onClick={eliminarLogo}
-                  className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
-                >
-                  <Trash2 size={12} />
-                </button>
-              )}
-            </div>
-            <p className="text-slate-300 text-[8px] text-center uppercase tracking-wide font-bold max-w-[130px]">PNG, JPG o SVG · máx 2MB</p>
-          </div>
-
-          {/* Formulario de datos */}
-          <form onSubmit={guardarDatosConjunto} className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="sm:col-span-2">
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
-              <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.nombre_conjunto}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
-                placeholder="Agrupación Residencial El Parque de las Flores PH"
-              />
-            </div>
-            <div>
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
-              <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.nit}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
-                placeholder="832.011.421-3"
-              />
-            </div>
-            <div>
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
-              <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.ciudad}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
-                placeholder="Soacha, Cundinamarca"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
-              <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.direccion}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
-                placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
-              />
-            </div>
-            <div>
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
-              <input
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.telefono}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
-                placeholder="3XX XXX XXXX"
-              />
-            </div>
-            <div>
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
-              <input
-                type="email"
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                value={datosConjunto.email}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
-                placeholder="administracion@conjunto.com"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
-              <textarea
-                rows={2}
-                className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
-                value={datosConjunto.texto_pie_recibo}
-                onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
-                placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
-              />
-            </div>
-
-            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
-              <button
-                type="submit" disabled={guardandoDatos || role === 'contador'}
-                className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
-              >
-                {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                Guardar Datos
-              </button>
-              {guardadoOk && (
-                <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
-                  <CheckCircle2 size={14} /> Guardado
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-      </section>
-
-      {/* ── APARIENCIA (color de acento) ─────────────────────── */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
-        <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-          <Palette size={15} className="text-slate-400" />
-          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Apariencia</span>
-          {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
-        </div>
-        <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
-          <div className="flex-1 space-y-4 min-w-0">
-            <p className="text-slate-500 text-xs leading-relaxed">
-              Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
-            </p>
-
-            {/* Paleta ampliada — grid responsivo */}
-            <div className="grid grid-cols-8 min-[420px]:grid-cols-9 sm:grid-cols-11 md:grid-cols-12 gap-1.5 sm:gap-2">
-              {COLORES_SUGERIDOS.map(c => {
-                const activo = colorAcento.toLowerCase() === c.toLowerCase();
-                return (
-                  <button
-                    key={c} type="button" disabled={role === 'contador'}
-                    onClick={() => actualizarColor(c)}
-                    title={c}
-                    className="relative aspect-square rounded-lg transition-all disabled:opacity-40 active:scale-90 hover:scale-110"
-                    style={{
-                      backgroundColor: c,
-                      boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "0 0 0 1px rgba(0,0,0,0.05)",
-                    }}
-                  >
-                    {activo && (
-                      <CheckCircle2
-                        size={13}
-                        className="absolute inset-0 m-auto drop-shadow"
-                        style={{ color: esColorClaro(c) ? "#0f172a" : "#ffffff" }}
-                        strokeWidth={3}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Color personalizado */}
-            <div className="flex items-center gap-2 pt-1">
-              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-1">Personalizado</p>
-              <div className="relative w-8 h-8 flex-shrink-0">
-                <input
-                  type="color" value={colorAcento} disabled={role === 'contador'}
-                  onChange={(e) => actualizarColor(e.target.value)}
-                  className="absolute inset-0 w-8 h-8 rounded-lg cursor-pointer border-2 border-dashed border-slate-300 bg-white disabled:opacity-40"
-                />
-              </div>
-              <input
-                type="text" value={colorAcento} disabled={role === 'contador'}
-                onChange={(e) => setColorAcento(e.target.value)}
-                onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
-                className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
-              />
-            </div>
-          </div>
-          {/* Vista previa */}
-          <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-xl p-3 flex flex-col gap-1.5 h-fit">
-            <div className="flex items-center gap-2 px-2 py-1.5">
-              <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
-                <Sparkles size={12} className="text-black" />
-              </div>
-              <span className="text-white text-[10px] font-black">ADMIN</span>
-            </div>
-            <div
-              className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-black"
-              style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
-            >
-              <LayoutGrid size={13} /> Resumen
-            </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-semibold text-zinc-500">
-              <Building2 size={13} /> Ingresos
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
-      <section className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
-        <div className="flex-1 space-y-1">
-          <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
-            <Hash size={16} className="text-slate-400 flex-shrink-0" /> Formato de Unidad
-          </h3>
-          <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
-            Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
-          </p>
-        </div>
-        <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 w-full sm:w-auto">
-          {(["guion", "junto"] as FormatoUnidad[]).map(f => (
-            <button
-              key={f} type="button" disabled={role === 'contador'}
-              onClick={() => actualizarFormatoUnidad(f)}
-              className={`flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center ${formatoUnidad === f ? "bg-white shadow-sm border border-slate-100" : "text-slate-400"
-                }`}
-            >
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                {f === "guion" ? "Con separador" : "Sin separador"}
-              </p>
-              <p className={`font-black text-sm tabular-nums ${formatoUnidad === f ? "text-slate-900" : "text-slate-400"}`}>
-                {formatearUnidad("Torre 5", "101", f)}
-              </p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <LayoutGrid size={15} className="text-slate-400" />
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Torres, Bloques y Apartamentos</span>
-            {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
-          </div>
-          <span className="text-[10px] font-bold text-slate-500">{Object.keys(torres).length} configuradas</span>
-        </div>
-
-        <div className="p-4 sm:p-5 space-y-3">
-          {/* Agregar nueva torre/bloque */}
-          <div className="flex gap-2">
-            <input
-              value={nuevaTorre} disabled={role === 'contador'}
-              onChange={(e) => setNuevaTorre(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
-              placeholder="Ej: Torre 9, Bloque A, Casa..."
-              className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
-            />
-            <button
-              type="button" disabled={role === 'contador'}
-              onClick={agregarTorre}
-              className="flex items-center gap-1.5 bg-slate-900 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-xl hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
-            >
-              <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
-            </button>
-          </div>
-
-          {/* Lista de torres */}
-          <div className="space-y-2">
-            {Object.keys(torres).map(torre => {
-              const expandida = torreExpandida === torre;
+        {/* NAV */}
+        <nav className="w-full md:w-64 flex-shrink-0 md:sticky md:top-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible no-scrollbar">
+            {TABS.map(t => {
+              const activo = tab === t.id;
               return (
-                <div key={torre} className="border border-slate-100 rounded-xl overflow-hidden">
-                  <div className="flex items-center gap-2 p-3 bg-slate-50/60">
-                    <button
-                      type="button"
-                      onClick={() => setTorreExpandida(expandida ? null : torre)}
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                    >
-                      {expandida ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </button>
-
-                    {editandoNombreTorre === torre ? (
-                      <input
-                        autoFocus
-                        value={nombreTorreTmp}
-                        onChange={(e) => setNombreTorreTmp(e.target.value)}
-                        onBlur={() => confirmarRenombrarTorre(torre)}
-                        onKeyDown={(e) => e.key === "Enter" && confirmarRenombrarTorre(torre)}
-                        className="flex-1 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg font-black text-sm outline-none"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={role === 'contador'}
-                        onClick={() => { setEditandoNombreTorre(torre); setNombreTorreTmp(torre); }}
-                        className="flex-1 text-left font-black text-sm text-slate-800 hover:text-[var(--accent)] transition-colors flex items-center gap-1.5"
-                      >
-                        {torre} <Edit size={11} className="text-slate-300" />
-                      </button>
-                    )}
-
-                    <span className="text-[10px] font-bold text-slate-400 tabular-nums flex-shrink-0">
-                      {(torres[torre] || []).length} aptos
-                    </span>
-
-                    <button
-                      type="button" disabled={role === 'contador'}
-                      onClick={() => eliminarTorre(torre)}
-                      className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors disabled:opacity-40 flex-shrink-0"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-
-                  {expandida && (
-                    <div className="p-3 sm:p-4 space-y-3 border-t border-slate-100">
-                      {/* Chips de apartamentos */}
-                      <div className="flex flex-wrap gap-1.5">
-                        {(torres[torre] || []).length === 0 && (
-                          <p className="text-slate-300 text-[11px] font-bold uppercase italic">Sin apartamentos aún</p>
-                        )}
-                        {(torres[torre] || []).map(apto => (
-                          <span
-                            key={apto}
-                            className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-lg tabular-nums"
-                          >
-                            {apto}
-                            <button
-                              type="button" disabled={role === 'contador'}
-                              onClick={() => eliminarApto(torre, apto)}
-                              className="text-slate-400 hover:text-rose-500 disabled:opacity-40"
-                            >
-                              <X size={11} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* Agregar apto manual + generador masivo */}
-                      <div className="flex flex-wrap gap-2 items-center">
-                        <input
-                          value={nuevoApto[torre] || ""} disabled={role === 'contador'}
-                          onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
-                          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
-                          placeholder="N° apto (ej: 101)"
-                          className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
-                        />
-                        <button
-                          type="button" disabled={role === 'contador'}
-                          onClick={() => agregarApto(torre)}
-                          className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-40"
-                        >
-                          <Plus size={12} /> Añadir
-                        </button>
-                        <button
-                          type="button" disabled={role === 'contador'}
-                          onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
-                          className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
-                        >
-                          <Sparkles size={12} /> Generar en bloque
-                        </button>
-                      </div>
-
-                      {showGenerador === torre && (
-                        <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
-                          <div>
-                            <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
-                            <input
-                              type="number" min={1} max={60} value={genPisos}
-                              onChange={(e) => setGenPisos(e.target.value)}
-                              className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">Aptos por piso</label>
-                            <input
-                              type="number" min={1} max={30} value={genPorPiso}
-                              onChange={(e) => setGenPorPiso(e.target.value)}
-                              className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
-                            />
-                          </div>
-                          <p className="text-[10px] text-slate-500 font-medium flex-1 min-w-[140px]">
-                            Genera códigos tipo <b className="tabular-nums">101, 102… 601, 602…</b> sin duplicar los que ya existen.
-                          </p>
-                          <button
-                            type="button" onClick={() => generarAptosMasivo(torre)}
-                            className="bg-[var(--accent)] text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
-                          >
-                            Generar
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`flex items-center gap-2.5 px-3.5 py-3 rounded-lg text-left flex-shrink-0 md:w-full transition-all text-[11px] font-black uppercase tracking-wide whitespace-nowrap
+                    ${activo ? "bg-slate-50 border border-slate-100" : "text-slate-400 hover:bg-slate-50 border border-transparent"}`}
+                  style={activo ? { color: colorAcento } : undefined}
+                >
+                  <span className="flex-shrink-0" style={activo ? { color: colorAcento } : { color: "#cbd5e1" }}>{t.icon}</span>
+                  <span className="hidden min-[420px]:inline md:inline">{t.label}</span>
+                  <span className="min-[420px]:hidden md:hidden">{t.labelCorto}</span>
+                </button>
               );
             })}
           </div>
+        </nav>
 
-          <div className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 text-slate-400">
-            <Info size={13} className="flex-shrink-0 mt-0.5" />
-            <p className="text-[10px] leading-relaxed">
-              Estos son los mismos nombres y apartamentos que aparecen en los formularios de Residentes, Documentos y
-              Recibos. Al eliminar un apartamento aquí no se elimina el residente que ya vive ahí; solo deja de
-              ofrecerse al registrar residentes nuevos.
-            </p>
-          </div>
-        </div>
-      </section>
+        {/* CONTENIDO */}
+        <div className="flex-1 min-w-0 w-full space-y-4 sm:space-y-6">
 
-      {/* ── CATÁLOGO ─────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="p-3 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Servicios y Cobranza</span>
-          <span className="text-[10px] font-bold text-slate-500">{conceptos.length} Items configurados</span>
-        </div>
-
-        {/* ── MÓVIL: cards apiladas ── */}
-        <div className="sm:hidden divide-y divide-slate-100">
-          {conceptos.map(c => (
-            <div key={c.id} className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
-              <div className="min-w-0 flex-1">
-                {/* Nombre + badge */}
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <h4 className="font-black text-sm text-slate-800 uppercase leading-tight">{c.nombre}</h4>
-                  <span className={`text-[8px] px-1.5 py-0.5 rounded font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
-                    {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
-                  </span>
+          {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
+          {tab === "cuenta" && (
+            <>
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                  <User size={15} className="text-slate-400" />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Información de la cuenta</span>
+                  {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
                 </div>
 
-                {/* Tramos en fila */}
-                <div className="flex gap-3">
-                  <div className="text-center">
-                    <p className="text-[7px] font-black uppercase mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
-                    <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
+                <div className="p-4 sm:p-6 space-y-5">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
+                      style={{ backgroundColor: colorAcento, boxShadow: `0 10px 20px -8px ${hexToRgba(colorAcento, 0.5)}` }}
+                    >
+                      {(nombrePerfil || "?").trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-black text-slate-800 text-sm sm:text-base truncate">{nombrePerfil || "Sin nombre"}</p>
+                      <p className="text-slate-400 text-[11px] font-medium truncate flex items-center gap-1 mt-0.5">
+                        <Mail size={11} className="flex-shrink-0" /> {correoUsuario || "—"}
+                      </p>
+                      <span
+                        className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md"
+                        style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                      >
+                        {role === 'contador' ? 'Contador' : 'Administrador'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <p className="text-[7px] font-black text-rose-500 uppercase mb-0.5">Sin descuento · 11-31</p>
-                    <p className="text-sm font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</p>
+
+                  <form onSubmit={actualizarNombrePerfil} className="pt-4 border-t border-slate-100 space-y-3">
+                    <div>
+                      <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre para mostrar</label>
+                      <input
+                        className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                        value={nombrePerfil}
+                        onChange={(e) => setNombrePerfil(e.target.value)}
+                        placeholder="Tu nombre completo"
+                        required
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <button
+                        type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
+                        className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                      >
+                        {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        Guardar nombre
+                      </button>
+                      {nombreGuardadoOk && (
+                        <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
+                          <CheckCircle2 size={14} /> Nombre actualizado
+                        </span>
+                      )}
+                    </div>
+                  </form>
+
+                  <p className="text-slate-300 text-[9px] uppercase tracking-wide font-bold flex items-center gap-1.5">
+                    <Info size={11} className="flex-shrink-0" /> El correo de acceso no se puede modificar desde aquí.
+                  </p>
+                </div>
+              </section>
+
+              {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                  <KeyRound size={15} className="text-slate-400" />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Seguridad · Cambiar contraseña</span>
+                </div>
+
+                <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nueva contraseña</label>
+                    <div className="relative mt-1">
+                      <input
+                        type={showPass1 ? "text" : "password"}
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        value={nuevaPassword}
+                        onChange={(e) => setNuevaPassword(e.target.value)}
+                        autoComplete="new-password"
+                        placeholder="Mínimo 6 caracteres"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button" tabIndex={-1}
+                        onClick={() => setShowPass1(v => !v)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
+                        aria-label={showPass1 ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      >
+                        {showPass1 ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Confirmar nueva contraseña</label>
+                    <div className="relative mt-1">
+                      <input
+                        type={showPass2 ? "text" : "password"}
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        value={confirmarPassword}
+                        onChange={(e) => setConfirmarPassword(e.target.value)}
+                        autoComplete="new-password"
+                        placeholder="Repite la contraseña"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button" tabIndex={-1}
+                        onClick={() => setShowPass2(v => !v)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
+                        aria-label={showPass2 ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      >
+                        {showPass2 ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {passwordError && (
+                    <p className="text-rose-500 text-[11px] font-bold bg-rose-50 py-2.5 px-3.5 rounded-xl border border-rose-100 leading-relaxed">
+                      {passwordError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-3 flex-wrap pt-1">
+                    <button
+                      type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
+                      className="flex items-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                    >
+                      {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                      Actualizar contraseña
+                    </button>
+                    {passwordOk && (
+                      <span className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-black uppercase">
+                        <CheckCircle2 size={14} /> Contraseña actualizada
+                      </span>
+                    )}
+                  </div>
+                </form>
+              </section>
+
+              {/* ── CERRAR SESIÓN ── */}
+              {onLogout && (
+                <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
+                        <LogOut size={15} className="text-rose-400" /> Cerrar sesión
+                      </h3>
+                      <p className="text-slate-400 text-[11px] mt-0.5">Cierra tu sesión actual en este dispositivo.</p>
+                    </div>
+                    <button
+                      onClick={onLogout}
+                      className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-xl text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
+                    >
+                      <LogOut size={13} /> Cerrar sesión
+                    </button>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+
+          {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
+          {tab === "general" && (
+            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                <Building2 size={15} className="text-slate-400" />
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Datos del Conjunto</span>
+              </div>
+
+              <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
+                {/* Logo */}
+                <div className="flex flex-col items-center gap-3 flex-shrink-0">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative">
+                    {subiendoLogo ? (
+                      <Loader2 className="animate-spin text-slate-300" size={24} />
+                    ) : (
+                      <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-2" />
+                    )}
+                  </div>
+                  <input
+                    ref={fileInputRef} type="file" accept="image/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) subirLogo(f); }}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button" disabled={subiendoLogo || role === 'contador'}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-black transition-colors disabled:opacity-40"
+                    >
+                      <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
+                    </button>
+                    {logoUrl !== LOGO_GENERICO && (
+                      <button
+                        type="button" disabled={subiendoLogo || role === 'contador'}
+                        onClick={eliminarLogo}
+                        className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-slate-300 text-[8px] text-center uppercase tracking-wide font-bold max-w-[130px]">PNG, JPG o SVG · máx 2MB</p>
+                </div>
+
+                {/* Formulario de datos */}
+                <form onSubmit={guardarDatosConjunto} className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.nombre_conjunto}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
+                      placeholder="Agrupación Residencial El Parque de las Flores PH"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.nit}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
+                      placeholder="832.011.421-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.ciudad}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
+                      placeholder="Soacha, Cundinamarca"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.direccion}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
+                      placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.telefono}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
+                      placeholder="3XX XXX XXXX"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
+                    <input
+                      type="email"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.email}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
+                      placeholder="administracion@conjunto.com"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
+                    <textarea
+                      rows={2}
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
+                      value={datosConjunto.texto_pie_recibo}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
+                      placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 flex items-center gap-3 pt-1">
+                    <button
+                      type="submit" disabled={guardandoDatos || role === 'contador'}
+                      className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                    >
+                      {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                      Guardar Datos
+                    </button>
+                    {guardadoOk && (
+                      <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
+                        <CheckCircle2 size={14} /> Guardado
+                      </span>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </section>
+          )}
+
+          {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
+          {tab === "apariencia" && (
+            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
+              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                <Palette size={15} className="text-slate-400" />
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Apariencia</span>
+                {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
+              </div>
+              <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
+                <div className="flex-1 space-y-4 min-w-0">
+                  <p className="text-slate-500 text-xs leading-relaxed">
+                    Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
+                  </p>
+
+                  {/* Paleta ampliada — grid responsivo */}
+                  <div className="grid grid-cols-8 min-[420px]:grid-cols-9 sm:grid-cols-11 md:grid-cols-12 gap-1.5 sm:gap-2">
+                    {COLORES_SUGERIDOS.map(c => {
+                      const activo = colorAcento.toLowerCase() === c.toLowerCase();
+                      return (
+                        <button
+                          key={c} type="button" disabled={role === 'contador'}
+                          onClick={() => actualizarColor(c)}
+                          title={c}
+                          className="relative aspect-square rounded-lg transition-all disabled:opacity-40 active:scale-90 hover:scale-110"
+                          style={{
+                            backgroundColor: c,
+                            boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "0 0 0 1px rgba(0,0,0,0.05)",
+                          }}
+                        >
+                          {activo && (
+                            <CheckCircle2
+                              size={13}
+                              className="absolute inset-0 m-auto drop-shadow"
+                              style={{ color: esColorClaro(c) ? "#0f172a" : "#ffffff" }}
+                              strokeWidth={3}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Color personalizado */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-1">Personalizado</p>
+                    <div className="relative w-8 h-8 flex-shrink-0">
+                      <input
+                        type="color" value={colorAcento} disabled={role === 'contador'}
+                        onChange={(e) => actualizarColor(e.target.value)}
+                        className="absolute inset-0 w-8 h-8 rounded-lg cursor-pointer border-2 border-dashed border-slate-300 bg-white disabled:opacity-40"
+                      />
+                    </div>
+                    <input
+                      type="text" value={colorAcento} disabled={role === 'contador'}
+                      onChange={(e) => setColorAcento(e.target.value)}
+                      onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
+                      className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
+                    />
+                  </div>
+                </div>
+                {/* Vista previa */}
+                <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-xl p-3 flex flex-col gap-1.5 h-fit">
+                  <div className="flex items-center gap-2 px-2 py-1.5">
+                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
+                      <Sparkles size={12} className="text-black" />
+                    </div>
+                    <span className="text-white text-[10px] font-black">ADMIN</span>
+                  </div>
+                  <div
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-black"
+                    style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                  >
+                    <LayoutGrid size={13} /> Resumen
+                  </div>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-semibold text-zinc-500">
+                    <Building2 size={13} /> Ingresos
                   </div>
                 </div>
               </div>
+            </section>
+          )}
 
-              {/* Botón editar */}
-              <button
-                onClick={() => abrirEditar(c)}
-                className="p-2 text-slate-300 hover:text-[var(--accent)] rounded-lg transition-colors flex-shrink-0"
-              >
-                <Edit size={15} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {/* ── DESKTOP: tabla original ── */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="text-slate-400 text-[10px] font-bold uppercase border-b border-slate-100 bg-slate-50/20">
-                <th className="px-6 py-4">Concepto</th>
-                <th className="px-6 py-4">Modo Cobro</th>
-                <th className="px-6 py-4 text-center">Con Descuento (1-10)</th>
-                <th className="px-6 py-4 text-center">Sin Descuento (11-31)</th>
-                <th className="px-6 py-4 text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {conceptos.map(c => (
-                <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
-                  <td className="px-6 py-4">
-                    <span className={`text-[9px] px-2 py-1 rounded font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
-                      {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-center font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</td>
-                  <td className="px-6 py-4 text-center font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</td>
-                  <td className="px-6 py-4 text-right">
-                    <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-[var(--accent)] transition-colors">
-                      <Edit size={16} />
+          {/* ══════════════════════════════════════════════ TORRES Y UNIDADES ══ */}
+          {tab === "estructura" && (
+            <>
+              {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
+              <section className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
+                <div className="flex-1 space-y-1">
+                  <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
+                    <Hash size={16} className="text-slate-400 flex-shrink-0" /> Formato de Unidad
+                  </h3>
+                  <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
+                    Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
+                  </p>
+                </div>
+                <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 w-full sm:w-auto">
+                  {(["guion", "junto"] as FormatoUnidad[]).map(f => (
+                    <button
+                      key={f} type="button" disabled={role === 'contador'}
+                      onClick={() => actualizarFormatoUnidad(f)}
+                      className={`flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center ${formatoUnidad === f ? "bg-white shadow-sm border border-slate-100" : "text-slate-400"
+                        }`}
+                    >
+                      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                        {f === "guion" ? "Con separador" : "Sin separador"}
+                      </p>
+                      <p className={`font-black text-sm tabular-nums ${formatoUnidad === f ? "text-slate-900" : "text-slate-400"}`}>
+                        {formatearUnidad("Torre 5", "101", f)}
+                      </p>
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  ))}
+                </div>
+              </section>
+
+              {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid size={15} className="text-slate-400" />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Torres, Bloques y Apartamentos</span>
+                    {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500">{Object.keys(torres).length} configuradas</span>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-3">
+                  {/* Agregar nueva torre/bloque */}
+                  <div className="flex gap-2">
+                    <input
+                      value={nuevaTorre} disabled={role === 'contador'}
+                      onChange={(e) => setNuevaTorre(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
+                      placeholder="Ej: Torre 9, Bloque A, Casa..."
+                      className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                    />
+                    <button
+                      type="button" disabled={role === 'contador'}
+                      onClick={agregarTorre}
+                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-xl hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
+                    >
+                      <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
+                    </button>
+                  </div>
+
+                  {/* Lista de torres */}
+                  <div className="space-y-2">
+                    {Object.keys(torres).map(torre => {
+                      const expandida = torreExpandida === torre;
+                      return (
+                        <div key={torre} className="border border-slate-100 rounded-xl overflow-hidden">
+                          <div className="flex items-center gap-2 p-3 bg-slate-50/60">
+                            <button
+                              type="button"
+                              onClick={() => setTorreExpandida(expandida ? null : torre)}
+                              className="p-1 text-slate-400 hover:text-slate-700"
+                            >
+                              {expandida ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                            </button>
+
+                            {editandoNombreTorre === torre ? (
+                              <input
+                                autoFocus
+                                value={nombreTorreTmp}
+                                onChange={(e) => setNombreTorreTmp(e.target.value)}
+                                onBlur={() => confirmarRenombrarTorre(torre)}
+                                onKeyDown={(e) => e.key === "Enter" && confirmarRenombrarTorre(torre)}
+                                className="flex-1 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg font-black text-sm outline-none"
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={role === 'contador'}
+                                onClick={() => { setEditandoNombreTorre(torre); setNombreTorreTmp(torre); }}
+                                className="flex-1 text-left font-black text-sm text-slate-800 hover:text-[var(--accent)] transition-colors flex items-center gap-1.5"
+                              >
+                                {torre} <Edit size={11} className="text-slate-300" />
+                              </button>
+                            )}
+
+                            <span className="text-[10px] font-bold text-slate-400 tabular-nums flex-shrink-0">
+                              {(torres[torre] || []).length} aptos
+                            </span>
+
+                            <button
+                              type="button" disabled={role === 'contador'}
+                              onClick={() => eliminarTorre(torre)}
+                              className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors disabled:opacity-40 flex-shrink-0"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+
+                          {expandida && (
+                            <div className="p-3 sm:p-4 space-y-3 border-t border-slate-100">
+                              {/* Chips de apartamentos */}
+                              <div className="flex flex-wrap gap-1.5">
+                                {(torres[torre] || []).length === 0 && (
+                                  <p className="text-slate-300 text-[11px] font-bold uppercase italic">Sin apartamentos aún</p>
+                                )}
+                                {(torres[torre] || []).map(apto => (
+                                  <span
+                                    key={apto}
+                                    className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-lg tabular-nums"
+                                  >
+                                    {apto}
+                                    <button
+                                      type="button" disabled={role === 'contador'}
+                                      onClick={() => eliminarApto(torre, apto)}
+                                      className="text-slate-400 hover:text-rose-500 disabled:opacity-40"
+                                    >
+                                      <X size={11} />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+
+                              {/* Agregar apto manual + generador masivo */}
+                              <div className="flex flex-wrap gap-2 items-center">
+                                <input
+                                  value={nuevoApto[torre] || ""} disabled={role === 'contador'}
+                                  onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
+                                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
+                                  placeholder="N° apto (ej: 101)"
+                                  className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                                />
+                                <button
+                                  type="button" disabled={role === 'contador'}
+                                  onClick={() => agregarApto(torre)}
+                                  className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-40"
+                                >
+                                  <Plus size={12} /> Añadir
+                                </button>
+                                <button
+                                  type="button" disabled={role === 'contador'}
+                                  onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
+                                  className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                                >
+                                  <Sparkles size={12} /> Generar en bloque
+                                </button>
+                              </div>
+
+                              {showGenerador === torre && (
+                                <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
+                                  <div>
+                                    <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
+                                    <input
+                                      type="number" min={1} max={60} value={genPisos}
+                                      onChange={(e) => setGenPisos(e.target.value)}
+                                      className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">Aptos por piso</label>
+                                    <input
+                                      type="number" min={1} max={30} value={genPorPiso}
+                                      onChange={(e) => setGenPorPiso(e.target.value)}
+                                      className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
+                                    />
+                                  </div>
+                                  <p className="text-[10px] text-slate-500 font-medium flex-1 min-w-[140px]">
+                                    Genera códigos tipo <b className="tabular-nums">101, 102… 601, 602…</b> sin duplicar los que ya existen.
+                                  </p>
+                                  <button
+                                    type="button" onClick={() => generarAptosMasivo(torre)}
+                                    className="bg-[var(--accent)] text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
+                                  >
+                                    Generar
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 text-slate-400">
+                    <Info size={13} className="flex-shrink-0 mt-0.5" />
+                    <p className="text-[10px] leading-relaxed">
+                      Estos son los mismos nombres y apartamentos que aparecen en los formularios de Residentes, Documentos y
+                      Recibos. Al eliminar un apartamento aquí no se elimina el residente que ya vive ahí; solo deja de
+                      ofrecerse al registrar residentes nuevos.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* ══════════════════════════════════════════════ SERVICIOS Y COBRANZA ══ */}
+          {tab === "cobranza" && (
+            <>
+              {/* ── CATÁLOGO ─────────────────────────────────────────── */}
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="p-3 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Wallet size={15} className="text-slate-400" />
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Servicios y Cobranza</span>
+                    <span className="text-[10px] font-bold text-slate-500">· {conceptos.length} items</span>
+                  </div>
+                  <button
+                    onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
+                    disabled={role === 'contador'}
+                    className="flex-shrink-0 bg-slate-900 text-white rounded-lg font-black tracking-widest hover:bg-black transition-all flex items-center gap-1.5 active:scale-95 shadow-lg shadow-slate-900/20 disabled:opacity-40
+                      px-3 py-2 text-[9px]"
+                  >
+                    <Plus size={13} />
+                    <span className="hidden sm:inline">NUEVO CONCEPTO</span>
+                    <span className="sm:hidden">Nuevo</span>
+                  </button>
+                </div>
+
+                {/* ── MÓVIL: cards apiladas ── */}
+                <div className="sm:hidden divide-y divide-slate-100">
+                  {conceptos.map(c => (
+                    <div key={c.id} className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
+                      <div className="min-w-0 flex-1">
+                        {/* Nombre + badge */}
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <h4 className="font-black text-sm text-slate-800 uppercase leading-tight">{c.nombre}</h4>
+                          <span className={`text-[8px] px-1.5 py-0.5 rounded font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                            {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
+                          </span>
+                        </div>
+
+                        {/* Tramos en fila */}
+                        <div className="flex gap-3">
+                          <div className="text-center">
+                            <p className="text-[7px] font-black uppercase mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
+                            <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-[7px] font-black text-rose-500 uppercase mb-0.5">Sin descuento · 11-31</p>
+                            <p className="text-sm font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Botón editar */}
+                      <button
+                        onClick={() => abrirEditar(c)}
+                        className="p-2 text-slate-300 hover:text-[var(--accent)] rounded-lg transition-colors flex-shrink-0"
+                      >
+                        <Edit size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* ── DESKTOP: tabla original ── */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="text-slate-400 text-[10px] font-bold uppercase border-b border-slate-100 bg-slate-50/20">
+                        <th className="px-6 py-4">Concepto</th>
+                        <th className="px-6 py-4">Modo Cobro</th>
+                        <th className="px-6 py-4 text-center">Con Descuento (1-10)</th>
+                        <th className="px-6 py-4 text-center">Sin Descuento (11-31)</th>
+                        <th className="px-6 py-4 text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {conceptos.map(c => (
+                        <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
+                          <td className="px-6 py-4">
+                            <span className={`text-[9px] px-2 py-1 rounded font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                              {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-center font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</td>
+                          <td className="px-6 py-4 text-center font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</td>
+                          <td className="px-6 py-4 text-right">
+                            <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-[var(--accent)] transition-colors">
+                              <Edit size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* ── TASA DE MORA ─────────────────────────────────────── */}
+              <section className="bg-white p-5 sm:p-8 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-10">
+                <div className="flex-1 space-y-1 sm:space-y-2">
+                  <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
+                    <Percent size={16} className="text-amber-500 flex-shrink-0" /> Interés por Mora
+                  </h3>
+                  <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
+                    Este porcentaje penaliza las deudas de meses anteriores sobre el saldo vencido actual.
+                  </p>
+                </div>
+                <div className="w-full sm:w-64 relative group">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 font-bold">%</span>
+                  <input
+                    type="number" step="0.1" value={tasaMora} disabled={role === 'contador'}
+                    onBlur={(e) => actualizarTasaMora(e.target.value)}
+                    onChange={(e) => setTasaMora(e.target.value)}
+                    className="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-xl font-black text-xl text-center outline-none focus:border-amber-400 focus:bg-white transition-all tabular-nums disabled:opacity-50"
+                  />
+                </div>
+              </section>
+            </>
+          )}
+
         </div>
       </div>
-
-      {/* ── TASA DE MORA ─────────────────────────────────────── */}
-      <section className="bg-white p-5 sm:p-8 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-10">
-        <div className="flex-1 space-y-1 sm:space-y-2">
-          <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
-            <Percent size={16} className="text-amber-500 flex-shrink-0" /> Interés por Mora
-          </h3>
-          <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
-            Este porcentaje penaliza las deudas de meses anteriores sobre el saldo vencido actual.
-          </p>
-        </div>
-        <div className="w-full sm:w-64 relative group">
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 font-bold">%</span>
-          <input
-            type="number" step="0.1" value={tasaMora}
-            onBlur={(e) => actualizarTasaMora(e.target.value)}
-            onChange={(e) => setTasaMora(e.target.value)}
-            className="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-xl font-black text-xl text-center outline-none focus:border-amber-400 focus:bg-white transition-all tabular-nums"
-          />
-        </div>
-      </section>
 
       {/* ── MODAL ────────────────────────────────────────────── */}
       {showModal && (
