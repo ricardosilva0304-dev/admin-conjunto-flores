@@ -1,12 +1,13 @@
 "use client";
 import React, { useMemo, useRef } from "react";
-import { X, FileText } from "lucide-react";
-import { hoyCol } from "@/lib/utils";
+import { X, FileText, Printer } from "lucide-react";
+import { hoyCol, hexToRgba } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const printRef = useRef<HTMLDivElement>(null);
 
   // Solo deudas con valor POSITIVO (excluye saldos a favor)
@@ -140,19 +141,25 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto p-3 sm:p-6 md:p-8">
+    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto p-3 sm:p-6 md:p-8">
 
-      {/* ── TOOLBAR ──────────────────────────────────────────── */}
-      <div className="no-print sticky top-0 w-full max-w-4xl bg-white p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-xl shadow-xl border border-slate-100 z-50">
+      {/* ── TOOLBAR (tema oscuro + color de acento) ── */}
+      <div
+        className="no-print sticky top-0 w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-2xl shadow-2xl z-50"
+        style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
+      >
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="bg-amber-50 text-amber-600 p-2 rounded-lg flex-shrink-0">
+          <div
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+          >
             <FileText size={16} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-slate-900 font-bold text-xs sm:text-sm uppercase leading-tight truncate">
+            <h2 className="text-white font-black text-xs sm:text-sm uppercase leading-tight truncate">
               Documento de Cobro
             </h2>
-            <p className="text-[9px] text-slate-500 font-bold tracking-widest">
+            <p className="text-[9px] text-slate-400 font-bold tracking-widest">
               {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
@@ -160,17 +167,19 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         <div className="flex gap-2 flex-shrink-0">
           <button
             onClick={handlePrint}
-            className="bg-slate-900 hover:bg-black text-white rounded-xl font-black uppercase tracking-widest transition-all px-4 py-2.5 text-[9px] sm:px-6 sm:py-2.5 sm:text-xs"
+            className="text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-4 py-2.5 text-[9px] sm:px-6 sm:py-2.5 sm:text-xs"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
+            <Printer size={13} />
             IMPRIMIR
           </button>
-          <button onClick={onClose} className="text-slate-400 hover:bg-slate-100 p-2.5 rounded-xl">
+          <button onClick={onClose} className="text-slate-300 hover:text-rose-400 bg-white/10 hover:bg-white/20 p-2.5 rounded-xl transition-all">
             <X size={18} />
           </button>
         </div>
       </div>
 
-      {/* ── DOCUMENTO PREVIEW ─────────────────────────────────── */}
+      {/* ── DOCUMENTO PREVIEW (sin color de acento — diseño neutro/profesional) ── */}
       <div
         ref={printRef}
         className="w-full max-w-4xl bg-white shadow-2xl text-slate-800 flex flex-col mb-10 rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-12"

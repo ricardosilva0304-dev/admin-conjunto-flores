@@ -1,14 +1,39 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, fechaColStr, formatearUnidad } from "@/lib/utils";
-import { Printer, X, Loader2, Wallet, History, CheckCircle2 } from "lucide-react";
+import { calcularValorDeudaHoy, fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
+import { Printer, X, Loader2, Wallet, History, CheckCircle2, Receipt, Calendar } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 interface Props { residente: any; deudas: any[]; onClose: () => void; }
 
+interface ConceptoLinea { nombre: string; valor: number; }
+
+function parseConceptos(pago: any): ConceptoLinea[] {
+  if (!pago.concepto_texto || !pago.concepto_texto.trim()) {
+    return [{ nombre: "Pago de Cartera", valor: Number(pago.monto_total) || 0 }];
+  }
+  const lineas = pago.concepto_texto.split("||").map((s: string) => s.trim()).filter(Boolean);
+  const items = lineas.map((l: string) => {
+    const partes = l.split("|");
+    const nombre = (partes[0] || "").trim();
+    const valorStr = (partes[1] || "").replace(/[^0-9]/g, "");
+    const valor = valorStr ? parseInt(valorStr, 10) : 0;
+    return { nombre: nombre || "Concepto", valor };
+  });
+  return items.length ? items : [{ nombre: "Pago de Cartera", valor: Number(pago.monto_total) || 0 }];
+}
+
+function formatFecha(fechaStr: string) {
+  if (!fechaStr) return "";
+  const partes = fechaStr.substring(0, 10).split("-");
+  if (partes.length !== 3) return fechaStr;
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
 export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [pagos, setPagos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const printRef = useRef<HTMLDivElement>(null);
@@ -45,6 +70,8 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   const totalAnticipos = anticipos.reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0);
   const totalDeuda = deudasPendientes.reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0) + totalAnticipos;
 
+  const ultimosPagos = useMemo(() => pagos.slice(0, 8), [pagos]);
+
   const handlePrint = () => {
     const content = printRef.current;
     if (!content) return;
@@ -62,6 +89,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       table { width: 100%; border-collapse: collapse; margin-bottom: 20px; table-layout: fixed; }
       th { background: #f8fafc !important; padding: 8px; text-align: left; border-bottom: 1.5pt solid #000; font-size: 9pt; text-transform: uppercase; }
       td { padding: 8px; border-bottom: 0.5pt solid #e2e8f0; font-size: 9pt; vertical-align: top; word-wrap: break-word; }
+      .recibo-block { break-inside: avoid; page-break-inside: avoid; }
       .text-right { text-align: right; }
       .no-print { display: none !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -78,35 +106,42 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-10">
 
-      {/* ── BARRA DE ACCIONES ─────────────────────────────── */}
-      <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-2xl shadow-2xl sticky top-0 z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-emerald-500 rounded-xl flex items-center justify-center text-white flex-shrink-0">
+      {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
+      <div
+        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-2xl shadow-2xl sticky top-0 z-10"
+        style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+          >
             <Wallet size={17} />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[9px] font-black uppercase text-slate-400 leading-none">Estado de Cuenta</p>
-            <h2 className="text-xs sm:text-sm font-black uppercase text-slate-800">
+            <h2 className="text-xs sm:text-sm font-black uppercase text-white truncate">
               {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </h2>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-shrink-0">
           <button
             onClick={handlePrint}
-            className="bg-slate-900 text-white rounded-xl font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs"
+            className="text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Printer size={13} />
             <span className="hidden sm:inline">IMPRIMIR REPORTE</span>
             <span className="sm:hidden">Imprimir</span>
           </button>
-          <button onClick={onClose} className="p-2.5 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-xl transition-all">
+          <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-xl transition-all">
             <X size={20} />
           </button>
         </div>
       </div>
 
-      {/* ── DOCUMENTO ─────────────────────────────────────── */}
+      {/* ── DOCUMENTO (sin color de acento — diseño neutro/profesional) ── */}
       <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl text-slate-800 flex flex-col border border-slate-100 mb-10 rounded-2xl sm:rounded-3xl p-4 sm:p-8 md:p-16">
 
         {/* HEADER */}
@@ -137,7 +172,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
           <div className="border-l-4 border-slate-200 pl-3 sm:pl-4">
             <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase mb-0.5">Responsable</p>
             <h2 className="text-sm sm:text-base font-black text-slate-900 uppercase leading-tight">{residente.nombre || 'PROPIETARIO'}</h2>
-            <p className="text-[9px] sm:text-[10px] font-bold text-emerald-600 uppercase mt-0.5">
+            <p className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase mt-0.5">
               Unidad {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
             </p>
           </div>
@@ -291,56 +326,63 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
           </div>
         )}
 
-        {/* ÚLTIMOS MOVIMIENTOS */}
-        {pagos.length > 0 && (
+        {/* ÚLTIMOS MOVIMIENTOS — desglose por concepto + total por recibo */}
+        {ultimosPagos.length > 0 && (
           <div className="mb-6 sm:mb-10">
             <h3 className="text-[9px] sm:text-[10px] font-black uppercase text-slate-400 mb-3 sm:mb-4 border-b border-slate-100 pb-2 flex items-center gap-2">
               <History size={12} /> Últimos Movimientos Registrados
             </h3>
 
-            {/* Móvil: cards compactas */}
-            <div className="sm:hidden space-y-2">
-              {pagos.slice(0, 10).map(p => (
-                <div key={p.id} className="flex items-start justify-between gap-3 py-2.5 border-b border-slate-50">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[9px] font-black text-slate-500">RC-{p.numero_recibo}</span>
-                      <span className="text-[8px] text-slate-300">{p.fecha_pago}</span>
+            <div className="space-y-2.5 sm:space-y-3">
+              {ultimosPagos.map((p) => {
+                const conceptos = parseConceptos(p);
+                return (
+                  <div key={p.id} className="recibo-block rounded-xl sm:rounded-2xl border border-slate-200 overflow-hidden">
+                    {/* Encabezado del recibo */}
+                    <div className="bg-slate-50 px-3 sm:px-5 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <Receipt size={12} className="text-slate-400 flex-shrink-0" />
+                        <span className="text-[10px] sm:text-[11px] font-black text-slate-800 uppercase">
+                          Recibo No. {p.numero_recibo}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-500">
+                        <Calendar size={10} className="flex-shrink-0" />
+                        <span className="text-[9px] sm:text-[10px] font-bold">
+                          {formatFecha(p.fecha_pago)}
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-[10px] font-bold text-slate-600 uppercase leading-tight truncate">
-                      {p.concepto_texto ? p.concepto_texto.split("||").map((c: any) => c.split("|")[0]).join(" + ") : "Pago de Cartera"}
-                    </p>
-                  </div>
-                  <p className="text-sm font-black text-emerald-600 tabular-nums flex-shrink-0">
-                    ${Number(p.monto_total).toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
 
-            {/* Desktop: tabla */}
-            <table className="hidden sm:table w-full">
-              <thead>
-                <tr>
-                  <th className="w-24">Recibo No.</th>
-                  <th className="w-24">Fecha</th>
-                  <th>Concepto Pagado</th>
-                  <th className="text-right w-28">Monto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagos.slice(0, 10).map(p => (
-                  <tr key={p.id}>
-                    <td className="font-bold">RC-{p.numero_recibo}</td>
-                    <td className="text-slate-500">{p.fecha_pago}</td>
-                    <td className="uppercase text-slate-600">
-                      {p.concepto_texto ? p.concepto_texto.split("||").map((c: any) => c.split("|")[0]).join(" + ") : "Pago de Cartera"}
-                    </td>
-                    <td className="text-right font-black text-emerald-600">${Number(p.monto_total).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    {/* Conceptos pagados */}
+                    <table className="w-full">
+                      <tbody>
+                        {conceptos.map((c, i) => (
+                          <tr key={i} className="border-t border-slate-50 first:border-t-0">
+                            <td className="px-3 sm:px-5 py-1.5 sm:py-2 text-[10px] sm:text-[11px] font-bold text-slate-600 uppercase">
+                              {c.nombre}
+                            </td>
+                            <td className="px-3 sm:px-5 py-1.5 sm:py-2 text-right text-[10px] sm:text-[11px] font-black text-slate-700 tabular-nums w-32">
+                              ${c.valor.toLocaleString("es-CO")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {/* Total del recibo */}
+                    <div className="flex items-center justify-between px-3 sm:px-5 py-2 sm:py-2.5 bg-slate-50 border-t border-slate-100">
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                        Total Recibo
+                      </span>
+                      <span className="text-xs sm:text-sm font-black text-slate-900 tabular-nums">
+                        ${Number(p.monto_total).toLocaleString("es-CO")}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
