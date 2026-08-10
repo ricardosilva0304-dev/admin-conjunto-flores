@@ -9,10 +9,11 @@ import {
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { formatearUnidad } from "@/lib/utils";
+import { formatearUnidad, hexToRgba } from "@/lib/utils";
 
 export default function HistorialRecibos() {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const ESTRUCTURA_TORRES = config.estructuraTorres;
   const ORDEN_TORRES = Object.keys(ESTRUCTURA_TORRES);
   const [pagos, setPagos] = useState<any[]>([]);
@@ -230,25 +231,29 @@ export default function HistorialRecibos() {
       <button
         key={grupo.info.id}
         onClick={() => setUnidadModalId(grupo.info.id)}
-        className={`group relative flex h-full flex-col rounded-xl border bg-white text-left overflow-hidden transition-all duration-200 hover:-translate-y-0.5
-          ${destacar
-            ? "border-emerald-300 ring-2 ring-emerald-400/25 shadow-md shadow-emerald-900/5"
-            : "border-slate-200 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/[0.06]"
-          }`}
+        className={`group relative flex h-full flex-col rounded-xl border bg-white text-left overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${destacar ? "" : "border-slate-200 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/[0.06]"}`}
+        style={destacar
+          ? { borderColor: hexToRgba(acento, 0.5), boxShadow: `0 0 0 2px ${hexToRgba(acento, 0.2)}, 0 4px 12px -4px ${hexToRgba(acento, 0.15)}` }
+          : { ["--accent" as any]: acento }
+        }
       >
         {/* Pestaña superior tipo carpeta */}
-        <div className={`h-1 w-full shrink-0 transition-colors
-          ${destacar ? "bg-emerald-500" : "bg-slate-200 group-hover:bg-emerald-500"}`}
-        />
+        <div className="h-1 w-full shrink-0 transition-colors"
+          style={{ backgroundColor: destacar ? acento : undefined }}
+        >
+          {!destacar && <div className="h-full w-full bg-slate-200 group-hover:bg-[var(--accent)] transition-colors" />}
+        </div>
 
         <div className="flex flex-col gap-2.5 p-3 sm:p-4 flex-1">
           {/* Encabezado: ícono de carpeta + código de unidad */}
           <div className="flex items-center justify-between gap-2">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border transition-colors
-              ${destacar
-                ? "bg-emerald-50 border-emerald-100 text-emerald-600"
-                : "bg-slate-50 border-slate-100 text-slate-400 group-hover:text-emerald-600 group-hover:bg-emerald-50 group-hover:border-emerald-100"
-              }`}>
+            <div
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border transition-colors"
+              style={destacar
+                ? { backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25), color: acento }
+                : { backgroundColor: '#f8fafc', borderColor: '#f1f5f9', color: '#94a3b8' }
+              }
+            >
               <FolderOpen size={17} strokeWidth={2.2} />
             </div>
             <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md tabular-nums tracking-wide">
@@ -274,35 +279,45 @@ export default function HistorialRecibos() {
         </div>
 
         {/* Pie: acción */}
-        <div className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-t transition-colors
-          ${destacar
-            ? "border-emerald-100 bg-emerald-50/60"
-            : "border-slate-100 bg-slate-50/60 group-hover:bg-emerald-50/50 group-hover:border-emerald-100"
-          }`}>
-          <span className={`text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide transition-colors
-            ${destacar ? "text-emerald-700" : "text-slate-500 group-hover:text-emerald-700"}`}>
+        <div
+          className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-t transition-colors"
+          style={destacar
+            ? { borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }
+            : undefined
+          }
+        >
+          <span
+            className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wide transition-colors"
+            style={{ color: destacar ? acento : undefined }}
+          >
             Ver expediente
           </span>
-          <ChevronRight size={14} className={`shrink-0 transition-all
-            ${destacar ? "text-emerald-500" : "text-slate-300 group-hover:text-emerald-500 group-hover:translate-x-0.5"}`} />
+          <ChevronRight
+            size={14}
+            className="shrink-0 transition-all"
+            style={{ color: destacar ? acento : undefined }}
+          />
         </div>
       </button>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-20 px-2 md:px-4 font-sans text-slate-800">
+    <div className="max-w-6xl mx-auto space-y-6 pb-20 px-2 md:px-4 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── CABECERA Y FILTROS ── */}
       <section className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sticky top-0 z-20 space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="flex items-center gap-3 flex-1">
-            <div className="w-11 h-11 bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm shadow-emerald-900/20">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div
+              className="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm"
+              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.4)}` }}
+            >
               <FileText size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-black text-sm uppercase tracking-widest text-slate-800">Archivo Digital</h2>
-              <p className="text-[10px] font-bold text-emerald-600/70 uppercase tracking-wide">Historial por Unidades</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide truncate" style={{ color: hexToRgba(acento, 0.8) }}>Historial por Unidades</p>
             </div>
           </div>
           <div className="relative w-full sm:w-72">
@@ -310,7 +325,8 @@ export default function HistorialRecibos() {
             <input
               type="text"
               placeholder="Buscar unidad, nombre o recibo..."
-              className="w-full bg-slate-50 border border-slate-100 pl-9 pr-3 py-2.5 rounded-xl outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all font-bold text-slate-700 text-xs"
+              className="w-full bg-slate-50 border border-slate-100 pl-9 pr-3 py-2.5 rounded-xl outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all font-bold text-slate-700 text-xs"
+              style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.15) }}
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
             />
@@ -420,7 +436,10 @@ export default function HistorialRecibos() {
             className="bg-white w-full max-w-lg sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera con degradado de marca */}
-            <div className="relative bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 px-5 sm:px-7 pt-6 pb-7 shrink-0">
+            <div
+              className="relative px-5 sm:px-7 pt-6 pb-7 shrink-0"
+              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})` }}
+            >
               <button
                 onClick={() => setUnidadModalId(null)}
                 className="absolute top-4 right-4 p-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-colors"
@@ -434,7 +453,7 @@ export default function HistorialRecibos() {
                   {grupoModal.info.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={22} />}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black text-emerald-100 tracking-widest uppercase">
+                  <p className="text-[11px] font-black text-white/80 tracking-widest uppercase">
                     {formatearUnidad(grupoModal.info.torre, grupoModal.info.apartamento, config.formatoUnidad)}
                   </p>
                   <h3 className="text-base sm:text-lg font-black text-white uppercase leading-tight truncate">
@@ -446,11 +465,11 @@ export default function HistorialRecibos() {
               {/* Resumen total histórico */}
               <div className="mt-5 flex items-center gap-3">
                 <div className="flex-1 bg-white/10 backdrop-blur rounded-xl px-4 py-2.5 ring-1 ring-white/15">
-                  <p className="text-[9px] font-black text-emerald-100 uppercase tracking-widest">Recibos</p>
+                  <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Recibos</p>
                   <p className="text-lg font-black text-white tabular-nums">{grupoModal.pagos.length}</p>
                 </div>
                 <div className="flex-1 bg-white/10 backdrop-blur rounded-xl px-4 py-2.5 ring-1 ring-white/15">
-                  <p className="text-[9px] font-black text-emerald-100 uppercase tracking-widest">Total histórico</p>
+                  <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Total histórico</p>
                   <p className="text-lg font-black text-white tabular-nums truncate">
                     ${Number(grupoModal.totalHistorico).toLocaleString("es-CO")}
                   </p>
@@ -468,12 +487,19 @@ export default function HistorialRecibos() {
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-100 hover:border-emerald-200 hover:shadow-md transition-all group"
+                      className="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-100 hover:shadow-md transition-all group"
+                      onMouseEnter={e => (e.currentTarget.style.borderColor = hexToRgba(acento, 0.35))}
+                      onMouseLeave={e => (e.currentTarget.style.borderColor = '')}
                     >
                       {/* Fila superior: icono + número de recibo + monto */}
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors
-                          ${esTransferencia ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100" : "bg-amber-50 text-amber-600 group-hover:bg-amber-100"}`}>
+                        <div
+                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                          style={esTransferencia
+                            ? { backgroundColor: hexToRgba(acento, 0.1), color: acento }
+                            : { backgroundColor: '#fffbeb', color: '#d97706' }
+                          }
+                        >
                           {esTransferencia ? <ArrowRightLeft size={17} /> : <Wallet size={17} />}
                         </div>
 
@@ -482,7 +508,7 @@ export default function HistorialRecibos() {
                           <p className="text-sm font-black truncate">Recibo #{p.numero_recibo}</p>
                         </div>
 
-                        <p className="text-sm sm:text-base font-black text-emerald-600 tabular-nums shrink-0 whitespace-nowrap">
+                        <p className="text-sm sm:text-base font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
                           ${Number(p.monto_total).toLocaleString("es-CO")}
                         </p>
                       </div>
@@ -493,8 +519,13 @@ export default function HistorialRecibos() {
                           <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
                             <Calendar size={10} /> {p.fecha_pago}
                           </p>
-                          <span className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0
-                            ${esTransferencia ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
+                          <span
+                            className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0"
+                            style={esTransferencia
+                              ? { backgroundColor: hexToRgba(acento, 0.1), color: acento }
+                              : { backgroundColor: '#fffbeb', color: '#d97706' }
+                            }
+                          >
                             {p.metodo_pago}
                           </span>
                         </div>
