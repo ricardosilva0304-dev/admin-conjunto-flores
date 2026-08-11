@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { useConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { hexToRgba } from "@/lib/utils";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
@@ -156,7 +156,6 @@ export default function App() {
   // ── LOGIN ──────────────────────────────────────────────────────────
   if (!isLoggedIn) {
     const acento = config.colorAcento;
-    const tieneLogo = config.logoUrl && config.logoUrl !== LOGO_GENERICO;
 
     return (
       <main
@@ -179,17 +178,13 @@ export default function App() {
           {/* MARCA */}
           <div className="flex flex-col items-center mb-8 sm:mb-10">
             <div
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 overflow-hidden flex-shrink-0"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 flex-shrink-0"
               style={{
-                background: tieneLogo ? "#ffffff" : `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.55)})`,
+                background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.55)})`,
                 boxShadow: `0 20px 45px -12px ${hexToRgba(acento, 0.4)}`,
               }}
             >
-              {tieneLogo ? (
-                <img src={config.logoUrl} alt="Logo" className="w-full h-full object-contain p-2.5" />
-              ) : (
-                <Fingerprint className="text-black" size={34} strokeWidth={2.5} />
-              )}
+              <Fingerprint className="text-black" size={34} strokeWidth={2.5} />
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tighter mb-2 italic text-center leading-none">
               ADMIN.
@@ -296,7 +291,6 @@ export default function App() {
         onLogout={handleLogout}
         role={userRole}
         colorAcento={config.colorAcento}
-        logoUrl={config.logoUrl}
         nombreConjunto={config.nombreConjunto}
       />
 

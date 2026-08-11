@@ -5,7 +5,7 @@ import {
   Flower2, ChevronRight, FolderOpen, Globe
 } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
-import { COLOR_ACENTO_DEFAULT, LOGO_GENERICO } from "@/lib/useConfigGlobal";
+import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 
 // Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
 const menuItems = [
@@ -30,16 +30,13 @@ interface SidebarProps {
   onLogout: () => void;
   role: string;
   colorAcento?: string;
-  logoUrl?: string;
   nombreConjunto?: string;
 }
 
 export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
-  colorAcento = COLOR_ACENTO_DEFAULT, logoUrl, nombreConjunto,
+  colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto,
 }: SidebarProps) {
-  const tieneLogo = logoUrl && logoUrl !== LOGO_GENERICO;
-
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
     if (role === 'contador') {
@@ -60,23 +57,20 @@ export default function Sidebar({
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}>
 
-        {/* LOGO COMPACTO */}
+        {/* LOGO COMPACTO — siempre el ícono genérico, tintado con el color de acento */}
         <div className="px-6 py-6 flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0 overflow-hidden"
+            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0"
             style={{
-              backgroundColor: tieneLogo ? "#ffffff" : colorAcento,
-              boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.2)}`,
+              background: `linear-gradient(135deg, ${colorAcento}, ${hexToRgba(colorAcento, 0.55)})`,
+              boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.3)}`,
             }}
           >
-            {tieneLogo
-              ? <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-1" />
-              : <Flower2 className="text-black" size={22} strokeWidth={2.5} />
-            }
+            <Flower2 className="text-black" size={22} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col min-w-0">
             <h1 className="text-white text-base font-black tracking-tighter italic leading-none">ADMIN</h1>
-            <p className="text-zinc-600 font-bold uppercase text-[7px] tracking-[0.2em] mt-1 truncate">
+            <p className="text-zinc-600 font-bold uppercase text-[7px] tracking-[0.2em] mt-1 leading-relaxed whitespace-normal break-words">
               {nombreConjunto || "Panel Administrativo"}
             </p>
           </div>
