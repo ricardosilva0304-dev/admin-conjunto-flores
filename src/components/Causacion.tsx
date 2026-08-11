@@ -445,29 +445,25 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════
           GENERADOR — panel oscuro tipo "consola", flujo en 3 pasos
       ══════════════════════════════════════════════════════════════ */}
-      <section className="rounded-[1.75rem] sm:rounded-[2.25rem] overflow-hidden shadow-xl border border-slate-100">
+      <section className="rounded-xl overflow-hidden shadow-sm border border-slate-200">
 
-        {/* Cabecera oscura con halo de marca */}
-        <div className="relative bg-slate-900 px-5 sm:px-8 pt-5 sm:pt-7 pb-16 sm:pb-20 overflow-hidden">
-          <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full blur-3xl" style={{ backgroundColor: hexToRgba(acento, 0.25) }} />
-          <div className="pointer-events-none absolute inset-0 opacity-[0.04] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:20px_20px]" />
-          <div className="relative flex items-center gap-3">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.18), border: `1px solid ${hexToRgba(acento, 0.35)}` }}>
-              <Layers size={19} style={{ color: acento }} strokeWidth={2.3} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-white font-black text-sm sm:text-lg tracking-tight leading-none truncate">Motor de Causación</h2>
-              <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1">Genera cobros masivos en tres pasos — los anticipos se aplican solos</p>
-            </div>
+        {/* Cabecera oscura — plana, sin textura ni overlap */}
+        <div className="bg-slate-900 px-5 sm:px-8 py-4 sm:py-5 flex items-center gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), border: `1px solid ${hexToRgba(acento, 0.3)}` }}>
+            <Layers size={17} style={{ color: acento }} strokeWidth={2.3} />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-white font-black text-sm sm:text-base tracking-tight leading-none truncate">Motor de Causación</h2>
+            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1">Genera cobros masivos en tres pasos — los anticipos se aplican solos</p>
           </div>
         </div>
 
-        {/* Tarjeta flotante con los 3 pasos — se monta sobre la cabecera oscura */}
-        <div className="bg-white -mt-10 sm:-mt-12 relative rounded-t-[1.75rem] sm:rounded-t-[2.25rem] px-4 sm:px-8 pt-5 sm:pt-7 pb-6 sm:pb-8 space-y-6">
+        {/* Cuerpo */}
+        <div className="bg-white px-4 sm:px-8 pt-5 sm:pt-6 pb-6 sm:pb-7 space-y-6">
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Paso 1 — Concepto */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>1</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Concepto</label>
@@ -483,7 +479,7 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
 
             {/* Paso 2 — Mes */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>2</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Periodo a causar</label>
@@ -492,7 +488,7 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
 
             {/* Paso 3 — Fecha límite */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>3</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Fecha límite</label>
@@ -626,7 +622,7 @@ export default function Causacion({ role }: { role?: string }) {
           HISTORIAL — línea de tiempo vertical (orden cronológico real)
       ══════════════════════════════════════════════════════════════ */}
       {mesesOrdenados.length === 0 ? (
-        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-[1.75rem]">
+        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-xl">
           <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <TrendingUp className="text-slate-300" size={24} />
           </div>
@@ -653,7 +649,7 @@ export default function Causacion({ role }: { role?: string }) {
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: abierto ? acento : '#cbd5e1' }} />
                   </div>
 
-                  <div className="bg-white border border-slate-100 rounded-[1.5rem] sm:rounded-[1.75rem] shadow-sm overflow-hidden">
+                  <div className="bg-white border border-slate-100 rounded-xl sm:rounded-xl shadow-sm overflow-hidden">
                     <button
                       onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
                       className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-slate-50/80 transition-colors group"
@@ -759,7 +755,7 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ── MODAL DETALLE ─────────────────────────────────────────────── */}
       {showDetalles && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[500] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full sm:max-w-2xl rounded-t-[2rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+          <div className="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
             {/* Header modal */}
             <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100 flex-shrink-0">
