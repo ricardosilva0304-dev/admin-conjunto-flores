@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { hoyCol, formatearUnidad } from "@/lib/utils";
+import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   CalendarDays, ChevronLeft, ChevronRight,
@@ -27,6 +27,7 @@ function capitalizar(s: string) {
 
 export default function ZonasComunes() {
   const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [currentMonth, setCurrentMonth] = useState(hoyCol());
   const [reservas, setReservas] = useState<any[]>([]);
   const [residentes, setResidentes] = useState<any[]>([]);
@@ -169,7 +170,7 @@ export default function ZonasComunes() {
   const diasVisibles = soloConReservas ? diasDelMes.filter(d => d.reservas.length > 0) : diasDelMes;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── FORMULARIO DE AGENDAMIENTO ── */}
       <section className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -204,7 +205,8 @@ export default function ZonasComunes() {
                 <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" />
                 <input
                   placeholder="Buscar por nombre, T5-101 o 5101..."
-                  className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                  className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
+                  style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
                   value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
                   onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
                 />
@@ -216,7 +218,7 @@ export default function ZonasComunes() {
                   {sugerencias.map(r => (
                     <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }} className="w-full p-3.5 text-left hover:bg-slate-50 flex items-center justify-between gap-2 border-b last:border-0 font-bold text-xs">
                       <span className="uppercase truncate">{r.nombre}</span>
-                      <span className="shrink-0 bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-black">{formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}</span>
+                      <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-black" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>{formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}</span>
                     </button>
                   ))}
                 </div>
@@ -228,7 +230,7 @@ export default function ZonasComunes() {
                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Nombre completo</label>
                 <input
                   placeholder="Nombre del visitante o contratista"
-                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
                   value={externoNombre}
                   onChange={(e) => setExternoNombre(e.target.value)}
                 />
@@ -237,7 +239,7 @@ export default function ZonasComunes() {
                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Referencia (opcional)</label>
                 <input
                   placeholder="Ej: Evento familiar, teléfono..."
-                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 transition-all"
+                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
                   value={externoDetalle}
                   onChange={(e) => setExternoDetalle(e.target.value)}
                 />
@@ -271,18 +273,18 @@ export default function ZonasComunes() {
 
           <div className="w-full xl:w-40">
             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Fecha Reserva</label>
-            <input type="date" className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl font-bold text-sm outline-none focus:bg-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 transition-all" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+            <input type="date" className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl font-bold text-sm outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
           </div>
 
           <div className="w-full xl:w-36 relative">
-            <label className="text-[9px] font-black text-emerald-600 uppercase tracking-widest ml-1 mb-1 block">Costo de Uso</label>
+            <label className="text-[9px] font-black uppercase tracking-widest ml-1 mb-1 block" style={{ color: acento }}>Costo de Uso</label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-500 font-bold">$</span>
-              <input type="number" placeholder="0" className="w-full bg-emerald-50 border border-emerald-100 p-3 pl-7 rounded-xl font-black text-emerald-700 outline-none" value={costo} onChange={(e) => setCosto(e.target.value)} />
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold" style={{ color: acento }}>$</span>
+              <input type="number" placeholder="0" className="w-full p-3 pl-7 rounded-xl font-black outline-none" style={{ backgroundColor: hexToRgba(acento, 0.08), border: `1px solid ${hexToRgba(acento, 0.25)}`, color: acento }} value={costo} onChange={(e) => setCosto(e.target.value)} />
             </div>
           </div>
 
-          <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 bg-slate-900 text-white rounded-xl font-black text-[10px] tracking-widest uppercase hover:bg-black active:scale-95 shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2">
+          <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 bg-slate-900 hover:bg-[var(--accent)] text-white rounded-xl font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
             {guardando ? <Loader2 className="animate-spin" size={14} /> : "AGENDAR"}
           </button>
         </form>
@@ -290,12 +292,13 @@ export default function ZonasComunes() {
 
       {/* ── KPI RESERVAS ── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-slate-900 p-5 rounded-2xl shadow-sm text-white flex items-center justify-between">
-          <div>
+        <div className="relative bg-slate-900 p-5 rounded-2xl shadow-sm text-white flex items-center justify-between overflow-hidden">
+          <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full blur-3xl" style={{ backgroundColor: hexToRgba(acento, 0.25) }} />
+          <div className="relative">
             <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Recaudo del mes</p>
-            <h3 className="text-2xl sm:text-3xl font-black tabular-nums">${totalRecaudado.toLocaleString("es-CO")}</h3>
+            <h3 className="text-2xl sm:text-3xl font-black tabular-nums" style={{ color: acento }}>${totalRecaudado.toLocaleString("es-CO")}</h3>
           </div>
-          <DollarSign size={28} className="opacity-20 shrink-0" />
+          <DollarSign size={28} className="opacity-20 shrink-0 relative" />
         </div>
 
         <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
@@ -320,18 +323,20 @@ export default function ZonasComunes() {
 
         {/* Cabecera de mes */}
         <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 border border-slate-100 shrink-0"><CalendarDays size={22} /></div>
-            <div>
-              <h2 className="text-lg sm:text-2xl font-black text-slate-900 uppercase tracking-tighter leading-none">{format(currentMonth, "MMMM yyyy", { locale: es })}</h2>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+              <CalendarDays size={22} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-black text-slate-900 uppercase tracking-tighter leading-none truncate">{format(currentMonth, "MMMM yyyy", { locale: es })}</h2>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Disponibilidad de zonas</p>
             </div>
           </div>
 
-          <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100">
-            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500"><ChevronLeft size={20} /></button>
-            <button onClick={() => setCurrentMonth(hoyCol())} className="px-3 py-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-[10px] font-black text-slate-500 uppercase tracking-widest">Hoy</button>
-            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500"><ChevronRight size={20} /></button>
+          <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 flex-shrink-0">
+            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500 hover:text-[var(--accent)]"><ChevronLeft size={20} /></button>
+            <button onClick={() => setCurrentMonth(hoyCol())} className="px-3 py-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>Hoy</button>
+            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500 hover:text-[var(--accent)]"><ChevronRight size={20} /></button>
           </div>
         </div>
 
@@ -341,13 +346,15 @@ export default function ZonasComunes() {
           <div className="flex gap-1.5 flex-wrap">
             {(["Todas", "Salón Comunal", "BBQ"] as const).map(z => (
               <button key={z} onClick={() => setFiltroZona(z)}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all ${filtroZona === z ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-500 hover:border-slate-300"}`}>
+                className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
+                style={filtroZona === z ? { backgroundColor: '#0f172a', color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
                 {z === "Todas" ? "Todas" : z === "Salón Comunal" ? "Salón" : "BBQ"}
               </button>
             ))}
           </div>
           <button onClick={() => setSoloConReservas(v => !v)}
-            className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all ${soloConReservas ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-white border border-slate-200 text-slate-500 hover:border-slate-300"}`}>
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
+            style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.1), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
             <CheckCircle2 size={12} /> Solo con reservas
           </button>
         </div>
@@ -365,20 +372,20 @@ export default function ZonasComunes() {
             {diasVisibles.map(({ dia, dFmt, reservas: reservasDia }) => {
               const hoy = isToday(dia);
               return (
-                <div key={dFmt} className={`rounded-xl border overflow-hidden transition-colors
-                  ${hoy ? "border-emerald-300 ring-1 ring-emerald-400/20" : "border-slate-200"}`}>
+                <div key={dFmt} className="rounded-xl border overflow-hidden transition-all hover:shadow-sm"
+                  style={hoy ? { borderColor: hexToRgba(acento, 0.4), boxShadow: `0 0 0 1px ${hexToRgba(acento, 0.15)}` } : { borderColor: '#e2e8f0' }}>
 
                   {/* Encabezado del día */}
-                  <div className={`flex items-center gap-3 px-3.5 py-2.5 border-b
-                    ${hoy ? "bg-emerald-50 border-emerald-100" : "bg-slate-50 border-slate-100"}`}>
-                    <div className={`w-9 h-9 rounded-lg flex flex-col items-center justify-center shrink-0 font-black leading-none
-                      ${hoy ? "bg-emerald-600 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+                  <div className="flex items-center gap-3 px-3.5 py-2.5 border-b"
+                    style={hoy ? { backgroundColor: hexToRgba(acento, 0.06), borderColor: hexToRgba(acento, 0.15) } : { backgroundColor: '#f8fafc', borderColor: '#f1f5f9' }}>
+                    <div className="w-9 h-9 rounded-lg flex flex-col items-center justify-center shrink-0 font-black leading-none"
+                      style={hoy ? { backgroundColor: acento, color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#334155' }}>
                       <span className="text-sm">{format(dia, "d")}</span>
                     </div>
                     <div className="min-w-0">
-                      <p className={`text-[12.5px] font-black leading-tight ${hoy ? "text-emerald-700" : "text-slate-700"}`}>
+                      <p className="text-[12.5px] font-black leading-tight" style={{ color: hoy ? acento : '#334155' }}>
                         {capitalizar(format(dia, "EEEE", { locale: es }))}
-                        {hoy && <span className="ml-2 text-[9px] font-black uppercase tracking-widest bg-emerald-600 text-white px-1.5 py-0.5 rounded">Hoy</span>}
+                        {hoy && <span className="ml-2 text-[9px] font-black uppercase tracking-widest text-white px-1.5 py-0.5 rounded" style={{ backgroundColor: acento }}>Hoy</span>}
                       </p>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
                         {reservasDia.length === 0 ? "Disponible" : `${reservasDia.length} reserva${reservasDia.length !== 1 ? "s" : ""}`}
@@ -421,7 +428,7 @@ export default function ZonasComunes() {
 
                             <div className="flex items-center gap-2 shrink-0">
                               {Number(r.costo) > 0 && (
-                                <span className="text-[11px] font-black text-emerald-600 tabular-nums whitespace-nowrap hidden sm:inline">
+                                <span className="text-[11px] font-black tabular-nums whitespace-nowrap hidden sm:inline" style={{ color: acento }}>
                                   ${Number(r.costo).toLocaleString("es-CO")}
                                 </span>
                               )}
