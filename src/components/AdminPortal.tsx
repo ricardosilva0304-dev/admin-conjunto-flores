@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { hashPin } from "./portal/PortalContext";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { formatearUnidad } from "@/lib/utils";
+import { formatearUnidad, hexToRgba } from "@/lib/utils";
 import {
   KeyRound, MessageSquare, Megaphone, Loader2, CheckCircle2,
   PlusCircle, X, Send, Trash2, Pin, Eye, EyeOff,
@@ -19,7 +19,7 @@ type AdminTab = "pines" | "pqrs" | "comunicados";
 const ESTADO_CONFIG: Record<string, { label: string; bg: string; text: string; border: string; dot: string }> = {
   "Abierto": { label: "Abierto", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-400" },
   "En proceso": { label: "En proceso", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", dot: "bg-blue-500" },
-  "Cerrado": { label: "Cerrado", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+  "Cerrado": { label: "Cerrado", bg: "bg-[var(--accent)]/10", text: "text-[var(--accent)]", border: "border-[var(--accent)]/25", dot: "bg-[var(--accent)]" },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,6 +131,8 @@ function ArchivosUpload({ hook, label = "Adjuntar archivos (opcional)" }: {
   hook: ReturnType<typeof useArchivos>;
   label?: string;
 }) {
+  const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   return (
     <div className="space-y-2">
       <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
@@ -161,9 +163,12 @@ function ArchivosUpload({ hook, label = "Adjuntar archivos (opcional)" }: {
       )}
       {hook.archivos.length < MAX_FILES && (
         <button type="button" onClick={() => hook.inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all group">
-          <Paperclip size={17} className="text-slate-300 group-hover:text-emerald-500 transition-colors" />
-          <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-600">
+          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 transition-all group"
+          onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.5); e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.04); }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.backgroundColor = ''; }}
+        >
+          <Paperclip size={17} className="text-slate-300 transition-colors group-hover:text-[var(--accent)]" />
+          <span className="text-xs font-bold text-slate-400 group-hover:text-[var(--accent)]">
             {hook.archivos.length === 0 ? "Clic para adjuntar archivos" : "Agregar más archivos"}
           </span>
           <span className="text-[10px] text-slate-300">Imágenes, PDF, Word, Excel, videos y más</span>
@@ -306,29 +311,29 @@ function GestionPines() {
 
   if (loading) return (
     <div className="flex justify-center py-20">
-      <Loader2 className="animate-spin text-emerald-400" size={26} />
+      <Loader2 className="animate-spin" size={26} style={{ color: hexToRgba(config.colorAcento, 0.5) }} />
     </div>
   );
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 text-center shadow-sm">
-          <p className="text-2xl font-black text-slate-900">{residentes.length}</p>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
-            <Users size={9} /> Unidades
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="bg-white rounded-2xl border border-slate-100 p-3 sm:p-4 text-center shadow-sm min-w-0">
+          <p className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums truncate">{residentes.length}</p>
+          <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
+            <Users size={9} className="hidden sm:block" /> Unidades
           </p>
         </div>
-        <div className="bg-emerald-50 rounded-2xl border border-emerald-100 p-4 text-center shadow-sm">
-          <p className="text-2xl font-black text-emerald-700">{totalActivos}</p>
-          <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
-            <ShieldCheck size={9} /> Con acceso
+        <div className="rounded-2xl border p-3 sm:p-4 text-center shadow-sm min-w-0" style={{ backgroundColor: hexToRgba(config.colorAcento, 0.08), borderColor: hexToRgba(config.colorAcento, 0.2) }}>
+          <p className="text-xl sm:text-2xl font-black tabular-nums truncate" style={{ color: config.colorAcento }}>{totalActivos}</p>
+          <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest mt-1 flex items-center justify-center gap-1" style={{ color: hexToRgba(config.colorAcento, 0.85) }}>
+            <ShieldCheck size={9} className="hidden sm:block" /> Con acceso
           </p>
         </div>
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-center shadow-sm">
-          <p className="text-2xl font-black text-slate-400">{totalSinAcceso}</p>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
-            <ShieldOff size={9} /> Sin PIN
+        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-3 sm:p-4 text-center shadow-sm min-w-0">
+          <p className="text-xl sm:text-2xl font-black text-slate-400 tabular-nums truncate">{totalSinAcceso}</p>
+          <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
+            <ShieldOff size={9} className="hidden sm:block" /> Sin PIN
           </p>
         </div>
       </div>
@@ -342,7 +347,8 @@ function GestionPines() {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
         <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
           placeholder="Buscar por nombre, apartamento, torre..."
-          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-xl outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-sm" />
+          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-xl outline-none focus:border-[var(--accent)] focus:ring-4 transition-all shadow-sm"
+          style={{ ["--tw-ring-color" as any]: hexToRgba(config.colorAcento, 0.1) }} />
         {busqueda && (
           <button onClick={() => setBusqueda("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
             <X size={14} />
@@ -353,12 +359,12 @@ function GestionPines() {
       {Object.entries(porTorre).map(([torre, residRes]) => (
         <div key={torre} className="space-y-2">
           <div className="flex items-center gap-2 px-1">
-            <div className="w-6 h-6 bg-slate-900 text-white rounded-lg flex items-center justify-center text-[10px] font-black flex-shrink-0">
+            <div className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black flex-shrink-0 text-white" style={{ backgroundColor: config.colorAcento }}>
               {torre.slice(-1)}
             </div>
             <p className="text-xs font-black text-slate-600 uppercase tracking-widest">{torre}</p>
             <div className="flex-1 h-px bg-slate-100" />
-            <span className="text-[10px] text-slate-400 font-medium">
+            <span className="text-[10px] text-slate-400 font-medium flex-shrink-0">
               {residRes.filter(r => getSesion(r.id)?.activo).length}/{residRes.length} activos
             </span>
           </div>
@@ -372,14 +378,22 @@ function GestionPines() {
               const esExito = exito === r.id;
               return (
                 <div key={r.id}
-                  className={`bg-white rounded-2xl border p-4 transition-all shadow-sm
-                    ${esExito ? "border-emerald-300 shadow-emerald-100" : ""}
-                    ${tieneAcceso && activo && !esExito ? "border-slate-100" : ""}
-                    ${tieneAcceso && !activo && !esExito ? "border-slate-200 opacity-60" : ""}
-                    ${!tieneAcceso && !esExito ? "border-dashed border-slate-200" : ""}`}>
+                  className="bg-white rounded-2xl border p-4 transition-all shadow-sm"
+                  style={
+                    esExito ? { borderColor: hexToRgba(config.colorAcento, 0.5), boxShadow: `0 4px 14px -4px ${hexToRgba(config.colorAcento, 0.25)}` }
+                      : tieneAcceso && !activo ? { opacity: 0.6, borderColor: '#e2e8f0' }
+                        : !tieneAcceso ? { borderStyle: 'dashed', borderColor: '#e2e8f0' }
+                          : { borderColor: '#f1f5f9' }
+                  }
+                >
                   <div className="flex items-center gap-2.5 mb-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-[10px] flex-shrink-0 leading-tight text-center
-                      ${tieneAcceso && activo ? "bg-emerald-500 text-white shadow-sm shadow-emerald-500/30" : "bg-slate-100 text-slate-500"}`}>
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-[10px] flex-shrink-0 leading-tight text-center"
+                      style={tieneAcceso && activo
+                        ? { backgroundColor: config.colorAcento, color: '#fff', boxShadow: `0 1px 4px ${hexToRgba(config.colorAcento, 0.35)}` }
+                        : { backgroundColor: '#f1f5f9', color: '#64748b' }
+                      }
+                    >
                       {unidad}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -389,20 +403,25 @@ function GestionPines() {
                     {tieneAcceso && (
                       <button onClick={() => toggleActivo(r.id)} className="flex-shrink-0 transition-colors">
                         {activo
-                          ? <ToggleRight size={22} className="text-emerald-500 hover:text-rose-400 transition-colors" />
-                          : <ToggleLeft size={22} className="text-slate-300 hover:text-emerald-500 transition-colors" />}
+                          ? <ToggleRight size={22} style={{ color: config.colorAcento }} className="hover:opacity-70 transition-opacity" />
+                          : <ToggleLeft size={22} className="text-slate-300 hover:text-slate-400 transition-colors" />}
                       </button>
                     )}
                   </div>
                   <div className="mb-3">
                     {esExito ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full border" style={{ color: config.colorAcento, backgroundColor: hexToRgba(config.colorAcento, 0.1), borderColor: hexToRgba(config.colorAcento, 0.3) }}>
                         <CheckCircle2 size={10} /> PIN actualizado
                       </span>
                     ) : tieneAcceso ? (
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full border
-                        ${activo ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${activo ? "bg-emerald-500" : "bg-slate-300"}`} />
+                      <span
+                        className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full border"
+                        style={activo
+                          ? { color: config.colorAcento, backgroundColor: hexToRgba(config.colorAcento, 0.1), borderColor: hexToRgba(config.colorAcento, 0.3) }
+                          : { color: '#64748b', backgroundColor: '#f8fafc', borderColor: '#e2e8f0' }
+                        }
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: activo ? config.colorAcento : '#cbd5e1' }} />
                         {activo ? "Acceso activo" : "Desactivado"}
                       </span>
                     ) : (
@@ -418,7 +437,8 @@ function GestionPines() {
                       setNuevoPin(prev => ({ ...prev, [r.id]: pin }));
                       setShowPin(prev => ({ ...prev, [r.id]: true }));
                     }}
-                      className="w-full py-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                      className="w-full py-2 rounded-xl border border-dashed text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] hover:opacity-80"
+                      style={{ borderColor: hexToRgba(config.colorAcento, 0.4), backgroundColor: hexToRgba(config.colorAcento, 0.08), color: config.colorAcento }}>
                       <RefreshCw size={11} /> Generar PIN aleatorio
                     </button>
                   </div>
@@ -429,7 +449,8 @@ function GestionPines() {
                         value={nuevoPin[r.id] || ""}
                         onChange={e => setNuevoPin(prev => ({ ...prev, [r.id]: e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() }))}
                         onKeyDown={e => { if (e.key === "Enter" && nuevoPin[r.id]) guardarPin(r.id); }}
-                        className="w-full bg-slate-50 border border-slate-200 p-2.5 pr-8 rounded-xl text-sm font-black tracking-widest outline-none focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/10 transition-all" />
+                        className="w-full bg-slate-50 border border-slate-200 p-2.5 pr-8 rounded-xl text-sm font-black tracking-widest outline-none focus:border-[var(--accent)] focus:bg-white focus:ring-2 transition-all"
+                        style={{ ["--tw-ring-color" as any]: hexToRgba(config.colorAcento, 0.1) }} />
                       <button type="button" onClick={() => setShowPin(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5">
                         {mostrarPin ? <EyeOff size={12} /> : <Eye size={12} />}
@@ -437,7 +458,7 @@ function GestionPines() {
                     </div>
                     <button onClick={() => guardarPin(r.id)} disabled={!nuevoPin[r.id] || guardando === r.id}
                       className="px-3 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-black disabled:opacity-30 hover:bg-slate-700 active:scale-95 transition-all flex items-center gap-1 flex-shrink-0">
-                      {guardando === r.id ? <Loader2 size={12} className="animate-spin" /> : esExito ? <CheckCircle2 size={12} className="text-emerald-400" /> : <KeyRound size={12} />}
+                      {guardando === r.id ? <Loader2 size={12} className="animate-spin" /> : esExito ? <CheckCircle2 size={12} style={{ color: config.colorAcento }} /> : <KeyRound size={12} />}
                       <span>{tieneAcceso ? "OK" : "Activar"}</span>
                     </button>
                   </div>
@@ -542,9 +563,9 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
 
           {/* Respuesta ya registrada */}
           {p.respuesta && (
-            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5">
-              <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1.5">Respuesta registrada</p>
-              <p className="text-sm text-emerald-800 leading-relaxed">{p.respuesta}</p>
+            <div className="rounded-xl p-3.5" style={{ backgroundColor: hexToRgba(config.colorAcento, 0.08), border: `1px solid ${hexToRgba(config.colorAcento, 0.2)}` }}>
+              <p className="text-[10px] font-black uppercase tracking-widest mb-1.5" style={{ color: config.colorAcento }}>Respuesta registrada</p>
+              <p className="text-sm leading-relaxed" style={{ color: config.colorAcento }}>{p.respuesta}</p>
               <AdjuntosVer adjuntos={adjuntosRespuesta} />
             </div>
           )}
@@ -641,6 +662,7 @@ function GestionPQRS() {
 // GESTIÓN DE COMUNICADOS
 // ─────────────────────────────────────────────────────────────────────────────
 function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }) {
+  const { config } = useConfigGlobal();
   const [reacciones, setReacciones] = useState<any[]>([]);
   const [numRespuestas, setNumRespuestas] = useState<number>(0);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -693,7 +715,10 @@ function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }
                   <Pin size={8} /> Importante
                 </span>
               )}
-              <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg uppercase ${c.activo ? "text-emerald-700 bg-emerald-50" : "text-slate-400 bg-slate-50"}`}>
+              <span
+                className="text-[10px] font-black px-2 py-0.5 rounded-lg uppercase"
+                style={c.activo ? { color: config.colorAcento, backgroundColor: hexToRgba(config.colorAcento, 0.1) } : { color: '#94a3b8', backgroundColor: '#f8fafc' }}
+              >
                 {c.activo ? "Visible" : "Oculto"}
               </span>
               <span className="text-[10px] text-slate-400 font-medium">
@@ -784,6 +809,8 @@ function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }
 }
 
 function GestionComunicados() {
+  const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [comunicados, setComunicados] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -821,13 +848,14 @@ function GestionComunicados() {
     cargar();
   }
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-amber-400" size={26} /></div>;
+  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin" size={26} style={{ color: hexToRgba(acento, 0.5) }} /></div>;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" style={{ ["--accent" as any]: acento }}>
       <button onClick={() => { setShowForm(!showForm); if (showForm) { archivosHook.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
         className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98] shadow-sm
-          ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20"}`}>
+          ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "text-white hover:opacity-90"}`}
+        style={!showForm ? { backgroundColor: acento, boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.4)}` } : undefined}>
         {showForm ? <><X size={15} /> Cancelar</> : <><PlusCircle size={15} /> Nuevo comunicado</>}
       </button>
 
@@ -842,13 +870,15 @@ function GestionComunicados() {
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Título</label>
               <input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })}
                 placeholder="Título del comunicado"
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all" required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-[var(--accent)] focus:bg-white focus:ring-4 transition-all"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }} required />
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Contenido</label>
               <textarea value={form.cuerpo} onChange={e => setForm({ ...form, cuerpo: e.target.value })} rows={5}
                 placeholder="Escribe el contenido del comunicado..."
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none" required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-[var(--accent)] focus:bg-white focus:ring-4 transition-all resize-none"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }} required />
             </div>
 
             {/* Adjuntos: cualquier tipo de archivo */}
@@ -870,7 +900,8 @@ function GestionComunicados() {
             </div>
 
             <button type="submit" disabled={guardando}
-              className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-emerald-500/20 disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
+              className="w-full text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98] hover:opacity-90"
+              style={{ backgroundColor: acento, boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.4)}` }}>
               {guardando
                 ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Publicando..."}</>
                 : <><Send size={14} /> Publicar comunicado</>}
@@ -899,49 +930,57 @@ function GestionComunicados() {
 // COMPONENTE PRINCIPAL
 // ─────────────────────────────────────────────────────────────────────────────
 export default function AdminPortal() {
+  const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
   const [tab, setTab] = useState<AdminTab>("pines");
 
-  const TABS: { id: AdminTab; label: string; icon: React.ReactNode; color: string; activeBg: string }[] = [
-    { id: "pines", label: "Acceso / PINs", icon: <KeyRound size={15} />, color: "text-emerald-600", activeBg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-    { id: "pqrs", label: "PQRS", icon: <MessageSquare size={15} />, color: "text-blue-600", activeBg: "bg-blue-50 text-blue-700 border-blue-200" },
-    { id: "comunicados", label: "Comunicados", icon: <Megaphone size={15} />, color: "text-amber-600", activeBg: "bg-amber-50 text-amber-700 border-amber-200" },
+  const TABS: { id: AdminTab; label: string; labelCorto: string; icon: React.ReactNode }[] = [
+    { id: "pines", label: "Acceso / PINs", labelCorto: "PINs", icon: <KeyRound size={15} /> },
+    { id: "pqrs", label: "PQRS", labelCorto: "PQRS", icon: <MessageSquare size={15} /> },
+    { id: "comunicados", label: "Comunicados", labelCorto: "Avisos", icon: <Megaphone size={15} /> },
   ];
 
-  const activeTab = TABS.find(t => t.id === tab)!;
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-11 h-11 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl flex items-center justify-center shadow-sm">
-          <KeyRound size={18} className="text-white" />
+    <div className="max-w-4xl mx-auto space-y-5 pb-8" style={{ ["--accent" as any]: acento }}>
+
+      {/* ── CABECERA ── */}
+      <div className="relative bg-slate-900 rounded-[1.5rem] sm:rounded-[1.75rem] px-4 sm:px-6 py-5 sm:py-6 overflow-hidden">
+        <div className="pointer-events-none absolute -top-14 -right-14 w-52 h-52 rounded-full blur-3xl" style={{ backgroundColor: hexToRgba(acento, 0.22) }} />
+        <div className="relative flex items-center gap-3">
+          <div
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
+            style={{ backgroundColor: hexToRgba(acento, 0.18), border: `1px solid ${hexToRgba(acento, 0.35)}` }}
+          >
+            <KeyRound size={18} style={{ color: acento }} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-white font-black text-sm sm:text-base tracking-tight leading-none truncate">Portal de Residentes</h2>
+            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Administración del portal público</p>
+          </div>
+          <a href="/portal" target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-white text-[10px] sm:text-xs font-black uppercase tracking-wide flex-shrink-0 transition-all active:scale-95 hover:opacity-90"
+            style={{ backgroundColor: acento }}>
+            <ExternalLink size={12} />
+            <span className="hidden xs:inline">Ver portal</span>
+          </a>
         </div>
-        <div>
-          <h2 className="text-lg font-black text-slate-900 tracking-tight">Portal de Residentes</h2>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Administración del portal público</p>
-        </div>
-        <a href="/portal" target="_blank" rel="noopener noreferrer"
-          className="ml-auto flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black uppercase tracking-wide rounded-xl hover:bg-emerald-100 transition-all">
-          <ExternalLink size={12} /> Ver portal
-        </a>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        {TABS.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex items-center justify-center gap-2 py-3 px-3 rounded-2xl text-xs font-black uppercase tracking-wide transition-all border shadow-sm
-              ${tab === t.id ? t.activeBg + " border-opacity-100 shadow-md" : "bg-white text-slate-500 border-slate-100 hover:border-slate-200 hover:text-slate-700"}`}>
-            {t.icon}
-            <span className="hidden sm:inline">{t.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-3">
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-black uppercase tracking-widest ${activeTab.activeBg}`}>
-          {activeTab.icon}
-          {activeTab.label}
-        </div>
-        <div className="flex-1 h-px bg-slate-100" />
+      {/* ── NAVEGACIÓN — control segmentado, un solo indicador ── */}
+      <div className="flex bg-slate-100 p-1 sm:p-1.5 rounded-2xl gap-1">
+        {TABS.map(t => {
+          const activo = tab === t.id;
+          return (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className="flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all"
+              style={activo ? { backgroundColor: '#fff', color: acento, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' } : { color: '#94a3b8' }}
+            >
+              {t.icon}
+              <span className="sm:hidden">{t.labelCorto}</span>
+              <span className="hidden sm:inline">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === "pines" && <GestionPines />}
