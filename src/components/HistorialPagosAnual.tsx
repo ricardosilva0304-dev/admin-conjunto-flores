@@ -95,7 +95,8 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     document.body.appendChild(iframe);
     const doc = iframe.contentWindow?.document;
     if (!doc) return;
-    doc.write(`<html><head><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title><style>
+    const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']")).map(s => s.outerHTML).join("");
+    doc.write(`<html><head><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 12mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
       body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 8.5pt; }
@@ -273,14 +274,21 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             </p>
 
             {/* Desktop: tabla continua */}
-            <table className="hidden sm:table w-full">
+            <table className="hidden sm:table w-full table-fixed">
+              <colgroup>
+                <col className="w-[11%]" />
+                <col className="w-[12%]" />
+                <col className="w-[45%]" />
+                <col className="w-[14%]" />
+                <col className="w-[18%]" />
+              </colgroup>
               <thead>
                 <tr>
-                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 w-20">Recibo</th>
-                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 w-24">Fecha</th>
-                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2">Concepto</th>
-                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 w-24">Método</th>
-                  <th className="text-right text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 w-28">Total</th>
+                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 pr-3">Recibo</th>
+                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 pr-3">Fecha</th>
+                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 pr-4">Concepto</th>
+                  <th className="text-left text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2 pr-3">Método</th>
+                  <th className="text-right text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400 pt-3 pb-2">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -288,20 +296,20 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
                   const conceptos = parseConceptos(p);
                   return (
                     <tr key={p.id} className={`recibo-row ${idx % 2 !== 0 ? "bg-slate-50/60" : ""}`}>
-                      <td className="align-top py-2.5 px-0 text-[10.5px] font-bold text-slate-500 border-b border-slate-100">RC-{p.numero_recibo}</td>
-                      <td className="align-top py-2.5 px-0 text-[10.5px] text-slate-500 border-b border-slate-100">{formatFecha(p.fecha_pago)}</td>
-                      <td className="align-top py-2.5 px-0 border-b border-slate-100">
+                      <td className="align-top py-2.5 pr-3 text-[10.5px] font-bold text-slate-500 border-b border-slate-100">RC-{p.numero_recibo}</td>
+                      <td className="align-top py-2.5 pr-3 text-[10.5px] text-slate-500 border-b border-slate-100">{formatFecha(p.fecha_pago)}</td>
+                      <td className="align-top py-2.5 pr-4 border-b border-slate-100">
                         <div className="flex flex-col gap-0.5">
                           {conceptos.map((c, ci) => (
                             <div key={ci} className="flex justify-between gap-3 text-[10px] text-slate-600 uppercase">
-                              <span>{c.nombre}</span>
+                              <span className="truncate">{c.nombre}</span>
                               <span className="text-slate-400 tabular-nums flex-shrink-0">${c.valor.toLocaleString("es-CO")}</span>
                             </div>
                           ))}
                         </div>
                       </td>
-                      <td className="align-top py-2.5 px-0 text-[9px] text-slate-400 uppercase border-b border-slate-100">{p.metodo_pago || "—"}</td>
-                      <td className="align-top py-2.5 px-0 text-right text-[11px] font-bold text-slate-900 tabular-nums border-b border-slate-100">
+                      <td className="align-top py-2.5 pr-3 text-[9px] text-slate-400 uppercase border-b border-slate-100">{p.metodo_pago || "—"}</td>
+                      <td className="align-top py-2.5 text-right text-[11px] font-bold text-slate-900 tabular-nums border-b border-slate-100">
                         ${Number(p.monto_total).toLocaleString("es-CO")}
                       </td>
                     </tr>
