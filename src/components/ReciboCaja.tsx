@@ -4,6 +4,7 @@ import { X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
+import { ReciboEstiloAlterno } from "@/lib/reciboEstilos";
 
 interface ReciboProps {
   datos: {
@@ -17,6 +18,12 @@ interface ReciboProps {
 
 // ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
 const ReciboParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+  // Si el administrador eligió un diseño distinto al predeterminado en
+  // Configuración › Apariencia, se usa ese diseño (también en el PDF).
+  if (config.estiloReciboCaja && config.estiloReciboCaja !== "clasico") {
+    return <ReciboEstiloAlterno estilo={config.estiloReciboCaja} datos={datos} config={config} />;
+  }
+
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
@@ -172,6 +179,12 @@ const ReciboParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) 
 
 // ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
 const ReciboContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+  // Diseño alternativo elegido en Configuración › Apariencia (se refleja al
+  // instante gracias a la suscripción en tiempo real de useConfigGlobal).
+  if (config.estiloReciboCaja && config.estiloReciboCaja !== "clasico") {
+    return <ReciboEstiloAlterno estilo={config.estiloReciboCaja} datos={datos} config={config} />;
+  }
+
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;

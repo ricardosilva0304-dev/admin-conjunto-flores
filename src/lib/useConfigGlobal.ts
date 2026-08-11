@@ -27,6 +27,19 @@ export function generarAptosEstandar() {
 
 export type FormatoUnidad = "guion" | "junto";
 
+// Estilos visuales disponibles para el Recibo de Caja y el Comprobante de
+// Egreso. "clasico" es el diseño original/predeterminado de la aplicación;
+// los otros 4 son plantillas alternativas que el administrador puede elegir
+// desde Configuración › Apariencia. Ver src/lib/reciboEstilos.tsx y
+// src/lib/egresoEstilos.tsx para las implementaciones visuales.
+export type EstiloRecibo = "clasico" | "moderno" | "minimalista" | "corporativo" | "elegante";
+export type EstiloComprobante = "clasico" | "moderno" | "minimalista" | "corporativo" | "elegante";
+
+export const ESTILO_RECIBO_DEFAULT: EstiloRecibo = "clasico";
+export const ESTILO_COMPROBANTE_DEFAULT: EstiloComprobante = "clasico";
+
+const ESTILOS_VALIDOS: EstiloRecibo[] = ["clasico", "moderno", "minimalista", "corporativo", "elegante"];
+
 export interface ConfigGlobal {
   nombreConjunto: string;
   nit: string;
@@ -40,6 +53,8 @@ export interface ConfigGlobal {
   estructuraTorres: Record<string, string[]>;
   colorAcento: string;
   formatoUnidad: FormatoUnidad;
+  estiloReciboCaja: EstiloRecibo;
+  estiloComprobanteEgreso: EstiloComprobante;
 }
 
 const DEFAULTS: ConfigGlobal = {
@@ -55,6 +70,8 @@ const DEFAULTS: ConfigGlobal = {
   estructuraTorres: ESTRUCTURA_TORRES_DEFAULT,
   colorAcento: COLOR_ACENTO_DEFAULT,
   formatoUnidad: "guion",
+  estiloReciboCaja: ESTILO_RECIBO_DEFAULT,
+  estiloComprobanteEgreso: ESTILO_COMPROBANTE_DEFAULT,
 };
 
 /**
@@ -83,6 +100,8 @@ export function useConfigGlobal() {
           ? data.estructura_torres : ESTRUCTURA_TORRES_DEFAULT,
         colorAcento: data.color_acento || COLOR_ACENTO_DEFAULT,
         formatoUnidad: (data.formato_unidad === "junto" ? "junto" : "guion"),
+        estiloReciboCaja: ESTILOS_VALIDOS.includes(data.estilo_recibo_caja) ? data.estilo_recibo_caja : ESTILO_RECIBO_DEFAULT,
+        estiloComprobanteEgreso: ESTILOS_VALIDOS.includes(data.estilo_comprobante_egreso) ? data.estilo_comprobante_egreso : ESTILO_COMPROBANTE_DEFAULT,
       });
     }
     setLoading(false);

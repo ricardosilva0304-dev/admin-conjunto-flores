@@ -5,10 +5,15 @@ import {
   Plus, Edit, X, Loader2, Percent, Settings, Trash2, Upload,
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
   Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
-  LogOut, Mail, AlertTriangle, Wallet,
+  LogOut, Mail, AlertTriangle, Wallet, Receipt, FileOutput,
 } from "lucide-react";
-import { LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal } from "@/lib/useConfigGlobal";
+import {
+  LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
+  EstiloRecibo, EstiloComprobante, ESTILO_RECIBO_DEFAULT, ESTILO_COMPROBANTE_DEFAULT,
+} from "@/lib/useConfigGlobal";
 import { hexToRgba, formatearUnidad } from "@/lib/utils";
+import { SelectorEstiloReciboCaja } from "@/lib/reciboEstilos";
+import { SelectorEstiloComprobanteEgreso } from "@/lib/egresoEstilos";
 
 // Paleta ampliada de colores para el acento de la plataforma,
 // organizada por familia de tono (2 variantes por familia = mucha más variedad)
@@ -80,6 +85,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   // ── Formato de unidad (Torre - Apto  vs  TorreApto) ──
   const [formatoUnidad, setFormatoUnidad] = useState<FormatoUnidad>("guion");
 
+  // ── Estilo de Recibo de Caja / Comprobante de Egreso ──
+  const [estiloReciboCaja, setEstiloReciboCaja] = useState<EstiloRecibo>(ESTILO_RECIBO_DEFAULT);
+  const [estiloComprobanteEgreso, setEstiloComprobanteEgreso] = useState<EstiloComprobante>(ESTILO_COMPROBANTE_DEFAULT);
+  const [guardandoEstiloRecibo, setGuardandoEstiloRecibo] = useState(false);
+  const [guardandoEstiloComprobante, setGuardandoEstiloComprobante] = useState(false);
+
   // ── Torres / Bloques y apartamentos ──
   const [torres, setTorres] = useState<Record<string, string[]>>(ESTRUCTURA_TORRES_DEFAULT);
   const [guardandoTorres, setGuardandoTorres] = useState(false);
@@ -128,6 +139,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         setLogoUrl(gData.logo_url || LOGO_GENERICO);
         setColorAcento(gData.color_acento || COLOR_ACENTO_DEFAULT);
         setFormatoUnidad(gData.formato_unidad === "junto" ? "junto" : "guion");
+        setEstiloReciboCaja(
+          ["clasico", "moderno", "minimalista", "corporativo", "elegante"].includes(gData.estilo_recibo_caja)
+            ? gData.estilo_recibo_caja : ESTILO_RECIBO_DEFAULT
+        );
+        setEstiloComprobanteEgreso(
+          ["clasico", "moderno", "minimalista", "corporativo", "elegante"].includes(gData.estilo_comprobante_egreso)
+            ? gData.estilo_comprobante_egreso : ESTILO_COMPROBANTE_DEFAULT
+        );
         setTorres(
           gData.estructura_torres && Object.keys(gData.estructura_torres).length > 0
             ? gData.estructura_torres
@@ -226,6 +245,43 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       alert("No se pudo guardar el color: " + e.message);
     } finally {
       setGuardandoColor(false);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // APARIENCIA — estilo del Recibo de Caja / Comprobante de Egreso
+  // Igual que con el color: se actualiza localmente de inmediato (para que
+  // todo recibo/comprobante abierto en esta sesión cambie sin recargar) y
+  // luego se guarda en Supabase; el resto de sesiones lo reciben por
+  // Realtime a través de useConfigGlobal.
+  // ══════════════════════════════════════════════════════════════════
+  async function actualizarEstiloRecibo(id: EstiloRecibo) {
+    setEstiloReciboCaja(id);
+    onConfigChange?.({ estiloReciboCaja: id });
+    if (role === 'contador') return;
+    setGuardandoEstiloRecibo(true);
+    try {
+      const { error } = await supabase.from("configuracion_global").update({ estilo_recibo_caja: id }).eq("id", 1);
+      if (error) throw error;
+    } catch (e: any) {
+      alert("No se pudo guardar el estilo del recibo: " + e.message);
+    } finally {
+      setGuardandoEstiloRecibo(false);
+    }
+  }
+
+  async function actualizarEstiloComprobante(id: EstiloComprobante) {
+    setEstiloComprobanteEgreso(id);
+    onConfigChange?.({ estiloComprobanteEgreso: id });
+    if (role === 'contador') return;
+    setGuardandoEstiloComprobante(true);
+    try {
+      const { error } = await supabase.from("configuracion_global").update({ estilo_comprobante_egreso: id }).eq("id", 1);
+      if (error) throw error;
+    } catch (e: any) {
+      alert("No se pudo guardar el estilo del comprobante: " + e.message);
+    } finally {
+      setGuardandoEstiloComprobante(false);
     }
   }
 
@@ -851,6 +907,52 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <Building2 size={13} /> Ingresos
                   </div>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {/* ══════════════════════════════════════════ ESTILO DE RECIBO DE CAJA ══ */}
+          {tab === "apariencia" && (
+            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                <Receipt size={15} className="text-slate-400" />
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estilo de Recibo de Caja</span>
+                {guardandoEstiloRecibo && <Loader2 size={12} className="animate-spin text-slate-400" />}
+              </div>
+              <div className="p-4 sm:p-6 space-y-4">
+                <p className="text-slate-500 text-xs leading-relaxed">
+                  Elige el diseño con el que se generan e imprimen todos los recibos de caja, incluyendo el
+                  historial ya emitido. El cambio se aplica de inmediato, sin recargar la página.
+                </p>
+                <SelectorEstiloReciboCaja
+                  valor={estiloReciboCaja}
+                  onSeleccionar={actualizarEstiloRecibo}
+                  colorAcento={colorAcento}
+                  disabled={role === 'contador'}
+                />
+              </div>
+            </section>
+          )}
+
+          {/* ══════════════════════════════════════ ESTILO DE COMPROBANTE DE EGRESOS ══ */}
+          {tab === "apariencia" && (
+            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                <FileOutput size={15} className="text-slate-400" />
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estilo de Comprobante de Egresos</span>
+                {guardandoEstiloComprobante && <Loader2 size={12} className="animate-spin text-slate-400" />}
+              </div>
+              <div className="p-4 sm:p-6 space-y-4">
+                <p className="text-slate-500 text-xs leading-relaxed">
+                  Elige el diseño con el que se generan e imprimen todos los comprobantes de egreso, incluyendo
+                  los ya emitidos. El cambio se aplica de inmediato, sin recargar la página.
+                </p>
+                <SelectorEstiloComprobanteEgreso
+                  valor={estiloComprobanteEgreso}
+                  onSeleccionar={actualizarEstiloComprobante}
+                  colorAcento={colorAcento}
+                  disabled={role === 'contador'}
+                />
               </div>
             </section>
           )}
