@@ -4,7 +4,6 @@ import { X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
-import { ComprobanteEstiloAlterno } from "@/lib/egresoEstilos";
 
 interface EgresoProps {
   datos: {
@@ -21,12 +20,6 @@ interface EgresoProps {
 
 // ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
 const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
-  // Si el administrador eligió un diseño distinto al predeterminado en
-  // Configuración › Apariencia, se usa ese diseño (también en el PDF).
-  if (config.estiloComprobanteEgreso && config.estiloComprobanteEgreso !== "clasico") {
-    return <ComprobanteEstiloAlterno estilo={config.estiloComprobanteEgreso} datos={datos} config={config} />;
-  }
-
   const cargos =
     datos.concepto && datos.concepto.includes("|")
       ? datos.concepto.includes("||")
@@ -208,12 +201,6 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
 
 // ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
 const ComprobanteContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
-  // Diseño alternativo elegido en Configuración › Apariencia (se refleja al
-  // instante gracias a la suscripción en tiempo real de useConfigGlobal).
-  if (config.estiloComprobanteEgreso && config.estiloComprobanteEgreso !== "clasico") {
-    return <ComprobanteEstiloAlterno estilo={config.estiloComprobanteEgreso} datos={datos} config={config} />;
-  }
-
   const cargos =
     datos.concepto && datos.concepto.includes("|")
       ? datos.concepto.includes("||")
