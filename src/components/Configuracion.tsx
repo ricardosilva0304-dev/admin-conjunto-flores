@@ -5,7 +5,8 @@ import {
   Plus, Edit, X, Loader2, Percent, Settings, Trash2, Upload,
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
   Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
-  LogOut, Mail, AlertTriangle, Wallet,
+  LogOut, Mail, AlertTriangle, Wallet, Download, Database, RotateCcw,
+  ShieldAlert, FileCheck2, CalendarClock,
 } from "lucide-react";
 import {
   LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
@@ -40,7 +41,45 @@ function esColorClaro(hex: string): boolean {
   return luminancia > 0.68;
 }
 
-type TabId = "cuenta" | "general" | "apariencia" | "estructura" | "cobranza";
+type TabId = "cuenta" | "general" | "apariencia" | "estructura" | "cobranza" | "respaldo";
+
+// Identificador del formato de respaldo — permite detectar archivos ajenos
+// o de una versión incompatible antes de intentar restaurarlos.
+const RESPALDO_TIPO = "respaldo-configuracion-conjunto";
+const RESPALDO_VERSION = 1;
+
+// Forma esperada de un archivo de respaldo válido.
+interface RespaldoConceptoPago {
+  id?: number;
+  nombre: string;
+  cobro_por_vehiculo: boolean;
+  monto_1_10: number;
+  monto_11_20: number;
+  monto_21_adelante: number;
+}
+interface RespaldoConfigGlobal {
+  nombre_conjunto?: string;
+  nit?: string;
+  direccion?: string;
+  ciudad?: string;
+  telefono?: string;
+  email?: string;
+  texto_pie_recibo?: string;
+  tasa_mora?: number;
+  color_acento?: string;
+  formato_unidad?: string;
+  estructura_torres?: Record<string, string[]>;
+  logo_url?: string | null;
+  [key: string]: any;
+}
+interface ArchivoRespaldo {
+  tipo: string;
+  version: number;
+  generado_en: string;
+  nombre_conjunto: string;
+  configuracion_global: RespaldoConfigGlobal;
+  conceptos_pago: RespaldoConceptoPago[];
+}
 
 interface ConfiguracionProps {
   role?: string;
@@ -94,6 +133,18 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [genPisos, setGenPisos] = useState("6");
   const [genPorPiso, setGenPorPiso] = useState("4");
 
+  // ── Copias de Seguridad (exportar / importar) ──
+  const [exportando, setExportando] = useState(false);
+  const [ultimaExportacion, setUltimaExportacion] = useState<string | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const [respaldoPreview, setRespaldoPreview] = useState<ArchivoRespaldo | null>(null);
+  const [errorRespaldo, setErrorRespaldo] = useState<string | null>(null);
+  const [restaurarLogo, setRestaurarLogo] = useState(false);
+  const [reemplazarConceptos, setReemplazarConceptos] = useState(false);
+  const [confirmoRiesgoRestaurar, setConfirmoRiesgoRestaurar] = useState(false);
+  const [restaurando, setRestaurando] = useState(false);
+  const [restauroOk, setRestauroOk] = useState(false);
+
   // ── Mi Cuenta (perfil + seguridad) ──
   const [correoUsuario, setCorreoUsuario] = useState("");
   const [nombrePerfil, setNombrePerfil] = useState("");
@@ -108,7 +159,16 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [passwordOk, setPasswordOk] = useState(false);
   const [passwordError, setPasswordError] = useState("");
 
-  useEffect(() => { cargarDatos(); cargarPerfil(); }, []);
+  useEffect(() => {
+    cargarDatos();
+    cargarPerfil();
+    try {
+      const guardada = window.localStorage.getItem("ultima_exportacion_config");
+      if (guardada) setUltimaExportacion(guardada);
+    } catch {
+      // localStorage puede no estar disponible (modo privado, SSR, etc.) — no es crítico.
+    }
+  }, []);
 
   async function cargarDatos() {
     setLoading(true);
@@ -392,6 +452,218 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     await supabase.from("configuracion_global").update({ tasa_mora: num }).eq("id", 1);
   }
 
+  // ══════════════════════════════════════════════════════════════════
+  // COPIAS DE SEGURIDAD — Exportar / Importar
+  //
+  // El respaldo se genera SIEMPRE con datos frescos de Supabase (no con lo
+  // que haya en pantalla), para evitar exportar cambios sin guardar o
+  // información desactualizada. Se descarga como un .json legible y
+  // versionado, para poder detectar archivos incompatibles al restaurar.
+  // ══════════════════════════════════════════════════════════════════
+  async function exportarConfiguracion() {
+    setExportando(true);
+    try {
+      const [{ data: gData, error: gErr }, { data: cData, error: cErr }] = await Promise.all([
+        supabase.from("configuracion_global").select("*").eq("id", 1).maybeSingle(),
+        supabase.from("conceptos_pago").select("*").order("id", { ascending: true }),
+      ]);
+      if (gErr) throw gErr;
+      if (cErr) throw cErr;
+      if (!gData) throw new Error("No se encontró la configuración global para respaldar.");
+
+      const respaldo: ArchivoRespaldo = {
+        tipo: RESPALDO_TIPO,
+        version: RESPALDO_VERSION,
+        generado_en: new Date().toISOString(),
+        nombre_conjunto: gData.nombre_conjunto || "conjunto",
+        configuracion_global: {
+          nombre_conjunto: gData.nombre_conjunto ?? "",
+          nit: gData.nit ?? "",
+          direccion: gData.direccion ?? "",
+          ciudad: gData.ciudad ?? "",
+          telefono: gData.telefono ?? "",
+          email: gData.email ?? "",
+          texto_pie_recibo: gData.texto_pie_recibo ?? "",
+          tasa_mora: Number(gData.tasa_mora) || 0,
+          color_acento: gData.color_acento ?? COLOR_ACENTO_DEFAULT,
+          formato_unidad: gData.formato_unidad === "junto" ? "junto" : "guion",
+          estructura_torres: gData.estructura_torres ?? ESTRUCTURA_TORRES_DEFAULT,
+          logo_url: gData.logo_url ?? null,
+        },
+        conceptos_pago: (cData || []).map((c: any) => ({
+          id: c.id,
+          nombre: c.nombre,
+          cobro_por_vehiculo: !!c.cobro_por_vehiculo,
+          monto_1_10: Number(c.monto_1_10) || 0,
+          monto_11_20: Number(c.monto_11_20) || 0,
+          monto_21_adelante: Number(c.monto_21_adelante) || 0,
+        })),
+      };
+
+      const nombreSanitizado = (gData.nombre_conjunto || "conjunto")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // quita tildes
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      const fechaArchivo = new Date().toISOString().slice(0, 10);
+      const nombreArchivo = `respaldo-config-${nombreSanitizado || "conjunto"}-${fechaArchivo}.json`;
+
+      const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombreArchivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      const marca = new Date().toISOString();
+      setUltimaExportacion(marca);
+      try { window.localStorage.setItem("ultima_exportacion_config", marca); } catch { /* no crítico */ }
+    } catch (e: any) {
+      alert("No se pudo generar la copia de seguridad: " + e.message);
+    } finally {
+      setExportando(false);
+    }
+  }
+
+  // Lee y valida el archivo .json elegido por el usuario. Solo lo deja
+  // listo como "preview" — no toca la base de datos hasta que el usuario
+  // confirme explícitamente la restauración.
+  function seleccionarArchivoRespaldo(file: File) {
+    setErrorRespaldo(null);
+    setRespaldoPreview(null);
+    setConfirmoRiesgoRestaurar(false);
+    setRestauroOk(false);
+
+    if (!file.name.toLowerCase().endsWith(".json")) {
+      setErrorRespaldo("El archivo debe ser un .json exportado desde esta misma sección.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const contenido = JSON.parse(String(reader.result));
+        if (contenido?.tipo !== RESPALDO_TIPO) {
+          setErrorRespaldo("Este archivo no es una copia de seguridad reconocida de esta aplicación.");
+          return;
+        }
+        if (typeof contenido.version !== "number" || contenido.version > RESPALDO_VERSION) {
+          setErrorRespaldo("Este respaldo fue creado con una versión más nueva y no se puede restaurar aquí.");
+          return;
+        }
+        if (!contenido.configuracion_global || !Array.isArray(contenido.conceptos_pago)) {
+          setErrorRespaldo("El archivo está incompleto o dañado.");
+          return;
+        }
+        setRespaldoPreview(contenido as ArchivoRespaldo);
+      } catch {
+        setErrorRespaldo("No se pudo leer el archivo. Verifica que sea un .json válido y no esté dañado.");
+      }
+    };
+    reader.onerror = () => setErrorRespaldo("No se pudo leer el archivo seleccionado.");
+    reader.readAsText(file);
+  }
+
+  function cancelarRestauracion() {
+    setRespaldoPreview(null);
+    setErrorRespaldo(null);
+    setConfirmoRiesgoRestaurar(false);
+    setRestaurarLogo(false);
+    setReemplazarConceptos(false);
+    if (backupFileInputRef.current) backupFileInputRef.current.value = "";
+  }
+
+  // Aplica el respaldo elegido: actualiza configuracion_global y sincroniza
+  // conceptos_pago. Por defecto los conceptos se "combinan" (se actualizan
+  // los que coinciden por id y se crean los que faltan) sin borrar nada;
+  // solo si el usuario marca "reemplazar por completo" se eliminan los
+  // conceptos actuales que no vengan en el respaldo.
+  async function confirmarRestauracion() {
+    if (role === 'contador') return;
+    if (!respaldoPreview || !confirmoRiesgoRestaurar) return;
+    setRestaurando(true);
+    try {
+      const cg = respaldoPreview.configuracion_global;
+      const actualizacionGlobal: Record<string, any> = {
+        nombre_conjunto: cg.nombre_conjunto ?? "",
+        nit: cg.nit ?? "",
+        direccion: cg.direccion ?? "",
+        ciudad: cg.ciudad ?? "",
+        telefono: cg.telefono ?? "",
+        email: cg.email ?? "",
+        texto_pie_recibo: cg.texto_pie_recibo ?? "",
+        tasa_mora: Number(cg.tasa_mora) || 0,
+        color_acento: cg.color_acento ?? COLOR_ACENTO_DEFAULT,
+        formato_unidad: cg.formato_unidad === "junto" ? "junto" : "guion",
+        estructura_torres: cg.estructura_torres ?? ESTRUCTURA_TORRES_DEFAULT,
+      };
+      if (restaurarLogo) actualizacionGlobal.logo_url = cg.logo_url ?? null;
+
+      const { error: errGlobal } = await supabase.from("configuracion_global").update(actualizacionGlobal).eq("id", 1);
+      if (errGlobal) throw errGlobal;
+
+      // Sincronizar conceptos de pago
+      const { data: actuales, error: errActuales } = await supabase.from("conceptos_pago").select("id");
+      if (errActuales) throw errActuales;
+      const idsActuales = new Set((actuales || []).map((c: any) => c.id));
+      const idsEnRespaldo = new Set(respaldoPreview.conceptos_pago.filter(c => c.id != null).map(c => c.id));
+
+      for (const c of respaldoPreview.conceptos_pago) {
+        const datos = {
+          nombre: c.nombre,
+          cobro_por_vehiculo: !!c.cobro_por_vehiculo,
+          monto_1_10: Number(c.monto_1_10) || 0,
+          monto_11_20: Number(c.monto_11_20) || 0,
+          monto_21_adelante: Number(c.monto_21_adelante) || 0,
+        };
+        if (c.id != null && idsActuales.has(c.id)) {
+          const { error } = await supabase.from("conceptos_pago").update(datos).eq("id", c.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("conceptos_pago").insert([datos]);
+          if (error) throw error;
+        }
+      }
+
+      if (reemplazarConceptos) {
+        const idsAEliminar = [...idsActuales].filter(id => !idsEnRespaldo.has(id));
+        if (idsAEliminar.length > 0) {
+          const { error } = await supabase.from("conceptos_pago").delete().in("id", idsAEliminar);
+          if (error) throw error;
+        }
+      }
+
+      // Refrescar todo lo que se muestra en esta pantalla y notificar al resto de la app
+      await cargarDatos();
+      onConfigChange?.({
+        nombreConjunto: actualizacionGlobal.nombre_conjunto,
+        nit: actualizacionGlobal.nit,
+        direccion: actualizacionGlobal.direccion,
+        ciudad: actualizacionGlobal.ciudad,
+        telefono: actualizacionGlobal.telefono,
+        email: actualizacionGlobal.email,
+        textoPieRecibo: actualizacionGlobal.texto_pie_recibo,
+        tasaMora: actualizacionGlobal.tasa_mora,
+        colorAcento: actualizacionGlobal.color_acento,
+        formatoUnidad: actualizacionGlobal.formato_unidad,
+        estructuraTorres: actualizacionGlobal.estructura_torres,
+        ...(restaurarLogo ? { logoUrl: actualizacionGlobal.logo_url || LOGO_GENERICO } : {}),
+      });
+
+      setRestauroOk(true);
+      setRespaldoPreview(null);
+      setConfirmoRiesgoRestaurar(false);
+      if (backupFileInputRef.current) backupFileInputRef.current.value = "";
+    } catch (e: any) {
+      alert("No se pudo restaurar la copia de seguridad: " + e.message);
+    } finally {
+      setRestaurando(false);
+    }
+  }
+
   async function guardarConcepto(e: React.FormEvent) {
     e.preventDefault();
     if (role === 'contador') return alert("No tienes permiso para modificar conceptos de pago.");
@@ -421,6 +693,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     { id: "apariencia", label: "Apariencia", labelCorto: "Apariencia", icon: <Palette size={16} /> },
     { id: "estructura", label: "Torres y Unidades", labelCorto: "Torres", icon: <LayoutGrid size={16} /> },
     { id: "cobranza", label: "Servicios y Cobranza", labelCorto: "Cobranza", icon: <Percent size={16} /> },
+    { id: "respaldo", label: "Copias de Seguridad", labelCorto: "Respaldo", icon: <Database size={16} /> },
   ];
 
   if (loading) return (
@@ -1178,6 +1451,202 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     onChange={(e) => setTasaMora(e.target.value)}
                     className="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-xl font-black text-xl text-center outline-none focus:border-amber-400 focus:bg-white transition-all tabular-nums disabled:opacity-50"
                   />
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* ══════════════════════════════════════════ COPIAS DE SEGURIDAD ══ */}
+          {tab === "respaldo" && (
+            <>
+              {/* ── EXPORTAR ─────────────────────────────────────────── */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                  <Download size={15} className="text-slate-400" />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Exportar Configuración</span>
+                </div>
+                <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                  <div className="flex-1 space-y-2">
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
+                      los datos del conjunto, el texto de pie de recibo, la tasa de mora, el color de acento, el
+                      formato de unidad, la estructura de torres/apartamentos y el catálogo completo de conceptos
+                      de cobro. Guárdalo en un lugar seguro (correo, Drive, etc.) antes de hacer cambios grandes.
+                    </p>
+                    {ultimaExportacion && (
+                      <p className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                        <CalendarClock size={12} />
+                        Última exportación desde este dispositivo: {new Date(ultimaExportacion).toLocaleString("es-CO", {
+                          dateStyle: "medium", timeStyle: "short",
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={exportarConfiguracion}
+                    disabled={exportando}
+                    className="flex-shrink-0 flex items-center justify-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                  >
+                    {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                    {exportando ? "Generando…" : "Descargar copia"}
+                  </button>
+                </div>
+              </section>
+
+              {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+                  <RotateCcw size={15} className="text-slate-400" />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Restaurar desde una Copia</span>
+                </div>
+
+                <div className="p-4 sm:p-6 space-y-5">
+                  {role === 'contador' ? (
+                    <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
+                      <ShieldAlert size={16} className="flex-shrink-0" />
+                      Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
+                    </p>
+                  ) : (
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Selecciona un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> generado
+                      con el botón &quot;Descargar copia&quot; (de este conjunto o de un respaldo anterior). Antes de aplicar
+                      cualquier cambio, podrás revisar exactamente qué contiene.
+                    </p>
+                  )}
+
+                  {!respaldoPreview && (
+                    <div>
+                      <input
+                        ref={backupFileInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        className="hidden"
+                        disabled={role === 'contador'}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) seleccionarArchivoRespaldo(f); }}
+                      />
+                      <button
+                        type="button"
+                        disabled={role === 'contador'}
+                        onClick={() => backupFileInputRef.current?.click()}
+                        className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                      >
+                        <Upload size={14} /> Elegir archivo de respaldo (.json)
+                      </button>
+                    </div>
+                  )}
+
+                  {errorRespaldo && (
+                    <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
+                      <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
+                    </p>
+                  )}
+
+                  {restauroOk && !respaldoPreview && (
+                    <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
+                      <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
+                    </p>
+                  )}
+
+                  {/* ── VISTA PREVIA DEL RESPALDO ── */}
+                  {respaldoPreview && (
+                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                        <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-slate-800 text-xs font-black truncate">{respaldoPreview.nombre_conjunto}</p>
+                          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                            Generado el {new Date(respaldoPreview.generado_en).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-3 sm:p-4 space-y-4">
+                        {/* Resumen de lo que trae el archivo */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {[
+                            { label: "NIT", valor: respaldoPreview.configuracion_global.nit || "—" },
+                            { label: "Ciudad", valor: respaldoPreview.configuracion_global.ciudad || "—" },
+                            { label: "Tasa de mora", valor: `${respaldoPreview.configuracion_global.tasa_mora ?? 0}%` },
+                            { label: "Conceptos de cobro", valor: `${respaldoPreview.conceptos_pago.length} items` },
+                          ].map((item) => (
+                            <div key={item.label} className="bg-slate-50 rounded-lg p-2.5">
+                              <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest">{item.label}</p>
+                              <p className="text-slate-700 text-xs font-bold truncate mt-0.5">{item.valor}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {respaldoPreview.nombre_conjunto !== datosConjunto.nombre_conjunto && (
+                          <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-lg p-2.5 text-[11px] font-semibold">
+                            <AlertTriangle size={13} className="flex-shrink-0" />
+                            El nombre del conjunto en este archivo (&quot;{respaldoPreview.nombre_conjunto}&quot;) no coincide
+                            con el actual (&quot;{datosConjunto.nombre_conjunto}&quot;). Verifica que sea el respaldo correcto.
+                          </p>
+                        )}
+
+                        {/* Opciones de restauración */}
+                        <div className="space-y-2 pt-1">
+                          <label className="flex items-start gap-2.5 cursor-pointer group">
+                            <input
+                              type="checkbox" checked={restaurarLogo}
+                              onChange={(e) => setRestaurarLogo(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
+                            />
+                            <span className="text-slate-600 text-xs leading-snug">
+                              Restaurar también el <strong>logo</strong> guardado en el respaldo.
+                              <span className="block text-slate-400 text-[10px]">Déjalo sin marcar si prefieres conservar el logo actual.</span>
+                            </span>
+                          </label>
+                          <label className="flex items-start gap-2.5 cursor-pointer group">
+                            <input
+                              type="checkbox" checked={reemplazarConceptos}
+                              onChange={(e) => setReemplazarConceptos(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
+                            />
+                            <span className="text-slate-600 text-xs leading-snug">
+                              Reemplazar por completo los <strong>conceptos de cobro</strong>, eliminando los que
+                              existan hoy y no estén en el respaldo.
+                              <span className="block text-slate-400 text-[10px]">Si lo dejas sin marcar, los conceptos del respaldo se combinan con los actuales sin borrar nada.</span>
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-3 space-y-3">
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <input
+                              type="checkbox" checked={confirmoRiesgoRestaurar}
+                              onChange={(e) => setConfirmoRiesgoRestaurar(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-rose-600 flex-shrink-0"
+                            />
+                            <span className="text-rose-600 text-xs font-semibold leading-snug">
+                              Entiendo que esto sobrescribirá la configuración actual del conjunto y no se puede deshacer.
+                            </span>
+                          </label>
+
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                              type="button"
+                              onClick={confirmarRestauracion}
+                              disabled={!confirmoRiesgoRestaurar || restaurando}
+                              className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+                              {restaurando ? "Restaurando…" : "Restaurar esta copia"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelarRestauracion}
+                              disabled={restaurando}
+                              className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
             </>
