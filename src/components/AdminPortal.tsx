@@ -388,7 +388,7 @@ function GestionPines() {
                 >
                   <div className="flex items-center gap-2.5 mb-3">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-[10px] flex-shrink-0 leading-tight text-center"
+                      className="rounded-lg flex items-center justify-center font-black text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2.5 py-2.5"
                       style={tieneAcceso && activo
                         ? { backgroundColor: config.colorAcento, color: '#fff', boxShadow: `0 1px 4px ${hexToRgba(config.colorAcento, 0.35)}` }
                         : { backgroundColor: '#f1f5f9', color: '#64748b' }

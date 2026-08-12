@@ -361,7 +361,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                         <div className="w-5 sm:w-6 flex justify-center flex-shrink-0">
                                             {renderRankIcon(i)}
                                         </div>
-                                        <div className="w-9 h-9 sm:w-10 sm:h-10 bg-slate-900 text-white rounded-md flex items-center justify-center font-black text-[7px] sm:text-[9px] flex-shrink-0 text-center leading-tight px-0.5">
+                                        <div className="bg-slate-900 text-white rounded-md flex items-center justify-center font-black text-[9px] sm:text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2 py-2.5">
                                             {(() => {
                                                 const mu = m.unidad?.match(/^T?(\d+)-(.+)$/i);
                                                 return mu ? formatearUnidad(`T${mu[1]}`, mu[2], config.formatoUnidad) : m.unidad;
