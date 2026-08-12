@@ -623,10 +623,15 @@ export default function Ingresos({ role }: { role?: string }) {
           Unidad responsable del pago
         </label>
         <div className="relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={17} />
+          <div
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+            style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
+          >
+            <Search size={15} />
+          </div>
           <input
-            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400"
-            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
+            className="w-full bg-slate-50 border-2 border-slate-200 pl-14 pr-12 py-3.5 sm:py-4 rounded-full outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400"
+            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18), boxShadow: busqueda || resSeleccionado ? `0 0 0 1px ${hexToRgba(acento, 0.15)}` : undefined }}
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
               ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
@@ -636,7 +641,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {(busqueda || resSeleccionado) && (
             <button
               onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-slate-100 rounded-xl transition-all"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-slate-100 rounded-full transition-all"
             >
               <X size={17} />
             </button>
@@ -644,52 +649,48 @@ export default function Ingresos({ role }: { role?: string }) {
         </div>
 
         {filteredRes.length > 0 && (
-          <div className="absolute top-[calc(100%-6px)] left-3 right-3 sm:left-6 sm:right-6 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="p-2 space-y-0.5">
+          <div className="absolute top-[calc(100%-6px)] left-3 right-3 sm:left-6 sm:right-6 bg-white border border-slate-100 rounded-2xl shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="p-2 space-y-0.5 max-h-72 overflow-y-auto">
               {filteredRes.map(r => {
                 const deudaTotal = deudasPorResidente[r.id];
                 const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
                 const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
                 return (
                   <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                    className="w-full px-3 py-2.5 text-left rounded-xl hover:bg-slate-800 flex items-center gap-2 sm:gap-3 group transition-all active:scale-[0.99]"
+                    className="w-full px-2.5 py-2.5 text-left rounded-xl hover:bg-slate-50 flex items-center gap-2.5 sm:gap-3 group transition-all active:scale-[0.99]"
                   >
                     <span
-                      className="flex-shrink-0 border transition-all font-black text-[11px] tracking-wide px-2.5 py-1 rounded-lg whitespace-nowrap"
-                      style={{
-                        backgroundColor: hexToRgba(acento, 0.12),
-                        color: acento,
-                        borderColor: hexToRgba(acento, 0.3),
-                      }}
+                      className="flex-shrink-0 font-black text-[11px] tracking-wide px-3 py-1.5 rounded-full whitespace-nowrap"
+                      style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
                     >
                       {unidad}
                     </span>
-                    <span className="flex-1 min-w-0 font-black text-[12px] text-white uppercase truncate group-hover:text-[var(--accent)] transition-colors">
+                    <span className="flex-1 min-w-0 font-black text-[13px] text-slate-900 uppercase truncate group-hover:text-[var(--accent)] transition-colors">
                       {r.nombre}
                     </span>
                     <div className="flex-shrink-0 text-right">
                       {deudaTotal === undefined ? (
-                        <div className="w-14 h-4 bg-slate-700 rounded animate-pulse" />
+                        <div className="w-14 h-5 bg-slate-100 rounded-full animate-pulse" />
                       ) : tieneDeuda ? (
-                        <span className="bg-rose-950 text-rose-400 border border-rose-900 px-2 py-1 rounded-lg text-[10px] font-black tabular-nums whitespace-nowrap">
+                        <span className="bg-rose-50 text-rose-600 px-2.5 py-1 rounded-full text-[10px] font-black tabular-nums whitespace-nowrap">
                           ${deudaTotal.toLocaleString("es-CO")}
                         </span>
                       ) : (
                         <span
-                          className="border px-2 py-1 rounded-lg text-[10px] font-black whitespace-nowrap"
-                          style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento, borderColor: hexToRgba(acento, 0.3) }}
+                          className="px-2.5 py-1 rounded-full text-[10px] font-black whitespace-nowrap"
+                          style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
                         >
                           Al día ✓
                         </span>
                       )}
                     </div>
-                    <ChevronRight size={13} className="text-slate-600 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
+                    <ChevronRight size={13} className="text-slate-300 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
                   </button>
                 );
               })}
             </div>
-            <div className="bg-slate-800 px-4 py-1.5 text-center border-t border-slate-700">
-              <p className="text-[8px] font-black text-slate-500 uppercase tracking-[0.25em]">Selecciona una unidad</p>
+            <div className="bg-slate-50 px-4 py-2 text-center border-t border-slate-100">
+              <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.25em]">Selecciona una unidad</p>
             </div>
           </div>
         )}
@@ -706,13 +707,13 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="px-4 py-3.5 sm:px-5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-3.5 sm:px-5 bg-slate-900 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-1.5">
+                  <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5 mr-1">
                     <Receipt size={12} /> Obligaciones
                   </span>
                   <button onClick={() => setShowManualModal(true)}
-                    className="bg-slate-900 hover:bg-[var(--accent)] text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
+                    className="bg-slate-800 hover:bg-slate-700 border border-white/10 text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95">
                     <Plus size={10} /> Cargo Extra
                   </button>
                   <button
@@ -723,18 +724,18 @@ export default function Ingresos({ role }: { role?: string }) {
                       setNuevaLinea({ concepto_id: "", mes: "" });
                       setShowAnticipoModal(true);
                     }}
-                    className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-sm">
+                    className="bg-amber-500 hover:bg-amber-400 text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_16px_-2px_rgba(245,158,11,0.6)]">
                     <Clock size={10} /> Anticipo
                   </button>
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
-                      className="text-[9px] font-black uppercase tracking-widest underline decoration-dotted underline-offset-4 px-1 hover:opacity-80 transition-opacity"
-                      style={{ color: acento }}>
-                      Pagar todo
+                      className="text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:opacity-90"
+                      style={{ backgroundColor: acento, boxShadow: `0 0 16px -2px ${hexToRgba(acento, 0.7)}` }}>
+                      <CheckCircle2 size={10} /> Pagar todo
                     </button>
                   )}
                 </div>
-                <span className="text-[10px] font-black" style={{ color: totalDeudaAcumulada < 0 ? acento : '#e11d48' }}>
+                <span className="text-[10px] font-black" style={{ color: totalDeudaAcumulada < 0 ? acento : '#fb7185' }}>
                   TOTAL: ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
                   {totalDeudaAcumulada < 0 ? " CR" : ""}
                 </span>
