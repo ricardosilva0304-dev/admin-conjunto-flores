@@ -49,6 +49,10 @@ export default function Ingresos({ role }: { role?: string }) {
   const [showInteresesModal, setShowInteresesModal] = useState(false);
   const [seleccionIntereses, setSeleccionIntereses] = useState<Record<number, boolean>>({});
   const [guardandoIntereses, setGuardandoIntereses] = useState(false);
+  // Filtros del modal, para ubicar rápido lo que debe cada residente
+  // (ej: solo Administración, solo Parqueadero Carro, solo deudas de 2025).
+  const [filtroConceptoIntereses, setFiltroConceptoIntereses] = useState("TODOS");
+  const [filtroAnioIntereses, setFiltroAnioIntereses] = useState("TODOS");
 
   async function cargarTasasMora() {
     const { data } = await supabase.from("tasas_mora_historico").select("mes, tasa_ea");
@@ -73,6 +77,46 @@ export default function Ingresos({ role }: { role?: string }) {
     return mapa;
   }, [deudasConMora, tasasMora]);
 
+  // Nombre "base" del concepto, sin el periodo entre paréntesis, para poder
+  // agrupar "ADMINISTRACIÓN (AGOSTO 2026)" y "ADMINISTRACIÓN (JULIO 2026)"
+  // bajo un mismo filtro: "ADMINISTRACIÓN".
+  const conceptoBaseIntereses = useCallback((nombre: string) => {
+    return (nombre || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || "OTROS";
+  }, []);
+
+  // Año de la obligación (del mes causado o, si no aplica, del vencimiento),
+  // para poder filtrar "solo deudas de 2025", "solo deudas de 2026", etc.
+  const anioDeuda = useCallback((d: any) => {
+    const fechaStr = d.causaciones_globales?.mes_causado || d.fecha_vencimiento?.substring(0, 7);
+    return fechaStr ? fechaStr.substring(0, 4) : null;
+  }, []);
+
+  const conceptosDisponiblesIntereses = useMemo(() => {
+    const set = new Set<string>();
+    deudasConMora.forEach(d => {
+      const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+      set.add(conceptoBaseIntereses(nombre));
+    });
+    return Array.from(set).sort();
+  }, [deudasConMora, conceptoBaseIntereses]);
+
+  const aniosDisponiblesIntereses = useMemo(() => {
+    const set = new Set<string>();
+    deudasConMora.forEach(d => { const a = anioDeuda(d); if (a) set.add(a); });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [deudasConMora, anioDeuda]);
+
+  const deudasConMoraFiltradas = useMemo(() => {
+    return deudasConMora.filter(d => {
+      if (filtroConceptoIntereses !== "TODOS") {
+        const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+        if (conceptoBaseIntereses(nombre) !== filtroConceptoIntereses) return false;
+      }
+      if (filtroAnioIntereses !== "TODOS" && anioDeuda(d) !== filtroAnioIntereses) return false;
+      return true;
+    });
+  }, [deudasConMora, filtroConceptoIntereses, filtroAnioIntereses, conceptoBaseIntereses, anioDeuda]);
+
   function abrirModalIntereses() {
     const init: Record<number, boolean> = {};
     deudasConMora.forEach(d => {
@@ -82,7 +126,22 @@ export default function Ingresos({ role }: { role?: string }) {
       init[d.id] = !!calc && calc.total > 0 && calc.mesesFaltantes.length === 0;
     });
     setSeleccionIntereses(init);
+    setFiltroConceptoIntereses("TODOS");
+    setFiltroAnioIntereses("TODOS");
     setShowInteresesModal(true);
+  }
+
+  // Marca/desmarca de una sola vez todas las obligaciones que están
+  // actualmente visibles según los filtros aplicados (concepto/año).
+  function toggleSeleccionFiltradas(marcar: boolean) {
+    setSeleccionIntereses(prev => {
+      const next = { ...prev };
+      deudasConMoraFiltradas.forEach(d => {
+        const calc = calculosIntereses[d.id];
+        if (calc && calc.total > 0) next[d.id] = marcar;
+      });
+      return next;
+    });
   }
 
   const totalInteresesSeleccionado = deudasConMora.reduce((acc, d) => {
@@ -560,8 +619,16 @@ export default function Ingresos({ role }: { role?: string }) {
           // Si es un pago parcial, queda la diferencia del valor real de hoy.
           const valorHoy = calcularValorDeudaHoy(orig);
           const nuevoSaldo = Math.max(0, valorHoy - montoAbono);
+          // IMPORTANTE: además de reducir el saldo, se descuenta el mismo abono
+          // de precio_m1/m2/m3. Si no se hiciera, calcularValorDeudaHoy (que
+          // reconstruye "cuánto se ha pagado" a partir de precio_m1) queda con
+          // una base desactualizada cuando el pago se hizo con tarifa tardía
+          // (m2), y en la próxima recarga duplica el recargo por mora.
+          const nuevoM1 = Math.max(0, Number(orig.precio_m1 || 0) - montoAbono);
+          const nuevoM2 = Math.max(0, Number(orig.precio_m2 || 0) - montoAbono);
+          const nuevoM3 = Math.max(0, Number(orig.precio_m3 || 0) - montoAbono);
           await supabase.from("deudas_residentes")
-            .update({ saldo_pendiente: nuevoSaldo }).eq("id", dId);
+            .update({ saldo_pendiente: nuevoSaldo, precio_m1: nuevoM1, precio_m2: nuevoM2, precio_m3: nuevoM3 }).eq("id", dId);
         }
       }
 
@@ -1104,13 +1171,68 @@ export default function Ingresos({ role }: { role?: string }) {
               </button>
             </div>
 
+            {/* Filtros: por concepto y por año, para ubicar rápido lo que
+                debe el residente (ej: solo Administración, solo Parqueadero
+                Carro, solo deudas de 2025). */}
+            {deudasConMora.length > 0 && (
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Concepto</label>
+                    <select
+                      className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl font-bold text-[11px] text-slate-700 outline-none focus:border-rose-300 focus:bg-white appearance-none"
+                      value={filtroConceptoIntereses}
+                      onChange={e => setFiltroConceptoIntereses(e.target.value)}
+                    >
+                      <option value="TODOS">Todos los conceptos</option>
+                      {conceptosDisponiblesIntereses.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Año</label>
+                    <select
+                      className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl font-bold text-[11px] text-slate-700 outline-none focus:border-rose-300 focus:bg-white appearance-none"
+                      value={filtroAnioIntereses}
+                      onChange={e => setFiltroAnioIntereses(e.target.value)}
+                    >
+                      <option value="TODOS">Todos los años</option>
+                      {aniosDisponiblesIntereses.map(a => (
+                        <option key={a} value={a}>{a}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {(filtroConceptoIntereses !== "TODOS" || filtroAnioIntereses !== "TODOS") && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">
+                      {deudasConMoraFiltradas.length} obligación{deudasConMoraFiltradas.length !== 1 ? "es" : ""} filtrada{deudasConMoraFiltradas.length !== 1 ? "s" : ""}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => toggleSeleccionFiltradas(true)} className="text-[9px] font-black text-rose-600 uppercase tracking-wide hover:underline">
+                        Marcar visibles
+                      </button>
+                      <button type="button" onClick={() => toggleSeleccionFiltradas(false)} className="text-[9px] font-black text-slate-400 uppercase tracking-wide hover:underline">
+                        Desmarcar visibles
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-3">
               {deudasConMora.length === 0 ? (
                 <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
                   Esta unidad no tiene obligaciones vencidas.
                 </p>
+              ) : deudasConMoraFiltradas.length === 0 ? (
+                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
+                  Ninguna obligación coincide con el filtro seleccionado.
+                </p>
               ) : (
-                deudasConMora.map(d => {
+                deudasConMoraFiltradas.map(d => {
                   const calc = calculosIntereses[d.id];
                   const capital = calcularValorDeudaHoy(d);
                   const sinTasa = !!calc && calc.mesesFaltantes.length > 0;

@@ -145,10 +145,15 @@ export function calcularValorDeudaHoy(deuda: any) {
     return saldo;
   }
 
-  const m1 = Number(deuda.precio_m1 || deuda.monto_original || 0);
-  const m2 = Number(deuda.precio_m2 || m1);
+  // OJO: se usa "??" y no "||" porque un abono puede dejar precio_m1/m2/m3
+  // exactamente en 0 (pagado del todo a esa tarifa) sin que la deuda esté
+  // saldada (saldo_pendiente > 0 por el recargo de otra tarifa). Con "||",
+  // ese 0 legítimo se interpretaba como "sin dato" y se reemplazaba por un
+  // valor mayor (monto_original), inflando el saldo mostrado.
+  const m1 = Number(deuda.precio_m1 ?? deuda.monto_original ?? 0);
+  const m2 = Number(deuda.precio_m2 ?? m1);
   // m3 se mantiene por compatibilidad pero apunta a m2 en la nueva logica
-  const m3 = Number(deuda.precio_m3 || m2);
+  const m3 = Number(deuda.precio_m3 ?? m2);
 
   const saldoPendiente = Number(deuda.saldo_pendiente) || 0;
   const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
