@@ -285,7 +285,12 @@ export function calcularInteresMora(
  * Formatea el periodo de la deuda (Ej: FEBRERO 2026)
  */
 export function formatPeriodo(deuda: any) {
-  const fechaStr = deuda.causaciones_globales?.mes_causado || deuda.fecha_vencimiento?.substring(0, 7);
+  // Para intereses de mora, fecha_vencimiento es la fecha en que se generó
+  // el cargo (no el mes al que corresponde), así que el periodo real se
+  // extrae primero del nombre del concepto, ej: "... (MAYO 2025)".
+  const fechaStr = deuda.causaciones_globales?.mes_causado
+    || (deuda.es_interes ? periodoDesdeNombreConcepto(deuda.concepto_nombre) : null)
+    || deuda.fecha_vencimiento?.substring(0, 7);
   if (!fechaStr) return "CARGO EXTRA";
 
   const [year, month] = fechaStr.split("-");
@@ -293,4 +298,57 @@ export function formatPeriodo(deuda: any) {
   const mesIndex = parseInt(month) - 1;
 
   return isNaN(mesIndex) ? "CARGO EXTRA" : `${meses[mesIndex]} ${year}`;
+}
+
+const MESES_ORDEN: Record<string, string> = {
+  ENERO: "01", FEBRERO: "02", MARZO: "03", ABRIL: "04", MAYO: "05", JUNIO: "06",
+  JULIO: "07", AGOSTO: "08", SEPTIEMBRE: "09", OCTUBRE: "10", NOVIEMBRE: "11", DICIEMBRE: "12",
+};
+
+/**
+ * Extrae el periodo "YYYY-MM" a partir del ÚLTIMO grupo entre paréntesis del
+ * nombre del concepto, ej: "INTERÉS DE MORA - ADMINISTRACIÓN (MAYO 2025)"
+ * -> "2025-05". Retorna null si el nombre no trae un periodo reconocible.
+ */
+export function periodoDesdeNombreConcepto(nombre: string): string | null {
+  if (!nombre) return null;
+  const grupos = [...nombre.matchAll(/\(([^)]+)\)/g)];
+  if (!grupos.length) return null;
+  const ultimo = grupos[grupos.length - 1][1].trim();
+  const m = ultimo.match(/^([A-ZÁÉÍÓÚÑ]+)\s+(\d{4})$/i);
+  if (!m) return null;
+  const mesNombre = m[1].toUpperCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // quita tildes
+  const mesNum = MESES_ORDEN[mesNombre];
+  return mesNum ? `${m[2]}-${mesNum}` : null;
+}
+
+/**
+ * Periodo "YYYY-MM" que se usa para ORDENAR una obligación de más reciente a
+ * más antigua.
+ *
+ * Para obligaciones normales, es el mes causado (o el vencimiento). Para
+ * intereses de mora, `fecha_vencimiento` NO sirve para esto: siempre guarda
+ * la fecha en que se generó el cargo (el día en que se aplicó el interés),
+ * no el mes al que corresponde ese interés. Por eso, para intereses, el
+ * periodo real se extrae del nombre del concepto, ej:
+ * "INTERÉS DE MORA - ADMINISTRACIÓN (MAYO 2025)" -> 2025-05.
+ */
+export function periodoOrdenDeuda(deuda: any): string {
+  if (deuda?.es_interes) {
+    const p = periodoDesdeNombreConcepto(deuda.concepto_nombre);
+    if (p) return p;
+  }
+  return deuda?.causaciones_globales?.mes_causado || deuda?.fecha_vencimiento?.substring(0, 7) || "0000-00";
+}
+
+/**
+ * Corrige un bug histórico al generar intereses de mora, donde el periodo
+ * quedaba duplicado al final del nombre porque el concepto original ya lo
+ * traía, ej: "ADMINISTRACIÓN (MAYO 2025) (MAYO 2025)". Deja el periodo una
+ * sola vez. No afecta nombres que no tengan esa duplicación exacta.
+ */
+export function limpiarNombreInteresDuplicado(nombre: string): string {
+  if (!nombre) return nombre;
+  return nombre.replace(/(\([^)]+\))\s*\1$/, "$1");
 }

@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
-import { calcularValorDeudaHoy, formatPeriodo, hoyCol, numeroALetras } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatPeriodo, hoyCol, numeroALetras, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import jsPDF from "jspdf";
 import HistorialPagosAnual from "../HistorialPagosAnual";
 import { useConfigGlobal, ConfigGlobal } from "@/lib/useConfigGlobal";
@@ -265,7 +265,12 @@ export default function PortalEstadoCuenta() {
       supabase.from("deudas_residentes").select("*, causaciones_globales(mes_causado, tipo_cobro)").eq("residente_id", residente.id).gt("saldo_pendiente", 0),
       supabase.from("pagos").select("id, numero_recibo, fecha_pago, monto_total, metodo_pago, concepto_texto, comprobante, saldo_anterior").eq("residente_id", residente.id).order("id", { ascending: false }).limit(20),
     ]);
-    if (dRes.data) setDeudas(dRes.data);
+    if (dRes.data) {
+      const ordenadas = [...dRes.data]
+        .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
+        .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
+      setDeudas(ordenadas);
+    }
     if (pRes.data) setPagos(pRes.data);
     setLoading(false);
   }

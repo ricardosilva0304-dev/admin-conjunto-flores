@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
+import { calcularValorDeudaHoy, fechaColStr, formatearUnidad, hexToRgba, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { Printer, X, Loader2, Wallet, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
@@ -60,11 +60,8 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   const deudasPendientes = useMemo(() => {
     return deudas
       .filter(d => calcularValorDeudaHoy(d) > 0)
-      .sort((a, b) => {
-        const fechaA = a.causaciones_globales?.mes_causado || a.fecha_vencimiento?.substring(0, 7) || "0000-00";
-        const fechaB = b.causaciones_globales?.mes_causado || b.fecha_vencimiento?.substring(0, 7) || "0000-00";
-        return fechaA.localeCompare(fechaB);
-      });
+      .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
+      .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
   }, [deudas]);
 
   const totalAnticipos = anticipos.reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0);

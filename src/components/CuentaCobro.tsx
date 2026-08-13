@@ -2,7 +2,7 @@
 import React, { useMemo, useRef } from "react";
 import { X, Printer } from "lucide-react";
 import { hoyCol, hexToRgba } from "@/lib/utils";
-import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad } from "@/lib/utils";
+import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
@@ -13,11 +13,8 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
   const deudasOrdenadas = useMemo(() => {
     return [...deudas]
       .filter(d => calcularValorDeudaHoy(d) > 0)
-      .sort((a, b) => {
-        const fechaA = a.causaciones_globales?.mes_causado || a.fecha_vencimiento || "0000-00";
-        const fechaB = b.causaciones_globales?.mes_causado || b.fecha_vencimiento || "0000-00";
-        return fechaA.localeCompare(fechaB);
-      });
+      .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
+      .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
   }, [deudas]);
 
   const total = deudasOrdenadas.reduce((acc: number, d: any) => acc + calcularValorDeudaHoy(d), 0);

@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
-import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Wallet, Loader2, X, Receipt,
@@ -161,7 +161,11 @@ export default function Ingresos({ role }: { role?: string }) {
       for (const d of aplicar) {
         const valor = calculosIntereses[d.id].total;
         const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
-        const nombreInteres = `INTERÉS DE MORA - ${conceptoOriginal} (${formatPeriodo(d)})`;
+        // Se quita el periodo que ya venga entre paréntesis en el concepto
+        // original (ej. "ADMINISTRACIÓN (MAYO 2025)") para no duplicarlo al
+        // agregar el periodo del interés.
+        const conceptoBase = conceptoBaseIntereses(conceptoOriginal);
+        const nombreInteres = `INTERÉS DE MORA - ${conceptoBase} (${formatPeriodo(d)})`;
 
         // Evita duplicar el mismo interés si ya se había generado antes.
         const { data: existente } = await supabase
@@ -376,9 +380,14 @@ export default function Ingresos({ role }: { role?: string }) {
       .gt("saldo_pendiente", 0);
 
     if (data) {
-      const ordenadas = data.sort((a: any, b: any) => {
-        const fA = a.causaciones_globales?.mes_causado || a.fecha_vencimiento?.substring(0, 7) || "0000-00";
-        const fB = b.causaciones_globales?.mes_causado || b.fecha_vencimiento?.substring(0, 7) || "0000-00";
+      // Limpia en pantalla el nombre de intereses generados antes de la
+      // corrección (periodo duplicado al final), sin tocar lo guardado en BD.
+      const limpias = data.map((d: any) =>
+        d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d
+      );
+      const ordenadas = limpias.sort((a: any, b: any) => {
+        const fA = periodoOrdenDeuda(a);
+        const fB = periodoOrdenDeuda(b);
         if (fB !== fA) return fB.localeCompare(fA);
         return (!a.causaciones_globales ? 1 : 0) - (!b.causaciones_globales ? 1 : 0);
       });
