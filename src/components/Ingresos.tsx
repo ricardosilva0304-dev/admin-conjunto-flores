@@ -2,14 +2,15 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
-import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
+import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Wallet, Loader2, X, Receipt,
   Calendar, ChevronRight, Hash, CreditCard,
   CheckCircle2, Plus, DollarSign, Clock,
   Trash2, AlertCircle, Pencil,
-  ShieldCheck, Banknote, TrendingUp, Lock
+  ShieldCheck, Banknote, TrendingUp, Lock,
+  AlertTriangle, Percent
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -42,6 +43,93 @@ export default function Ingresos({ role }: { role?: string }) {
     mes: mesColStr(),
     valor: "",
   });
+
+  // ── INTERESES DE MORA ─────────────────────────────────────────────────────
+  const [tasasMora, setTasasMora] = useState<Record<string, number>>({});
+  const [showInteresesModal, setShowInteresesModal] = useState(false);
+  const [seleccionIntereses, setSeleccionIntereses] = useState<Record<number, boolean>>({});
+  const [guardandoIntereses, setGuardandoIntereses] = useState(false);
+
+  async function cargarTasasMora() {
+    const { data } = await supabase.from("tasas_mora_historico").select("mes, tasa_ea");
+    if (data) {
+      const mapa: Record<string, number> = {};
+      data.forEach((t: any) => { mapa[t.mes] = Number(t.tasa_ea); });
+      setTasasMora(mapa);
+    }
+  }
+
+  // Obligaciones de la unidad seleccionada que sí pueden generar interés:
+  // deben estar vencidas y no ser ya un cargo de interés (para no cobrar
+  // interés sobre interés).
+  const deudasConMora = useMemo(
+    () => deudas.filter(d => !d.es_interes && d.fecha_vencimiento && d.fecha_vencimiento < fechaColStr()),
+    [deudas]
+  );
+
+  const calculosIntereses = useMemo(() => {
+    const mapa: Record<number, ReturnType<typeof calcularInteresMora>> = {};
+    deudasConMora.forEach(d => { mapa[d.id] = calcularInteresMora(d, tasasMora); });
+    return mapa;
+  }, [deudasConMora, tasasMora]);
+
+  function abrirModalIntereses() {
+    const init: Record<number, boolean> = {};
+    deudasConMora.forEach(d => {
+      const calc = calculosIntereses[d.id];
+      // Preseleccionadas por defecto solo las que sí tienen interés calculable
+      // (con tasa registrada para todos sus meses en mora).
+      init[d.id] = !!calc && calc.total > 0 && calc.mesesFaltantes.length === 0;
+    });
+    setSeleccionIntereses(init);
+    setShowInteresesModal(true);
+  }
+
+  const totalInteresesSeleccionado = deudasConMora.reduce((acc, d) => {
+    if (!seleccionIntereses[d.id]) return acc;
+    return acc + (calculosIntereses[d.id]?.total || 0);
+  }, 0);
+
+  async function aplicarInteresesSeleccionados() {
+    if (role === 'contador') return alert("No tienes permiso para aplicar intereses.");
+    if (!resSeleccionado) return;
+    const aplicar = deudasConMora.filter(d => seleccionIntereses[d.id] && (calculosIntereses[d.id]?.total || 0) > 0);
+    if (aplicar.length === 0) return;
+
+    setGuardandoIntereses(true);
+    try {
+      const unidad = `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`;
+      for (const d of aplicar) {
+        const valor = calculosIntereses[d.id].total;
+        const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+        const nombreInteres = `INTERÉS DE MORA - ${conceptoOriginal} (${formatPeriodo(d)})`;
+
+        // Evita duplicar el mismo interés si ya se había generado antes.
+        const { data: existente } = await supabase
+          .from("deudas_residentes").select("id")
+          .eq("residente_id", resSeleccionado.id)
+          .eq("concepto_nombre", nombreInteres).maybeSingle();
+        if (existente) continue;
+
+        const { error } = await supabase.from("deudas_residentes").insert([{
+          residente_id: resSeleccionado.id,
+          unidad,
+          concepto_nombre: nombreInteres,
+          monto_original: valor, saldo_pendiente: valor,
+          precio_m1: valor, precio_m2: valor, precio_m3: valor,
+          fecha_vencimiento: fechaColStr(),
+          es_interes: true,
+        }]);
+        if (error) throw error;
+      }
+      setShowInteresesModal(false);
+      await cargarDeudasResidente(resSeleccionado);
+    } catch (err: any) {
+      alert("Error al aplicar intereses: " + err.message);
+    } finally {
+      setGuardandoIntereses(false);
+    }
+  }
 
   // ── PAGO ANTICIPADO ───────────────────────────────────────────────────────
   const [showAnticipoModal, setShowAnticipoModal] = useState(false);
@@ -185,7 +273,7 @@ export default function Ingresos({ role }: { role?: string }) {
   }
 
   useEffect(() => {
-    cargarResidentes(); cargarConceptos(); cargarUltimoRecibo(); cargarKPIs();
+    cargarResidentes(); cargarConceptos(); cargarUltimoRecibo(); cargarKPIs(); cargarTasasMora();
     const canal = supabase.channel("ingresos-rt")
       .on("postgres_changes", { event: "*", schema: "public", table: "deudas_residentes" }, () => {
         if (resSeleccionadoRef.current) cargarDeudasResidente(resSeleccionadoRef.current);
@@ -727,6 +815,13 @@ export default function Ingresos({ role }: { role?: string }) {
                     className="bg-amber-500 hover:bg-amber-400 text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_16px_-2px_rgba(245,158,11,0.6)]">
                     <Clock size={10} /> Anticipo
                   </button>
+                  {config.cobroInteresesActivo && deudasConMora.length > 0 && (
+                    <button
+                      onClick={abrirModalIntereses}
+                      className="bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_16px_-2px_rgba(225,29,72,0.6)]">
+                      <Percent size={10} /> Intereses
+                    </button>
+                  )}
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
                       className="text-white px-3.5 py-2 rounded-full text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:opacity-90"
@@ -786,9 +881,16 @@ export default function Ingresos({ role }: { role?: string }) {
                         </button>
 
                         <div className="min-w-0 pr-6">
-                          <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
-                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                          </h4>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
+                            </h4>
+                            {d.es_interes && (
+                              <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-full">
+                                <Percent size={8} /> Mora
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
                             {formatPeriodo(d)}
                           </p>
@@ -977,6 +1079,111 @@ export default function Ingresos({ role }: { role?: string }) {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL INTERESES DE MORA — selector mes por mes
+      ══════════════════════════════════════════════════════════════════ */}
+      {showInteresesModal && resSeleccionado && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+            <div className="bg-slate-50 px-5 py-4 border-b border-slate-100 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="font-black text-slate-900 uppercase text-xs tracking-[0.2em] flex items-center gap-2">
+                  <div className="w-1.5 h-4 rounded-full bg-rose-600" />
+                  Intereses de Mora
+                </h3>
+                <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide mt-0.5">
+                  {resSeleccionado.nombre} · {formatearUnidad(resSeleccionado.torre, resSeleccionado.apartamento, config.formatoUnidad)}
+                </p>
+              </div>
+              <button onClick={() => setShowInteresesModal(false)} className="p-2 rounded-xl text-slate-300 hover:text-rose-500 transition-colors">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-3">
+              {deudasConMora.length === 0 ? (
+                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
+                  Esta unidad no tiene obligaciones vencidas.
+                </p>
+              ) : (
+                deudasConMora.map(d => {
+                  const calc = calculosIntereses[d.id];
+                  const capital = calcularValorDeudaHoy(d);
+                  const sinTasa = !!calc && calc.mesesFaltantes.length > 0;
+                  const seleccionado = !!seleccionIntereses[d.id];
+                  const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+                  return (
+                    <label
+                      key={d.id}
+                      className={`block rounded-2xl border p-3.5 transition-all cursor-pointer ${sinTasa
+                        ? "border-amber-200 bg-amber-50/60"
+                        : seleccionado
+                          ? "border-rose-300 bg-rose-50/60"
+                          : "border-slate-150 bg-slate-50/60 hover:bg-white"
+                        }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          className="mt-1 w-4 h-4 accent-rose-600 shrink-0"
+                          checked={seleccionado}
+                          disabled={!calc || calc.total <= 0}
+                          onChange={e => setSeleccionIntereses(prev => ({ ...prev, [d.id]: e.target.checked }))}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-[11.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                              {conceptoOriginal}
+                            </h4>
+                            <span className="shrink-0 text-[9px] font-black text-slate-400 uppercase">{formatPeriodo(d)}</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 font-bold mt-1">
+                            Capital vencido: ${capital.toLocaleString("es-CO")}
+                          </p>
+                          {calc && calc.tramos.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {calc.tramos.map(t => (
+                                <span key={t.mes} className="text-[8.5px] font-bold text-slate-500 bg-white border border-slate-200 rounded-full px-2 py-0.5">
+                                  {t.mes}: {t.dias}d · {t.tasaEA}% EA · ${t.valor.toLocaleString("es-CO")}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {sinTasa && (
+                            <p className="text-[9px] font-black text-amber-600 uppercase mt-1.5 flex items-center gap-1">
+                              <AlertTriangle size={10} /> Falta tasa de {calc!.mesesFaltantes.join(", ")} — no se puede calcular completo
+                            </p>
+                          )}
+                          <p className="text-right text-sm font-black tabular-nums mt-1.5" style={{ color: (calc?.total || 0) > 0 ? "#e11d48" : "#94a3b8" }}>
+                            + ${(calc?.total || 0).toLocaleString("es-CO")}
+                          </p>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+
+            {deudasConMora.length > 0 && (
+              <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
+                <div className="flex items-center justify-between bg-slate-900 rounded-2xl px-4 py-3.5">
+                  <span className="text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
+                  <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
+                </div>
+                <button
+                  onClick={aplicarInteresesSeleccionados}
+                  disabled={guardandoIntereses || totalInteresesSeleccionado <= 0}
+                  className="w-full bg-rose-600 hover:bg-rose-500 text-white font-black py-4 rounded-xl shadow-md uppercase tracking-widest text-[11px] transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2"
+                >
+                  {guardandoIntereses ? <Loader2 className="animate-spin" size={16} /> : <>Agregar a Obligaciones <ChevronRight size={14} /></>}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

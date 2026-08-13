@@ -11,7 +11,7 @@ import {
 import {
   LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
 } from "@/lib/useConfigGlobal";
-import { hexToRgba, formatearUnidad } from "@/lib/utils";
+import { hexToRgba, formatearUnidad, mesColStr } from "@/lib/utils";
 
 // Paleta ampliada de colores para el acento de la plataforma,
 // organizada por familia de tono (2 variantes por familia = mucha más variedad)
@@ -99,6 +99,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
   const [conceptos, setConceptos] = useState<any[]>([]);
   const [tasaMora, setTasaMora] = useState("");
+
+  // ── INTERÉS DE MORA — activación e historial de tasas mensuales ──────────
+  const [cobroInteresesActivo, setCobroInteresesActivo] = useState(false);
+  const [guardandoToggleIntereses, setGuardandoToggleIntereses] = useState(false);
+  const [tasasHistorico, setTasasHistorico] = useState<any[]>([]);
+  const [nuevaTasaMes, setNuevaTasaMes] = useState(mesColStr());
+  const [nuevaTasaValor, setNuevaTasaValor] = useState("");
+  const [guardandoTasa, setGuardandoTasa] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -178,6 +186,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       const { data: gData } = await supabase.from("configuracion_global").select("*").eq("id", 1).maybeSingle();
       if (gData) {
         setTasaMora((gData.tasa_mora ?? 0).toString());
+        setCobroInteresesActivo(!!gData.cobro_intereses_activo);
         setDatosConjunto({
           nombre_conjunto: gData.nombre_conjunto || "",
           nit: gData.nit || "",
@@ -196,8 +205,17 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             : ESTRUCTURA_TORRES_DEFAULT
         );
       }
+      await cargarTasasHistorico();
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  }
+
+  async function cargarTasasHistorico() {
+    const { data } = await supabase
+      .from("tasas_mora_historico")
+      .select("*")
+      .order("mes", { ascending: false });
+    if (data) setTasasHistorico(data);
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -450,6 +468,61 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     const num = parseFloat(valor);
     if (isNaN(num)) return;
     await supabase.from("configuracion_global").update({ tasa_mora: num }).eq("id", 1);
+  }
+
+  async function actualizarCobroInteresesActivo(activo: boolean) {
+    if (role === 'contador') return;
+    setGuardandoToggleIntereses(true);
+    setCobroInteresesActivo(activo); // optimista, se revierte si falla
+    const { error } = await supabase
+      .from("configuracion_global")
+      .update({ cobro_intereses_activo: activo })
+      .eq("id", 1);
+    if (error) {
+      setCobroInteresesActivo(!activo);
+      alert("No se pudo guardar: " + error.message);
+    } else {
+      onConfigChange?.({ cobroInteresesActivo: activo });
+    }
+    setGuardandoToggleIntereses(false);
+  }
+
+  async function guardarTasaMes(e: React.FormEvent) {
+    e.preventDefault();
+    if (role === 'contador') return;
+    if (!nuevaTasaMes || nuevaTasaValor === "") return;
+    const tasa = parseFloat(nuevaTasaValor);
+    if (isNaN(tasa) || tasa < 0) return alert("Ingresa una tasa E.A. válida.");
+    setGuardandoTasa(true);
+    try {
+      // upsert manual por "mes" (único): si ya existe la fila la actualiza,
+      // si no existe la crea — así se puede corregir una tasa mal digitada.
+      const { error } = await supabase
+        .from("tasas_mora_historico")
+        .upsert([{ mes: nuevaTasaMes, tasa_ea: tasa }], { onConflict: "mes" });
+      if (error) throw error;
+      setNuevaTasaValor("");
+      await cargarTasasHistorico();
+    } catch (err: any) {
+      alert("Error al guardar la tasa: " + err.message);
+    } finally {
+      setGuardandoTasa(false);
+    }
+  }
+
+  async function eliminarTasaMes(t: any) {
+    if (role === 'contador') return;
+    if (!confirm(`¿Eliminar la tasa registrada para ${mesLabelLargo(t.mes)}?`)) return;
+    const { error } = await supabase.from("tasas_mora_historico").delete().eq("id", t.id);
+    if (error) alert("Error al eliminar: " + error.message);
+    else await cargarTasasHistorico();
+  }
+
+  function mesLabelLargo(mes: string) {
+    const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+      "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    const [y, m] = (mes || "").split("-").map(Number);
+    return meses[m - 1] ? `${meses[m - 1]} ${y}` : mes;
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -1433,14 +1506,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 </div>
               </div>
 
-              {/* ── TASA DE MORA ─────────────────────────────────────── */}
+              {/* ── TASA DE MORA (referencia legacy, ya no se usa para calcular) ── */}
               <section className="bg-white p-5 sm:p-8 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-10">
                 <div className="flex-1 space-y-1 sm:space-y-2">
                   <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
-                    <Percent size={16} className="text-amber-500 flex-shrink-0" /> Interés por Mora
+                    <Percent size={16} className="text-amber-500 flex-shrink-0" /> Interés por Mora (referencia)
                   </h3>
                   <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
-                    Este porcentaje penaliza las deudas de meses anteriores sobre el saldo vencido actual.
+                    Valor informativo de respaldo. El cobro real de intereses usa las tasas mensuales de abajo.
                   </p>
                 </div>
                 <div className="w-full sm:w-64 relative group">
@@ -1451,6 +1524,110 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     onChange={(e) => setTasaMora(e.target.value)}
                     className="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-xl font-black text-xl text-center outline-none focus:border-amber-400 focus:bg-white transition-all tabular-nums disabled:opacity-50"
                   />
+                </div>
+              </section>
+
+              {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-10">
+                  <div className="flex-1 space-y-1 sm:space-y-2">
+                    <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
+                      <AlertTriangle size={16} className="text-rose-500 flex-shrink-0" /> Cobro de Intereses de Mora
+                    </h3>
+                    <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
+                      Si está activado, el botón rojo &quot;Intereses&quot; aparece en Ingresos para liquidar mora por mes.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={role === 'contador' || guardandoToggleIntereses}
+                    onClick={() => actualizarCobroInteresesActivo(!cobroInteresesActivo)}
+                    className={`relative shrink-0 w-16 h-9 rounded-full transition-colors duration-200 disabled:opacity-50 ${cobroInteresesActivo ? "bg-rose-500" : "bg-slate-200"}`}
+                    aria-pressed={cobroInteresesActivo}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-7 h-7 bg-white rounded-full shadow-md transition-transform duration-200 flex items-center justify-center text-[8px] font-black ${cobroInteresesActivo ? "translate-x-7 text-rose-500" : "text-slate-400"}`}
+                    >
+                      {guardandoToggleIntereses ? <Loader2 size={11} className="animate-spin" /> : (cobroInteresesActivo ? "SI" : "NO")}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Banner: avisa si falta registrar la tasa del mes en curso */}
+                {cobroInteresesActivo && !tasasHistorico.some(t => t.mes === mesColStr()) && (
+                  <div className="mx-4 sm:mx-6 mt-4 sm:mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5">
+                    <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-amber-800 text-[11px] sm:text-xs font-black uppercase tracking-tight leading-snug">
+                        Falta registrar la tasa de {mesLabelLargo(mesColStr())}
+                      </p>
+                      <p className="text-amber-700/80 text-[10px] sm:text-[11px] font-medium leading-relaxed mt-0.5">
+                        Sin la tasa de este mes, el interés de los residentes con mora en curso no se calculará hasta que la agregues abajo.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Formulario: agregar/editar tasa de un mes */}
+                <form onSubmit={guardarTasaMes} className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                  <div className="flex-1 space-y-1">
+                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Mes</label>
+                    <input
+                      type="month" value={nuevaTasaMes} disabled={role === 'contador'}
+                      onChange={e => setNuevaTasaMes(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 p-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:bg-white focus:border-slate-300 transition-all"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Tasa E.A. (%)</label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 font-bold text-sm">%</span>
+                      <input
+                        type="number" step="0.01" min={0} disabled={role === 'contador'}
+                        placeholder="Ej: 28.79"
+                        value={nuevaTasaValor}
+                        onChange={e => setNuevaTasaValor(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-xl outline-none font-black text-slate-800 text-sm focus:bg-white focus:border-slate-300 transition-all tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
+                    className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40"
+                  >
+                    {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
+                  </button>
+                </form>
+
+                {/* Histórico de tasas registradas */}
+                <div className="border-t border-slate-100">
+                  {tasasHistorico.length === 0 ? (
+                    <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-6">
+                      Aún no hay tasas registradas.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                      {tasasHistorico.map(t => (
+                        <div key={t.id} className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-slate-800 font-black text-xs uppercase tracking-tight truncate">{mesLabelLargo(t.mes)}</p>
+                            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                              {t.mes === mesColStr() ? "Mes en curso" : ""}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="font-black tabular-nums text-sm text-slate-900">{Number(t.tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.</span>
+                            {role !== 'contador' && (
+                              <button onClick={() => eliminarTasaMes(t)} className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors">
+                                <Trash2 size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </section>
             </>

@@ -198,6 +198,85 @@ export function calcularValorDeudaHoy(deuda: any) {
 }
 
 /**
+ * ── INTERÉS DE MORA (Art. 30, Ley 675 de 2001) ────────────────────────────
+ *
+ * El interés de mora en propiedad horizontal se liquida por tramos mensuales:
+ * cada mes de atraso usa la tasa E.A. vigente ESE mes (certificada por la
+ * Superintendencia Financiera o fijada por el conjunto), no la tasa de hoy
+ * aplicada a todo el periodo. Es interés SIMPLE (no se capitaliza): siempre
+ * se calcula sobre el capital adeudado, nunca sobre interés ya causado.
+ *
+ * Formula por tramo: capital * (tasaEA / 100 / 365) * dias_del_tramo
+ */
+
+export interface TramoInteres {
+  mes: string;      // "YYYY-MM"
+  dias: number;
+  tasaEA: number;
+  valor: number;
+}
+
+export interface ResultadoInteresMora {
+  total: number;              // suma de todos los tramos, redondeado
+  tramos: TramoInteres[];     // desglose mes por mes con tasa aplicada
+  mesesFaltantes: string[];   // meses en mora para los que NO hay tasa registrada
+}
+
+/**
+ * Calcula el interés de mora de UNA obligación (deuda) individual, tramo por
+ * tramo, entre el día siguiente a su fecha_vencimiento y `hastaFecha` (hoy,
+ * por defecto). `tasas` es un mapa "YYYY-MM" -> tasa E.A. (%), construido a
+ * partir de la tabla tasas_mora_historico.
+ *
+ * No recalcula intereses sobre obligaciones que ya SON un cargo de interés
+ * (deuda.es_interes === true) — el llamador debe filtrar esas antes de
+ * invocar esta función, para no cobrar interés sobre interés.
+ */
+export function calcularInteresMora(
+  deuda: any,
+  tasas: Record<string, number>,
+  hastaFecha?: Date
+): ResultadoInteresMora {
+  const vacio: ResultadoInteresMora = { total: 0, tramos: [], mesesFaltantes: [] };
+
+  const capital = calcularValorDeudaHoy(deuda);
+  if (!(capital > 0) || !deuda.fecha_vencimiento) return vacio;
+
+  const inicio = new Date(deuda.fecha_vencimiento + "T00:00:00");
+  inicio.setDate(inicio.getDate() + 1); // el primer día de mora es el siguiente al vencimiento
+
+  const hoy = hastaFecha || hoyCol();
+  hoy.setHours(0, 0, 0, 0);
+  if (inicio > hoy) return vacio; // aún no está en mora
+
+  const tramos: TramoInteres[] = [];
+  const mesesFaltantes: string[] = [];
+  let total = 0;
+  let cursor = new Date(inicio);
+
+  while (cursor <= hoy) {
+    const anio = cursor.getFullYear();
+    const mesIdx = cursor.getMonth();
+    const mesKey = `${anio}-${String(mesIdx + 1).padStart(2, "0")}`;
+    const finMes = new Date(anio, mesIdx + 1, 0);
+    const finTramo = finMes < hoy ? finMes : hoy;
+    const dias = Math.floor((finTramo.getTime() - cursor.getTime()) / 86400000) + 1;
+
+    const tasaEA = tasas[mesKey];
+    if (tasaEA === undefined) {
+      if (!mesesFaltantes.includes(mesKey)) mesesFaltantes.push(mesKey);
+    } else {
+      const valor = capital * (tasaEA / 100 / 365) * dias;
+      total += valor;
+      tramos.push({ mes: mesKey, dias, tasaEA, valor: Math.round(valor) });
+    }
+    cursor = new Date(anio, mesIdx + 1, 1);
+  }
+
+  return { total: Math.round(total), tramos, mesesFaltantes };
+}
+
+/**
  * Formatea el periodo de la deuda (Ej: FEBRERO 2026)
  */
 export function formatPeriodo(deuda: any) {

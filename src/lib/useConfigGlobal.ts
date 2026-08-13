@@ -50,6 +50,7 @@ export interface ConfigGlobal {
   logoUrl: string;
   textoPieRecibo: string;
   tasaMora: number;
+  cobroInteresesActivo: boolean;
   estructuraTorres: Record<string, string[]>;
   colorAcento: string;
   formatoUnidad: FormatoUnidad;
@@ -67,6 +68,7 @@ const DEFAULTS: ConfigGlobal = {
   logoUrl: LOGO_GENERICO,
   textoPieRecibo: "Banco Caja Social\nCuenta de Ahorros 24511819298\nConvenio 15939402 • Ref.: Torre y Apat.",
   tasaMora: 0,
+  cobroInteresesActivo: false,
   estructuraTorres: ESTRUCTURA_TORRES_DEFAULT,
   colorAcento: COLOR_ACENTO_DEFAULT,
   formatoUnidad: "guion",
@@ -96,6 +98,7 @@ export function useConfigGlobal() {
         logoUrl: data.logo_url || LOGO_GENERICO,
         textoPieRecibo: data.texto_pie_recibo || DEFAULTS.textoPieRecibo,
         tasaMora: Number(data.tasa_mora) || 0,
+        cobroInteresesActivo: !!data.cobro_intereses_activo,
         estructuraTorres: (data.estructura_torres && Object.keys(data.estructura_torres).length > 0)
           ? data.estructura_torres : ESTRUCTURA_TORRES_DEFAULT,
         colorAcento: data.color_acento || COLOR_ACENTO_DEFAULT,
