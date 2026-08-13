@@ -636,8 +636,25 @@ export default function Ingresos({ role }: { role?: string }) {
           const nuevoM1 = Math.max(0, Number(orig.precio_m1 || 0) - montoAbono);
           const nuevoM2 = Math.max(0, Number(orig.precio_m2 || 0) - montoAbono);
           const nuevoM3 = Math.max(0, Number(orig.precio_m3 || 0) - montoAbono);
-          await supabase.from("deudas_residentes")
-            .update({ saldo_pendiente: nuevoSaldo, precio_m1: nuevoM1, precio_m2: nuevoM2, precio_m3: nuevoM3 }).eq("id", dId);
+          const { error: errDeuda } = await supabase.from("deudas_residentes")
+            .update({
+              saldo_pendiente: nuevoSaldo,
+              precio_m1: nuevoM1,
+              precio_m2: nuevoM2,
+              precio_m3: nuevoM3,
+            })
+            .eq("id", dId);
+          if (errDeuda) throw errDeuda;
+
+          // Actualiza la tarjeta inmediatamente, sin depender de que el
+          // evento realtime llegue después del registro del pago.
+          setDeudas(prev => prev
+            .map(d => d.id === Number(dId)
+              ? { ...d, saldo_pendiente: nuevoSaldo, precio_m1: nuevoM1, precio_m2: nuevoM2, precio_m3: nuevoM3 }
+              : d
+            )
+            .filter(d => Number(d.saldo_pendiente) > 0)
+          );
         }
       }
 
