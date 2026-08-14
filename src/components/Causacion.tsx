@@ -348,7 +348,7 @@ export default function Causacion({ role }: { role?: string }) {
       const periodoTexto = `${MESES[parseInt(mesNum) - 1]} ${anio}`;
       const nombreConPeriodo = `${concepto.nombre.trim().toUpperCase()} (${periodoTexto})`;
       const nombreAnticipo = `ANTICIPO - ${concepto.nombre.trim().toUpperCase()} (${periodoTexto})`;
-      const { data: anticiposExistentes } = await supabase.from("deudas_residentes").select("id, residente_id, saldo_pendiente, precio_m1, monto_original, total_abonado").eq("concepto_nombre", nombreAnticipo).eq("estado", "ANTICIPO");
+      const { data: anticiposExistentes } = await supabase.from("deudas_residentes").select("id, residente_id, saldo_pendiente, precio_m1, monto_original").eq("concepto_nombre", nombreAnticipo).eq("estado", "ANTICIPO");
       const anticiposPorResidente: Record<number, any> = {};
       (anticiposExistentes || []).forEach(a => { anticiposPorResidente[a.residente_id] = a; });
       const { data: lote, error: errLote } = await supabase.from("causaciones_globales")
@@ -372,15 +372,17 @@ export default function Causacion({ role }: { role?: string }) {
         const anticipo = anticiposPorResidente[res.id];
         if (anticipo) {
           // Flujo legacy: crédito directo → saldo_pendiente negativo (valor a favor tal cual).
-          // Flujo nuevo: lo realmente abonado se lee directo de total_abonado
-          // (se acumula solo con pagos reales, nunca se reconstruye), así que
-          // no depende de qué tarifa estuviera vigente cuando se pagó.
+          // Flujo nuevo: el anticipo se paga como cualquier obligación (tarifa m1b mientras
+          // el mes era futuro), así que lo realmente abonado es
+          // "base del anticipo (m1b) − lo que todavía quede pendiente", no el monto_original
+          // completo (que siempre es la tarifa tardía m2b y sobrestimaría el crédito).
           const saldoAnticipo = Number(anticipo.saldo_pendiente) || 0;
           let valorPagado: number;
           if (saldoAnticipo < 0) {
             valorPagado = Math.abs(saldoAnticipo);
           } else {
-            valorPagado = Number(anticipo.total_abonado) || 0;
+            const baseAnticipo = Number(anticipo.precio_m1) || Number(anticipo.monto_original) || 0;
+            valorPagado = Math.max(baseAnticipo - saldoAnticipo, 0);
           }
           if (valorPagado >= montoBase) {
             deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: 0, fecha_vencimiento: fechaLimite, estado: "PAGADO" });

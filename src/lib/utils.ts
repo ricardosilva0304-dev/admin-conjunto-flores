@@ -98,86 +98,68 @@ export function numeroALetras(num: number): string {
  *   M3   -> reservado / mismo valor que M2 (compatibilidad con datos anteriores)
  *   AUTO -> aplica la logica automatica por fecha
  */
-/**
- * Determina la tarifa vigente HOY para una obligacion con tarifa diferenciada
- * (m1 = pronto pago / m2 = tarifa tardia), a partir de un periodo "YYYY-MM".
- */
-function tarifaVigentePorPeriodo(m1: number, m2: number, periodo: string): number {
-  const [yC, mC] = periodo.split("-").map(Number);
-  const hoy = hoyCol();
-  const dia = hoy.getDate();
-  const mesAct = hoy.getMonth() + 1;
-  const anioAct = hoy.getFullYear();
-
-  if (anioAct > yC || (anioAct === yC && mesAct > mC)) {
-    // Mes ya vencido -> tarifa tardia
-    return m2;
-  }
-  if (anioAct === yC && mesAct === mC) {
-    // Mes en curso: dia 1-10 -> m1, dia 11+ -> m2
-    return dia <= 10 ? m1 : m2;
-  }
-  // Mes futuro (anticipo pagado antes de que llegue el mes) -> siempre m1
-  return m1;
-}
-
-/**
- * IMPORTANTE — HISTORIAL DEL BUG (ago 2026):
- *
- * La version anterior de esta funcion NO guardaba "cuanto se ha abonado" en
- * un campo propio. En vez de eso, lo RECONSTRUIA cada vez comparando
- * precio_m1 contra saldo_pendiente, asumiendo que ambos siempre se movian
- * juntos en cada operacion. Bastaba con que UN solo punto de la app tocara
- * saldo_pendiente sin tocar precio_m1/m2/m3 en la misma proporcion (p. ej.
- * al revertir/eliminar un recibo en HistorialRecibos.tsx) para que la
- * reconstruccion quedara mal para siempre en esa obligacion, e inflara el
- * saldo mostrado exactamente en el valor del recargo (m2 - m1).
- *
- * La correccion es usar `total_abonado`: un campo que SOLO se incrementa al
- * registrar un pago y SOLO se decrementa al revertirlo. Nunca se reconstruye,
- * asi que no puede desincronizarse. El saldo de hoy es simplemente:
- *
- *     saldoHoy = max(tarifaVigenteHoy - total_abonado, 0)
- *
- * Requiere la columna `total_abonado` en `deudas_residentes` (ver migracion
- * `supabase_migracion_total_abonado.sql`). Si la columna aun no existe o no
- * fue seleccionada en el `.select(...)`, `total_abonado` llega undefined y
- * se trata como 0 — por eso es indispensable correr la migracion (que hace
- * backfill desde el historial real de `pagos`) ANTES de desplegar este
- * cambio de codigo.
- */
 export function calcularValorDeudaHoy(deuda: any) {
   if (Number(deuda.saldo_pendiente) <= 0) {
     return Number(deuda.saldo_pendiente) || 0;
   }
 
-  const totalAbonado = Number(deuda.total_abonado) || 0;
-
   // Anticipo o cargo sin causacion global: aplicar logica m1/m2 por fecha si tiene precio_m1/m2
   if (!deuda.causaciones_globales) {
     const m1b = Number(deuda.precio_m1 || 0);
     const m2b = Number(deuda.precio_m2 || 0);
+    const saldo = Number(deuda.saldo_pendiente) || 0;
     // Si tiene precios diferenciados (anticipo), aplicar logica por fecha
     if (m1b > 0 && m2b > 0 && m1b !== m2b && deuda.fecha_vencimiento) {
-      const tarifa = tarifaVigentePorPeriodo(m1b, m2b, deuda.fecha_vencimiento.substring(0, 7));
-      return Math.max(tarifa - totalAbonado, 0);
+      const [yC, mC] = deuda.fecha_vencimiento.substring(0, 7).split("-").map(Number);
+      const hoy = hoyCol();
+      const dia = hoy.getDate();
+      const mesAct = hoy.getMonth() + 1;
+      const anioAct = hoy.getFullYear();
+      let tarifa: number;
+      if (anioAct > yC || (anioAct === yC && mesAct > mC)) {
+        // Mes ya vencido -> tarifa tardia
+        tarifa = m2b;
+      } else if (anioAct === yC && mesAct === mC) {
+        // Mes en curso: dia 1-10 -> m1, dia 11+ -> m2
+        tarifa = dia <= 10 ? m1b : m2b;
+      } else {
+        // Mes futuro (anticipo pagado antes de que llegue el mes) -> siempre m1
+        tarifa = m1b;
+      }
+      // Si hubo un pago parcial (saldo < m1b), calculamos cuanto se ha abonado
+      // en total (tomando m1b como base) y lo restamos de la tarifa vigente HOY.
+      // Asi, si el abono se hizo dentro del plazo puntual pero ya estamos en
+      // fecha de tarifa tardia, el recargo (m2b - m1b) queda reflejado en el
+      // saldo, en vez de congelarse en la tarifa puntual.
+      if (saldo < m1b) {
+        const pagado = m1b - saldo;
+        if (tarifa > m1b) {
+          return Math.max(tarifa - pagado, 0);
+        }
+        // Tarifa vigente sigue siendo la puntual: el saldo ya refleja lo que falta.
+        return saldo;
+      }
+      return tarifa;
     }
-    // Cargo manual sin precios diferenciados -> no hay recargo que reconstruir,
-    // el saldo_pendiente guardado ya es la verdad.
-    return Number(deuda.saldo_pendiente) || 0;
+    // Cargo manual sin precios diferenciados -> devuelve el saldo directo
+    return saldo;
   }
 
-  // OJO: se usa "??" y no "||" porque precio_m1/m2/m3 son la tarifa FIJA del
-  // periodo (no cambian con los pagos); un valor legitimo de 0 no deberia
-  // reemplazarse por monto_original.
+  // OJO: se usa "??" y no "||" porque un abono puede dejar precio_m1/m2/m3
+  // exactamente en 0 (pagado del todo a esa tarifa) sin que la deuda esté
+  // saldada (saldo_pendiente > 0 por el recargo de otra tarifa). Con "||",
+  // ese 0 legítimo se interpretaba como "sin dato" y se reemplazaba por un
+  // valor mayor (monto_original), inflando el saldo mostrado.
   const m1 = Number(deuda.precio_m1 ?? deuda.monto_original ?? 0);
   const m2 = Number(deuda.precio_m2 ?? m1);
   // m3 se mantiene por compatibilidad pero apunta a m2 en la nueva logica
   const m3 = Number(deuda.precio_m3 ?? m2);
 
+  const saldoPendiente = Number(deuda.saldo_pendiente) || 0;
   const modo = deuda.causaciones_globales.tipo_cobro || 'NORMAL';
 
   let precioTarifa = m1;
+
   if (modo === 'M1') {
     precioTarifa = m1;
   } else if (modo === 'M2') {
@@ -185,10 +167,39 @@ export function calcularValorDeudaHoy(deuda: any) {
   } else if (modo === 'M3') {
     precioTarifa = m3;
   } else {
-    precioTarifa = tarifaVigentePorPeriodo(m1, m2, deuda.causaciones_globales.mes_causado);
+    // AUTOMATICO: dia 1-10 -> m1, dia 11 en adelante -> m2
+    const hoy = hoyCol();
+    const dia = hoy.getDate();
+    const mesAct = hoy.getMonth() + 1;
+    const anioAct = hoy.getFullYear();
+    const [yC, mC] = deuda.causaciones_globales.mes_causado.split("-").map(Number);
+
+    if (anioAct > yC || (anioAct === yC && mesAct > mC)) {
+      // Mes ya vencido -> tarifa tardia
+      precioTarifa = m2;
+    } else {
+      // Mes en curso
+      precioTarifa = dia <= 10 ? m1 : m2;
+    }
   }
 
-  return Math.max(precioTarifa - totalAbonado, 0);
+  // Si el residente ya hizo un pago parcial (saldo_pendiente < m1), calculamos
+  // cuanto ha abonado en total (tomando m1 como base) y se lo restamos a la
+  // tarifa vigente HOY. Asi, si el pago se hizo dentro del plazo puntual pero
+  // ya estamos en fecha de tarifa tardia, el recargo (m2 - m1) se refleja en
+  // lo que falta por pagar, en vez de quedar "congelado" en la tarifa puntual.
+  if (saldoPendiente < m1) {
+    const pagado = m1 - saldoPendiente;
+    if (precioTarifa > m1) {
+      return Math.max(precioTarifa - pagado, 0);
+    }
+    // Tarifa vigente sigue siendo la puntual: el saldo pendiente ya refleja
+    // correctamente lo que falta.
+    return saldoPendiente;
+  }
+
+  // Sin pago parcial: aplicar la tarifa correspondiente al día de hoy
+  return precioTarifa;
 }
 
 /**

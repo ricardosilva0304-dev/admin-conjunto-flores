@@ -325,7 +325,7 @@ export default function Ingresos({ role }: { role?: string }) {
     const [pagosHoyRes, deudasRes] = await Promise.all([
       supabase.from("pagos").select("monto_total").eq("fecha_pago", hoy),
       supabase.from("deudas_residentes")
-        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
+        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
         .gt("saldo_pendiente", 0),
     ]);
     const recaudadoHoy = (pagosHoyRes.data || []).reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
@@ -628,16 +628,16 @@ export default function Ingresos({ role }: { role?: string }) {
           // Si es un pago parcial, queda la diferencia del valor real de hoy.
           const valorHoy = calcularValorDeudaHoy(orig);
           const nuevoSaldo = Math.max(0, valorHoy - montoAbono);
-          // IMPORTANTE: se acumula el abono en total_abonado (nunca se toca
-          // precio_m1/m2/m3, que son la tarifa fija del periodo). Así,
-          // calcularValorDeudaHoy siempre puede reconstruir el saldo exacto
-          // como tarifaVigente - total_abonado, sin importar si el pago se
-          // hizo en tarifa puntual o tardía, ni cuántos abonos parciales haya
-          // habido. Ver la nota en utils.ts sobre el bug histórico que esto
-          // reemplaza.
-          const nuevoTotalAbonado = Number(orig.total_abonado || 0) + montoAbono;
+          // IMPORTANTE: además de reducir el saldo, se descuenta el mismo abono
+          // de precio_m1/m2/m3. Si no se hiciera, calcularValorDeudaHoy (que
+          // reconstruye "cuánto se ha pagado" a partir de precio_m1) queda con
+          // una base desactualizada cuando el pago se hizo con tarifa tardía
+          // (m2), y en la próxima recarga duplica el recargo por mora.
+          const nuevoM1 = Math.max(0, Number(orig.precio_m1 || 0) - montoAbono);
+          const nuevoM2 = Math.max(0, Number(orig.precio_m2 || 0) - montoAbono);
+          const nuevoM3 = Math.max(0, Number(orig.precio_m3 || 0) - montoAbono);
           await supabase.from("deudas_residentes")
-            .update({ saldo_pendiente: nuevoSaldo, total_abonado: nuevoTotalAbonado }).eq("id", dId);
+            .update({ saldo_pendiente: nuevoSaldo, precio_m1: nuevoM1, precio_m2: nuevoM2, precio_m3: nuevoM3 }).eq("id", dId);
         }
       }
 
@@ -679,7 +679,7 @@ export default function Ingresos({ role }: { role?: string }) {
     if (faltantes.length === 0) return;
     supabase
       .from("deudas_residentes")
-      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
+      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
       .in("residente_id", faltantes)
       .gt("saldo_pendiente", 0)
       .then(({ data }) => {
