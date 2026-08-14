@@ -265,7 +265,7 @@ export default function Reportes() {
 
         const [resRes, deudasData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
         ]);
 
         // Saldo pendiente a la fecha de corte = para cada deuda CAUSADA hasta ese mes

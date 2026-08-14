@@ -60,7 +60,7 @@ export default function HistorialRecibos() {
 
           const { data: deudas } = await supabase
             .from("deudas_residentes")
-            .select("id, saldo_pendiente, monto_original")
+            .select("id, saldo_pendiente, monto_original, total_abonado")
             .eq("residente_id", residenteId)
             .eq("concepto_nombre", conceptoNombre)
             .order("saldo_pendiente", { ascending: true })
@@ -68,11 +68,20 @@ export default function HistorialRecibos() {
 
           if (deudas && deudas.length > 0) {
             const deuda = deudas[0];
-            const nuevoSaldo = Number(deuda.saldo_pendiente) + monto;
-            const saldoFinal = Math.min(nuevoSaldo, Number(deuda.monto_original));
+            // IMPORTANTE: al revertir un pago hay que decrementar
+            // total_abonado en la misma medida (no solo restaurar
+            // saldo_pendiente). Antes esto NO se hacía, lo que dejaba
+            // total_abonado/saldo_pendiente desincronizados y producía
+            // saldos inflados en el resto de la app la próxima vez que se
+            // recalculaba la deuda. Ver la nota en utils.ts.
+            const nuevoTotalAbonado = Math.max(0, Number(deuda.total_abonado || 0) - monto);
+            const saldoFinal = Math.min(
+              Math.max(0, Number(deuda.monto_original) - nuevoTotalAbonado),
+              Number(deuda.monto_original)
+            );
             await supabase
               .from("deudas_residentes")
-              .update({ saldo_pendiente: saldoFinal })
+              .update({ saldo_pendiente: saldoFinal, total_abonado: nuevoTotalAbonado })
               .eq("id", deuda.id);
           } else {
             await supabase.from("deudas_residentes").insert([{
