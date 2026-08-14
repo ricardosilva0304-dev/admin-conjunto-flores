@@ -33,7 +33,7 @@ interface Pago {
   saldo_anterior?: number;
 }
 
-// ── Recibo PDF (igual que antes) ────────────────────────────────────────────
+// ── Recibo PDF (el diseño impreso se mantiene claro/imprimible, igual que antes) ──
 function ReciboParaPDF({ datos, config }: { datos: any; config: ConfigGlobal }) {
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
@@ -175,14 +175,14 @@ function ReciboModal({ pago, residente, onClose }: { pago: Pago; residente: any;
   }
 
   return createPortal(
-    <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[800] flex flex-col items-center overflow-y-auto p-3 sm:p-6">
-      <div className="w-full max-w-4xl bg-white p-3 rounded-2xl mb-4 flex justify-between items-center shadow-2xl sticky top-0 z-10">
+    <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[800] flex flex-col items-center overflow-y-auto p-3 sm:p-6">
+      <div className="w-full max-w-4xl bg-[#111823] border border-white/10 p-3 rounded-2xl mb-4 flex justify-between items-center shadow-2xl sticky top-0 z-10">
         <button onClick={handleGuardarPDF} disabled={guardando}
-          className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
-          {guardando ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />}
+          className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-3 rounded-xl font-black text-sm uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
+          {guardando ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
           {guardando ? "Generando..." : "Descargar PDF"}
         </button>
-        <button onClick={onClose} className="p-2.5 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-xl transition-all"><X size={20} /></button>
+        <button onClick={onClose} className="p-3 bg-white/5 text-slate-400 hover:text-rose-400 rounded-xl transition-all"><X size={20} /></button>
       </div>
       <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl mb-10 overflow-hidden" style={{ borderRadius: 0 }}>
         <ReciboParaPDF datos={datos} config={config} />
@@ -218,7 +218,6 @@ export default function PortalEstadoCuenta() {
     };
 
     try {
-      // Renderizar recibo en div oculto
       const container = document.createElement("div");
       container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
       document.body.appendChild(container);
@@ -282,7 +281,7 @@ export default function PortalEstadoCuenta() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin text-emerald-500" size={28} />
+      <Loader2 className="animate-spin text-emerald-500" size={30} />
     </div>
   );
 
@@ -291,32 +290,32 @@ export default function PortalEstadoCuenta() {
 
       {/* ── BANNER ESTADO ── */}
       {esPazYSalvo ? (
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-500/20">
+        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-900/30">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
-              <BadgeCheck size={28} className="text-white" />
+              <BadgeCheck size={30} className="text-white" />
             </div>
             <div>
-              <p className="text-white/70 text-xs font-bold uppercase tracking-widest">Estado de cuenta</p>
-              <h2 className="text-xl font-black leading-tight">¡Paz y salvo! ✓</h2>
-              <p className="text-white/80 text-sm mt-0.5">Tu unidad está al día con todas las obligaciones.</p>
+              <p className="text-white/70 text-sm font-bold uppercase tracking-widest">Estado de cuenta</p>
+              <h2 className="text-2xl font-black leading-tight">¡Paz y salvo! ✓</h2>
+              <p className="text-white/80 text-base mt-0.5">Tu unidad está al día con todas las obligaciones.</p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-rose-500 to-rose-600 p-5 text-white shadow-lg shadow-rose-500/20">
+        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-rose-500 to-rose-700 p-5 text-white shadow-lg shadow-rose-900/30">
           <div className="flex items-start gap-4">
             <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
-              <AlertTriangle size={26} className="text-white" />
+              <AlertTriangle size={28} className="text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-white/70 text-xs font-bold uppercase tracking-widest">Saldo pendiente</p>
-              <h2 className="text-xl font-black leading-tight">Tienes deudas activas</h2>
-              <p className="text-white/80 text-sm mt-0.5">Revisa las obligaciones abajo para ponerte al día.</p>
+              <p className="text-white/70 text-sm font-bold uppercase tracking-widest">Saldo pendiente</p>
+              <h2 className="text-2xl font-black leading-tight">Tienes deudas activas</h2>
+              <p className="text-white/80 text-base mt-0.5">Revisa las obligaciones abajo para ponerte al día.</p>
             </div>
-            <div className="flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-xl px-4 py-3 text-center">
-              <p className="text-white/70 text-[10px] font-bold uppercase tracking-wider">Total</p>
-              <p className="text-xl font-black tabular-nums">${totalDeuda.toLocaleString("es-CO")}</p>
+            <div className="flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-2xl px-4 py-3 text-center">
+              <p className="text-white/70 text-xs font-bold uppercase tracking-wider">Total</p>
+              <p className="text-2xl font-black tabular-nums">${totalDeuda.toLocaleString("es-CO")}</p>
             </div>
           </div>
         </div>
@@ -324,27 +323,27 @@ export default function PortalEstadoCuenta() {
 
       {/* ── INFO PAGO ── */}
       {!esPazYSalvo && (
-        <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 space-y-3">
+        <div className="bg-blue-500/10 border border-blue-500/25 rounded-3xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Banknote size={16} className="text-blue-600 flex-shrink-0" />
-            <p className="text-sm font-black text-blue-900">¿Cómo pagar?</p>
+            <Banknote size={18} className="text-blue-400 flex-shrink-0" />
+            <p className="text-base font-black text-blue-200">¿Cómo pagar?</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-blue-800">
-            <div className="bg-white rounded-xl p-3 border border-blue-100">
-              <p className="font-black text-blue-600 text-[10px] uppercase tracking-widest mb-1">Banco</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-blue-200">
+            <div className="bg-[#0a0e14] rounded-2xl p-3.5 border border-blue-500/20">
+              <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Banco</p>
               <p className="font-bold">Banco Caja Social</p>
               <p className="font-bold">Cta. Ahorros <span className="font-black">24511819298</span></p>
             </div>
-            <div className="bg-white rounded-xl p-3 border border-blue-100">
-              <p className="font-black text-blue-600 text-[10px] uppercase tracking-widest mb-1">Referencia</p>
+            <div className="bg-[#0a0e14] rounded-2xl p-3.5 border border-blue-500/20">
+              <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Referencia</p>
               <p className="font-bold">Convenio <span className="font-black">15939402</span></p>
               <p className="font-bold">Ref: Tu torre + apartamento</p>
             </div>
           </div>
           {dia <= 10 && (
-            <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2">
-              <CreditCard size={13} className="text-emerald-600" />
-              <p className="text-[11px] font-bold text-emerald-700">Estás en período de descuento (días 1–10) ✓</p>
+            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-3.5 py-2.5">
+              <CreditCard size={15} className="text-emerald-400" />
+              <p className="text-sm font-bold text-emerald-300">Estás en período de descuento (días 1–10) ✓</p>
             </div>
           )}
         </div>
@@ -352,103 +351,103 @@ export default function PortalEstadoCuenta() {
 
       {/* ── OBLIGACIONES PENDIENTES ── */}
       {deudas.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2">
-            <TrendingDown size={15} className="text-rose-500" />
-            <h3 className="text-sm font-black text-slate-900 flex-1">Obligaciones pendientes</h3>
-            <span className="bg-rose-100 text-rose-600 text-[10px] font-black px-2.5 py-0.5 rounded-full">{deudas.length}</span>
+        <div className="bg-[#111823] rounded-3xl border border-white/10 overflow-hidden">
+          <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
+            <TrendingDown size={17} className="text-rose-400" />
+            <h3 className="text-base font-black text-white flex-1">Obligaciones pendientes</h3>
+            <span className="bg-rose-500/15 text-rose-400 text-xs font-black px-2.5 py-1 rounded-full">{deudas.length}</span>
           </div>
-          <div className="divide-y divide-slate-50">
+          <div className="divide-y divide-white/5">
             {deudas.map((d) => {
               const valorHoy = calcularValorDeudaHoy(d);
               const descuento = dia <= 10 && valorHoy < Number(d.monto_original);
               return (
-                <div key={d.id} className="px-4 py-3.5 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-rose-50 flex items-center justify-center flex-shrink-0">
-                    <Receipt size={14} className="text-rose-400" />
+                <div key={d.id} className="px-4 py-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-500/10 flex items-center justify-center flex-shrink-0">
+                    <Receipt size={17} className="text-rose-400" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-800 leading-tight truncate">{d.concepto_nombre}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                      <Calendar size={9} />{formatPeriodo(d)}
+                    <p className="text-base font-bold text-slate-100 leading-tight truncate">{d.concepto_nombre}</p>
+                    <p className="text-sm text-slate-500 mt-1 flex items-center gap-1.5">
+                      <Calendar size={12} />{formatPeriodo(d)}
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-sm font-black text-rose-600 tabular-nums">${valorHoy.toLocaleString("es-CO")}</p>
-                    {descuento && <p className="text-[10px] text-emerald-600 font-bold">Con descuento ✓</p>}
+                    <p className="text-base font-black text-rose-400 tabular-nums">${valorHoy.toLocaleString("es-CO")}</p>
+                    {descuento && <p className="text-xs text-emerald-400 font-bold mt-0.5">Con descuento ✓</p>}
                   </div>
                 </div>
               );
             })}
           </div>
-          <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
-            <span className="text-xs font-black text-slate-500 uppercase tracking-wide">Total a pagar</span>
-            <span className="text-base font-black text-rose-600 tabular-nums">${totalDeuda.toLocaleString("es-CO")}</span>
+          <div className="px-4 py-4 bg-white/[0.03] border-t border-white/5 flex justify-between items-center">
+            <span className="text-sm font-black text-slate-400 uppercase tracking-wide">Total a pagar</span>
+            <span className="text-lg font-black text-rose-400 tabular-nums">${totalDeuda.toLocaleString("es-CO")}</span>
           </div>
         </div>
       )}
 
       {/* Paz y salvo sin deudas */}
       {esPazYSalvo && (
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 text-center">
-          <CheckCircle2 size={32} className="text-emerald-400 mx-auto mb-2" />
-          <p className="font-black text-slate-800 text-sm">Sin obligaciones pendientes</p>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="bg-[#111823] rounded-3xl border border-white/10 p-6 text-center">
+          <CheckCircle2 size={36} className="text-emerald-400 mx-auto mb-2.5" />
+          <p className="font-black text-slate-100 text-base">Sin obligaciones pendientes</p>
+          <p className="text-sm text-slate-500 mt-1.5">
             {dia <= 10 ? "Estás en el período de descuento (días 1–10)." : "Los cobros del mes aparecerán aquí cuando sean causados."}
           </p>
         </div>
       )}
 
       {/* ── HISTORIAL DE PAGOS ── */}
-      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-        <div className="w-full px-4 py-3.5 flex items-center gap-3">
+      <div className="bg-[#111823] rounded-3xl border border-white/10 overflow-hidden">
+        <div className="w-full px-4 py-4 flex items-center gap-3">
           <button onClick={() => setHistorialAbierto(!historialAbierto)}
             className="flex-1 min-w-0 flex items-center gap-3 text-left hover:opacity-80 transition-opacity">
-            <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
-              <Receipt size={15} className="text-slate-500" />
+            <div className="w-10 h-10 rounded-2xl bg-white/5 flex items-center justify-center flex-shrink-0">
+              <Receipt size={17} className="text-slate-400" />
             </div>
-            <span className="text-sm font-black text-slate-900 flex-1 truncate">Historial de pagos</span>
-            <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full flex-shrink-0">{pagos.length}</span>
+            <span className="text-base font-black text-white flex-1 truncate">Historial de pagos</span>
+            <span className="text-sm font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-full flex-shrink-0">{pagos.length}</span>
           </button>
           <button onClick={() => setMostrarHistorialAnual(true)}
             title="Ver historial anual e imprimir"
-            className="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-400 transition-all active:scale-95 border border-slate-100 flex-shrink-0">
-            <History size={15} />
+            className="p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 flex-shrink-0">
+            <History size={18} />
           </button>
           <button onClick={() => setHistorialAbierto(!historialAbierto)}
-            className="p-1 text-slate-400 flex-shrink-0">
-            {historialAbierto ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            className="p-2 text-slate-400 flex-shrink-0">
+            {historialAbierto ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </button>
         </div>
 
         {historialAbierto && (
-          <div className="border-t border-slate-100">
+          <div className="border-t border-white/5">
             {pagos.length === 0 ? (
               <div className="py-12 text-center">
-                <Clock size={28} className="mx-auto mb-2 text-slate-200" />
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Sin pagos registrados</p>
+                <Clock size={30} className="mx-auto mb-2 text-slate-700" />
+                <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">Sin pagos registrados</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-50">
+              <div className="divide-y divide-white/5">
                 {pagos.map((p) => {
                   const fecha = new Date(p.fecha_pago + "T12:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
                   return (
-                    <div key={p.id} className="px-4 py-3.5 flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
-                        <Receipt size={15} className="text-emerald-500" />
+                    <div key={p.id} className="px-4 py-4 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                        <Receipt size={17} className="text-emerald-400" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-black text-slate-800">Recibo #{p.numero_recibo}</p>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">{fecha} · {p.metodo_pago}</p>
+                        <p className="text-base font-black text-slate-100">Recibo #{p.numero_recibo}</p>
+                        <p className="text-sm text-slate-500 font-medium mt-0.5">{fecha} · {p.metodo_pago}</p>
                       </div>
-                      <p className="text-sm font-black text-emerald-600 tabular-nums flex-shrink-0">${Number(p.monto_total).toLocaleString("es-CO")}</p>
+                      <p className="text-base font-black text-emerald-400 tabular-nums flex-shrink-0">${Number(p.monto_total).toLocaleString("es-CO")}</p>
                       <button onClick={() => descargarPDF(p)}
                         disabled={descargando === p.id}
-                        className="ml-1 flex-shrink-0 p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-600 text-slate-400 transition-all active:scale-95 border border-slate-100 disabled:opacity-50"
+                        className="ml-1 flex-shrink-0 p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 disabled:opacity-50"
                         title="Descargar recibo PDF">
                         {descargando === p.id
-                          ? <Loader2 size={14} className="animate-spin" />
-                          : <FileDown size={14} />
+                          ? <Loader2 size={16} className="animate-spin" />
+                          : <FileDown size={16} />
                         }
                       </button>
                     </div>

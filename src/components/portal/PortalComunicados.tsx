@@ -5,8 +5,8 @@ import { usePortal } from "./PortalContext";
 import {
   Megaphone, Loader2, Bell, ChevronDown, ChevronUp, Pin, AlertTriangle,
   Paperclip, File, FileText, FileImage, FileVideo, FileAudio,
-  Download, Eye, Smile, MessageCircle, Send, X, ThumbsUp,
-  Heart, Laugh, Frown, Angry, ChevronRight,
+  Download, Eye, Smile, MessageCircle, Send, ThumbsUp,
+  Heart, Laugh, Frown, Angry,
 } from "lucide-react";
 
 // ── Helpers de archivos (mismo patrón que PQRS) ───────────────────────────────
@@ -33,18 +33,18 @@ function formatBytes(bytes: number) {
 function getFileIcon(name: string) {
   const ext = (name || "").split(".").pop()?.toLowerCase() || "";
   if (["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"].includes(ext))
-    return <FileImage size={14} className="text-blue-500" />;
+    return <FileImage size={15} className="text-blue-400" />;
   if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext))
-    return <FileVideo size={14} className="text-purple-500" />;
+    return <FileVideo size={15} className="text-purple-400" />;
   if (["mp3", "wav", "ogg", "m4a"].includes(ext))
-    return <FileAudio size={14} className="text-pink-500" />;
-  if (ext === "pdf") return <FileText size={14} className="text-red-500" />;
-  return <File size={14} className="text-slate-500" />;
+    return <FileAudio size={15} className="text-pink-400" />;
+  if (ext === "pdf") return <FileText size={15} className="text-red-400" />;
+  return <File size={15} className="text-slate-400" />;
 }
 
 interface Adjunto { url: string; nombre?: string; tipo?: string; tamanio?: number; }
 
-function AdjuntosVer({ adjuntos, accentColor = "slate" }: { adjuntos?: Adjunto[] | string[] | null; accentColor?: string }) {
+function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
   if (!adjuntos || adjuntos.length === 0) return null;
   const items: Adjunto[] = adjuntos.map((a: any) =>
     typeof a === "string" ? { url: a, nombre: getFileName(a) } : a
@@ -53,32 +53,32 @@ function AdjuntosVer({ adjuntos, accentColor = "slate" }: { adjuntos?: Adjunto[]
   const otros = items.filter(a => !isImage(a.nombre || a.url));
 
   return (
-    <div className="space-y-2 mt-3">
+    <div className="space-y-2.5 mt-3">
       {imagenes.length > 0 && (
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-xl overflow-hidden border border-slate-200 bg-white block">
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-2xl overflow-hidden border border-slate-800 bg-[#0a0e14] block">
               <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                <Eye size={18} className="text-white" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+                <Eye size={20} className="text-white" />
               </div>
             </a>
           ))}
         </div>
       )}
       {otros.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl px-3 py-2.5 transition-all group">
-              <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+              className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 hover:border-slate-700 hover:bg-white/5 rounded-2xl px-3.5 py-3 transition-all group">
+              <div className="w-9 h-9 rounded-xl bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-slate-900">{a.nombre || getFileName(a.url)}</p>
-                {a.tamanio && <p className="text-[10px] text-slate-400">{formatBytes(a.tamanio)}</p>}
+                <p className="text-sm font-semibold text-slate-200 truncate group-hover:text-white">{a.nombre || getFileName(a.url)}</p>
+                {a.tamanio && <p className="text-xs text-slate-500">{formatBytes(a.tamanio)}</p>}
               </div>
-              <Download size={13} className="text-slate-300 group-hover:text-slate-500 flex-shrink-0 transition-colors" />
+              <Download size={15} className="text-slate-500 group-hover:text-slate-300 flex-shrink-0 transition-colors" />
             </a>
           ))}
         </div>
@@ -89,12 +89,12 @@ function AdjuntosVer({ adjuntos, accentColor = "slate" }: { adjuntos?: Adjunto[]
 
 // ── Reacciones ─────────────────────────────────────────────────────────────────
 const EMOJIS = [
-  { key: "👍", icon: <ThumbsUp size={14} />, label: "Me gusta" },
-  { key: "❤️", icon: <Heart size={14} />, label: "Me encanta" },
-  { key: "😂", icon: <Laugh size={14} />, label: "Me divierte" },
-  { key: "😮", icon: <Frown size={14} />, label: "Me sorprende" },
-  { key: "😢", icon: <Frown size={14} />, label: "Me entristece" },
-  { key: "😡", icon: <Angry size={14} />, label: "Me enoja" },
+  { key: "👍", label: "Me gusta" },
+  { key: "❤️", label: "Me encanta" },
+  { key: "😂", label: "Me divierte" },
+  { key: "😮", label: "Me sorprende" },
+  { key: "😢", label: "Me entristece" },
+  { key: "😡", label: "Me enoja" },
 ];
 
 interface Reaccion { emoji: string; residente_id: number; comunicado_id: number; }
@@ -109,7 +109,6 @@ function ReaccionesBar({
 
   useEffect(() => { cargar(); }, [comunicadoId]);
 
-  // Cerrar picker al hacer click afuera
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (pickerRef.current && !pickerRef.current.contains(e.target as Node))
@@ -134,7 +133,6 @@ function ReaccionesBar({
   async function reaccionar(emoji: string) {
     setShowPicker(false);
     if (miReaccion === emoji) {
-      // Quitar reacción
       await supabase.from("comunicados_reacciones")
         .delete()
         .eq("comunicado_id", comunicadoId)
@@ -143,14 +141,12 @@ function ReaccionesBar({
       setReacciones(prev => prev.filter(r => !(r.residente_id === residenteId)));
     } else {
       if (miReaccion) {
-        // Cambiar reacción
         await supabase.from("comunicados_reacciones")
           .update({ emoji })
           .eq("comunicado_id", comunicadoId)
           .eq("residente_id", residenteId);
         setReacciones(prev => prev.map(r => r.residente_id === residenteId ? { ...r, emoji } : r));
       } else {
-        // Nueva reacción
         await supabase.from("comunicados_reacciones")
           .insert([{ comunicado_id: comunicadoId, residente_id: residenteId, emoji }]);
         setReacciones(prev => [...prev, { comunicado_id: comunicadoId, residente_id: residenteId, emoji }]);
@@ -159,41 +155,38 @@ function ReaccionesBar({
     }
   }
 
-  // Agrupar conteos
   const conteos: Record<string, number> = {};
   reacciones.forEach(r => { conteos[r.emoji] = (conteos[r.emoji] || 0) + 1; });
   const emojisMostrados = Object.entries(conteos).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      {/* Bubbles de reacciones existentes */}
       {emojisMostrados.map(([emoji, count]) => (
         <button key={emoji} onClick={() => reaccionar(emoji)}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-bold border transition-all
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border transition-all
             ${miReaccion === emoji
-              ? "bg-amber-100 border-amber-300 text-amber-800 scale-105"
-              : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
+              ? "bg-amber-500/15 border-amber-500/40 text-amber-300 scale-105"
+              : "bg-white/5 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-white/10"}`}>
           <span className="text-base leading-none">{emoji}</span>
-          <span className="text-[11px] tabular-nums">{count}</span>
+          <span className="text-sm tabular-nums">{count}</span>
         </button>
       ))}
 
-      {/* Botón agregar reacción */}
       <div className="relative" ref={pickerRef}>
         <button onClick={() => setShowPicker(p => !p)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border transition-all
             ${showPicker
-              ? "bg-slate-100 border-slate-300 text-slate-700"
-              : "bg-white border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600"}`}>
-          <Smile size={13} />
+              ? "bg-white/10 border-slate-600 text-slate-200"
+              : "bg-white/5 border-slate-800 text-slate-500 hover:border-slate-700 hover:text-slate-300"}`}>
+          <Smile size={15} />
           <span>{miReaccion ? "Cambiar" : "Reaccionar"}</span>
         </button>
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 flex gap-1.5 z-50 animate-in zoom-in-95 fade-in duration-150">
+          <div className="absolute bottom-full left-0 mb-2 bg-[#1a2230] border border-white/10 rounded-2xl shadow-2xl p-2 flex gap-1.5 z-50">
             {EMOJIS.map(({ key, label }) => (
               <button key={key} onClick={() => reaccionar(key)} title={label}
-                className={`w-9 h-9 flex items-center justify-center rounded-xl text-xl transition-all hover:bg-slate-100 hover:scale-125
-                  ${miReaccion === key ? "bg-amber-100 scale-110" : ""}`}>
+                className={`w-11 h-11 flex items-center justify-center rounded-2xl text-2xl transition-all hover:bg-white/10 hover:scale-110
+                  ${miReaccion === key ? "bg-amber-500/15 scale-105" : ""}`}>
                 {key}
               </button>
             ))}
@@ -267,24 +260,22 @@ function RespuestasSection({
   }
 
   return (
-    <div className="mt-3 border-t border-slate-100 pt-3 space-y-3">
-      {/* Toggle */}
+    <div className="mt-3 border-t border-white/5 pt-3 space-y-3">
       <button onClick={toggleMostrar}
-        className="flex items-center gap-2 text-[11px] font-bold text-slate-400 hover:text-slate-600 transition-colors">
-        <MessageCircle size={13} />
+        className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-300 transition-colors">
+        <MessageCircle size={15} />
         <span>{mostrar ? "Ocultar comentarios" : `Ver comentarios${respuestas.length > 0 ? ` (${respuestas.length})` : ""}`}</span>
-        {mostrar ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+        {mostrar ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
       </button>
 
       {mostrar && (
-        <div className="space-y-3 animate-in slide-in-from-top-1 duration-200">
-          {/* Lista */}
+        <div className="space-y-3">
           {loading ? (
-            <div className="flex justify-center py-4"><Loader2 size={16} className="animate-spin text-slate-300" /></div>
+            <div className="flex justify-center py-4"><Loader2 size={18} className="animate-spin text-slate-600" /></div>
           ) : respuestas.length === 0 ? (
-            <p className="text-[11px] text-slate-300 font-medium text-center py-2">Sé el primero en comentar.</p>
+            <p className="text-sm text-slate-600 font-medium text-center py-2">Sé el primero en comentar.</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {respuestas.map(r => {
                 const esMio = r.residente_id === residenteId;
                 const res = r.residentes;
@@ -292,21 +283,21 @@ function RespuestasSection({
                 const fecha = new Date(r.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
                 return (
                   <div key={r.id} className={`flex gap-2.5 ${esMio ? "flex-row-reverse" : ""}`}>
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-black mt-0.5
-                      ${esMio ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black mt-0.5
+                      ${esMio ? "bg-violet-600 text-white" : "bg-white/10 text-slate-300"}`}>
                       {unidad.slice(0, 3)}
                     </div>
-                    <div className={`max-w-[75%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-0.5`}>
-                      <div className={`px-3 py-2 rounded-2xl text-xs leading-relaxed
+                    <div className={`max-w-[75%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
+                      <div className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed
                         ${esMio
                           ? "bg-violet-600 text-white rounded-tr-sm"
-                          : "bg-slate-100 text-slate-700 rounded-tl-sm"}`}>
+                          : "bg-white/10 text-slate-200 rounded-tl-sm"}`}>
                         {!esMio && (
-                          <p className="text-[9px] font-black mb-1 opacity-60 uppercase tracking-wide">{unidad}</p>
+                          <p className="text-xs font-black mb-1 opacity-60 uppercase tracking-wide">{unidad}</p>
                         )}
                         {r.contenido}
                       </div>
-                      <p className="text-[9px] text-slate-300 px-1">{fecha}</p>
+                      <p className="text-xs text-slate-600 px-1">{fecha}</p>
                     </div>
                   </div>
                 );
@@ -314,7 +305,6 @@ function RespuestasSection({
             </div>
           )}
 
-          {/* Input nuevo comentario */}
           <div className="flex gap-2 items-end">
             <textarea
               ref={textareaRef}
@@ -323,11 +313,11 @@ function RespuestasSection({
               onKeyDown={handleKeyDown}
               placeholder="Escribe un comentario... (Enter para enviar)"
               rows={1}
-              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-medium outline-none focus:border-violet-400 focus:bg-white transition-all resize-none placeholder:text-slate-400 focus:ring-4 focus:ring-violet-500/10"
+              className="flex-1 bg-[#0a0e14] border border-slate-800 rounded-2xl px-3.5 py-3 text-sm text-slate-200 font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-slate-600 focus:ring-4 focus:ring-violet-500/15"
             />
             <button onClick={enviar} disabled={enviando || !texto.trim()}
-              className="w-9 h-9 bg-violet-600 hover:bg-violet-700 text-white rounded-xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
-              {enviando ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-white rounded-2xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
+              {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             </button>
           </div>
         </div>
@@ -371,7 +361,7 @@ export default function PortalComunicados() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin text-amber-500" size={28} />
+      <Loader2 className="animate-spin text-amber-500" size={30} />
     </div>
   );
 
@@ -379,90 +369,84 @@ export default function PortalComunicados() {
   const normales = comunicados.filter(c => !c.importante);
 
   if (comunicados.length === 0) return (
-    <div className="bg-white rounded-2xl border border-slate-100 py-16 text-center">
-      <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
-        <Megaphone size={24} className="text-slate-300" />
+    <div className="bg-[#111823] rounded-3xl border border-white/10 py-16 text-center">
+      <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-3">
+        <Megaphone size={26} className="text-slate-600" />
       </div>
-      <p className="text-sm font-black text-slate-400">Sin comunicados activos</p>
-      <p className="text-xs text-slate-300 mt-1">La administración publicará avisos aquí.</p>
+      <p className="text-base font-black text-slate-500">Sin comunicados activos</p>
+      <p className="text-sm text-slate-600 mt-1">La administración publicará avisos aquí.</p>
     </div>
   );
 
   const ComunicadoCard = ({ c }: { c: Comunicado }) => {
     const isOpen = abierto === c.id;
     const fecha = new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
-    // Normalizar adjuntos
     const adjuntos: Adjunto[] | null =
       c.adjuntos ||
       (c.imagenes_urls ? c.imagenes_urls.map(u => ({ url: u, nombre: getFileName(u) })) : null);
     const tieneAdjuntos = adjuntos && adjuntos.length > 0;
 
     return (
-      <div className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all
-        ${c.importante ? "border-amber-200 shadow-amber-100/60" : "border-slate-100"}
-        ${isOpen ? "shadow-md" : ""}`}>
+      <div className={`bg-[#111823] rounded-3xl border overflow-hidden transition-all
+        ${c.importante ? "border-amber-500/25" : "border-white/10"}`}>
 
         <button onClick={() => setAbierto(isOpen ? null : c.id)}
-          className={`w-full text-left px-4 py-4 flex items-start gap-3 transition-colors
-            ${isOpen ? (c.importante ? "bg-amber-50/60" : "bg-slate-50") : "hover:bg-slate-50"}`}>
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5
-            ${c.importante ? "bg-amber-100" : "bg-slate-100"}`}>
+          className={`w-full text-left px-4 py-4 flex items-start gap-3.5 transition-colors
+            ${isOpen ? (c.importante ? "bg-amber-500/[0.07]" : "bg-white/[0.03]") : "hover:bg-white/[0.03]"}`}>
+          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 mt-0.5
+            ${c.importante ? "bg-amber-500/15" : "bg-white/5"}`}>
             {c.importante
-              ? <Bell size={17} className="text-amber-600" />
-              : <Megaphone size={17} className="text-slate-500" />
+              ? <Bell size={19} className="text-amber-400" />
+              : <Megaphone size={19} className="text-slate-400" />
             }
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               {c.importante && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-lg uppercase tracking-wide">
-                  <Pin size={8} /> Importante
+                <span className="inline-flex items-center gap-1 text-xs font-black text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg uppercase tracking-wide">
+                  <Pin size={9} /> Importante
                 </span>
               )}
-              <span className="text-[11px] text-slate-400 font-medium">{fecha}</span>
+              <span className="text-sm text-slate-500 font-medium">{fecha}</span>
               {tieneAdjuntos && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <Paperclip size={9} /> {adjuntos!.length}
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                  <Paperclip size={11} /> {adjuntos!.length}
                 </span>
               )}
             </div>
-            <p className={`text-sm font-black leading-snug ${c.importante ? "text-slate-900" : "text-slate-800"}`}>
+            <p className={`text-base font-black leading-snug ${c.importante ? "text-white" : "text-slate-100"}`}>
               {c.titulo}
             </p>
             {!isOpen && (
-              <p className="text-[11px] text-slate-400 mt-0.5 truncate">{c.cuerpo.slice(0, 80)}...</p>
+              <p className="text-sm text-slate-500 mt-1 truncate">{c.cuerpo.slice(0, 80)}...</p>
             )}
           </div>
 
-          <div className="flex-shrink-0 text-slate-300 mt-1">
-            {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          <div className="flex-shrink-0 text-slate-500 mt-1">
+            {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </div>
         </button>
 
         {isOpen && (
-          <div className={`px-4 pb-4 pt-1 border-t ${c.importante ? "border-amber-100" : "border-slate-100"}`}>
+          <div className={`px-4 pb-4 pt-1 border-t ${c.importante ? "border-amber-500/15" : "border-white/5"}`}>
 
-            {/* Adjuntos (imágenes y archivos) */}
             <AdjuntosVer adjuntos={adjuntos} />
 
-            {/* Cuerpo */}
-            <div className={`rounded-xl p-4 mt-3 ${c.importante ? "bg-amber-50" : "bg-slate-50"}`}>
+            <div className={`rounded-2xl p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-white/[0.03]"}`}>
               {c.cuerpo.split("\n").map((parrafo, i) => (
-                <p key={i} className={`text-sm text-slate-700 leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
+                <p key={i} className={`text-base text-slate-300 leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
                   {parrafo}
                 </p>
               ))}
             </div>
 
-            {/* Reacciones — solo si hay residente logueado */}
             {residente && (
-              <div className="mt-3">
+              <div className="mt-3.5">
                 <ReaccionesBar comunicadoId={c.id} residenteId={residente.id} />
               </div>
             )}
 
-            {/* Respuestas/Comentarios */}
             {residente && (
               <RespuestasSection comunicadoId={c.id} residenteId={residente.id} />
             )}
@@ -475,24 +459,22 @@ export default function PortalComunicados() {
   return (
     <div className="space-y-5">
 
-      {/* Importantes */}
       {importantes.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 px-1">
-            <AlertTriangle size={13} className="text-amber-500" />
-            <p className="text-[11px] font-black text-amber-600 uppercase tracking-widest">Avisos importantes</p>
+            <AlertTriangle size={15} className="text-amber-400" />
+            <p className="text-sm font-black text-amber-400 uppercase tracking-widest">Avisos importantes</p>
           </div>
           {importantes.map(c => <ComunicadoCard key={c.id} c={c} />)}
         </div>
       )}
 
-      {/* Generales */}
       {normales.length > 0 && (
         <div className="space-y-3">
           {importantes.length > 0 && (
             <div className="flex items-center gap-2 px-1">
-              <Megaphone size={13} className="text-slate-400" />
-              <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Comunicados generales</p>
+              <Megaphone size={15} className="text-slate-500" />
+              <p className="text-sm font-black text-slate-500 uppercase tracking-widest">Comunicados generales</p>
             </div>
           )}
           {normales.map(c => <ComunicadoCard key={c.id} c={c} />)}

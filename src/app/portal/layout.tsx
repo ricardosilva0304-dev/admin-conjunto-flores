@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${geist.variable} min-h-screen bg-[#F0F4F8] font-sans`}>
+    <div className={`${geist.variable} min-h-screen bg-[#0a0e14] font-sans antialiased`}>
       <PortalProvider>
         {children}
       </PortalProvider>

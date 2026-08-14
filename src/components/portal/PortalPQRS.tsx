@@ -16,14 +16,14 @@ const MAX_FILES = 6;
 function getFileIcon(name: string) {
   const ext = name.split(".").pop()?.toLowerCase() || "";
   if (["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"].includes(ext))
-    return <FileImage size={15} className="text-blue-500" />;
+    return <FileImage size={16} className="text-blue-400" />;
   if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext))
-    return <FileVideo size={15} className="text-purple-500" />;
+    return <FileVideo size={16} className="text-purple-400" />;
   if (["mp3", "wav", "ogg", "m4a", "flac"].includes(ext))
-    return <FileAudio size={15} className="text-pink-500" />;
+    return <FileAudio size={16} className="text-pink-400" />;
   if (["pdf"].includes(ext))
-    return <FileText size={15} className="text-red-500" />;
-  return <File size={15} className="text-slate-500" />;
+    return <FileText size={16} className="text-red-400" />;
+  return <File size={16} className="text-slate-400" />;
 }
 
 function isImage(name: string) {
@@ -42,7 +42,6 @@ function getFileName(url: string) {
     const decoded = decodeURIComponent(url);
     const parts = decoded.split("/");
     const raw = parts[parts.length - 1];
-    // Remove the timestamp-random prefix (e.g. "1234567890-abc123.")
     return raw.replace(/^\d+-[a-z0-9]+\./, "");
   } catch {
     return url.split("/").pop() || "archivo";
@@ -119,29 +118,29 @@ function useArchivosPortal() {
 // ── Componente adjuntar archivos ───────────────────────────────────────────────
 function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }) {
   return (
-    <div className="space-y-2">
-      <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
-        Adjuntar archivos <span className="font-medium normal-case text-slate-300">(opcional · máx. {MAX_FILES} · {MAX_SIZE_MB} MB c/u)</span>
+    <div className="space-y-2.5">
+      <p className="text-sm font-black text-slate-400 uppercase tracking-widest">
+        Adjuntar archivos <span className="font-medium normal-case text-slate-500">(opcional · máx. {MAX_FILES} · {MAX_SIZE_MB} MB c/u)</span>
       </p>
 
       {hook.archivos.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {hook.archivos.map((f, i) => (
-            <div key={i} className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+            <div key={i} className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 rounded-2xl px-3.5 py-3">
               {hook.previews[i] ? (
-                <img src={hook.previews[i]!} className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-slate-200" alt="" />
+                <img src={hook.previews[i]!} className="w-10 h-10 rounded-xl object-cover flex-shrink-0 border border-slate-800" alt="" />
               ) : (
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
                   {getFileIcon(f.name)}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-slate-700 truncate">{f.name}</p>
-                <p className="text-[10px] text-slate-400">{formatBytes(f.size)}</p>
+                <p className="text-sm font-semibold text-slate-200 truncate">{f.name}</p>
+                <p className="text-xs text-slate-500">{formatBytes(f.size)}</p>
               </div>
               <button type="button" onClick={() => hook.quitar(i)}
-                className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors flex-shrink-0">
-                <Trash2 size={13} />
+                className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors flex-shrink-0">
+                <Trash2 size={15} />
               </button>
             </div>
           ))}
@@ -150,12 +149,12 @@ function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }
 
       {hook.archivos.length < MAX_FILES && (
         <button type="button" onClick={() => hook.inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 hover:border-violet-400 hover:bg-violet-50/30 transition-all group">
-          <Paperclip size={18} className="text-slate-300 group-hover:text-violet-500 transition-colors" />
-          <span className="text-xs font-bold text-slate-400 group-hover:text-violet-600">
-            {hook.archivos.length === 0 ? "Clic para adjuntar archivos" : "Agregar más archivos"}
+          className="w-full border-2 border-dashed border-slate-700 rounded-2xl py-5 flex flex-col items-center gap-1.5 hover:border-violet-500 hover:bg-violet-500/5 transition-all group">
+          <Paperclip size={20} className="text-slate-500 group-hover:text-violet-400 transition-colors" />
+          <span className="text-sm font-bold text-slate-400 group-hover:text-violet-300">
+            {hook.archivos.length === 0 ? "Toca para adjuntar archivos" : "Agregar más archivos"}
           </span>
-          <span className="text-[10px] text-slate-300">Imágenes, PDF, Word, Excel, videos y más</span>
+          <span className="text-xs text-slate-600">Imágenes, PDF, Word, Excel, videos y más</span>
         </button>
       )}
       <input ref={hook.inputRef} type="file" multiple onChange={hook.agregar} className="hidden" />
@@ -169,7 +168,6 @@ interface Adjunto { url: string; nombre?: string; tipo?: string; tamanio?: numbe
 function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
   if (!adjuntos || adjuntos.length === 0) return null;
 
-  // Normalizar: puede ser array de strings (legacy) o array de objetos
   const items: Adjunto[] = adjuntos.map((a: any) =>
     typeof a === "string" ? { url: a, nombre: getFileName(a) } : a
   );
@@ -178,32 +176,32 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
   const otros = items.filter(a => !isImage(a.nombre || a.url));
 
   return (
-    <div className="space-y-2 mt-3">
+    <div className="space-y-2.5 mt-3">
       {imagenes.length > 0 && (
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-xl overflow-hidden border border-slate-200 bg-white block">
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-2xl overflow-hidden border border-slate-800 bg-[#0a0e14] block">
               <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                <Eye size={18} className="text-white" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+                <Eye size={20} className="text-white" />
               </div>
             </a>
           ))}
         </div>
       )}
       {otros.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-violet-300 hover:bg-violet-50/40 rounded-xl px-3 py-2.5 transition-all group">
-              <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+              className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 hover:border-violet-500/50 hover:bg-violet-500/5 rounded-2xl px-3.5 py-3 transition-all group">
+              <div className="w-9 h-9 rounded-xl bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-violet-700">{a.nombre || getFileName(a.url)}</p>
-                {a.tamanio && <p className="text-[10px] text-slate-400">{formatBytes(a.tamanio)}</p>}
+                <p className="text-sm font-semibold text-slate-200 truncate group-hover:text-violet-300">{a.nombre || getFileName(a.url)}</p>
+                {a.tamanio && <p className="text-xs text-slate-500">{formatBytes(a.tamanio)}</p>}
               </div>
-              <Download size={13} className="text-slate-300 group-hover:text-violet-500 flex-shrink-0 transition-colors" />
+              <Download size={15} className="text-slate-500 group-hover:text-violet-400 flex-shrink-0 transition-colors" />
             </a>
           ))}
         </div>
@@ -217,15 +215,15 @@ const TIPOS = ["Petición", "Queja", "Reclamo", "Sugerencia"] as const;
 type TipoPQRS = typeof TIPOS[number];
 
 const TIPO_CONFIG: Record<string, { color: string; bg: string; border: string }> = {
-  "Petición": { color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
-  "Queja": { color: "text-rose-700", bg: "bg-rose-50", border: "border-rose-200" },
-  "Reclamo": { color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200" },
-  "Sugerencia": { color: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200" },
+  "Petición": { color: "text-blue-300", bg: "bg-blue-500/10", border: "border-blue-500/30" },
+  "Queja": { color: "text-rose-300", bg: "bg-rose-500/10", border: "border-rose-500/30" },
+  "Reclamo": { color: "text-amber-300", bg: "bg-amber-500/10", border: "border-amber-500/30" },
+  "Sugerencia": { color: "text-violet-300", bg: "bg-violet-500/10", border: "border-violet-500/30" },
 };
 const ESTADO_CONFIG: Record<string, { label: string; color: string; bg: string; border: string; dot: string }> = {
-  "Abierto": { label: "Abierto", color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", dot: "bg-amber-400" },
-  "En proceso": { label: "En proceso", color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200", dot: "bg-blue-500" },
-  "Cerrado": { label: "Resuelto", color: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", dot: "bg-emerald-500" },
+  "Abierto": { label: "Abierto", color: "text-amber-300", bg: "bg-amber-500/10", border: "border-amber-500/30", dot: "bg-amber-400" },
+  "En proceso": { label: "En proceso", color: "text-blue-300", bg: "bg-blue-500/10", border: "border-blue-500/30", dot: "bg-blue-400" },
+  "Cerrado": { label: "Resuelto", color: "text-emerald-300", bg: "bg-emerald-500/10", border: "border-emerald-500/30", dot: "bg-emerald-400" },
 };
 
 interface PQRS {
@@ -275,7 +273,6 @@ export default function PortalPQRS() {
       asunto: form.asunto.trim(),
       descripcion: form.descripcion.trim(),
       adjuntos: subidos.length > 0 ? subidos : null,
-      // Legacy compat: guardar imágenes también en imagenes_urls
       imagenes_urls: subidos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
     }]);
     setGuardando(false);
@@ -292,7 +289,7 @@ export default function PortalPQRS() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin text-violet-500" size={28} />
+      <Loader2 className="animate-spin text-violet-500" size={30} />
     </div>
   );
 
@@ -302,43 +299,43 @@ export default function PortalPQRS() {
       {/* Acción principal */}
       {!showForm && (
         <button onClick={() => setShowForm(true)}
-          className="w-full flex items-center justify-center gap-2.5 bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-lg shadow-violet-500/20">
-          <Plus size={17} /> Nueva solicitud
+          className="w-full flex items-center justify-center gap-2.5 bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white font-black py-4.5 rounded-3xl text-base uppercase tracking-widest transition-all shadow-lg shadow-violet-500/25">
+          <Plus size={19} /> Nueva solicitud
         </button>
       )}
 
       {exito && (
-        <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3.5">
-          <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0" />
-          <p className="text-sm font-bold text-emerald-800">Solicitud enviada. La administración la revisará pronto.</p>
+        <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-4 py-4">
+          <CheckCircle2 size={18} className="text-emerald-400 flex-shrink-0" />
+          <p className="text-base font-bold text-emerald-300">Solicitud enviada. La administración la revisará pronto.</p>
         </div>
       )}
 
       {/* ── FORMULARIO ── */}
       {showForm && (
-        <div className="bg-white rounded-2xl border border-violet-100 overflow-hidden shadow-sm">
-          <div className="px-4 py-3.5 bg-violet-50 border-b border-violet-100 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <MessageSquarePlus size={16} className="text-violet-600" />
-              <h3 className="text-sm font-black text-slate-900">Nueva solicitud</h3>
+        <div className="bg-[#111823] rounded-3xl border border-violet-500/20 overflow-hidden">
+          <div className="px-4 py-4 bg-violet-500/10 border-b border-violet-500/20 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <MessageSquarePlus size={18} className="text-violet-400" />
+              <h3 className="text-base font-black text-white">Nueva solicitud</h3>
             </div>
-            <button onClick={() => setShowForm(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition-colors">
-              <X size={16} />
+            <button onClick={() => setShowForm(false)} className="p-2 text-slate-400 hover:text-slate-200 rounded-xl transition-colors">
+              <X size={18} />
             </button>
           </div>
 
           <form onSubmit={handleEnviar} className="p-4 space-y-4">
             {/* Tipo */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Tipo de solicitud</p>
+            <div className="space-y-2.5">
+              <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Tipo de solicitud</p>
               <div className="grid grid-cols-2 gap-2">
                 {TIPOS.map(t => {
                   const cfg = TIPO_CONFIG[t];
                   return (
                     <button key={t} type="button" onClick={() => setForm({ ...form, tipo: t })}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all border text-left flex items-center gap-2
-                        ${form.tipo === t ? `${cfg.bg} ${cfg.color} ${cfg.border}` : "bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300"}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${form.tipo === t ? cfg.color.replace("text-", "bg-") : "bg-slate-300"}`} />
+                      className={`py-3 px-3.5 rounded-2xl text-sm font-bold transition-all border text-left flex items-center gap-2.5
+                        ${form.tipo === t ? `${cfg.bg} ${cfg.color} ${cfg.border}` : "bg-[#0a0e14] text-slate-400 border-slate-800 hover:border-slate-700"}`}>
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${form.tipo === t ? cfg.color.replace("text-", "bg-") : "bg-slate-600"}`} />
                       {t}
                     </button>
                   );
@@ -347,20 +344,20 @@ export default function PortalPQRS() {
             </div>
 
             {/* Asunto */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Asunto</label>
+            <div className="space-y-2">
+              <label className="text-sm font-black text-slate-400 uppercase tracking-widest">Asunto</label>
               <input value={form.asunto} onChange={e => setForm({ ...form, asunto: e.target.value })} maxLength={120}
                 placeholder="Describe brevemente tu solicitud"
-                className="w-full bg-slate-50 border border-slate-200 text-slate-800 font-medium text-sm p-3.5 rounded-xl outline-none focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/10 transition-all placeholder:text-slate-400"
+                className="w-full bg-[#0a0e14] border-2 border-slate-800 text-slate-100 font-medium text-base p-3.5 rounded-2xl outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 transition-all placeholder:text-slate-600"
                 required />
             </div>
 
             {/* Descripción */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Descripción</label>
+            <div className="space-y-2">
+              <label className="text-sm font-black text-slate-400 uppercase tracking-widest">Descripción</label>
               <textarea value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })} rows={4}
                 placeholder="Explica con detalle tu solicitud, queja o sugerencia..."
-                className="w-full bg-slate-50 border border-slate-200 text-slate-800 font-medium text-sm p-3.5 rounded-xl outline-none focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-500/10 transition-all placeholder:text-slate-400 resize-none"
+                className="w-full bg-[#0a0e14] border-2 border-slate-800 text-slate-100 font-medium text-base p-3.5 rounded-2xl outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 transition-all placeholder:text-slate-600 resize-none"
                 required />
             </div>
 
@@ -369,14 +366,14 @@ export default function PortalPQRS() {
 
             <div className="flex gap-3">
               <button type="submit" disabled={guardando}
-                className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all shadow-md shadow-violet-500/20 disabled:opacity-40 active:scale-[0.98]">
+                className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-md shadow-violet-500/20 disabled:opacity-40 active:scale-[0.98]">
                 {guardando
-                  ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Enviando..."}</>
-                  : <><Send size={14} /> Enviar</>
+                  ? <><Loader2 size={17} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Enviando..."}</>
+                  : <><Send size={16} /> Enviar</>
                 }
               </button>
               <button type="button" onClick={() => setShowForm(false)}
-                className="px-5 bg-slate-100 text-slate-600 font-bold py-3.5 rounded-xl text-sm hover:bg-slate-200 transition-all">
+                className="px-6 bg-white/5 text-slate-300 font-bold py-4 rounded-2xl text-sm hover:bg-white/10 transition-all">
                 Cancelar
               </button>
             </div>
@@ -387,19 +384,18 @@ export default function PortalPQRS() {
       {/* ── LISTA ── */}
       <div className="space-y-3">
         {pqrsList.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-100 py-16 text-center">
-            <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
-              <MessageSquarePlus size={24} className="text-slate-300" />
+          <div className="bg-[#111823] rounded-3xl border border-white/10 py-16 text-center">
+            <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <MessageSquarePlus size={26} className="text-slate-600" />
             </div>
-            <p className="text-sm font-black text-slate-400">Aún no tienes solicitudes</p>
-            <p className="text-xs text-slate-300 mt-1">Usa el botón de arriba para crear la primera.</p>
+            <p className="text-base font-black text-slate-500">Aún no tienes solicitudes</p>
+            <p className="text-sm text-slate-600 mt-1">Usa el botón de arriba para crear la primera.</p>
           </div>
         ) : pqrsList.map(pqr => {
           const estadoConf = ESTADO_CONFIG[pqr.estado] || ESTADO_CONFIG["Abierto"];
           const tipoConf = TIPO_CONFIG[pqr.tipo] || TIPO_CONFIG["Petición"];
           const isOpen = abierta === pqr.id;
           const fecha = new Date(pqr.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
-          // Normalizar adjuntos: nuevo campo o legacy
           const adjuntosSolicitud: Adjunto[] | null =
             pqr.adjuntos ||
             (pqr.imagenes_urls ? pqr.imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
@@ -408,54 +404,54 @@ export default function PortalPQRS() {
             (pqr.respuesta_imagenes_urls ? pqr.respuesta_imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
 
           return (
-            <div key={pqr.id} className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-shadow ${isOpen ? "shadow-md" : ""} ${pqr.estado === "Cerrado" ? "border-emerald-100" : "border-slate-100"}`}>
+            <div key={pqr.id} className={`bg-[#111823] rounded-3xl border overflow-hidden transition-shadow ${pqr.estado === "Cerrado" ? "border-emerald-500/20" : "border-white/10"}`}>
               <button onClick={() => setAbierta(isOpen ? null : pqr.id)}
-                className="w-full px-4 py-4 flex items-center gap-3 hover:bg-slate-50 transition-colors text-left">
+                className="w-full px-4 py-4 flex items-center gap-3 hover:bg-white/[0.03] transition-colors text-left">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <span className={`inline-flex text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-lg border ${tipoConf.bg} ${tipoConf.color} ${tipoConf.border}`}>
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    <span className={`inline-flex text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border ${tipoConf.bg} ${tipoConf.color} ${tipoConf.border}`}>
                       {pqr.tipo}
                     </span>
-                    <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-lg border ${estadoConf.bg} ${estadoConf.color} ${estadoConf.border}`}>
+                    <span className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border ${estadoConf.bg} ${estadoConf.color} ${estadoConf.border}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${estadoConf.dot}`} />{estadoConf.label}
                     </span>
                     {adjuntosSolicitud && adjuntosSolicitud.length > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
-                        <Paperclip size={9} /> {adjuntosSolicitud.length}
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                        <Paperclip size={11} /> {adjuntosSolicitud.length}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-bold text-slate-800 leading-snug truncate">{pqr.asunto}</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">{fecha}</p>
+                  <p className="text-base font-bold text-slate-100 leading-snug truncate">{pqr.asunto}</p>
+                  <p className="text-sm text-slate-500 mt-0.5">{fecha}</p>
                 </div>
-                {isOpen ? <ChevronUp size={16} className="text-slate-300 flex-shrink-0" /> : <ChevronDown size={16} className="text-slate-300 flex-shrink-0" />}
+                {isOpen ? <ChevronUp size={18} className="text-slate-500 flex-shrink-0" /> : <ChevronDown size={18} className="text-slate-500 flex-shrink-0" />}
               </button>
 
               {isOpen && (
-                <div className="border-t border-slate-100 px-4 py-4 space-y-3">
+                <div className="border-t border-white/5 px-4 py-4 space-y-3">
                   <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Tu solicitud</p>
-                    <p className="text-sm text-slate-700 leading-relaxed">{pqr.descripcion}</p>
+                    <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Tu solicitud</p>
+                    <p className="text-base text-slate-300 leading-relaxed">{pqr.descripcion}</p>
                     <AdjuntosVer adjuntos={adjuntosSolicitud} />
                   </div>
                   {pqr.respuesta ? (
-                    <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+                    <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4">
                       <div className="flex items-center gap-2 mb-2">
-                        <CheckCircle2 size={13} className="text-emerald-600" />
-                        <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest">Respuesta de administración</p>
+                        <CheckCircle2 size={15} className="text-emerald-400" />
+                        <p className="text-xs font-black text-emerald-300 uppercase tracking-widest">Respuesta de administración</p>
                       </div>
-                      <p className="text-sm text-emerald-800 leading-relaxed">{pqr.respuesta}</p>
+                      <p className="text-base text-emerald-200 leading-relaxed">{pqr.respuesta}</p>
                       <AdjuntosVer adjuntos={adjuntosRespuesta} />
                       {pqr.respondido_en && (
-                        <p className="text-[10px] text-emerald-500 font-medium mt-2">
+                        <p className="text-xs text-emerald-500 font-medium mt-2.5">
                           {new Date(pqr.respondido_en).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
                         </p>
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-100 rounded-xl px-3.5 py-3">
-                      <Clock size={14} className="text-amber-500 flex-shrink-0" />
-                      <p className="text-sm text-amber-700 font-medium">Pendiente de respuesta por la administración.</p>
+                    <div className="flex items-center gap-2.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3.5 py-3.5">
+                      <Clock size={16} className="text-amber-400 flex-shrink-0" />
+                      <p className="text-base text-amber-300 font-medium">Pendiente de respuesta por la administración.</p>
                     </div>
                   )}
                 </div>
