@@ -286,6 +286,23 @@ function GestionPines() {
     cargar();
   }
 
+  const [aplicandoTodos, setAplicandoTodos] = useState(false);
+
+  async function toggleTodos(activar: boolean) {
+    const idsConAcceso = sesiones
+      .filter(s => residentes.some(r => r.id === s.residente_id))
+      .map(s => s.id);
+    if (idsConAcceso.length === 0) return;
+    const mensaje = activar
+      ? `¿Activar el acceso al portal para las ${idsConAcceso.length} unidades con PIN asignado?`
+      : `¿Desactivar el acceso al portal para las ${idsConAcceso.length} unidades con PIN asignado?`;
+    if (!window.confirm(mensaje)) return;
+    setAplicandoTodos(true);
+    await supabase.from("sesiones_portal").update({ activo: activar }).in("id", idsConAcceso);
+    setAplicandoTodos(false);
+    cargar();
+  }
+
   const filtrados = residentes.filter(r => {
     if (!busqueda.trim()) return true;
     const raw = busqueda.trim().toLowerCase();
@@ -341,6 +358,29 @@ function GestionPines() {
       <div className="flex items-start gap-2.5 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
         <AlertCircle size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-blue-700 font-medium">La Torre 1 está excluida. Los PINs aceptan letras y números (mínimo 4 caracteres).</p>
+      </div>
+
+      {/* ── FILTRO: activar / desactivar acceso a TODOS ── */}
+      <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
+        <div className="flex items-center gap-2 mb-3">
+          <ShieldCheck size={14} className="text-slate-400" />
+          <p className="text-xs font-black text-slate-700">Acceso masivo al portal</p>
+          <div className="flex-1 h-px bg-slate-100" />
+          <span className="text-[10px] text-slate-400 font-medium">Aplica solo a unidades con PIN asignado</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => toggleTodos(true)} disabled={aplicandoTodos}
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40"
+            style={{ backgroundColor: hexToRgba(config.colorAcento, 0.1), color: config.colorAcento, border: `1px solid ${hexToRgba(config.colorAcento, 0.3)}` }}>
+            {aplicandoTodos ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
+            Activar todos
+          </button>
+          <button type="button" onClick={() => toggleTodos(false)} disabled={aplicandoTodos}
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100">
+            {aplicandoTodos ? <Loader2 size={13} className="animate-spin" /> : <ShieldOff size={13} />}
+            Desactivar todos
+          </button>
+        </div>
       </div>
 
       <div className="relative">
