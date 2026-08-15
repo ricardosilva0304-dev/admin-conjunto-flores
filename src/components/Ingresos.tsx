@@ -549,6 +549,72 @@ export default function Ingresos({ role }: { role?: string }) {
   }
 
   // ── ELIMINAR OBLIGACIÓN ───────────────────────────────────────────────────
+  // ── EDITAR OBLIGACIÓN (mes o valor total) ───────────────────────────────
+  // Permite corregir el mes o el valor total a pagar de UNA obligación
+  // puntual, sin afectar a los demás residentes. Si la obligación venía de
+  // una causación global (mismo cargo aplicado a todo el conjunto), al
+  // editarla se "desconecta" de esa causación (causacion_id: null) y pasa a
+  // comportarse como un cargo individual, con su propio nombre, mes y valor.
+  const MESES_NOMBRE_EDICION = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+  const [editandoObligacionId, setEditandoObligacionId] = useState<number | null>(null);
+  const [formEditarObligacion, setFormEditarObligacion] = useState({ mes: "", valor: "" });
+  const [guardandoEdicionObligacion, setGuardandoEdicionObligacion] = useState(false);
+
+  function abrirEditarObligacion(d: any) {
+    if (role === 'contador') return alert("No tienes permiso para editar obligaciones.");
+    const mesActual = periodoOrdenDeuda(d);
+    const valorActual = Number(d.precio_m1 ?? d.monto_original ?? d.saldo_pendiente ?? 0);
+    setFormEditarObligacion({
+      mes: mesActual && mesActual !== "0000-00" ? mesActual : mesColStr(),
+      valor: valorActual > 0 ? String(Math.round(valorActual)) : "",
+    });
+    setEditandoObligacionId(d.id);
+  }
+
+  function cancelarEdicionObligacion() {
+    setEditandoObligacionId(null);
+    setFormEditarObligacion({ mes: "", valor: "" });
+  }
+
+  async function guardarEdicionObligacion(d: any) {
+    const nuevoValor = parseFloat(formEditarObligacion.valor);
+    if (!formEditarObligacion.mes || isNaN(nuevoValor) || nuevoValor <= 0) {
+      alert("Verifica el mes y el valor de la obligación.");
+      return;
+    }
+    setGuardandoEdicionObligacion(true);
+    try {
+      const nombreBase = (d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "")
+        .replace(/\s*\([^)]*\)\s*$/, "").trim() || "CARGO";
+      const [anio, mes] = formEditarObligacion.mes.split("-");
+      const mesLabel = `${MESES_NOMBRE_EDICION[parseInt(mes) - 1]} ${anio}`;
+      const nuevoNombre = `${nombreBase} (${mesLabel})`;
+      const totalAbonado = Number(d.total_abonado || 0);
+      const valorRedondeado = Math.round(nuevoValor);
+      const nuevoSaldo = Math.max(0, valorRedondeado - totalAbonado);
+
+      const { error } = await supabase.from("deudas_residentes").update({
+        causacion_id: null,
+        concepto_nombre: nuevoNombre,
+        monto_original: valorRedondeado,
+        precio_m1: valorRedondeado,
+        precio_m2: valorRedondeado,
+        precio_m3: valorRedondeado,
+        saldo_pendiente: nuevoSaldo,
+        fecha_vencimiento: `${formEditarObligacion.mes}-01`,
+      }).eq("id", d.id);
+      if (error) throw error;
+
+      cancelarEdicionObligacion();
+      if (resSeleccionadoRef.current) await cargarDeudasResidente(resSeleccionadoRef.current);
+    } catch (err: any) {
+      alert(err.message || "No se pudo editar la obligación.");
+    } finally {
+      setGuardandoEdicionObligacion(false);
+    }
+  }
+
   async function eliminarObligacion(deuda: any) {
     if (role === 'contador') return alert("No tienes permiso para eliminar obligaciones.");
     const nombre = deuda.causaciones_globales?.concepto_nombre || deuda.concepto_nombre;
@@ -927,38 +993,98 @@ export default function Ingresos({ role }: { role?: string }) {
                     const sHoy = calcularValorDeudaHoy(d);
                     const max = maxPagoDeuda(d);
                     const abonado = Number(abonos[d.id] || 0);
-                    const pct = max > 0 ? Math.min(100, Math.round((abonado / max) * 100)) : 0;
                     const tienePago = abonado > 0;
                     const enTope = !!avisoTope[d.id];
+                    const enEdicion = editandoObligacionId === d.id;
+
+                    if (enEdicion) {
+                      return (
+                        <div key={d.id} className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col gap-3">
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                            <Pencil size={10} /> Editar obligación
+                          </p>
+                          <div>
+                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Mes</label>
+                            <input
+                              type="month"
+                              autoFocus
+                              className="w-full mt-1 bg-slate-50 border border-slate-200 p-2.5 rounded-lg text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                              value={formEditarObligacion.mes}
+                              onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Valor total a pagar</label>
+                            <div className="relative mt-1">
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs" style={{ color: acento }}>$</span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                className="w-full bg-slate-50 border border-slate-200 p-2.5 pl-6 rounded-lg text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                                value={formEditarObligacion.valor}
+                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <button type="button"
+                              onClick={cancelarEdicionObligacion}
+                              disabled={guardandoEdicionObligacion}
+                              className="flex-1 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all disabled:opacity-40">
+                              Cancelar
+                            </button>
+                            <button type="button"
+                              onClick={() => guardarEdicionObligacion(d)}
+                              disabled={guardandoEdicionObligacion}
+                              className="flex-1 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5"
+                              style={{ backgroundColor: acento }}>
+                              {guardandoEdicionObligacion ? <Loader2 size={11} className="animate-spin" /> : "Guardar"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     return (
                       <div
                         key={d.id}
-                        className={`relative rounded-2xl border p-3.5 sm:p-4 transition-all flex flex-col gap-3 ${enTope
+                        className={`relative rounded-2xl border p-4 transition-all flex flex-col gap-4 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
-                            : "border-slate-150 bg-slate-50/60 hover:bg-white hover:border-slate-200"
+                            : "border-slate-150 bg-slate-50/40 hover:bg-white hover:border-slate-200"
                           }`}
                         style={tienePago && !enTope ? {
-                          borderColor: hexToRgba(acento, 0.4),
-                          backgroundColor: hexToRgba(acento, 0.06),
-                          boxShadow: `0 1px 2px 0 ${hexToRgba(acento, 0.08)}`,
+                          borderColor: hexToRgba(acento, 0.35),
+                          backgroundColor: hexToRgba(acento, 0.05),
                         } : undefined}
                       >
-                        <button
-                          onClick={() => eliminarObligacion(d)}
-                          disabled={eliminandoId === d.id}
-                          title="Eliminar obligación"
-                          className="absolute top-2.5 right-2.5 w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40 z-10"
-                        >
-                          {eliminandoId === d.id
-                            ? <Loader2 size={11} className="animate-spin" />
-                            : <Trash2 size={11} />}
-                        </button>
+                        <div className="absolute top-3 right-3 flex items-center gap-0.5 z-10">
+                          <button
+                            onClick={() => abrirEditarObligacion(d)}
+                            title="Editar mes o valor"
+                            className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                          >
+                            <Pencil size={11} />
+                          </button>
+                          <button
+                            onClick={() => eliminarObligacion(d)}
+                            disabled={eliminandoId === d.id}
+                            title="Eliminar obligación"
+                            className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                          >
+                            {eliminandoId === d.id
+                              ? <Loader2 size={11} className="animate-spin" />
+                              : <Trash2 size={11} />}
+                          </button>
+                        </div>
 
-                        <div className="min-w-0 pr-6">
+                        {/* Nombre + periodo */}
+                        <div className="min-w-0 pr-14">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-[12.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                            <h4 className="text-sm font-black text-slate-900 uppercase leading-tight break-words">
                               {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
                             </h4>
                             {d.es_interes && (
@@ -967,45 +1093,35 @@ export default function Ingresos({ role }: { role?: string }) {
                               </span>
                             )}
                           </div>
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight mt-0.5">
+                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                             {formatPeriodo(d)}
                           </p>
                         </div>
 
                         {/* Saldo — el dato más importante de la tarjeta */}
-                        <div className="flex items-end justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
-                            <p className="text-2xl sm:text-3xl font-black tabular-nums leading-none truncate"
-                              style={{ color: tienePago ? acento : '#1e293b' }}>
-                              ${sHoy.toLocaleString("es-CO")}
-                            </p>
-                          </div>
+                        <div>
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
+                          <p className="text-3xl sm:text-4xl font-black tabular-nums leading-none truncate"
+                            style={{ color: tienePago ? acento : '#0f172a' }}>
+                            ${sHoy.toLocaleString("es-CO")}
+                          </p>
                         </div>
 
                         {/* Valor a pagar */}
                         <div className="mt-auto">
-                          <div className="flex items-center gap-2">
-                            <div className="relative flex-1 min-w-0">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                max={max}
-                                className={`w-full border p-2.5 pl-6 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all shadow-inner bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
-                                  }`}
-                                style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
-                                value={abonos[d.id] || ""}
-                                onChange={e => handleAbonoChange(d, e.target.value)}
-                                placeholder="0"
-                              />
-                            </div>
-                          </div>
-                          <div className="h-1 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all duration-300"
-                              style={{ width: `${pct}%`, backgroundColor: enTope ? '#fb7185' : acento }}
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={max}
+                              className={`w-full border p-2.5 pl-7 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
+                                }`}
+                              style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
+                              value={abonos[d.id] || ""}
+                              onChange={e => handleAbonoChange(d, e.target.value)}
+                              placeholder="0"
                             />
                           </div>
                           {enTope && (
