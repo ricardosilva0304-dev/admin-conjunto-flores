@@ -141,7 +141,7 @@ function ArchivosUpload({ hook, label = "Adjuntar archivos (opcional)" }: {
       {hook.archivos.length > 0 && (
         <div className="space-y-1.5">
           {hook.archivos.map((f, i) => (
-            <div key={i} className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+            <div key={i} className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
               {hook.previews[i] ? (
                 <img src={hook.previews[i]!} className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-slate-200" alt="" />
               ) : (
@@ -163,7 +163,7 @@ function ArchivosUpload({ hook, label = "Adjuntar archivos (opcional)" }: {
       )}
       {hook.archivos.length < MAX_FILES && (
         <button type="button" onClick={() => hook.inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-slate-200 rounded-xl py-4 flex flex-col items-center gap-1.5 transition-all group"
+          className="w-full border-2 border-dashed border-slate-200 rounded-lg py-4 flex flex-col items-center gap-1.5 transition-all group"
           onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.5); e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.04); }}
           onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.backgroundColor = ''; }}
         >
@@ -201,7 +201,7 @@ function AdjuntosVer({ adjuntos, legacyUrls }: {
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer"
-              className="block rounded-xl overflow-hidden border border-slate-200 bg-white hover:opacity-90 transition-opacity group">
+              className="block rounded-lg overflow-hidden border border-slate-200 bg-white hover:opacity-90 transition-opacity group">
               <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-40" />
             </a>
           ))}
@@ -211,7 +211,7 @@ function AdjuntosVer({ adjuntos, legacyUrls }: {
         <div className="space-y-1.5">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl px-3 py-2.5 transition-all group">
+              className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-lg px-3 py-2.5 transition-all group">
               <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
@@ -335,19 +335,19 @@ function GestionPines() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums truncate">{residentes.length}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <Users size={9} className="hidden sm:block" /> Unidades
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black tabular-nums truncate" style={{ color: config.colorAcento }}>{totalActivos}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <ShieldCheck size={9} className="hidden sm:block" /> Con acceso
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black text-slate-300 tabular-nums truncate">{totalSinAcceso}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <ShieldOff size={9} className="hidden sm:block" /> Sin PIN
@@ -355,13 +355,13 @@ function GestionPines() {
         </div>
       </div>
 
-      <div className="flex items-start gap-2.5 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+      <div className="flex items-start gap-2.5 bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
         <AlertCircle size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
         <p className="text-xs text-blue-700 font-medium">La Torre 1 está excluida. Los PINs aceptan letras y números (mínimo 4 caracteres).</p>
       </div>
 
       {/* ── FILTRO: activar / desactivar acceso a TODOS ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+      <div className="bg-white rounded-lg border border-slate-200 p-4">
         <div className="flex items-center gap-2 mb-3">
           <ShieldCheck size={14} className="text-slate-400" />
           <p className="text-xs font-black text-slate-700">Acceso masivo al portal</p>
@@ -370,12 +370,12 @@ function GestionPines() {
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => toggleTodos(true)} disabled={aplicandoTodos}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-900 text-white hover:bg-slate-800">
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-900 text-white hover:bg-slate-800">
             {aplicandoTodos ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
             Activar todos
           </button>
           <button type="button" onClick={() => toggleTodos(false)} disabled={aplicandoTodos}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100">
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100">
             {aplicandoTodos ? <Loader2 size={13} className="animate-spin" /> : <ShieldOff size={13} />}
             Desactivar todos
           </button>
@@ -386,7 +386,7 @@ function GestionPines() {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
         <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
           placeholder="Buscar por nombre, apartamento, torre..."
-          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-xl outline-none focus:border-[var(--accent)] focus:ring-4 transition-all"
+          className="w-full bg-white border border-slate-200 text-slate-800 font-medium text-sm p-3 pl-10 pr-10 rounded-lg outline-none focus:border-[var(--accent)] focus:ring-4 transition-all"
           style={{ ["--accent" as any]: config.colorAcento, ["--tw-ring-color" as any]: hexToRgba(config.colorAcento, 0.1) }} />
         {busqueda && (
           <button onClick={() => setBusqueda("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -414,7 +414,7 @@ function GestionPines() {
               const esExito = exito === r.id;
               return (
                 <div key={r.id}
-                  className="bg-white rounded-2xl border p-3.5 transition-all"
+                  className="bg-white rounded-lg border p-3.5 transition-all"
                   style={
                     esExito ? { borderColor: hexToRgba(config.colorAcento, 0.5), boxShadow: `0 0 0 3px ${hexToRgba(config.colorAcento, 0.12)}` }
                       : tieneAcceso && !activo ? { opacity: 0.55, borderColor: '#e2e8f0' }
@@ -534,7 +534,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
   }
 
   return (
-    <div className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-shadow ${abierto ? "shadow-md" : ""} ${conf.border}`}>
+    <div className={`bg-white rounded-lg border overflow-hidden shadow-sm transition-shadow ${abierto ? "shadow-md" : ""} ${conf.border}`}>
       <button onClick={() => setAbierto(!abierto)}
         className="w-full px-4 py-4 flex items-center gap-3 hover:bg-slate-50 transition-colors text-left">
         <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${conf.dot}`} />
@@ -551,7 +551,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
           <p className="text-sm font-bold text-slate-800 truncate">{p.asunto}</p>
           {res && <p className="text-[10px] text-slate-400 mt-0.5">{res.nombre}</p>}
         </div>
-        <span className={`flex-shrink-0 text-[10px] font-black px-2.5 py-1 rounded-full border ${conf.bg} ${conf.text} ${conf.border}`}>
+        <span className={`flex-shrink-0 text-[10px] font-black px-2.5 py-1 rounded-lg border ${conf.bg} ${conf.text} ${conf.border}`}>
           {p.estado}
         </span>
         {abierto ? <ChevronUp size={14} className="text-slate-300 flex-shrink-0" /> : <ChevronDown size={14} className="text-slate-300 flex-shrink-0" />}
@@ -560,12 +560,12 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
       {abierto && (
         <div className="border-t border-slate-100 px-4 py-4 space-y-3 bg-slate-50/50">
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-white rounded-xl border border-slate-100 p-3">
+            <div className="bg-white rounded-lg border border-slate-100 p-3">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Residente</p>
               <p className="text-xs font-bold text-slate-800">{res?.nombre}</p>
               <p className="text-[10px] text-slate-500 font-medium">{unidad}</p>
             </div>
-            <div className="bg-white rounded-xl border border-slate-100 p-3">
+            <div className="bg-white rounded-lg border border-slate-100 p-3">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Fecha</p>
               <p className="text-xs font-bold text-slate-800">{fecha}</p>
               <p className="text-[10px] text-slate-500 font-medium">{p.tipo}</p>
@@ -573,7 +573,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
           </div>
 
           {/* Solicitud del residente */}
-          <div className="bg-white rounded-xl border border-slate-100 p-3.5">
+          <div className="bg-white rounded-lg border border-slate-100 p-3.5">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Solicitud</p>
             <p className="text-sm text-slate-700 leading-relaxed">{p.descripcion}</p>
             <AdjuntosVer adjuntos={adjuntosSolicitud} />
@@ -581,7 +581,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
 
           {/* Respuesta ya registrada */}
           {p.respuesta && (
-            <div className="rounded-xl p-3.5 bg-slate-50 border border-slate-200">
+            <div className="rounded-lg p-3.5 bg-slate-50 border border-slate-200">
               <p className="text-[10px] font-black uppercase tracking-widest mb-1.5 text-slate-500">Respuesta registrada</p>
               <p className="text-sm leading-relaxed text-slate-700">{p.respuesta}</p>
               <AdjuntosVer adjuntos={adjuntosRespuesta} />
@@ -594,15 +594,15 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
               <textarea rows={3} value={respuesta}
                 onChange={e => setRespuesta(e.target.value)}
                 placeholder="Escribe la respuesta para el residente..."
-                className="w-full bg-white border border-slate-200 text-slate-800 text-sm p-3 rounded-xl outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-500/10 transition-all resize-none" />
+                className="w-full bg-white border border-slate-200 text-slate-800 text-sm p-3 rounded-lg outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-500/10 transition-all resize-none" />
               <ArchivosUpload hook={archivosHook} label="Adjuntar archivos a la respuesta (opcional)" />
               <div className="flex gap-2">
                 <button onClick={() => guardarRespuesta("En proceso")} disabled={guardando}
-                  className="px-4 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl text-xs font-black uppercase tracking-wide hover:bg-blue-100 transition-all flex items-center gap-1.5">
+                  className="px-4 py-2.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-black uppercase tracking-wide hover:bg-blue-100 transition-all flex items-center gap-1.5">
                   <Clock size={12} /> En proceso
                 </button>
                 <button onClick={() => guardarRespuesta("Cerrado")} disabled={guardando}
-                  className="flex-1 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                  className="flex-1 py-2.5 bg-slate-900 text-white rounded-lg text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
                   {guardando
                     ? <><Loader2 size={13} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Guardando..."}</>
                     : <><Send size={12} /> Responder y cerrar</>}
@@ -646,7 +646,7 @@ function GestionPQRS() {
         {["Abierto", "En proceso", "Cerrado"].map(e => {
           const conf = ESTADO_CONFIG[e];
           return (
-            <div key={e} className={`rounded-2xl border p-4 text-center shadow-sm ${conf.bg} ${conf.border}`}>
+            <div key={e} className={`rounded-lg border p-4 text-center shadow-sm ${conf.bg} ${conf.border}`}>
               <p className={`text-2xl font-black tabular-nums ${conf.text}`}>{contadores[e] || 0}</p>
               <p className={`text-[10px] font-black uppercase tracking-widest mt-1 ${conf.text} opacity-70`}>{e}</p>
             </div>
@@ -657,7 +657,7 @@ function GestionPQRS() {
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
         {estadoFiltros.map(f => (
           <button key={f} onClick={() => setFiltroEstado(f)}
-            className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wide transition-all border
+            className={`flex-shrink-0 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wide transition-all border
               ${filtroEstado === f ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
             {f}{f !== "Todos" && contadores[f] ? <span className="ml-1.5 opacity-60">({contadores[f]})</span> : null}
           </button>
@@ -666,7 +666,7 @@ function GestionPQRS() {
 
       <div className="space-y-2.5">
         {filtrados.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-100 py-14 text-center shadow-sm">
+          <div className="bg-white rounded-lg border border-slate-100 py-14 text-center shadow-sm">
             <MessageSquare size={26} className="mx-auto mb-2 text-slate-200" />
             <p className="text-sm font-black text-slate-300 uppercase tracking-wide">Sin solicitudes</p>
           </div>
@@ -720,7 +720,7 @@ function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }
   reacciones.forEach(r => { conteos[r.emoji] = (conteos[r.emoji] || 0) + 1; });
 
   return (
-    <div className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all
+    <div className={`bg-white rounded-lg border overflow-hidden shadow-sm transition-all
       ${c.importante ? "border-amber-200" : "border-slate-100"}
       ${!c.activo ? "opacity-55" : ""}`}>
 
@@ -755,11 +755,11 @@ function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }
           {/* Acciones */}
           <div className="flex flex-col gap-1.5 flex-shrink-0">
             <button onClick={toggleActivo} title={c.activo ? "Ocultar" : "Mostrar"}
-              className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all">
+              className="p-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all">
               {c.activo ? <Eye size={14} /> : <EyeOff size={14} />}
             </button>
             <button onClick={eliminar} title="Eliminar"
-              className="p-2 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition-all">
+              className="p-2 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition-all">
               <Trash2 size={14} />
             </button>
           </div>
@@ -797,11 +797,11 @@ function ComunicadoAdminItem({ c, onRefresh }: { c: any; onRefresh: () => void }
           <div className="mt-2 space-y-2 animate-in slide-in-from-top-1 duration-200">
             {/* Reacciones detalladas */}
             {Object.entries(conteos).length > 0 ? (
-              <div className="bg-amber-50/60 border border-amber-100 rounded-xl p-3">
+              <div className="bg-amber-50/60 border border-amber-100 rounded-lg p-3">
                 <p className="text-[10px] font-black text-amber-700 uppercase tracking-widest mb-2">Reacciones</p>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(conteos).sort((a, b) => b[1] - a[1]).map(([emoji, count]) => (
-                    <span key={emoji} className="flex items-center gap-1 bg-white border border-amber-200 px-2.5 py-1 rounded-full text-sm font-bold text-slate-700">
+                    <span key={emoji} className="flex items-center gap-1 bg-white border border-amber-200 px-2.5 py-1 rounded-lg text-sm font-bold text-slate-700">
                       {emoji} <span className="text-[11px] text-slate-500">{count}</span>
                     </span>
                   ))}
@@ -870,13 +870,13 @@ function GestionComunicados() {
   return (
     <div className="space-y-4">
       <button onClick={() => { setShowForm(!showForm); if (showForm) { archivosHook.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
-        className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98]
+        className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-lg text-sm uppercase tracking-widest transition-all active:scale-[0.98]
           ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800"}`}>
         {showForm ? <><X size={15} /> Cancelar</> : <><PlusCircle size={15} /> Nuevo comunicado</>}
       </button>
 
       {showForm && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
           <div className="px-4 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
             <Megaphone size={15} className="text-slate-500" />
             <p className="text-sm font-black text-slate-800">Nuevo comunicado</p>
@@ -886,19 +886,19 @@ function GestionComunicados() {
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Título</label>
               <input value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })}
                 placeholder="Título del comunicado"
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-bold outline-none focus:border-slate-300 focus:bg-white transition-all" required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-lg text-sm font-bold outline-none focus:border-slate-300 focus:bg-white transition-all" required />
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Contenido</label>
               <textarea value={form.cuerpo} onChange={e => setForm({ ...form, cuerpo: e.target.value })} rows={5}
                 placeholder="Escribe el contenido del comunicado..."
-                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl text-sm font-medium outline-none focus:border-slate-300 focus:bg-white transition-all resize-none" required />
+                className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-lg text-sm font-medium outline-none focus:border-slate-300 focus:bg-white transition-all resize-none" required />
             </div>
 
             {/* Adjuntos: cualquier tipo de archivo */}
             <ArchivosUpload hook={archivosHook} label="Adjuntar archivos (imágenes, PDF, Word, Excel y más)" />
 
-            <div className="flex items-center justify-between bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+            <div className="flex items-center justify-between bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
               <div className="flex items-center gap-2">
                 <Bell size={14} className="text-amber-500" />
                 <div>
@@ -914,7 +914,7 @@ function GestionComunicados() {
             </div>
 
             <button type="submit" disabled={guardando}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-xl text-sm uppercase tracking-widest transition-all disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-lg text-sm uppercase tracking-widest transition-all disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
               {guardando
                 ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Publicando..."}</>
                 : <><Send size={14} /> Publicar comunicado</>}
@@ -925,8 +925,8 @@ function GestionComunicados() {
 
       <div className="space-y-3">
         {comunicados.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center">
-            <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <div className="bg-white rounded-lg border border-slate-200 py-14 text-center">
+            <div className="w-14 h-14 bg-slate-50 rounded-lg flex items-center justify-center mx-auto mb-3">
               <Megaphone size={22} className="text-slate-300" />
             </div>
             <p className="text-sm font-black text-slate-300 uppercase tracking-wide">Sin comunicados publicados</p>
@@ -957,8 +957,8 @@ export default function AdminPortal() {
     <div className="max-w-5xl mx-auto space-y-5 pb-8">
 
       {/* ── CABECERA ── */}
-      <div className="bg-slate-900 rounded-2xl px-4 sm:px-6 py-5 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
+      <div className="bg-slate-900 rounded-lg px-4 sm:px-6 py-5 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0">
           <KeyRound size={18} style={{ color: acento }} />
         </div>
         <div className="min-w-0 flex-1">
@@ -966,19 +966,19 @@ export default function AdminPortal() {
           <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Administración del portal público</p>
         </div>
         <a href="/portal" target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[10px] sm:text-xs font-black uppercase tracking-wide flex-shrink-0 transition-all active:scale-95">
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[10px] sm:text-xs font-black uppercase tracking-wide flex-shrink-0 transition-all active:scale-95">
           <ExternalLink size={12} />
           <span className="hidden xs:inline">Ver portal</span>
         </a>
       </div>
 
       {/* ── NAVEGACIÓN — control segmentado, un solo indicador ── */}
-      <div className="flex bg-slate-100 p-1 sm:p-1.5 rounded-2xl gap-1">
+      <div className="flex bg-slate-100 p-1 sm:p-1.5 rounded-lg gap-1">
         {TABS.map(t => {
           const activo = tab === t.id;
           return (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all ${activo ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-500"}`}
+              className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all ${activo ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-500"}`}
             >
               {t.icon}
               <span className="sm:hidden">{t.labelCorto}</span>

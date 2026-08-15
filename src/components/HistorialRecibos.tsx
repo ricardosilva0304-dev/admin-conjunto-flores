@@ -253,19 +253,19 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera */}
             <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-slate-900">
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+                className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
                 aria-label="Cerrar"
               >
                 <X size={18} />
               </button>
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
+                <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
                   {residente.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={20} />}
                 </div>
                 <div className="min-w-0">
@@ -313,7 +313,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                     return (
                       <div
                         key={p.id}
-                        className="bg-white rounded-xl p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
+                        className="bg-white rounded-lg p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
@@ -332,7 +332,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                             <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
                               <Calendar size={10} /> {p.fecha_pago}
                             </p>
-                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
+                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
                               {p.metodo_pago}
                             </span>
                           </div>
@@ -363,7 +363,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
               <button
                 onClick={onClose}
-                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+                className="w-full py-2.5 rounded-lg text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
               >
                 Cerrar
               </button>
@@ -374,9 +374,9 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
         {/* Confirmación de eliminación (reutilizada) */}
         {pagoAEliminar && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-6 space-y-5">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center text-red-500 shrink-0">
+                <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center text-red-500 shrink-0">
                   <AlertTriangle size={24} />
                 </div>
                 <div>
@@ -388,7 +388,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                   </p>
                 </div>
               </div>
-              <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-xs font-bold text-slate-600">
+              <div className="bg-slate-50 rounded-lg p-4 space-y-1.5 text-xs font-bold text-slate-600">
                 <div className="flex justify-between"><span className="text-slate-400">Unidad</span><span>{pagoAEliminar.unidad}</span></div>
                 <div className="flex justify-between"><span className="text-slate-400">Fecha</span><span>{pagoAEliminar.fecha_pago}</span></div>
                 <div className="flex justify-between"><span className="text-slate-400">Monto</span><span className="text-red-500">-${Number(pagoAEliminar.monto_total).toLocaleString("es-CO")}</span></div>
@@ -396,11 +396,11 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setPagoAEliminar(null)} disabled={eliminando}
-                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2">
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black rounded-lg transition-colors flex items-center justify-center gap-2">
                   <X size={14} /> Cancelar
                 </button>
                 <button onClick={confirmarEliminar} disabled={eliminando}
-                  className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
+                  className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
                   {eliminando ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                   {eliminando ? "Eliminando..." : "Sí, eliminar"}
                 </button>
@@ -460,7 +460,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
         {destacar && (
           <span className="absolute left-0 top-0 bottom-0 w-[3px] rounded-r-full" style={{ backgroundColor: acento }} />
         )}
-        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 font-black text-[10.5px] sm:text-[11px] tracking-tight tabular-nums">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 font-black text-[10.5px] sm:text-[11px] tracking-tight tabular-nums">
           {unidadCorta}
         </div>
         <div className="min-w-0 flex-1">
@@ -484,10 +484,10 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
     <div className="max-w-4xl mx-auto space-y-5 pb-20 px-2 md:px-4 font-sans text-slate-800">
 
       {/* ── CABECERA Y FILTROS ── */}
-      <section className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 sticky top-0 z-20 space-y-4">
+      <section className="bg-white p-4 sm:p-5 rounded-lg border border-slate-200 sticky top-0 z-20 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center text-white shrink-0">
               <FileText size={18} />
             </div>
             <div className="min-w-0">
@@ -502,7 +502,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             <input
               type="text"
               placeholder="Buscar unidad, nombre o recibo..."
-              className="w-full bg-slate-50 border border-slate-200 pl-9 pr-3 py-2.5 rounded-xl outline-none focus:bg-white focus:ring-2 transition-all font-semibold text-slate-700 text-[12.5px]"
+              className="w-full bg-slate-50 border border-slate-200 pl-9 pr-3 py-2.5 rounded-lg outline-none focus:bg-white focus:ring-2 transition-all font-semibold text-slate-700 text-[12.5px]"
               style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
               onFocus={e => (e.currentTarget.style.borderColor = hexToRgba(acento, 0.5))}
               onBlur={e => (e.currentTarget.style.borderColor = "")}
@@ -530,7 +530,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
 
       {/* ── LISTA POR TORRE ── */}
       {gruposFiltrados.length === 0 ? (
-        <div className="py-20 text-center bg-white border border-dashed border-slate-200 rounded-2xl">
+        <div className="py-20 text-center bg-white border border-dashed border-slate-200 rounded-lg">
           <FolderOpen className="mx-auto text-slate-200 mb-2" size={36} />
           <p className="text-xs font-black text-slate-300 uppercase tracking-widest">No se encontraron expedientes</p>
         </div>
@@ -550,14 +550,14 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
               </div>
 
               {/* ── Lista de aptos configurados para esta torre/bloque ── */}
-              <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+              <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">
                 {(ESTRUCTURA_TORRES[torre] || []).map((apto: string) => {
                   const key = `${torre}__${apto}`;
                   const grupo = mapaGrupo[key];
                   if (!grupo) {
                     return (
                       <div key={apto} className="flex items-center gap-3 sm:gap-4 px-3.5 sm:px-5 py-3">
-                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-dashed border-slate-200 flex items-center justify-center shrink-0 text-[10px] font-bold text-slate-300 tabular-nums">
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg border border-dashed border-slate-200 flex items-center justify-center shrink-0 text-[10px] font-bold text-slate-300 tabular-nums">
                           T{torreNum}-{apto}
                         </div>
                         <span className="text-[11px] font-semibold text-slate-300">Sin recibos registrados</span>
@@ -575,9 +575,9 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
       {/* ── MODAL CONFIRMACIÓN ELIMINAR ── */}
       {pagoAEliminar && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-6 space-y-5">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center text-red-500 shrink-0">
+              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center text-red-500 shrink-0">
                 <AlertTriangle size={24} />
               </div>
               <div>
@@ -589,7 +589,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                 </p>
               </div>
             </div>
-            <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-xs font-bold text-slate-600">
+            <div className="bg-slate-50 rounded-lg p-4 space-y-1.5 text-xs font-bold text-slate-600">
               <div className="flex justify-between"><span className="text-slate-400">Unidad</span><span>{pagoAEliminar.unidad}</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Fecha</span><span>{pagoAEliminar.fecha_pago}</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Monto</span><span className="text-red-500">-${Number(pagoAEliminar.monto_total).toLocaleString("es-CO")}</span></div>
@@ -597,11 +597,11 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             </div>
             <div className="flex gap-2">
               <button onClick={() => setPagoAEliminar(null)} disabled={eliminando}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2">
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black rounded-lg transition-colors flex items-center justify-center gap-2">
                 <X size={14} /> Cancelar
               </button>
               <button onClick={confirmarEliminar} disabled={eliminando}
-                className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
+                className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
                 {eliminando ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                 {eliminando ? "Eliminando..." : "Sí, eliminar"}
               </button>
@@ -618,20 +618,20 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera — sólida, sin degradado de marca */}
             <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-slate-900">
               <button
                 onClick={() => setUnidadModalId(null)}
-                className="absolute top-4 right-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+                className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
                 aria-label="Cerrar"
               >
                 <X size={18} />
               </button>
 
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
+                <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
                   {grupoModal.info.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={20} />}
                 </div>
                 <div className="min-w-0">
@@ -669,7 +669,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-xl p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
+                      className="bg-white rounded-lg p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
                     >
                       {/* Fila superior: icono + número de recibo + monto */}
                       <div className="flex items-center gap-3">
@@ -693,7 +693,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                           <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
                             <Calendar size={10} /> {p.fecha_pago}
                           </p>
-                          <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
+                          <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
                             {p.metodo_pago}
                           </span>
                         </div>
@@ -724,7 +724,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
               <button
                 onClick={() => setUnidadModalId(null)}
-                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+                className="w-full py-2.5 rounded-lg text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
               >
                 Cerrar
               </button>

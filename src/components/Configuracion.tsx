@@ -769,7 +769,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── HEADER ──────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 bg-white p-4 sm:p-6 rounded-xl border border-slate-200">
+      <div className="flex items-center justify-between gap-3 bg-white p-4 sm:p-6 rounded-lg border border-slate-200">
         <div className="min-w-0">
           <h1 className="text-slate-800 font-bold flex items-center gap-2 text-base sm:text-xl">
             <Settings size={16} className="text-slate-400 flex-shrink-0" />
@@ -791,7 +791,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
         {/* NAV */}
         <nav className="w-full md:w-64 flex-shrink-0 md:sticky md:top-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible no-scrollbar">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible no-scrollbar">
             {TABS.map(t => {
               const activo = tab === t.id;
               return (
@@ -818,7 +818,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
           {tab === "cuenta" && (
             <>
-              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                   <User size={15} className="text-slate-400" />
                   <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Información de la cuenta</span>
@@ -828,7 +828,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="p-4 sm:p-6 space-y-5">
                   <div className="flex items-center gap-4">
                     <div
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
+                      className="w-14 h-14 rounded-lg flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
                       style={{ backgroundColor: colorAcento, boxShadow: `0 10px 20px -8px ${hexToRgba(colorAcento, 0.5)}` }}
                     >
                       {(nombrePerfil || "?").trim().charAt(0).toUpperCase()}
@@ -839,7 +839,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         <Mail size={11} className="flex-shrink-0" /> {correoUsuario || "—"}
                       </p>
                       <span
-                        className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md"
+                        className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-lg"
                         style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
                       >
                         {role === 'contador' ? 'Contador' : 'Administrador'}
@@ -851,7 +851,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <div>
                       <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre para mostrar</label>
                       <input
-                        className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                        className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                         value={nombrePerfil}
                         onChange={(e) => setNombrePerfil(e.target.value)}
                         placeholder="Tu nombre completo"
@@ -861,7 +861,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <div className="flex items-center gap-3 flex-wrap">
                       <button
                         type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
-                        className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
                       >
                         {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                         Guardar nombre
@@ -881,7 +881,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </section>
 
               {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
-              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                   <KeyRound size={15} className="text-slate-400" />
                   <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Seguridad · Cambiar contraseña</span>
@@ -893,7 +893,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <div className="relative mt-1">
                       <input
                         type={showPass1 ? "text" : "password"}
-                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
                         value={nuevaPassword}
                         onChange={(e) => setNuevaPassword(e.target.value)}
                         autoComplete="new-password"
@@ -917,7 +917,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <div className="relative mt-1">
                       <input
                         type={showPass2 ? "text" : "password"}
-                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
                         value={confirmarPassword}
                         onChange={(e) => setConfirmarPassword(e.target.value)}
                         autoComplete="new-password"
@@ -937,7 +937,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   </div>
 
                   {passwordError && (
-                    <p className="text-rose-500 text-[11px] font-bold bg-rose-50 py-2.5 px-3.5 rounded-xl border border-rose-100 leading-relaxed">
+                    <p className="text-rose-500 text-[11px] font-bold bg-rose-50 py-2.5 px-3.5 rounded-lg border border-rose-100 leading-relaxed">
                       {passwordError}
                     </p>
                   )}
@@ -945,7 +945,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="flex items-center gap-3 flex-wrap pt-1">
                     <button
                       type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
-                      className="flex items-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                      className="flex items-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
                     >
                       {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                       Actualizar contraseña
@@ -961,7 +961,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
               {/* ── CERRAR SESIÓN ── */}
               {onLogout && (
-                <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                   <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
@@ -971,7 +971,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     </div>
                     <button
                       onClick={onLogout}
-                      className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-xl text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
+                      className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-lg text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
                     >
                       <LogOut size={13} /> Cerrar sesión
                     </button>
@@ -983,7 +983,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
           {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
           {tab === "general" && (
-            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                 <Building2 size={15} className="text-slate-400" />
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Datos del Conjunto</span>
@@ -992,7 +992,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
                 {/* Logo */}
                 <div className="flex flex-col items-center gap-3 flex-shrink-0">
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative">
                     {subiendoLogo ? (
                       <Loader2 className="animate-spin text-slate-300" size={24} />
                     ) : (
@@ -1029,7 +1029,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="sm:col-span-2">
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.nombre_conjunto}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
                       placeholder="Agrupación Residencial El Parque de las Flores PH"
@@ -1038,7 +1038,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div>
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.nit}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
                       placeholder="832.011.421-3"
@@ -1047,7 +1047,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div>
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.ciudad}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
                       placeholder="Soacha, Cundinamarca"
@@ -1056,7 +1056,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="sm:col-span-2">
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.direccion}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
                       placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
@@ -1065,7 +1065,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div>
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
                     <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.telefono}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
                       placeholder="3XX XXX XXXX"
@@ -1075,7 +1075,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
                     <input
                       type="email"
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
                       value={datosConjunto.email}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
                       placeholder="administracion@conjunto.com"
@@ -1085,7 +1085,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
                     <textarea
                       rows={2}
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
                       value={datosConjunto.texto_pie_recibo}
                       onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
                       placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
@@ -1095,7 +1095,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                     <button
                       type="submit" disabled={guardandoDatos || role === 'contador'}
-                      className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 bg-[var(--accent)] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
                     >
                       {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                       Guardar Datos
@@ -1113,7 +1113,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
           {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
           {tab === "apariencia" && (
-            <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
               <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                 <Palette size={15} className="text-slate-400" />
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Apariencia</span>
@@ -1172,9 +1172,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   </div>
                 </div>
                 {/* Vista previa */}
-                <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-xl p-3 flex flex-col gap-1.5 h-fit">
+                <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-lg p-3 flex flex-col gap-1.5 h-fit">
                   <div className="flex items-center gap-2 px-2 py-1.5">
-                    <div className="w-6 h-6 rounded-md flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
+                    <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
                       <Sparkles size={12} className="text-black" />
                     </div>
                     <span className="text-white text-[10px] font-black">ADMIN</span>
@@ -1197,7 +1197,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {tab === "estructura" && (
             <>
               {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
-              <section className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
+              <section className="bg-white p-5 sm:p-6 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
                 <div className="flex-1 space-y-1">
                   <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
                     <Hash size={16} className="text-slate-400 flex-shrink-0" /> Formato de Unidad
@@ -1206,7 +1206,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
                   </p>
                 </div>
-                <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 w-full sm:w-auto">
+                <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 w-full sm:w-auto">
                   {(["guion", "junto"] as FormatoUnidad[]).map(f => (
                     <button
                       key={f} type="button" disabled={role === 'contador'}
@@ -1226,7 +1226,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </section>
 
               {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
-              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <LayoutGrid size={15} className="text-slate-400" />
@@ -1244,12 +1244,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       onChange={(e) => setNuevaTorre(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
                       placeholder="Ej: Torre 9, Bloque A, Casa..."
-                      className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-xl text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                      className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-lg text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
                     />
                     <button
                       type="button" disabled={role === 'contador'}
                       onClick={agregarTorre}
-                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-xl hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
+                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
                     >
                       <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
                     </button>
@@ -1260,7 +1260,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     {Object.keys(torres).map(torre => {
                       const expandida = torreExpandida === torre;
                       return (
-                        <div key={torre} className="border border-slate-100 rounded-xl overflow-hidden">
+                        <div key={torre} className="border border-slate-100 rounded-lg overflow-hidden">
                           <div className="flex items-center gap-2 p-3 bg-slate-50/60">
                             <button
                               type="button"
@@ -1353,7 +1353,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                               </div>
 
                               {showGenerador === torre && (
-                                <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
+                                <div className="flex flex-wrap items-end gap-3 rounded-lg p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
                                   <div>
                                     <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
                                     <input
@@ -1388,7 +1388,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     })}
                   </div>
 
-                  <div className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 text-slate-400">
+                  <div className="flex items-start gap-2 bg-slate-50 rounded-lg p-3 text-slate-400">
                     <Info size={13} className="flex-shrink-0 mt-0.5" />
                     <p className="text-[10px] leading-relaxed">
                       Estos son los mismos nombres y apartamentos que aparecen en los formularios de Residentes, Documentos y
@@ -1405,7 +1405,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {tab === "cobranza" && (
             <>
               {/* ── CATÁLOGO ─────────────────────────────────────────── */}
-              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
                 <div className="p-3 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
                     <Wallet size={15} className="text-slate-400" />
@@ -1497,12 +1497,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </div>
 
               {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
-              <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 {/* Encabezado tipo "hero": icono, descripción legal y el switch de activación */}
                 <div className="relative overflow-hidden bg-gradient-to-br from-rose-50 via-white to-white p-5 sm:p-7 border-b border-slate-100">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                     <div className="flex items-start gap-4 flex-1 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-lg bg-rose-100 flex items-center justify-center shrink-0">
                         <Percent size={22} className="text-rose-600" />
                       </div>
                       <div className="space-y-1.5 min-w-0">
@@ -1534,10 +1534,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   {/* Mini-resumen: cuántas tasas hay y cuál es la más reciente */}
                   {cobroInteresesActivo && tasasHistorico.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 mt-5">
-                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
                         <CalendarClock size={12} className="text-slate-400" /> {tasasHistorico.length} tasa{tasasHistorico.length !== 1 ? "s" : ""} registrada{tasasHistorico.length !== 1 ? "s" : ""}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
                         Última: {mesLabelLargo(tasasHistorico[0].mes)} · {Number(tasasHistorico[0].tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.
                       </span>
                     </div>
@@ -1557,7 +1557,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <>
                     {/* Banner: avisa si falta registrar la tasa del mes en curso */}
                     {!tasasHistorico.some(t => t.mes === mesColStr()) && (
-                      <div className="mx-4 sm:mx-6 mt-4 sm:mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5">
+                      <div className="mx-4 sm:mx-6 mt-4 sm:mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-3 sm:px-4 sm:py-3.5">
                         <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <p className="text-amber-800 text-[11px] sm:text-xs font-black uppercase tracking-tight leading-snug">
@@ -1572,7 +1572,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
                     {/* Formulario: agregar/editar tasa de un mes */}
                     <form onSubmit={guardarTasaMes} className="p-4 sm:p-6">
-                      <div className="bg-slate-50/70 border border-slate-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                      <div className="bg-slate-50/70 border border-slate-100 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
                         <div className="flex-1 space-y-1">
                           <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Mes</label>
                           <div className="relative">
@@ -1580,7 +1580,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             <input
                               type="month" value={nuevaTasaMes} disabled={role === 'contador'}
                               onChange={e => setNuevaTasaMes(e.target.value)}
-                              className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:border-rose-300 transition-all"
+                              className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-lg outline-none font-bold text-slate-800 text-sm focus:border-rose-300 transition-all"
                             />
                           </div>
                         </div>
@@ -1593,14 +1593,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                               placeholder="Ej: 28.79"
                               value={nuevaTasaValor}
                               onChange={e => setNuevaTasaValor(e.target.value)}
-                              className="w-full bg-white border border-slate-200 p-3 pl-8 rounded-xl outline-none font-black text-slate-800 text-sm focus:border-rose-300 transition-all tabular-nums"
+                              className="w-full bg-white border border-slate-200 p-3 pl-8 rounded-lg outline-none font-black text-slate-800 text-sm focus:border-rose-300 transition-all tabular-nums"
                             />
                           </div>
                         </div>
                         <button
                           type="submit"
                           disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
-                          className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
+                          className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-lg text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
                         >
                           {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
                         </button>
@@ -1652,7 +1652,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {tab === "respaldo" && (
             <>
               {/* ── EXPORTAR ─────────────────────────────────────────── */}
-              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                   <Download size={15} className="text-slate-400" />
                   <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Exportar Configuración</span>
@@ -1678,7 +1678,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     type="button"
                     onClick={exportarConfiguracion}
                     disabled={exportando}
-                    className="flex-shrink-0 flex items-center justify-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                    className="flex-shrink-0 flex items-center justify-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-50"
                   >
                     {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                     {exportando ? "Generando…" : "Descargar copia"}
@@ -1687,7 +1687,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </section>
 
               {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
-              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                   <RotateCcw size={15} className="text-slate-400" />
                   <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Restaurar desde una Copia</span>
@@ -1695,7 +1695,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
                 <div className="p-4 sm:p-6 space-y-5">
                   {role === 'contador' ? (
-                    <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
+                    <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-lg p-3 text-xs font-semibold">
                       <ShieldAlert size={16} className="flex-shrink-0" />
                       Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
                     </p>
@@ -1721,7 +1721,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         type="button"
                         disabled={role === 'contador'}
                         onClick={() => backupFileInputRef.current?.click()}
-                        className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                        className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-lg hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
                       >
                         <Upload size={14} /> Elegir archivo de respaldo (.json)
                       </button>
@@ -1729,20 +1729,20 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   )}
 
                   {errorRespaldo && (
-                    <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
+                    <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-lg p-3 text-xs font-semibold">
                       <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
                     </p>
                   )}
 
                   {restauroOk && !respaldoPreview && (
-                    <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
+                    <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-lg p-3 text-xs font-semibold">
                       <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
                     </p>
                   )}
 
                   {/* ── VISTA PREVIA DEL RESPALDO ── */}
                   {respaldoPreview && (
-                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="border border-slate-200 rounded-lg overflow-hidden">
                       <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
                         <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
                         <div className="min-w-0">
@@ -1821,7 +1821,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                               type="button"
                               onClick={confirmarRestauracion}
                               disabled={!confirmoRiesgoRestaurar || restaurando}
-                              className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                               {restaurando ? "Restaurando…" : "Restaurar esta copia"}
@@ -1830,7 +1830,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                               type="button"
                               onClick={cancelarRestauracion}
                               disabled={restaurando}
-                              className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
+                              className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
                             >
                               Cancelar
                             </button>
@@ -1850,7 +1850,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       {/* ── MODAL ────────────────────────────────────────────── */}
       {showModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-[110] animate-in fade-in duration-200">
-          <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+          <div className="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <form onSubmit={guardarConcepto} className="p-5 sm:p-8">
 
               <div className="flex justify-between items-center mb-6 sm:mb-10">
@@ -1871,7 +1871,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div>
                   <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre Concepto</label>
                   <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold uppercase text-sm mt-1"
+                    className="w-full bg-slate-50 border border-slate-100 p-3.5 sm:p-4 rounded-lg outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold uppercase text-sm mt-1"
                     value={nuevo.nombre}
                     onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })}
                     required placeholder="EJ: ADMINISTRACIÓN"
@@ -1880,7 +1880,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
                 <div>
                   <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Modalidad de cobro</label>
-                  <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 mt-1">
+                  <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 mt-1">
                     {['No', 'Si'].map(opt => (
                       <button
                         key={opt} type="button"
@@ -1902,7 +1902,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       <label className="text-slate-400 text-[8px] font-black uppercase ml-1">{item.t}</label>
                       <input
                         type="number" inputMode="numeric"
-                        className={`w-full bg-slate-50 p-3 sm:p-4 rounded-xl font-bold outline-none border border-slate-100 tabular-nums text-sm ${item.f === 'm1' ? 'focus:border-[var(--accent)]' : 'focus:border-rose-500'}`}
+                        className={`w-full bg-slate-50 p-3 sm:p-4 rounded-lg font-bold outline-none border border-slate-100 tabular-nums text-sm ${item.f === 'm1' ? 'focus:border-[var(--accent)]' : 'focus:border-rose-500'}`}
                         value={nuevo[item.f as keyof typeof nuevo]}
                         onChange={(e) => setNuevo({ ...nuevo, [item.f]: e.target.value })}
                         required
@@ -1932,13 +1932,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="flex gap-2 sm:gap-3 pt-2">
                   <button
                     type="submit"
-                    className="flex-1 bg-[var(--accent)] text-white font-black py-3.5 sm:py-4 rounded-xl text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all"
+                    className="flex-1 bg-[var(--accent)] text-white font-black py-3.5 sm:py-4 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all"
                   >
                     Guardar Datos
                   </button>
                   <button
                     type="button" onClick={() => setShowModal(false)}
-                    className="px-5 sm:px-6 bg-slate-50 text-slate-500 font-bold py-3.5 sm:py-4 rounded-xl text-xs uppercase"
+                    className="px-5 sm:px-6 bg-slate-50 text-slate-500 font-bold py-3.5 sm:py-4 rounded-lg text-xs uppercase"
                   >
                     Cerrar
                   </button>

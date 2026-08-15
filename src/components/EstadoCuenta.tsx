@@ -117,12 +117,12 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
 
       {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
       <div
-        className="no-print w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-2xl shadow-2xl sticky top-0 z-10"
+        className="no-print w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-lg shadow-2xl sticky top-0 z-10"
         style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Wallet size={17} />
@@ -137,14 +137,14 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
         <div className="flex gap-2 flex-shrink-0">
           <button
             onClick={handlePrint}
-            className="text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs"
+            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Printer size={13} />
             <span className="hidden sm:inline">IMPRIMIR REPORTE</span>
             <span className="sm:hidden">Imprimir</span>
           </button>
-          <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-xl transition-all">
+          <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all">
             <X size={20} />
           </button>
         </div>

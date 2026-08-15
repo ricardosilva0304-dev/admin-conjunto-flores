@@ -176,13 +176,13 @@ function ReciboModal({ pago, residente, onClose }: { pago: Pago; residente: any;
 
   return createPortal(
     <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-[800] flex flex-col items-center overflow-y-auto p-3 sm:p-6">
-      <div className="w-full max-w-4xl bg-[#111823] border border-white/10 p-3 rounded-2xl mb-4 flex justify-between items-center shadow-2xl sticky top-0 z-10">
+      <div className="w-full max-w-4xl bg-[#111823] border border-white/10 p-3 rounded-lg mb-4 flex justify-between items-center shadow-2xl sticky top-0 z-10">
         <button onClick={handleGuardarPDF} disabled={guardando}
-          className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-3 rounded-xl font-black text-sm uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
+          className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-3 rounded-lg font-black text-sm uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
           {guardando ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
           {guardando ? "Generando..." : "Descargar PDF"}
         </button>
-        <button onClick={onClose} className="p-3 bg-white/5 text-slate-400 hover:text-rose-400 rounded-xl transition-all"><X size={20} /></button>
+        <button onClick={onClose} className="p-3 bg-white/5 text-slate-400 hover:text-rose-400 rounded-lg transition-all"><X size={20} /></button>
       </div>
       <div ref={printRef} className="w-full max-w-4xl bg-white shadow-2xl mb-10 overflow-hidden" style={{ borderRadius: 0 }}>
         <ReciboParaPDF datos={datos} config={config} />
@@ -290,9 +290,9 @@ export default function PortalEstadoCuenta() {
 
       {/* ── BANNER ESTADO ── */}
       {esPazYSalvo ? (
-        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-900/30">
+        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-900/30">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+            <div className="w-14 h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
               <BadgeCheck size={30} className="text-white" />
             </div>
             <div>
@@ -303,9 +303,9 @@ export default function PortalEstadoCuenta() {
           </div>
         </div>
       ) : (
-        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-rose-500 to-rose-700 p-5 text-white shadow-lg shadow-rose-900/30">
+        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-rose-500 to-rose-700 p-5 text-white shadow-lg shadow-rose-900/30">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+            <div className="w-14 h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
               <AlertTriangle size={28} className="text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -313,7 +313,7 @@ export default function PortalEstadoCuenta() {
               <h2 className="text-2xl font-black leading-tight">Tienes deudas activas</h2>
               <p className="text-white/80 text-base mt-0.5">Revisa las obligaciones abajo para ponerte al día.</p>
             </div>
-            <div className="flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-2xl px-4 py-3 text-center">
+            <div className="flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-lg px-4 py-3 text-center">
               <p className="text-white/70 text-xs font-bold uppercase tracking-wider">Total</p>
               <p className="text-2xl font-black tabular-nums">${totalDeuda.toLocaleString("es-CO")}</p>
             </div>
@@ -323,25 +323,25 @@ export default function PortalEstadoCuenta() {
 
       {/* ── INFO PAGO ── */}
       {!esPazYSalvo && (
-        <div className="bg-blue-500/10 border border-blue-500/25 rounded-3xl p-4 space-y-3">
+        <div className="bg-blue-500/10 border border-blue-500/25 rounded-lg p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Banknote size={18} className="text-blue-400 flex-shrink-0" />
             <p className="text-base font-black text-blue-200">¿Cómo pagar?</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-blue-200">
-            <div className="bg-[#0a0e14] rounded-2xl p-3.5 border border-blue-500/20">
+            <div className="bg-[#0a0e14] rounded-lg p-3.5 border border-blue-500/20">
               <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Banco</p>
               <p className="font-bold">Banco Caja Social</p>
               <p className="font-bold">Cta. Ahorros <span className="font-black">24511819298</span></p>
             </div>
-            <div className="bg-[#0a0e14] rounded-2xl p-3.5 border border-blue-500/20">
+            <div className="bg-[#0a0e14] rounded-lg p-3.5 border border-blue-500/20">
               <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Referencia</p>
               <p className="font-bold">Convenio <span className="font-black">15939402</span></p>
               <p className="font-bold">Ref: Tu torre + apartamento</p>
             </div>
           </div>
           {dia <= 10 && (
-            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-3.5 py-2.5">
+            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3.5 py-2.5">
               <CreditCard size={15} className="text-emerald-400" />
               <p className="text-sm font-bold text-emerald-300">Estás en período de descuento (días 1–10) ✓</p>
             </div>
@@ -351,11 +351,11 @@ export default function PortalEstadoCuenta() {
 
       {/* ── OBLIGACIONES PENDIENTES ── */}
       {deudas.length > 0 && (
-        <div className="bg-[#111823] rounded-3xl border border-white/10 overflow-hidden">
+        <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
           <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
             <TrendingDown size={17} className="text-rose-400" />
             <h3 className="text-base font-black text-white flex-1">Obligaciones pendientes</h3>
-            <span className="bg-rose-500/15 text-rose-400 text-xs font-black px-2.5 py-1 rounded-full">{deudas.length}</span>
+            <span className="bg-rose-500/15 text-rose-400 text-xs font-black px-2.5 py-1 rounded-lg">{deudas.length}</span>
           </div>
           <div className="divide-y divide-white/5">
             {deudas.map((d) => {
@@ -363,7 +363,7 @@ export default function PortalEstadoCuenta() {
               const descuento = dia <= 10 && valorHoy < Number(d.monto_original);
               return (
                 <div key={d.id} className="px-4 py-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-rose-500/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-rose-500/10 flex items-center justify-center flex-shrink-0">
                     <Receipt size={17} className="text-rose-400" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -389,7 +389,7 @@ export default function PortalEstadoCuenta() {
 
       {/* Paz y salvo sin deudas */}
       {esPazYSalvo && (
-        <div className="bg-[#111823] rounded-3xl border border-white/10 p-6 text-center">
+        <div className="bg-[#111823] rounded-lg border border-white/10 p-6 text-center">
           <CheckCircle2 size={36} className="text-emerald-400 mx-auto mb-2.5" />
           <p className="font-black text-slate-100 text-base">Sin obligaciones pendientes</p>
           <p className="text-sm text-slate-500 mt-1.5">
@@ -399,19 +399,19 @@ export default function PortalEstadoCuenta() {
       )}
 
       {/* ── HISTORIAL DE PAGOS ── */}
-      <div className="bg-[#111823] rounded-3xl border border-white/10 overflow-hidden">
+      <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
         <div className="w-full px-4 py-4 flex items-center gap-3">
           <button onClick={() => setHistorialAbierto(!historialAbierto)}
             className="flex-1 min-w-0 flex items-center gap-3 text-left hover:opacity-80 transition-opacity">
-            <div className="w-10 h-10 rounded-2xl bg-white/5 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
               <Receipt size={17} className="text-slate-400" />
             </div>
             <span className="text-base font-black text-white flex-1 truncate">Historial de pagos</span>
-            <span className="text-sm font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-full flex-shrink-0">{pagos.length}</span>
+            <span className="text-sm font-bold text-slate-400 bg-white/5 px-2.5 py-1 rounded-lg flex-shrink-0">{pagos.length}</span>
           </button>
           <button onClick={() => setMostrarHistorialAnual(true)}
             title="Ver historial anual e imprimir"
-            className="p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 flex-shrink-0">
+            className="p-3 rounded-lg bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 flex-shrink-0">
             <History size={18} />
           </button>
           <button onClick={() => setHistorialAbierto(!historialAbierto)}
@@ -433,7 +433,7 @@ export default function PortalEstadoCuenta() {
                   const fecha = new Date(p.fecha_pago + "T12:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
                   return (
                     <div key={p.id} className="px-4 py-4 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                         <Receipt size={17} className="text-emerald-400" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -443,7 +443,7 @@ export default function PortalEstadoCuenta() {
                       <p className="text-base font-black text-emerald-400 tabular-nums flex-shrink-0">${Number(p.monto_total).toLocaleString("es-CO")}</p>
                       <button onClick={() => descargarPDF(p)}
                         disabled={descargando === p.id}
-                        className="ml-1 flex-shrink-0 p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 disabled:opacity-50"
+                        className="ml-1 flex-shrink-0 p-3 rounded-lg bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 text-slate-400 transition-all active:scale-95 border border-white/5 disabled:opacity-50"
                         title="Descargar recibo PDF">
                         {descargando === p.id
                           ? <Loader2 size={16} className="animate-spin" />

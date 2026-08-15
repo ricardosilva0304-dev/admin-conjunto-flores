@@ -66,7 +66,7 @@ export default function PortalPage() {
       <div className="w-full max-w-[400px] relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-3xl shadow-2xl shadow-emerald-500/40 mb-5">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-lg shadow-2xl shadow-emerald-500/40 mb-5">
             <Flower2 className="text-white" size={38} strokeWidth={2} />
           </div>
           <h1 className="text-[28px] font-black text-white tracking-tight leading-none">Portal Residentes</h1>
@@ -74,7 +74,7 @@ export default function PortalPage() {
         </div>
 
         {/* Card */}
-        <div className="bg-[#111823] rounded-3xl shadow-2xl shadow-black/50 border border-white/10 overflow-hidden">
+        <div className="bg-[#111823] rounded-lg shadow-2xl shadow-black/50 border border-white/10 overflow-hidden">
           {/* Banner superior */}
           <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5">
             <p className="text-white/70 text-xs font-bold uppercase tracking-widest">Acceso seguro</p>
@@ -96,7 +96,7 @@ export default function PortalPage() {
                   autoFocus
                   inputMode="text"
                   onChange={(e) => setPin(e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase())}
-                  className="w-full bg-[#0a0e14] border-2 border-slate-700 text-white font-black text-2xl tracking-[0.4em] p-4 pr-14 rounded-2xl outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-lg placeholder:text-slate-600"
+                  className="w-full bg-[#0a0e14] border-2 border-slate-700 text-white font-black text-2xl tracking-[0.4em] p-4 pr-14 rounded-lg outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-lg placeholder:text-slate-600"
                   required
                 />
                 <button
@@ -116,7 +116,7 @@ export default function PortalPage() {
 
             {/* Error */}
             {error && (
-              <div className="flex items-start gap-3 bg-rose-500/10 border border-rose-500/30 p-4 rounded-2xl">
+              <div className="flex items-start gap-3 bg-rose-500/10 border border-rose-500/30 p-4 rounded-lg">
                 <AlertCircle size={18} className="text-rose-400 flex-shrink-0 mt-0.5" />
                 <p className="text-rose-300 text-sm font-medium leading-snug">{error}</p>
               </div>
@@ -126,7 +126,7 @@ export default function PortalPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-white font-black py-5 rounded-2xl text-base uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+              className="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-white font-black py-5 rounded-lg text-base uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
             >
               {loading ? <><Loader2 className="animate-spin" size={20} /> Verificando...</> : "Ingresar al portal"}
             </button>

@@ -176,7 +176,7 @@ export default function App() {
           {/* MARCA */}
           <div className="flex flex-col items-center mb-8 sm:mb-10">
             <div
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 flex-shrink-0"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg sm:rounded-lg flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 flex-shrink-0"
               style={{
                 background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.55)})`,
                 boxShadow: `0 20px 45px -12px ${hexToRgba(acento, 0.4)}`,
@@ -193,7 +193,7 @@ export default function App() {
           </div>
 
           {/* TARJETA DE ACCESO */}
-          <div className="bg-zinc-900/50 backdrop-blur-2xl border border-white/[0.06] p-6 sm:p-10 rounded-[2rem] sm:rounded-[3rem] shadow-2xl">
+          <div className="bg-zinc-900/50 backdrop-blur-2xl border border-white/[0.06] p-6 sm:p-10 rounded-lg sm:rounded-lg shadow-2xl">
             <form onSubmit={handleLogin} className="space-y-5 sm:space-y-6">
               <div className="space-y-2">
                 <label className="text-zinc-500 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ml-1.5">
@@ -210,7 +210,7 @@ export default function App() {
                     autoComplete="email"
                     placeholder="usuario@correo.com"
                     value={correo}
-                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
+                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-4 py-3.5 sm:py-4 rounded-lg outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
                     style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
                     onChange={(e) => setCorreo(e.target.value)}
                   />
@@ -232,7 +232,7 @@ export default function App() {
                     autoComplete="current-password"
                     placeholder="••••••••"
                     value={password}
-                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
+                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-12 py-3.5 sm:py-4 rounded-lg outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
                     style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -249,7 +249,7 @@ export default function App() {
               </div>
 
               {error && (
-                <p className="text-rose-400 text-center text-[11px] font-black bg-rose-500/10 py-3.5 sm:py-4 rounded-2xl border border-rose-500/10 leading-relaxed px-3">
+                <p className="text-rose-400 text-center text-[11px] font-black bg-rose-500/10 py-3.5 sm:py-4 rounded-lg border border-rose-500/10 leading-relaxed px-3">
                   {error}
                 </p>
               )}
@@ -257,7 +257,7 @@ export default function App() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full text-black font-black py-4 sm:py-5 rounded-2xl transition-all shadow-xl active:scale-95 disabled:opacity-40 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+                className="w-full text-black font-black py-4 sm:py-5 rounded-lg transition-all shadow-xl active:scale-95 disabled:opacity-40 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
                 style={{ backgroundColor: acento, boxShadow: `0 20px 35px -12px ${hexToRgba(acento, 0.45)}` }}
               >
                 {loading ? <Loader2 className="animate-spin" size={16} /> : <>Iniciar Gestión <ShieldCheck size={15} /></>}
@@ -302,13 +302,13 @@ export default function App() {
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="md:hidden flex-shrink-0 p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-xl active:scale-95 transition-all"
+                className="md:hidden flex-shrink-0 p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg active:scale-95 transition-all"
               >
                 <Menu size={18} strokeWidth={2.5} />
               </button>
 
               <div
-                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-xl items-center justify-center flex-shrink-0"
+                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-lg items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: "rgba(255,255,255,0.1)", color: config.colorAcento }}
               >
                 {currentMeta.icon}

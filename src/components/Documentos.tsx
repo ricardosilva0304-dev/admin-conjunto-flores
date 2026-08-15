@@ -220,7 +220,7 @@ export default function Documentos({ role }: { role?: string }) {
 
             {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
             <div
-                className="relative overflow-hidden rounded-3xl p-5 sm:p-7"
+                className="relative overflow-hidden rounded-lg p-5 sm:p-7"
                 style={{ background: `linear-gradient(135deg, #0f172a 0%, #0f172a 55%, ${hexToRgba(acento, 0.55)} 150%)` }}
             >
                 <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full blur-3xl opacity-30" style={{ backgroundColor: acento }} />
@@ -229,7 +229,7 @@ export default function Documentos({ role }: { role?: string }) {
                 </div>
                 <div className="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
                     <div>
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest mb-3" style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest mb-3" style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
                             <Sparkles size={11} /> Plataforma de gestión
                         </div>
                         <h1 className="text-white font-black text-xl sm:text-2xl leading-tight">Documentos oficiales</h1>
@@ -240,15 +240,15 @@ export default function Documentos({ role }: { role?: string }) {
 
                     {/* Estadísticas */}
                     <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
                             <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Total</p>
                             <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalDocs}</p>
                         </div>
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
                             <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Multas</p>
                             <p className="text-lg sm:text-2xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
                         </div>
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
                             <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Paz y Salvo</p>
                             <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalPaz}</p>
                         </div>
@@ -270,14 +270,14 @@ export default function Documentos({ role }: { role?: string }) {
                             <button
                                 key={p.id}
                                 onClick={() => abrirFormulario(p.id)}
-                                className="group relative text-left bg-white border border-slate-100 rounded-2xl p-5 pt-6 shadow-sm hover:shadow-lg transition-all active:scale-[0.98] overflow-hidden"
+                                className="group relative text-left bg-white border border-slate-100 rounded-lg p-5 pt-6 shadow-sm hover:shadow-lg transition-all active:scale-[0.98] overflow-hidden"
                                 onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.35); }}
                                 onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
                             >
                                 <div className="absolute top-0 left-0 right-0 h-1" style={{ backgroundColor: acento }} />
                                 <div className="flex items-start gap-4">
                                     <div
-                                        className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-all"
+                                        className="w-13 h-13 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center shrink-0 transition-all"
                                         style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
                                     >
                                         {p.icono}
@@ -297,8 +297,8 @@ export default function Documentos({ role }: { role?: string }) {
                         ))}
 
                         {/* Tarjeta "próximamente" */}
-                        <div className="text-left bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl p-5 flex items-center gap-4 opacity-50">
-                            <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center shrink-0">
+                        <div className="text-left bg-slate-50/50 border border-dashed border-slate-200 rounded-lg p-5 flex items-center gap-4 opacity-50">
+                            <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-lg flex items-center justify-center shrink-0">
                                 <Plus size={22} />
                             </div>
                             <div>
@@ -319,7 +319,7 @@ export default function Documentos({ role }: { role?: string }) {
                     </h2>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div className="bg-white rounded-lg border border-slate-100 shadow-sm overflow-hidden">
                     {/* Buscador + filtros por tipo */}
                     <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-3">
                         <div className="relative w-full">
@@ -329,10 +329,10 @@ export default function Documentos({ role }: { role?: string }) {
                                 placeholder="Buscar por residente, torre, motivo…"
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2.5 text-[11px] bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-[var(--accent)] focus:bg-white transition font-semibold text-slate-700"
+                                className="w-full pl-9 pr-4 py-2.5 text-[11px] bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-[var(--accent)] focus:bg-white transition font-semibold text-slate-700"
                             />
                         </div>
-                        <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-xl p-1">
+                        <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-1">
                             {[
                                 { key: "TODOS", label: "Todos" },
                                 { key: "multa_mascota", label: "Multa Mascota" },
@@ -465,7 +465,7 @@ export default function Documentos({ role }: { role?: string }) {
                                         <div className="flex items-center gap-2 pt-1">
                                             <button
                                                 onClick={() => setVistaPrevia(doc)}
-                                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors"
+                                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors"
                                                 style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
                                             >
                                                 <Eye size={13} /> Ver / Imprimir
@@ -473,7 +473,7 @@ export default function Documentos({ role }: { role?: string }) {
                                             {soloAdmin && (
                                                 <button
                                                     onClick={() => eliminarDocumento(doc.id)}
-                                                    className="p-2.5 rounded-xl bg-rose-50 text-rose-400"
+                                                    className="p-2.5 rounded-lg bg-rose-50 text-rose-400"
                                                     title="Eliminar"
                                                 >
                                                     <Trash2 size={14} />
@@ -491,12 +491,12 @@ export default function Documentos({ role }: { role?: string }) {
             {/* ══ MODAL: FORMULARIO ═════════════════════════════════════════════════ */}
             {plantillaActiva && (
                 <div className="fixed inset-0 bg-[#0a0c0e]/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg border border-slate-100 animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto">
+                    <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg border border-slate-100 animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto">
 
                         {/* Header modal */}
-                        <div className="flex items-center justify-between px-7 pt-7 pb-5 border-b border-slate-100 sticky top-0 bg-white rounded-t-3xl z-10">
+                        <div className="flex items-center justify-between px-7 pt-7 pb-5 border-b border-slate-100 sticky top-0 bg-white rounded-t-lg z-10">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
                                     {plantillaInfo?.icono}
                                 </div>
                                 <div>
@@ -504,7 +504,7 @@ export default function Documentos({ role }: { role?: string }) {
                                     <p className="text-[10px] text-slate-400 font-semibold">Completa los datos del documento</p>
                                 </div>
                             </div>
-                            <button onClick={() => setPlantillaActiva(null)} className="p-2 hover:bg-slate-50 rounded-xl text-slate-300 transition-colors">
+                            <button onClick={() => setPlantillaActiva(null)} className="p-2 hover:bg-slate-50 rounded-lg text-slate-300 transition-colors">
                                 <X size={20} />
                             </button>
                         </div>
@@ -517,20 +517,20 @@ export default function Documentos({ role }: { role?: string }) {
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Fecha</label>
                                         <input type="text" value={form.fecha}
                                             onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
                                     </div>
                                     <div>
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Hora</label>
                                         <input type="text" value={form.hora}
                                             onChange={(e) => setForm({ ...form, hora: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Torre</label>
                                         <select value={form.torre} onChange={(e) => setForm({ ...form, torre: e.target.value, apartamento: "" })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
                                             <option value="">Seleccionar</option>
                                             {Object.keys(ESTRUCTURA_TORRES).map((t) => <option key={t} value={t}>{t}</option>)}
                                         </select>
@@ -538,7 +538,7 @@ export default function Documentos({ role }: { role?: string }) {
                                     <div>
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Apartamento</label>
                                         <select value={form.apartamento} onChange={(e) => setForm({ ...form, apartamento: e.target.value })} disabled={!form.torre}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
                                             <option value="">Seleccionar</option>
                                             {(ESTRUCTURA_TORRES[form.torre] || []).map((a) => <option key={a} value={a}>{a}</option>)}
                                         </select>
@@ -549,13 +549,13 @@ export default function Documentos({ role }: { role?: string }) {
                                     <input type="text" value={form.residente}
                                         onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
                                         placeholder="Ej: JUAN CARLOS GÓMEZ"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
                                 </div>
                                 <div>
                                     <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Motivo de la multa</label>
                                     <textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })}
                                         placeholder="Describe el motivo de la multa..." rows={3}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition resize-none" />
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition resize-none" />
                                 </div>
                             </div>
                         )}
@@ -568,20 +568,20 @@ export default function Documentos({ role }: { role?: string }) {
                                     <input type="text" value={form.residente}
                                         onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
                                         placeholder="Ej: JUAN CARLOS GÓMEZ"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
                                 </div>
                                 <div>
                                     <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Número de cédula</label>
                                     <input type="text" value={form.motivo}
                                         onChange={(e) => setForm({ ...form, motivo: e.target.value })}
                                         placeholder="Ej: 1.234.567.890"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Torre</label>
                                         <select value={form.torre} onChange={(e) => setForm({ ...form, torre: e.target.value, apartamento: "" })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
                                             <option value="">Seleccionar</option>
                                             {Object.keys(ESTRUCTURA_TORRES).map((t) => <option key={t} value={t}>{t}</option>)}
                                         </select>
@@ -589,7 +589,7 @@ export default function Documentos({ role }: { role?: string }) {
                                     <div>
                                         <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Apartamento</label>
                                         <select value={form.apartamento} onChange={(e) => setForm({ ...form, apartamento: e.target.value })} disabled={!form.torre}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
                                             <option value="">Seleccionar</option>
                                             {(ESTRUCTURA_TORRES[form.torre] || []).map((a) => <option key={a} value={a}>{a}</option>)}
                                         </select>
@@ -599,14 +599,14 @@ export default function Documentos({ role }: { role?: string }) {
                                     <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Período certificado (hasta)</label>
                                     <input type="text" value={form.hora}
                                         onChange={(e) => setForm({ ...form, hora: e.target.value })}
-                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
+                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
                                     <p className="text-[9px] text-slate-400 ml-1 mt-1">Auto-calculado · editable si es necesario</p>
                                 </div>
                                 <div>
                                     <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Cuota de administración</label>
                                     <input type="text" value={form.fecha}
                                         onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-xl px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
+                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
                                     <p className="text-[9px] text-slate-400 ml-1 mt-1">Pre-llenado · editable si cambia el valor</p>
                                 </div>
                             </div>
@@ -614,18 +614,18 @@ export default function Documentos({ role }: { role?: string }) {
 
                         {error && (
                             <div className="px-7 pb-2">
-                                <p className="text-rose-500 text-center text-[10px] font-black bg-rose-50 py-3 rounded-xl border border-rose-100">{error}</p>
+                                <p className="text-rose-500 text-center text-[10px] font-black bg-rose-50 py-3 rounded-lg border border-rose-100">{error}</p>
                             </div>
                         )}
 
                         {/* Acciones */}
                         <div className="px-7 pb-7 pt-2 flex gap-3">
                             <button onClick={() => setPlantillaActiva(null)}
-                                className="flex-1 py-3 rounded-2xl border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
+                                className="flex-1 py-3 rounded-lg border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
                                 Cancelar
                             </button>
                             <button onClick={guardarDocumento} disabled={guardando}
-                                className="flex-1 py-3 rounded-2xl text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg hover:opacity-90"
+                                className="flex-1 py-3 rounded-lg text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg hover:opacity-90"
                                 style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.4)}` }}>
                                 {guardando ? <Loader2 size={16} className="animate-spin" /> : null}
                                 {guardando ? "Guardando..." : "Guardar y Ver"}

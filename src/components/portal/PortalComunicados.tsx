@@ -57,7 +57,7 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
       {imagenes.length > 0 && (
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-2xl overflow-hidden border border-slate-800 bg-[#0a0e14] block">
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-lg overflow-hidden border border-slate-800 bg-[#0a0e14] block">
               <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
                 <Eye size={20} className="text-white" />
@@ -70,8 +70,8 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
         <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 hover:border-slate-700 hover:bg-white/5 rounded-2xl px-3.5 py-3 transition-all group">
-              <div className="w-9 h-9 rounded-xl bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
+              className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 hover:border-slate-700 hover:bg-white/5 rounded-lg px-3.5 py-3 transition-all group">
+              <div className="w-9 h-9 rounded-lg bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
@@ -163,7 +163,7 @@ function ReaccionesBar({
     <div className="flex items-center gap-2 flex-wrap">
       {emojisMostrados.map(([emoji, count]) => (
         <button key={emoji} onClick={() => reaccionar(emoji)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border transition-all
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
             ${miReaccion === emoji
               ? "bg-amber-500/15 border-amber-500/40 text-amber-300 scale-105"
               : "bg-white/5 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-white/10"}`}>
@@ -174,7 +174,7 @@ function ReaccionesBar({
 
       <div className="relative" ref={pickerRef}>
         <button onClick={() => setShowPicker(p => !p)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border transition-all
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
             ${showPicker
               ? "bg-white/10 border-slate-600 text-slate-200"
               : "bg-white/5 border-slate-800 text-slate-500 hover:border-slate-700 hover:text-slate-300"}`}>
@@ -182,10 +182,10 @@ function ReaccionesBar({
           <span>{miReaccion ? "Cambiar" : "Reaccionar"}</span>
         </button>
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 bg-[#1a2230] border border-white/10 rounded-2xl shadow-2xl p-2 flex gap-1.5 z-50">
+          <div className="absolute bottom-full left-0 mb-2 bg-[#1a2230] border border-white/10 rounded-lg shadow-2xl p-2 flex gap-1.5 z-50">
             {EMOJIS.map(({ key, label }) => (
               <button key={key} onClick={() => reaccionar(key)} title={label}
-                className={`w-11 h-11 flex items-center justify-center rounded-2xl text-2xl transition-all hover:bg-white/10 hover:scale-110
+                className={`w-11 h-11 flex items-center justify-center rounded-lg text-2xl transition-all hover:bg-white/10 hover:scale-110
                   ${miReaccion === key ? "bg-amber-500/15 scale-105" : ""}`}>
                 {key}
               </button>
@@ -288,7 +288,7 @@ function RespuestasSection({
                       {unidad.slice(0, 3)}
                     </div>
                     <div className={`max-w-[75%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                      <div className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed
+                      <div className={`px-3.5 py-2.5 rounded-lg text-sm leading-relaxed
                         ${esMio
                           ? "bg-violet-600 text-white rounded-tr-sm"
                           : "bg-white/10 text-slate-200 rounded-tl-sm"}`}>
@@ -313,10 +313,10 @@ function RespuestasSection({
               onKeyDown={handleKeyDown}
               placeholder="Escribe un comentario... (Enter para enviar)"
               rows={1}
-              className="flex-1 bg-[#0a0e14] border border-slate-800 rounded-2xl px-3.5 py-3 text-sm text-slate-200 font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-slate-600 focus:ring-4 focus:ring-violet-500/15"
+              className="flex-1 bg-[#0a0e14] border border-slate-800 rounded-lg px-3.5 py-3 text-sm text-slate-200 font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-slate-600 focus:ring-4 focus:ring-violet-500/15"
             />
             <button onClick={enviar} disabled={enviando || !texto.trim()}
-              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-white rounded-2xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
+              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-white rounded-lg flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
               {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             </button>
           </div>
@@ -369,8 +369,8 @@ export default function PortalComunicados() {
   const normales = comunicados.filter(c => !c.importante);
 
   if (comunicados.length === 0) return (
-    <div className="bg-[#111823] rounded-3xl border border-white/10 py-16 text-center">
-      <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mx-auto mb-3">
+    <div className="bg-[#111823] rounded-lg border border-white/10 py-16 text-center">
+      <div className="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center mx-auto mb-3">
         <Megaphone size={26} className="text-slate-600" />
       </div>
       <p className="text-base font-black text-slate-500">Sin comunicados activos</p>
@@ -387,13 +387,13 @@ export default function PortalComunicados() {
     const tieneAdjuntos = adjuntos && adjuntos.length > 0;
 
     return (
-      <div className={`bg-[#111823] rounded-3xl border overflow-hidden transition-all
+      <div className={`bg-[#111823] rounded-lg border overflow-hidden transition-all
         ${c.importante ? "border-amber-500/25" : "border-white/10"}`}>
 
         <button onClick={() => setAbierto(isOpen ? null : c.id)}
           className={`w-full text-left px-4 py-4 flex items-start gap-3.5 transition-colors
             ${isOpen ? (c.importante ? "bg-amber-500/[0.07]" : "bg-white/[0.03]") : "hover:bg-white/[0.03]"}`}>
-          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 mt-0.5
+          <div className={`w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5
             ${c.importante ? "bg-amber-500/15" : "bg-white/5"}`}>
             {c.importante
               ? <Bell size={19} className="text-amber-400" />
@@ -433,7 +433,7 @@ export default function PortalComunicados() {
 
             <AdjuntosVer adjuntos={adjuntos} />
 
-            <div className={`rounded-2xl p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-white/[0.03]"}`}>
+            <div className={`rounded-lg p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-white/[0.03]"}`}>
               {c.cuerpo.split("\n").map((parrafo, i) => (
                 <p key={i} className={`text-base text-slate-300 leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
                   {parrafo}

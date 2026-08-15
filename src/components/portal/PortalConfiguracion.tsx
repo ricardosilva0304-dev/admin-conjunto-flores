@@ -18,9 +18,9 @@ function Seccion({
   titulo: string; subtitulo?: string; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-[#111823] rounded-3xl border border-white/10 overflow-hidden">
+    <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
       <div className="px-5 py-4 border-b border-white/5 flex items-center gap-3.5">
-        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${iconBg} ${iconColor}`}>
+        <div className={`w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 ${iconBg} ${iconColor}`}>
           {icon}
         </div>
         <div className="min-w-0">
@@ -49,7 +49,7 @@ function Campo({
 function Banner({ tipo, mensaje }: { tipo: "exito" | "error"; mensaje: string }) {
   const esExito = tipo === "exito";
   return (
-    <div className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 border ${esExito ? "bg-emerald-500/10 border-emerald-500/30" : "bg-rose-500/10 border-rose-500/30"}`}>
+    <div className={`flex items-start gap-3 rounded-lg px-4 py-3.5 border ${esExito ? "bg-emerald-500/10 border-emerald-500/30" : "bg-rose-500/10 border-rose-500/30"}`}>
       {esExito
         ? <CheckCircle2 size={19} className="text-emerald-400 flex-shrink-0 mt-0.5" />
         : <AlertCircle size={19} className="text-rose-400 flex-shrink-0 mt-0.5" />}
@@ -74,7 +74,7 @@ function Switch({ activo, onChange, disabled }: { activo: boolean; onChange: () 
   );
 }
 
-const inputCls = "w-full bg-[#0a0e14] border-2 border-slate-700 text-white font-semibold text-base p-3.5 rounded-2xl outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all placeholder:text-slate-600";
+const inputCls = "w-full bg-[#0a0e14] border-2 border-slate-700 text-white font-semibold text-base p-3.5 rounded-lg outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all placeholder:text-slate-600";
 
 export default function PortalConfiguracion() {
   const { residente, setResidente, logout, tamanoTexto, setTamanoTexto } = usePortal();
@@ -159,19 +159,19 @@ export default function PortalConfiguracion() {
 
   function Stepper({ label, icon, valor, onDec, onInc }: { label: string; icon: React.ReactNode; valor: number; onDec: () => void; onInc: () => void }) {
     return (
-      <div className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 rounded-2xl px-4 py-3.5">
-        <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-300">
+      <div className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 rounded-lg px-4 py-3.5">
+        <div className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0 text-slate-300">
           {icon}
         </div>
         <span className="flex-1 text-base font-bold text-slate-200">{label}</span>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onDec} disabled={valor <= 0}
-            className="w-10 h-10 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center hover:bg-slate-700 active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+            className="w-10 h-10 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center hover:bg-slate-700 active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
             <Minus size={18} />
           </button>
           <span className="w-6 text-center text-lg font-black text-white tabular-nums">{valor}</span>
           <button type="button" onClick={onInc}
-            className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center hover:bg-emerald-500/25 active:scale-95 transition-all">
+            className="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center hover:bg-emerald-500/25 active:scale-95 transition-all">
             <Plus size={18} />
           </button>
         </div>
@@ -242,8 +242,8 @@ export default function PortalConfiguracion() {
     <div className="space-y-4">
 
       {/* ── Tarjeta identidad ── */}
-      <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-5 text-white shadow-lg shadow-emerald-900/30 flex items-center gap-4">
-        <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+      <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-lg p-5 text-white shadow-lg shadow-emerald-900/30 flex items-center gap-4">
+        <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
           <span className="font-black text-xl">{iniciales}</span>
         </div>
         <div className="min-w-0">
@@ -267,7 +267,7 @@ export default function PortalConfiguracion() {
           </Campo>
           {msgPerfil && <Banner tipo={msgPerfil.tipo} mensaje={msgPerfil.texto} />}
           <button type="submit" disabled={guardandoPerfil}
-            className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50">
+            className="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50">
             {guardandoPerfil ? <><Loader2 size={17} className="animate-spin" /> Guardando...</> : <><Save size={16} /> Guardar cambios</>}
           </button>
         </form>
@@ -299,7 +299,7 @@ export default function PortalConfiguracion() {
           </Campo>
           {msgPin && <Banner tipo={msgPin.tipo} mensaje={msgPin.texto} />}
           <button type="submit" disabled={guardandoPin || !nuevoPin || !confirmarPin}
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-lg shadow-blue-500/20 disabled:opacity-40">
+            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg shadow-blue-500/20 disabled:opacity-40">
             {guardandoPin ? <><Loader2 size={17} className="animate-spin" /> Actualizando...</> : <><ShieldCheck size={16} /> Cambiar PIN</>}
           </button>
         </form>
@@ -313,7 +313,7 @@ export default function PortalConfiguracion() {
         ) : (
           <>
             {!notifDisponibles && (
-              <div className="flex items-start gap-3 bg-slate-500/10 border border-slate-500/20 rounded-2xl px-4 py-3.5 mb-1">
+              <div className="flex items-start gap-3 bg-slate-500/10 border border-slate-500/20 rounded-lg px-4 py-3.5 mb-1">
                 <Info size={18} className="text-slate-400 flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-slate-400 leading-snug">
                   Esta función aún no está habilitada por la administración. Tus notificaciones están activas por defecto.
@@ -321,17 +321,17 @@ export default function PortalConfiguracion() {
               </div>
             )}
             <div className="space-y-3">
-              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-2xl px-4 py-3.5">
+              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-lg px-4 py-3.5">
                 <Megaphone size={19} className="text-amber-400 flex-shrink-0" />
                 <span className="flex-1 text-base font-bold text-slate-200">Comunicados y avisos</span>
                 <Switch activo={notifComunicados} onChange={() => setNotifComunicados(v => !v)} disabled={!notifDisponibles} />
               </div>
-              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-2xl px-4 py-3.5">
+              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-lg px-4 py-3.5">
                 <Receipt size={19} className="text-emerald-400 flex-shrink-0" />
                 <span className="flex-1 text-base font-bold text-slate-200">Recordatorios de pago</span>
                 <Switch activo={notifPagos} onChange={() => setNotifPagos(v => !v)} disabled={!notifDisponibles} />
               </div>
-              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-2xl px-4 py-3.5">
+              <div className="flex items-center gap-3.5 bg-[#0a0e14] border border-slate-800 rounded-lg px-4 py-3.5">
                 <MessageSquarePlus size={19} className="text-violet-400 flex-shrink-0" />
                 <span className="flex-1 text-base font-bold text-slate-200">Respuestas a mis PQRS</span>
                 <Switch activo={notifPqrs} onChange={() => setNotifPqrs(v => !v)} disabled={!notifDisponibles} />
@@ -339,7 +339,7 @@ export default function PortalConfiguracion() {
             </div>
             {msgNotif && <Banner tipo={msgNotif.tipo} mensaje={msgNotif.texto} />}
             <button type="button" onClick={guardarNotificaciones} disabled={guardandoNotif || !notifDisponibles}
-              className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-lg shadow-amber-500/20 disabled:opacity-40">
+              className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg shadow-amber-500/20 disabled:opacity-40">
               {guardandoNotif ? <><Loader2 size={17} className="animate-spin" /> Guardando...</> : <><Save size={16} /> Guardar preferencias</>}
             </button>
           </>
@@ -356,7 +356,7 @@ export default function PortalConfiguracion() {
         </div>
         {msgVehiculos && <Banner tipo={msgVehiculos.tipo} mensaje={msgVehiculos.texto} />}
         <button type="button" onClick={guardarVehiculos} disabled={guardandoVehiculos}
-          className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all shadow-lg shadow-violet-500/20 disabled:opacity-50">
+          className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg shadow-violet-500/20 disabled:opacity-50">
           {guardandoVehiculos ? <><Loader2 size={17} className="animate-spin" /> Guardando...</> : <><Save size={16} /> Guardar vehículos</>}
         </button>
       </Seccion>
@@ -367,7 +367,7 @@ export default function PortalConfiguracion() {
         <div className="grid grid-cols-3 gap-2.5">
           {OPCIONES_TEXTO.map(op => (
             <button key={op.id} type="button" onClick={() => setTamanoTexto(op.id)}
-              className={`flex flex-col items-center justify-center gap-2 py-4 rounded-2xl border-2 transition-all
+              className={`flex flex-col items-center justify-center gap-2 py-4 rounded-lg border-2 transition-all
                 ${tamanoTexto === op.id ? "bg-cyan-500/15 border-cyan-500 text-cyan-300" : "bg-[#0a0e14] border-slate-800 text-slate-400 hover:border-slate-700"}`}>
               <span className={`font-black ${op.muestra}`}>Aa</span>
               <span className="text-xs font-bold uppercase tracking-wide">{op.label}</span>
@@ -380,7 +380,7 @@ export default function PortalConfiguracion() {
       {/* ── CERRAR SESIÓN ── */}
       <button
         onClick={() => { if (confirm("¿Cerrar sesión del portal?")) logout(); }}
-        className="w-full flex items-center justify-center gap-2.5 bg-[#111823] hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-400 font-black py-4 rounded-2xl text-sm uppercase tracking-widest transition-all"
+        className="w-full flex items-center justify-center gap-2.5 bg-[#111823] hover:bg-rose-500/10 border border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-400 font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all"
       >
         <LogOut size={17} /> Cerrar sesión
       </button>

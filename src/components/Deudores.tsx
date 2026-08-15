@@ -180,7 +180,7 @@ export default function Deudores({ role }: { role?: string }) {
       {/* ── KPI CARDS ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {/* Cartera */}
-        <div className="bg-slate-900 p-3 sm:p-5 rounded-2xl text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
+        <div className="bg-slate-900 p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Cartera en Calle</p>
             <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
@@ -190,7 +190,7 @@ export default function Deudores({ role }: { role?: string }) {
           <Wallet className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
         </div>
         {/* Saldos a favor */}
-        <div className="bg-white p-3 sm:p-5 rounded-2xl border shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0"
+        <div className="bg-white p-3 sm:p-5 rounded-lg border shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0"
           style={{ borderColor: hexToRgba(acento, 0.25) }}>
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest leading-none mb-1 truncate" style={{ color: acento }}>Saldos a Favor</p>
@@ -201,7 +201,7 @@ export default function Deudores({ role }: { role?: string }) {
           <CheckCircle2 className="hidden sm:block flex-shrink-0" style={{ color: hexToRgba(acento, 0.2) }} size={30} />
         </div>
         {/* Morosos */}
-        <div className="bg-white p-3 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
+        <div className="bg-white p-3 sm:p-5 rounded-lg border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1 truncate">Unidades Morosas</p>
             <h3 className="text-sm sm:text-2xl font-black text-slate-800 leading-tight truncate">
@@ -214,7 +214,7 @@ export default function Deudores({ role }: { role?: string }) {
       </div>
 
       {/* ── FILTROS ─────────────────────────────────────────────────── */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-sm space-y-3">
 
         {/* Buscador + botones */}
         <div className="flex flex-col sm:flex-row gap-2">
@@ -223,7 +223,7 @@ export default function Deudores({ role }: { role?: string }) {
             <input
               placeholder="Nombre, unidad (5-101) o N° de recibo…"
               value={busqueda}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-slate-300 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-lg text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-slate-300 transition-all"
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
@@ -231,7 +231,7 @@ export default function Deudores({ role }: { role?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={abrirNuevoResidente}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-black text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-black text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
               >
                 <UserPlus size={13} />
                 <span className="hidden sm:inline">Nuevo Residente</span>
@@ -239,7 +239,7 @@ export default function Deudores({ role }: { role?: string }) {
               </button>
               <button
                 onClick={() => setShowManualModal(true)}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
                 <Plus size={13} />
@@ -253,7 +253,7 @@ export default function Deudores({ role }: { role?: string }) {
         {/* Filtro torres — 2 col en celular (sin deslizar), 6 col en pc */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Torre</p>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 sm:gap-1 bg-slate-50 rounded-xl p-1.5 sm:p-1">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 sm:gap-1 bg-slate-50 rounded-lg p-1.5 sm:p-1">
             {[
               { key: "TODAS", label: "Todas" },
               { key: "Torre 5", label: "Torre 5" },
@@ -279,7 +279,7 @@ export default function Deudores({ role }: { role?: string }) {
         {/* Filtro estado — 2 col en celular (sin deslizar), 4 col en pc */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Estado</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-slate-50 rounded-xl p-1.5 sm:p-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-slate-50 rounded-lg p-1.5 sm:p-1">
             {[
               { key: "TODOS", label: "Todos" },
               { key: "MORA", label: "En mora" },
@@ -318,7 +318,7 @@ export default function Deudores({ role }: { role?: string }) {
 
       {/* ── GRID 2 COLUMNAS ─────────────────────────────────────────── */}
       {lista.length === 0 ? (
-        <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50">
+        <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
           <LayoutGrid size={36} className="mx-auto mb-3 text-slate-300" />
           <p className="text-sm font-bold text-slate-500">No se encontraron unidades</p>
         </div>
@@ -333,7 +333,7 @@ export default function Deudores({ role }: { role?: string }) {
             return (
               <div
                 key={res.id}
-                className={`bg-white rounded-2xl border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300" : "border-slate-100 hover:border-slate-200"
+                className={`bg-white rounded-lg border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300" : "border-slate-100 hover:border-slate-200"
                   }`}
                 style={esFavor ? { ["--hover-border" as any]: hexToRgba(acento, 0.4) } : undefined}
                 onMouseEnter={esFavor ? (e => (e.currentTarget.style.borderColor = hexToRgba(acento, 0.4))) : undefined}
@@ -351,7 +351,7 @@ export default function Deudores({ role }: { role?: string }) {
                     </span>
                     {/* Estado pill */}
                     <span
-                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-full border whitespace-nowrap bg-white ${esMora ? "text-slate-500 border-slate-200" : esFavor ? "" : "text-slate-400 border-slate-200"
+                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border whitespace-nowrap bg-white ${esMora ? "text-slate-500 border-slate-200" : esFavor ? "" : "text-slate-400 border-slate-200"
                         }`}
                       style={esFavor ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : undefined}
                     >
@@ -416,7 +416,7 @@ export default function Deudores({ role }: { role?: string }) {
 
                   {/* Contacto — siempre visible */}
                   {(res.celular || res.email) && (
-                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-2 min-w-0">
+                    <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 mb-2 min-w-0">
                       <div className="flex flex-col gap-0.5 min-w-0">
                         {res.celular && (
                           <span className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600 truncate">
@@ -434,14 +434,14 @@ export default function Deudores({ role }: { role?: string }) {
                     </div>
                   )}
                   {!res.celular && !res.email && (
-                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-2">
+                    <div className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 mb-2">
                       <span className="text-[10px] font-semibold text-slate-300 italic">Sin datos de contacto</span>
                     </div>
                   )}
 
                   {/* Vehículos — icono, tipo y cantidad grande, usa todo el ancho */}
                   {res.torre !== "Torre 1" && (
-                    <div className="grid grid-cols-3 divide-x divide-slate-100 bg-slate-50 border border-slate-100 rounded-xl mb-3 overflow-hidden">
+                    <div className="grid grid-cols-3 divide-x divide-slate-100 bg-slate-50 border border-slate-100 rounded-lg mb-3 overflow-hidden">
                       {[
                         { Icon: CarIcon, count: res.carros || 0, label: "Carro", colorClass: "text-emerald-600" },
                         { Icon: MotoIcon, count: res.motos || 0, label: "Moto", colorClass: "text-amber-600" },
@@ -467,7 +467,7 @@ export default function Deudores({ role }: { role?: string }) {
                   <div className="grid grid-cols-2 gap-2 items-stretch">
                     <button
                       onClick={() => setResidenteDetalle(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-slate-700 transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-lg text-slate-700 transition-all active:scale-95"
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
                       onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
                     >
@@ -479,7 +479,7 @@ export default function Deudores({ role }: { role?: string }) {
                     <button
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
-                      className={`flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-xl transition-all active:scale-95 ${esMora
+                      className={`flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-lg transition-all active:scale-95 ${esMora
                         ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
                         : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
@@ -491,7 +491,7 @@ export default function Deudores({ role }: { role?: string }) {
                     </button>
                     <button
                       onClick={() => setRecibosResidente(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
                     >
                       <Receipt size={14} className="shrink-0" />
                       <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
@@ -500,7 +500,7 @@ export default function Deudores({ role }: { role?: string }) {
                     </button>
                     <button
                       onClick={() => setHistorialResidente(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-slate-700 transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-lg text-slate-700 transition-all active:scale-95"
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
                       onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
                     >
@@ -559,7 +559,7 @@ export default function Deudores({ role }: { role?: string }) {
       {/* MODAL CARGO MANUAL */}
       {showManualModal && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
-          <div className="bg-white w-full sm:max-w-md rounded-t-[2rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+          <div className="bg-white w-full sm:max-w-md rounded-t-lg sm:rounded-lg shadow-2xl overflow-hidden border border-slate-100 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
             <div className="bg-slate-50 px-6 sm:px-8 py-5 sm:py-6 border-b border-slate-100 flex justify-between items-center">
               <div>
@@ -571,7 +571,7 @@ export default function Deudores({ role }: { role?: string }) {
               </div>
               <button
                 onClick={() => { setShowManualModal(false); setBusquedaManual(""); }}
-                className="p-2 hover:bg-white hover:shadow-sm rounded-xl text-slate-400 hover:text-rose-500 transition-all"
+                className="p-2 hover:bg-white hover:shadow-sm rounded-lg text-slate-400 hover:text-rose-500 transition-all"
               >
                 <X size={20} />
               </button>
@@ -585,7 +585,7 @@ export default function Deudores({ role }: { role?: string }) {
                 <div className="relative">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
                   <input
-                    className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-11 rounded-2xl outline-none font-bold text-sm focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
+                    className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-11 rounded-lg outline-none font-bold text-sm focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
                     placeholder="Busca por Nombre o Apto (ej: 5-101)"
                     value={formManual.residente_id
                       ? `${residentes.find(r => r.id === Number(formManual.residente_id))?.nombre} | ${formatearUnidad(`T${residentes.find(r => r.id === Number(formManual.residente_id))?.torre.slice(-1)}`, residentes.find(r => r.id === Number(formManual.residente_id))?.apartamento, config.formatoUnidad)}`
@@ -603,7 +603,7 @@ export default function Deudores({ role }: { role?: string }) {
                   )}
                 </div>
                 {busquedaManual && !formManual.residente_id && (
-                  <div className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 z-[1000] max-h-48 overflow-y-auto shadow-2xl rounded-2xl py-2 animate-in slide-in-from-top-2">
+                  <div className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 z-[1000] max-h-48 overflow-y-auto shadow-2xl rounded-lg py-2 animate-in slide-in-from-top-2">
                     {residentes.filter(r => {
                       const term = busquedaManual.toLowerCase().trim();
                       if (term.includes("-")) {
@@ -636,7 +636,7 @@ export default function Deudores({ role }: { role?: string }) {
               <div>
                 <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest ml-1 mb-1.5 block">Descripción del Cargo</label>
                 <input
-                  className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-2xl outline-none font-bold text-sm uppercase focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
+                  className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-lg outline-none font-bold text-sm uppercase focus:bg-white focus:border-slate-300 transition-all placeholder:text-slate-400"
                   placeholder="EJ: MULTA POR RUIDO"
                   value={formManual.concepto}
                   onChange={(e) => setFormManual({ ...formManual, concepto: e.target.value })}
@@ -650,20 +650,20 @@ export default function Deudores({ role }: { role?: string }) {
                   <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest ml-1 block">Periodo</label>
                   <div className="relative">
                     <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
-                    <input type="month" className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-9 rounded-2xl font-bold text-xs outline-none focus:bg-white focus:border-slate-300 transition-all" value={formManual.mes} onChange={(e) => setFormManual({ ...formManual, mes: e.target.value })} />
+                    <input type="month" className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-9 rounded-lg font-bold text-xs outline-none focus:bg-white focus:border-slate-300 transition-all" value={formManual.mes} onChange={(e) => setFormManual({ ...formManual, mes: e.target.value })} />
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[9px] font-black text-rose-500 uppercase tracking-widest ml-1 block">Valor</label>
                   <div className="relative">
                     <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-400" size={13} />
-                    <input type="number" inputMode="numeric" className="w-full bg-rose-50 border border-rose-100 p-3.5 pl-9 rounded-2xl font-black text-sm text-rose-600 outline-none focus:bg-white focus:border-rose-300 transition-all placeholder:text-rose-300" placeholder="0" value={formManual.valor} onChange={(e) => setFormManual({ ...formManual, valor: e.target.value })} required />
+                    <input type="number" inputMode="numeric" className="w-full bg-rose-50 border border-rose-100 p-3.5 pl-9 rounded-lg font-black text-sm text-rose-600 outline-none focus:bg-white focus:border-rose-300 transition-all placeholder:text-rose-300" placeholder="0" value={formManual.valor} onChange={(e) => setFormManual({ ...formManual, valor: e.target.value })} required />
                   </div>
                 </div>
               </div>
 
               <div className="pt-2">
-                <button type="submit" className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-2xl uppercase text-[10px] tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3">
+                <button type="submit" className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3">
                   {loading ? <Loader2 className="animate-spin" size={16} /> : <>Guardar en Cartera <ChevronRight size={14} /></>}
                 </button>
               </div>

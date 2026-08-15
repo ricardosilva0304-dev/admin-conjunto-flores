@@ -56,10 +56,10 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
 
             {/* BARRA DE ACCIONES */}
-            <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-b-2xl sm:rounded-2xl mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-slate-200 sticky top-0 z-10">
+            <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-b-lg sm:rounded-lg mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-slate-200 sticky top-0 z-10">
                 <button
                     onClick={handlePrint}
-                    className="flex items-center gap-2 text-white px-4 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest active:scale-95 shadow-lg transition-opacity hover:opacity-90"
+                    className="flex items-center gap-2 text-white px-4 sm:px-8 py-2.5 sm:py-3 rounded-lg sm:rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest active:scale-95 shadow-lg transition-opacity hover:opacity-90"
                     style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.4)}` }}
                 >
                     <Printer size={16} /> <span className="hidden xs:inline">Imprimir / Guardar PDF</span><span className="xs:hidden">Imprimir</span>
@@ -229,18 +229,18 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
 
             {/* CONTROLES DE ZOOM */}
             {necesitaZoom && (
-                <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-white/10 rounded-2xl shadow-2xl px-2 py-2">
-                    <button onClick={alejar} disabled={zoom <= ZOOM_MIN} className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors" aria-label="Alejar">
+                <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
+                    <button onClick={alejar} disabled={zoom <= ZOOM_MIN} className="p-2.5 rounded-lg text-white disabled:text-slate-600 active:bg-white/10 transition-colors" aria-label="Alejar">
                         <ZoomOut size={18} />
                     </button>
-                    <button onClick={restablecer} className="px-3 py-2.5 rounded-xl text-white text-xs font-black tabular-nums min-w-[3.5rem] text-center active:bg-white/10 transition-colors" aria-label="Restablecer zoom" title="Ajustar a pantalla">
+                    <button onClick={restablecer} className="px-3 py-2.5 rounded-lg text-white text-xs font-black tabular-nums min-w-[3.5rem] text-center active:bg-white/10 transition-colors" aria-label="Restablecer zoom" title="Ajustar a pantalla">
                         {Math.round(zoom * 100)}%
                     </button>
-                    <button onClick={acercar} disabled={zoom >= ZOOM_MAX} className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors" aria-label="Acercar">
+                    <button onClick={acercar} disabled={zoom >= ZOOM_MAX} className="p-2.5 rounded-lg text-white disabled:text-slate-600 active:bg-white/10 transition-colors" aria-label="Acercar">
                         <ZoomIn size={18} />
                     </button>
                     <div className="w-px h-6 bg-white/15 mx-1" />
-                    <button onClick={restablecer} className="p-2.5 rounded-xl active:bg-white/10 transition-colors" style={{ color: acento }} aria-label="Ajustar a pantalla" title="Ajustar a pantalla">
+                    <button onClick={restablecer} className="p-2.5 rounded-lg active:bg-white/10 transition-colors" style={{ color: acento }} aria-label="Ajustar a pantalla" title="Ajustar a pantalla">
                         <Maximize2 size={16} />
                     </button>
                 </div>

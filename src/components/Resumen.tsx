@@ -169,7 +169,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     const isCartera = item.label === 'Cartera Total';
                     return (
                         <div key={i} className="@container relative bg-white p-3.5 sm:p-5 rounded-lg border border-slate-100 shadow-sm min-w-0 overflow-hidden">
-                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-md flex items-center justify-center mb-2.5 sm:mb-3"
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center mb-2.5 sm:mb-3"
                                 style={{ backgroundColor: iconBg, color: iconColor }}>
                                 {item.icon}
                             </div>
@@ -190,7 +190,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
             {/* MINI-INDICADORES SECUNDARIOS */}
             <div className="grid grid-cols-3 gap-3">
                 <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
                         <Receipt size={14} />
                     </div>
                     <div className="min-w-0">
@@ -199,7 +199,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     </div>
                 </div>
                 <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
                         <Banknote size={14} />
                     </div>
                     <div className="min-w-0">
@@ -208,7 +208,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     </div>
                 </div>
                 <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-md bg-rose-50 text-rose-500 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center flex-shrink-0">
                         <Users size={14} />
                     </div>
                     <div className="min-w-0">
@@ -257,13 +257,13 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
-                        <div className="bg-slate-50 p-2.5 rounded-md min-w-0">
+                        <div className="bg-slate-50 p-2.5 rounded-lg min-w-0">
                             <span className="flex items-center gap-1.5 text-[8px] sm:text-[10px] font-bold text-slate-500 uppercase mb-1">
                                 <Landmark size={11} className="text-slate-400 flex-shrink-0" /> Transf.
                             </span>
                             <span className="font-black text-slate-900 tabular-nums text-xs sm:text-sm truncate block">${stats.banco.toLocaleString('es-CO')}</span>
                         </div>
-                        <div className="bg-slate-50 p-2.5 rounded-md min-w-0">
+                        <div className="bg-slate-50 p-2.5 rounded-lg min-w-0">
                             <span className="flex items-center gap-1.5 text-[8px] sm:text-[10px] font-bold text-slate-500 uppercase mb-1">
                                 <Banknote size={11} className="text-slate-400 flex-shrink-0" /> Efectivo
                             </span>
@@ -361,7 +361,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                         <div className="w-5 sm:w-6 flex justify-center flex-shrink-0">
                                             {renderRankIcon(i)}
                                         </div>
-                                        <div className="bg-slate-900 text-white rounded-md flex items-center justify-center font-black text-[9px] sm:text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2 py-2.5">
+                                        <div className="bg-slate-900 text-white rounded-lg flex items-center justify-center font-black text-[9px] sm:text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2 py-2.5">
                                             {(() => {
                                                 const mu = m.unidad?.match(/^T?(\d+)-(.+)$/i);
                                                 return mu ? formatearUnidad(`T${mu[1]}`, mu[2], config.formatoUnidad) : m.unidad;

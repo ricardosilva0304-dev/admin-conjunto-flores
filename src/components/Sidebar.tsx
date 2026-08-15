@@ -62,7 +62,7 @@ export default function Sidebar({
         {/* LOGO COMPACTO — siempre el ícono genérico, tintado con el color de acento */}
         <div className="px-6 py-6 flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shrink-0"
+            className="w-10 h-10 rounded-lg flex items-center justify-center shadow-lg shrink-0"
             style={{
               background: `linear-gradient(135deg, ${colorAcento}, ${hexToRgba(colorAcento, 0.55)})`,
               boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.3)}`,
@@ -90,7 +90,7 @@ export default function Sidebar({
                   if (window.innerWidth < 768) setIsOpen(false);
                 }}
                 className={`
-                  w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group relative
+                  w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 group relative
                   ${isActive
                     ? ""
                     : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]"
@@ -128,7 +128,7 @@ export default function Sidebar({
             onClick={onLogout}
             onMouseEnter={() => setHoverLogout(true)}
             onMouseLeave={() => setHoverLogout(false)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border active:scale-[0.98] transition-all"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border active:scale-[0.98] transition-all"
             style={{
               color: colorAcento,
               backgroundColor: hoverLogout ? hexToRgba(colorAcento, 0.1) : "transparent",
