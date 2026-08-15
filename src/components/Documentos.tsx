@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck } from "lucide-react";
+import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck, Sparkles, Calendar, Building2 } from "lucide-react";
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
 import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
@@ -67,6 +67,7 @@ export default function Documentos({ role }: { role?: string }) {
     const [documentos, setDocumentos] = useState<DocumentoGuardado[]>([]);
     const [cargando, setCargando] = useState(true);
     const [busqueda, setBusqueda] = useState("");
+    const [filtroTipo, setFiltroTipo] = useState<string>("TODOS");
 
     // Estado del formulario
     const [plantillaActiva, setPlantillaActiva] = useState<string | null>(null);
@@ -200,45 +201,97 @@ export default function Documentos({ role }: { role?: string }) {
     }
 
     // ── FILTRO ──
-    const docsFiltrados = documentos.filter((d) =>
-        [d.residente, d.torre, d.apartamento, d.motivo, LABEL_TIPO[d.tipo_documento] || d.tipo_documento]
-            .join(" ").toLowerCase().includes(busqueda.toLowerCase())
-    );
+    const docsFiltrados = documentos.filter((d) => {
+        if (filtroTipo !== "TODOS" && d.tipo_documento !== filtroTipo) return false;
+        return [d.residente, d.torre, d.apartamento, d.motivo, LABEL_TIPO[d.tipo_documento] || d.tipo_documento]
+            .join(" ").toLowerCase().includes(busqueda.toLowerCase());
+    });
 
     const plantillaInfo = PLANTILLAS.find((p) => p.id === plantillaActiva);
 
+    // ── ESTADÍSTICAS ──
+    const totalDocs = documentos.length;
+    const totalMultas = documentos.filter((d) => d.tipo_documento === "multa_mascota").length;
+    const totalPaz = documentos.filter((d) => d.tipo_documento === "paz_y_salvo").length;
+
     // ── RENDER ──────────────────────────────────────────────────────────────────
     return (
-        <div className="space-y-8" style={{ ["--accent" as any]: acento }}>
+        <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-10" style={{ ["--accent" as any]: acento }}>
+
+            {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
+            <div
+                className="relative overflow-hidden rounded-3xl p-5 sm:p-7"
+                style={{ background: `linear-gradient(135deg, #0f172a 0%, #0f172a 55%, ${hexToRgba(acento, 0.55)} 150%)` }}
+            >
+                <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full blur-3xl opacity-30" style={{ backgroundColor: acento }} />
+                <div className="absolute right-16 bottom-0 opacity-[0.06]">
+                    <FileText size={140} className="text-white" />
+                </div>
+                <div className="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+                    <div>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest mb-3" style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
+                            <Sparkles size={11} /> Plataforma de gestión
+                        </div>
+                        <h1 className="text-white font-black text-xl sm:text-2xl leading-tight">Documentos oficiales</h1>
+                        <p className="text-slate-400 text-[11px] sm:text-xs font-semibold mt-1 max-w-md leading-relaxed">
+                            Genera, imprime y consulta certificados y requerimientos con el respaldo administrativo del conjunto.
+                        </p>
+                    </div>
+
+                    {/* Estadísticas */}
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Total</p>
+                            <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalDocs}</p>
+                        </div>
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Multas</p>
+                            <p className="text-lg sm:text-2xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
+                        </div>
+                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
+                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Paz y Salvo</p>
+                            <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalPaz}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             {/* ══ SECCIÓN: PLANTILLAS (solo admin) ══════════════════════════════════ */}
             {soloAdmin && (
                 <div>
-                    <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4">
-                        Plantillas disponibles
-                    </h2>
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
+                        <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
+                            Plantillas disponibles
+                        </h2>
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {PLANTILLAS.map((p) => (
                             <button
                                 key={p.id}
                                 onClick={() => abrirFormulario(p.id)}
-                                className="group text-left bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all active:scale-[0.98]"
-                                style={{ ["--hover-bg" as any]: hexToRgba(acento, 0.06) }}
-                                onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.35); e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.04); }}
-                                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.backgroundColor = ''; }}
+                                className="group relative text-left bg-white border border-slate-100 rounded-2xl p-5 pt-6 shadow-sm hover:shadow-lg transition-all active:scale-[0.98] overflow-hidden"
+                                onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.35); }}
+                                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
                             >
+                                <div className="absolute top-0 left-0 right-0 h-1" style={{ backgroundColor: acento }} />
                                 <div className="flex items-start gap-4">
                                     <div
-                                        className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-all"
+                                        className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-all"
                                         style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
                                     >
                                         {p.icono}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="font-black text-slate-900 text-[13px] leading-tight">{p.label}</p>
-                                        <p className="text-[10px] text-slate-400 mt-1 leading-snug">{p.descripcion}</p>
+                                        <p className="font-black text-slate-900 text-[13.5px] leading-tight">{p.label}</p>
+                                        <p className="text-[10.5px] text-slate-400 mt-1.5 leading-snug">{p.descripcion}</p>
+                                        <span
+                                            className="inline-flex items-center gap-1 mt-3 text-[9px] font-black uppercase tracking-widest transition-transform group-hover:translate-x-0.5"
+                                            style={{ color: acento }}
+                                        >
+                                            Generar documento <ChevronRight size={12} />
+                                        </span>
                                     </div>
-                                    <ChevronRight size={16} className="text-slate-300 shrink-0 mt-1 transition-colors group-hover:text-[var(--accent)]" />
                                 </div>
                             </button>
                         ))}
@@ -259,99 +312,180 @@ export default function Documentos({ role }: { role?: string }) {
 
             {/* ══ SECCIÓN: HISTORIAL ════════════════════════════════════════════════ */}
             <div>
-                <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+                <div className="flex items-center gap-2 mb-4">
+                    <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
                     <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
                         Historial de documentos
                     </h2>
-                    <div className="relative w-full sm:w-64">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Buscar por residente, torre..."
-                            value={busqueda}
-                            onChange={(e) => setBusqueda(e.target.value)}
-                            className="w-full pl-9 pr-4 py-2.5 text-[11px] bg-white border border-slate-200 rounded-xl outline-none focus:border-[var(--accent)] transition font-semibold text-slate-700"
-                        />
-                    </div>
                 </div>
 
-                {cargando ? (
-                    <div className="flex justify-center py-20">
-                        <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
-                    </div>
-                ) : docsFiltrados.length === 0 ? (
-                    <div className="text-center py-20 text-slate-300">
-                        <FileText size={48} className="mx-auto mb-3 opacity-30" />
-                        <p className="font-black text-[12px] uppercase tracking-widest">
-                            {busqueda ? "Sin resultados" : "No hay documentos generados aún"}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[520px] text-[11px]">
-                                <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/80">
-                                        <th className="text-left px-5 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">No.</th>
-                                        <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Tipo</th>
-                                        <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden md:table-cell">Fecha</th>
-                                        <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Torre / Apto</th>
-                                        <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden lg:table-cell">Residente</th>
-                                        <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden xl:table-cell">Info</th>
-                                        <th className="px-4 py-3 text-[9px]"></th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-50">
-                                    {docsFiltrados.map((doc) => (
-                                        <tr key={doc.id} className="hover:bg-slate-50/50 transition-colors group">
-                                            <td className="px-5 py-3 font-black text-slate-900 tabular-nums">
-                                                {String(doc.numero).padStart(4, "0")}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span
-                                                    className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase px-2.5 py-1 rounded-lg"
-                                                    style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
-                                                >
-                                                    {ICONO_TIPO[doc.tipo_documento] ?? <FileText size={10} />}
-                                                    {LABEL_TIPO[doc.tipo_documento] || doc.tipo_documento}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-slate-500 hidden md:table-cell">{doc.fecha}</td>
-                                            <td className="px-4 py-3 font-bold text-slate-700">
-                                                {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
-                                            </td>
-                                            <td className="px-4 py-3 text-slate-600 hidden lg:table-cell">{doc.residente}</td>
-                                            <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[200px] truncate">{doc.motivo}</td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-1 justify-end opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                                    <button
-                                                        onClick={() => setVistaPrevia(doc)}
-                                                        className="p-2 rounded-lg transition-colors"
-                                                        style={{ color: acento }}
-                                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
-                                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                                        title="Ver / Imprimir"
-                                                    >
-                                                        <Eye size={14} />
-                                                    </button>
-                                                    {soloAdmin && (
-                                                        <button
-                                                            onClick={() => eliminarDocumento(doc.id)}
-                                                            className="p-2 hover:bg-rose-50 text-rose-400 rounded-lg transition-colors"
-                                                            title="Eliminar"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    {/* Buscador + filtros por tipo */}
+                    <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-3">
+                        <div className="relative w-full">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="text"
+                                placeholder="Buscar por residente, torre, motivo…"
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                className="w-full pl-9 pr-4 py-2.5 text-[11px] bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-[var(--accent)] focus:bg-white transition font-semibold text-slate-700"
+                            />
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-xl p-1">
+                            {[
+                                { key: "TODOS", label: "Todos" },
+                                { key: "multa_mascota", label: "Multa Mascota" },
+                                { key: "paz_y_salvo", label: "Paz y Salvo" },
+                            ].map(({ key, label }) => {
+                                const activo = filtroTipo === key;
+                                return (
+                                    <button
+                                        key={key}
+                                        onClick={() => setFiltroTipo(key)}
+                                        className="py-2 rounded-lg text-[9.5px] sm:text-[10px] font-black uppercase tracking-wide transition-all leading-tight"
+                                        style={activo ? { backgroundColor: acento, color: "#fff" } : { color: "#64748b" }}
+                                    >
+                                        {label}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
-                )}
+
+                    {cargando ? (
+                        <div className="flex justify-center py-20">
+                            <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
+                        </div>
+                    ) : docsFiltrados.length === 0 ? (
+                        <div className="text-center py-20 text-slate-300">
+                            <FileText size={48} className="mx-auto mb-3 opacity-30" />
+                            <p className="font-black text-[12px] uppercase tracking-widest">
+                                {busqueda || filtroTipo !== "TODOS" ? "Sin resultados" : "No hay documentos generados aún"}
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            {/* ── Vista de tabla (desktop) ── */}
+                            <div className="hidden md:block overflow-x-auto">
+                                <table className="w-full text-[11px]">
+                                    <thead>
+                                        <tr className="border-b border-slate-100 bg-slate-50/80">
+                                            <th className="text-left px-5 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">No.</th>
+                                            <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Tipo</th>
+                                            <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Fecha</th>
+                                            <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Torre / Apto</th>
+                                            <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Residente</th>
+                                            <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden xl:table-cell">Info</th>
+                                            <th className="px-4 py-3 text-[9px]"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-50">
+                                        {docsFiltrados.map((doc) => (
+                                            <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors group">
+                                                <td className="px-5 py-3 font-black text-slate-900 tabular-nums">
+                                                    {String(doc.numero).padStart(4, "0")}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span
+                                                        className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase px-2.5 py-1 rounded-lg"
+                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
+                                                    >
+                                                        {ICONO_TIPO[doc.tipo_documento] ?? <FileText size={10} />}
+                                                        {LABEL_TIPO[doc.tipo_documento] || doc.tipo_documento}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-slate-500">{doc.fecha}</td>
+                                                <td className="px-4 py-3 font-bold text-slate-700">
+                                                    {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
+                                                </td>
+                                                <td className="px-4 py-3 text-slate-600">{doc.residente}</td>
+                                                <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[200px] truncate">{doc.motivo}</td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <button
+                                                            onClick={() => setVistaPrevia(doc)}
+                                                            className="p-2 rounded-lg transition-colors"
+                                                            style={{ color: acento }}
+                                                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
+                                                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                                                            title="Ver / Imprimir"
+                                                        >
+                                                            <Eye size={14} />
+                                                        </button>
+                                                        {soloAdmin && (
+                                                            <button
+                                                                onClick={() => eliminarDocumento(doc.id)}
+                                                                className="p-2 hover:bg-rose-50 text-rose-400 rounded-lg transition-colors"
+                                                                title="Eliminar"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* ── Vista de tarjetas (móvil) ── */}
+                            <div className="md:hidden divide-y divide-slate-50">
+                                {docsFiltrados.map((doc) => (
+                                    <div key={doc.id} className="p-4 flex flex-col gap-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span
+                                                className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase px-2.5 py-1 rounded-lg"
+                                                style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
+                                            >
+                                                {ICONO_TIPO[doc.tipo_documento] ?? <FileText size={10} />}
+                                                {LABEL_TIPO[doc.tipo_documento] || doc.tipo_documento}
+                                            </span>
+                                            <span className="text-[10px] font-black text-slate-300 tabular-nums">
+                                                #{String(doc.numero).padStart(4, "0")}
+                                            </span>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="font-black text-slate-900 text-[13px] truncate">{doc.residente}</p>
+                                            <div className="flex items-center gap-2.5 mt-1 flex-wrap">
+                                                <span className="flex items-center gap-1 text-[10.5px] font-bold text-slate-500">
+                                                    <Building2 size={10} className="text-slate-300" />
+                                                    {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
+                                                </span>
+                                                <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
+                                                    <Calendar size={10} className="text-slate-300" />
+                                                    {doc.fecha}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        {doc.motivo && (
+                                            <p className="text-[10.5px] text-slate-400 line-clamp-2 leading-snug">{doc.motivo}</p>
+                                        )}
+                                        <div className="flex items-center gap-2 pt-1">
+                                            <button
+                                                onClick={() => setVistaPrevia(doc)}
+                                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors"
+                                                style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
+                                            >
+                                                <Eye size={13} /> Ver / Imprimir
+                                            </button>
+                                            {soloAdmin && (
+                                                <button
+                                                    onClick={() => eliminarDocumento(doc.id)}
+                                                    className="p-2.5 rounded-xl bg-rose-50 text-rose-400"
+                                                    title="Eliminar"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </div>
             </div>
 
             {/* ══ MODAL: FORMULARIO ═════════════════════════════════════════════════ */}
