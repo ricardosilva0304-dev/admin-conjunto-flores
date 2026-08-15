@@ -187,6 +187,7 @@ export default function Ingresos({ role }: { role?: string }) {
       }
       setShowInteresesModal(false);
       await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
     } catch (err: any) {
       alert("Error al aplicar intereses: " + err.message);
     } finally {
@@ -348,7 +349,31 @@ export default function Ingresos({ role }: { role?: string }) {
         cargarKPIs();
       })
       .subscribe();
-    return () => { supabase.removeChannel(canal); };
+
+    // Respaldo de sincronización: además de los eventos push de Supabase
+    // Realtime (canal de arriba, que requiere tener la réplica activada en
+    // el proyecto para las tablas "pagos" y "deudas_residentes"), se hace
+    // un refresco periódico silencioso de los KPIs y del último recibo.
+    // Así el panel "Centro de Recaudo" queda siempre al día —incluso con
+    // pagos hechos desde otra sesión, dispositivo o pestaña— sin necesidad
+    // de recargar la página ni cambiar de sección.
+    const intervalo = setInterval(() => {
+      cargarKPIs();
+      cargarUltimoRecibo();
+    }, 15000);
+
+    // Refresca también al volver a la pestaña/ventana (p.ej. el usuario
+    // estuvo en otra app y regresa), para no esperar hasta el próximo tick.
+    const alVolverAEnfocar = () => { if (document.visibilityState === "visible") { cargarKPIs(); cargarUltimoRecibo(); } };
+    document.addEventListener("visibilitychange", alVolverAEnfocar);
+    window.addEventListener("focus", alVolverAEnfocar);
+
+    return () => {
+      supabase.removeChannel(canal);
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alVolverAEnfocar);
+      window.removeEventListener("focus", alVolverAEnfocar);
+    };
   }, []);
 
   async function cargarConceptos() {
@@ -474,6 +499,7 @@ export default function Ingresos({ role }: { role?: string }) {
       setShowManualModal(false);
       setFormManual({ concepto: "", mes: formManual.mes, valor: "" });
       await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
     } else alert("Error: " + error.message);
     setGuardandoManual(false);
   }
@@ -541,6 +567,7 @@ export default function Ingresos({ role }: { role?: string }) {
       });
       // Recargar la lista para que aparezcan los anticipos recién creados
       await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
     } catch (err: any) {
       alert("Error al guardar anticipo: " + err.message);
     } finally {
@@ -608,6 +635,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
       cancelarEdicionObligacion();
       if (resSeleccionadoRef.current) await cargarDeudasResidente(resSeleccionadoRef.current);
+      cargarKPIs();
     } catch (err: any) {
       alert(err.message || "No se pudo editar la obligación.");
     } finally {
@@ -631,6 +659,7 @@ export default function Ingresos({ role }: { role?: string }) {
       alert("Error al eliminar: " + error.message);
     } else {
       await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
     }
     setEliminandoId(null);
   }
@@ -722,6 +751,12 @@ export default function Ingresos({ role }: { role?: string }) {
       });
       setResSeleccionado(null);
       setDeudas([]);
+
+      // Refresco inmediato del panel "Centro de Recaudo": recaudado hoy,
+      // recibos hoy, cartera pendiente y último recibo, sin esperar al
+      // canal de Supabase Realtime ni al ciclo de refresco periódico.
+      cargarKPIs();
+      cargarUltimoRecibo();
     } catch (err: any) {
       alert(err.message);
     } finally {
