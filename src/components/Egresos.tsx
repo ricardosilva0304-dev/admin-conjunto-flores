@@ -286,49 +286,75 @@ export default function Egresos({ role }: { role?: string }) {
         </div>
       ) : (
         /* ── BARRA DE CONTROLES (cuando formulario está oculto) ── */
-        <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-4 space-y-3">
-          {/* Fila superior: búsqueda + botón */}
-          <div className="flex gap-2 items-center">
-            <div className="relative flex-1 group">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
-              <input
-                placeholder="Buscar beneficiario o concepto..."
-                value={busqueda}
-                className="w-full bg-slate-50 border border-slate-200 pl-10 pr-4 py-2.5 rounded-lg outline-none font-semibold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
-                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
-            </div>
-            <button
-              onClick={() => { setShowForm(true); sugerirSiguienteEgreso(); }}
-              className="flex-shrink-0 bg-slate-900 hover:bg-[var(--accent)] text-white px-4 sm:px-5 py-2.5 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5"
-            >
-              <Plus size={14} />
-              <span className="hidden sm:inline">Registrar Gasto</span>
-            </button>
-          </div>
-
-          {/* Fila inferior: filtro mes + stats + limpiar */}
-          <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-            <div className="flex items-center gap-2 flex-1 w-full sm:w-auto">
-              <Filter size={12} className="text-slate-400 flex-shrink-0" />
-              <input
-                type="month"
-                value={filtroMes}
-                className="flex-1 sm:w-44 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg font-semibold text-slate-700 text-sm outline-none focus:bg-white focus:border-slate-300 transition-all"
-                onChange={(e) => setFiltroMes(e.target.value)}
-              />
+        <section className="bg-slate-900 rounded-lg border border-slate-800 shadow-sm">
+          <div className="p-4 xs:p-5 sm:p-6">
+            {/* Encabezado */}
+            <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+                  <TrendingDown size={17} style={{ color: acento }} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Egresos</h2>
+                  <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Gastos y proveedores de la propiedad horizontal</p>
+                </div>
+              </div>
               {hayFiltros && (
                 <button
                   onClick={limpiarFiltros}
-                  className="flex items-center gap-1 px-3 py-2 text-[10px] font-black text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition-all uppercase tracking-wider"
+                  className="hidden sm:flex items-center gap-1.5 border px-3 py-1.5 rounded-lg flex-shrink-0 text-[10px] font-black text-slate-300 hover:text-rose-400 uppercase tracking-widest transition-all"
+                  style={{ backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }}
                 >
                   <RotateCcw size={11} /> Limpiar
                 </button>
               )}
             </div>
+
+            {/* Fila superior: búsqueda + botón */}
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1 group">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
+                <input
+                  placeholder="Buscar beneficiario o concepto..."
+                  value={busqueda}
+                  className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-2.5 sm:py-3 rounded-lg outline-none font-semibold text-white text-sm placeholder:text-slate-500 placeholder:font-normal focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                  style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                />
+              </div>
+              <button
+                onClick={() => { setShowForm(true); sugerirSiguienteEgreso(); }}
+                className="flex-shrink-0 text-slate-900 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5 hover:opacity-90"
+                style={{ backgroundColor: acento }}
+              >
+                <Plus size={14} />
+                <span className="hidden sm:inline">Registrar Gasto</span>
+              </button>
+            </div>
+
+            {/* Fila inferior: filtro mes + limpiar (móvil) */}
+            <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center mt-2.5 sm:mt-3">
+              <div className="flex items-center gap-2 flex-1 w-full sm:w-auto">
+                <Filter size={12} className="text-slate-500 flex-shrink-0" />
+                <input
+                  type="month"
+                  value={filtroMes}
+                  className="flex-1 sm:w-44 bg-white/5 border border-white/10 px-3 py-2 rounded-lg font-semibold text-white text-sm outline-none focus:bg-white/10 focus:border-[var(--accent)] transition-all [color-scheme:dark]"
+                  onChange={(e) => setFiltroMes(e.target.value)}
+                />
+                {hayFiltros && (
+                  <button
+                    onClick={limpiarFiltros}
+                    className="sm:hidden flex items-center gap-1 px-3 py-2 text-[10px] font-black text-slate-300 hover:text-rose-400 bg-white/5 hover:bg-rose-500/10 rounded-lg transition-all uppercase tracking-wider border border-white/10"
+                  >
+                    <RotateCcw size={11} /> Limpiar
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* ── LISTADO AGRUPADO POR MES ──────────────────────────────────── */}

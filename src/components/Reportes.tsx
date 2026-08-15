@@ -349,12 +349,13 @@ export default function Reportes() {
       {/* ── PANEL DE CONTROLES ── */}
       <section className="no-print bg-slate-900 p-4 sm:p-6 rounded-lg sm:rounded-lg shadow-2xl">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-lg flex items-center justify-center text-slate-900 shadow-lg flex-shrink-0" style={{ backgroundColor: acento }}>
-            <PieChart size={18} strokeWidth={2.5} />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+            <PieChart size={17} style={{ color: acento }} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-white font-black text-xs sm:text-sm uppercase tracking-widest leading-none truncate">Auditoría Flores</h2>
-            <p className="text-slate-400 text-[9px] sm:text-[10px] font-bold uppercase mt-0.5 tracking-tighter">Gestión de Informes</p>
+            <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Reportes</h2>
+            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Informes y estadísticas de la propiedad horizontal</p>
           </div>
         </div>
         <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
