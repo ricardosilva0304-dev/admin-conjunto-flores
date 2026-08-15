@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import {
   LayoutDashboard, Wallet, Zap,
   LogOut, UserCircle2, MapPin, BarChart3, Settings,
@@ -36,6 +37,8 @@ export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
   colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto,
 }: SidebarProps) {
+  const [hoverLogout, setHoverLogout] = useState(false);
+
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
     if (role === 'contador') {
@@ -51,8 +54,8 @@ export default function Sidebar({
       )}
 
       <div className={`
-        fixed md:relative inset-y-0 left-0 w-64 bg-[#09090b] flex flex-col z-[210] 
-        transition-all duration-300 border-r border-white/5 shadow-2xl
+        fixed md:relative inset-y-0 left-0 w-64 bg-[#111114] flex flex-col z-[210] 
+        transition-all duration-300 shadow-2xl
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}>
 
@@ -123,9 +126,22 @@ export default function Sidebar({
         <div className="p-4 border-t border-white/5">
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-rose-500 border border-transparent hover:border-rose-500/20 hover:bg-rose-500/10 active:scale-[0.98] transition-all group"
+            onMouseEnter={() => setHoverLogout(true)}
+            onMouseLeave={() => setHoverLogout(false)}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border active:scale-[0.98] transition-all"
+            style={{
+              color: colorAcento,
+              backgroundColor: hoverLogout ? hexToRgba(colorAcento, 0.1) : "transparent",
+              borderColor: hoverLogout ? hexToRgba(colorAcento, 0.25) : "transparent",
+            }}
           >
-            <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 group-hover:bg-rose-500 group-hover:text-white transition-all">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all"
+              style={{
+                backgroundColor: hoverLogout ? colorAcento : hexToRgba(colorAcento, 0.12),
+                color: hoverLogout ? "#fff" : colorAcento,
+              }}
+            >
               <LogOut size={16} />
             </div>
             <span className="text-xs font-black uppercase tracking-widest">Cerrar Sesión</span>

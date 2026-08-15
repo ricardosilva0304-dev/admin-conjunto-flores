@@ -295,7 +295,7 @@ export default function App() {
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
 
         {/* ── HEADER ────────────────────────────────────────────── */}
-        <header className="sticky top-0 bg-black z-50 px-3 py-2.5 md:px-8 md:py-3">
+        <header className="sticky top-0 bg-[#111114] z-50 px-3 py-2.5 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-2">
 
             {/* IZQUIERDA: Hamburger + Sección */}
