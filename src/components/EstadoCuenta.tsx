@@ -86,7 +86,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       .doc { width: 100%; }
       .row { display: flex; justify-content: space-between; align-items: flex-start; }
       .lbl { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #94a3b8; margin: 0 0 3px 0; }
-      .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #0f172a; padding-bottom: 10px; margin-bottom: 22px; }
+      .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111114; padding-bottom: 10px; margin-bottom: 22px; }
       .hdr img { width: 44px; margin-right: 10px; }
       .hdr h1 { font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: 0.02em; }
       .hdr .meta { font-size: 7.5px; color: #94a3b8; margin-top: 2px; }
@@ -95,11 +95,11 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       .summary .unidad { font-size: 9px; color: #64748b; text-transform: uppercase; margin-top: 2px; }
       .total-val { font-size: 26px; font-weight: 300; font-variant-numeric: tabular-nums; }
       .sec { margin-bottom: 22px; }
-      .sec-title { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin-bottom: 2px; }
+      .sec-title { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #111114; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px; margin-bottom: 2px; }
       table { width: 100%; border-collapse: collapse; }
       td { padding: 6px 0; border-bottom: 0.5px solid #f1f5f9; font-size: 9.5px; vertical-align: top; }
       .r { text-align: right; }
-      .tot-row td { border-top: 1.5px solid #0f172a; border-bottom: none; padding-top: 7px; font-weight: 700; font-size: 10.5px; }
+      .tot-row td { border-top: 1.5px solid #111114; border-bottom: none; padding-top: 7px; font-weight: 700; font-size: 10.5px; }
       .concepto-line { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: #475569; padding: 1px 0; }
       .no-print { display: none !important; }
     </style></head><body><div class="doc">${content.innerHTML}</div><script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement.remove(),200);};<\/script></body></html>`);

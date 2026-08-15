@@ -229,7 +229,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
 
             {/* CONTROLES DE ZOOM */}
             {necesitaZoom && (
-                <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
+                <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#111114]/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
                     <button onClick={alejar} disabled={zoom <= ZOOM_MIN} className="p-2.5 rounded-lg text-white disabled:text-slate-600 active:bg-white/10 transition-colors" aria-label="Alejar">
                         <ZoomOut size={18} />
                     </button>

@@ -29,7 +29,7 @@ const COLORES_SUGERIDOS = [
   // Rosas / Rosados-rojos
   "#ec4899", "#db2777", "#f43f5e", "#e11d48",
   // Neutros
-  "#64748b", "#475569", "#57534e", "#0f172a",
+  "#64748b", "#475569", "#57534e", "#111114",
 ];
 
 // Determina si un color hex es "claro" (para elegir un check oscuro sobre él)
@@ -945,7 +945,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="flex items-center gap-3 flex-wrap pt-1">
                     <button
                       type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
-                      className="flex items-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                      className="flex items-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
                     >
                       {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                       Actualizar contraseña
@@ -1007,7 +1007,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <button
                       type="button" disabled={subiendoLogo || role === 'contador'}
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-black transition-colors disabled:opacity-40"
+                      className="flex items-center gap-1.5 bg-[#111114] text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-black transition-colors disabled:opacity-40"
                     >
                       <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
                     </button>
@@ -1144,7 +1144,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             <CheckCircle2
                               size={13}
                               className="absolute inset-0 m-auto drop-shadow"
-                              style={{ color: esColorClaro(c) ? "#0f172a" : "#ffffff" }}
+                              style={{ color: esColorClaro(c) ? "#111114" : "#ffffff" }}
                               strokeWidth={3}
                             />
                           )}
@@ -1249,7 +1249,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <button
                       type="button" disabled={role === 'contador'}
                       onClick={agregarTorre}
-                      className="flex items-center gap-1.5 bg-slate-900 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
+                      className="flex items-center gap-1.5 bg-[#111114] text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:bg-black transition-colors disabled:opacity-40 flex-shrink-0"
                     >
                       <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
                     </button>
@@ -1415,7 +1415,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <button
                     onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
                     disabled={role === 'contador'}
-                    className="flex-shrink-0 bg-slate-900 text-white rounded-lg font-black tracking-widest hover:bg-black transition-all flex items-center gap-1.5 active:scale-95 shadow-lg shadow-slate-900/20 disabled:opacity-40
+                    className="flex-shrink-0 bg-[#111114] text-white rounded-lg font-black tracking-widest hover:bg-black transition-all flex items-center gap-1.5 active:scale-95 shadow-lg shadow-slate-900/20 disabled:opacity-40
                       px-3 py-2 text-[9px]"
                   >
                     <Plus size={13} />
@@ -1678,7 +1678,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     type="button"
                     onClick={exportarConfiguracion}
                     disabled={exportando}
-                    className="flex-shrink-0 flex items-center justify-center gap-2 bg-slate-900 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                    className="flex-shrink-0 flex items-center justify-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-50"
                   >
                     {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                     {exportando ? "Generando…" : "Descargar copia"}
@@ -1849,7 +1849,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
       {/* ── MODAL ────────────────────────────────────────────── */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-[110] animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-[#111114]/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-[110] animate-in fade-in duration-200">
           <div className="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
             <form onSubmit={guardarConcepto} className="p-5 sm:p-8">
 

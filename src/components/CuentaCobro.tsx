@@ -41,7 +41,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
             table.main-container { width: 100%; border-collapse: collapse; }
             thead { display: table-header-group; }
             tfoot { display: table-footer-group; }
-            .header-box { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; }
+            .header-box { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #111114; padding-bottom: 12px; margin-bottom: 16px; }
             .logo { width: 46px; height: auto; margin-right: 12px; }
             .co-name { font-size: 13px; margin: 0; text-transform: uppercase; font-weight: 700; }
             .co-meta { font-size: 8px; margin: 2px 0; color: #94a3b8; text-transform: uppercase; }
@@ -53,14 +53,14 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
             .split .name { font-size: 12px; font-weight: 700; text-transform: uppercase; }
             .split .r { text-align: right; }
             .total-amount { font-size: 24px; font-weight: 300; margin: 0; font-variant-numeric: tabular-nums; }
-            th { text-align: left; padding: 6px 4px; border-bottom: 1.5px solid #0f172a; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; }
+            th { text-align: left; padding: 6px 4px; border-bottom: 1.5px solid #111114; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; }
             td { padding: 7px 4px; border-bottom: 0.5px solid #f1f5f9; font-size: 10px; vertical-align: top; }
             .text-right { text-align: right; }
             tr { page-break-inside: avoid; }
-            .letras-box { border-left: 2px solid #0f172a; padding-left: 10px; margin: 18px 0; font-size: 9.5px; font-style: italic; text-transform: uppercase; color: #475569; }
+            .letras-box { border-left: 2px solid #111114; padding-left: 10px; margin: 18px 0; font-size: 9.5px; font-style: italic; text-transform: uppercase; color: #475569; }
             .footer-instructions { border: 1px solid #e2e8f0; padding: 12px 14px; font-size: 8.5px; }
-            .footer-instructions .lbl { font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #0f172a; display: block; margin-bottom: 5px; }
-            .signature-area { margin-top: 40px; text-align: center; border-top: 1px solid #0f172a; width: 190px; margin-left: auto; padding-top: 5px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
+            .footer-instructions .lbl { font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #111114; display: block; margin-bottom: 5px; }
+            .signature-area { margin-top: 40px; text-align: center; border-top: 1px solid #111114; width: 190px; margin-left: auto; padding-top: 5px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
           </style>
         </head>
         <body>
@@ -109,8 +109,8 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
                 </tr>
               `).join('')}
               <tr style="font-weight: 700;">
-                <td colspan="2" class="text-right" style="border-top: 1.5px solid #0f172a; border-bottom:none; padding-top:9px;">TOTAL A PAGAR:</td>
-                <td class="text-right" style="font-size: 13px; border-top: 1.5px solid #0f172a; border-bottom:none; padding-top:9px;">$${total.toLocaleString()}</td>
+                <td colspan="2" class="text-right" style="border-top: 1.5px solid #111114; border-bottom:none; padding-top:9px;">TOTAL A PAGAR:</td>
+                <td class="text-right" style="font-size: 13px; border-top: 1.5px solid #111114; border-bottom:none; padding-top:9px;">$${total.toLocaleString()}</td>
               </tr>
             </tbody>
             <tfoot>

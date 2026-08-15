@@ -370,7 +370,7 @@ function GestionPines() {
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <button type="button" onClick={() => toggleTodos(true)} disabled={aplicandoTodos}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-slate-900 text-white hover:bg-slate-800">
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-[#111114] text-white hover:bg-slate-800">
             {aplicandoTodos ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
             Activar todos
           </button>
@@ -476,7 +476,7 @@ function GestionPines() {
                       </button>
                     </div>
                     <button onClick={() => guardarPin(r.id)} disabled={!nuevoPin[r.id] || guardando === r.id}
-                      className="px-2.5 py-2 bg-slate-900 text-white rounded-lg text-[9.5px] font-black disabled:opacity-30 hover:bg-slate-700 active:scale-95 transition-all flex items-center gap-1 flex-shrink-0">
+                      className="px-2.5 py-2 bg-[#111114] text-white rounded-lg text-[9.5px] font-black disabled:opacity-30 hover:bg-slate-700 active:scale-95 transition-all flex items-center gap-1 flex-shrink-0">
                       {guardando === r.id ? <Loader2 size={11} className="animate-spin" /> : esExito ? <CheckCircle2 size={11} /> : <KeyRound size={11} />}
                     </button>
                   </div>
@@ -602,7 +602,7 @@ function PQRSItem({ p, onRefresh }: { p: any; onRefresh: () => void }) {
                   <Clock size={12} /> En proceso
                 </button>
                 <button onClick={() => guardarRespuesta("Cerrado")} disabled={guardando}
-                  className="flex-1 py-2.5 bg-slate-900 text-white rounded-lg text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                  className="flex-1 py-2.5 bg-[#111114] text-white rounded-lg text-xs font-black uppercase tracking-wide hover:bg-slate-800 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]">
                   {guardando
                     ? <><Loader2 size={13} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Guardando..."}</>
                     : <><Send size={12} /> Responder y cerrar</>}
@@ -658,7 +658,7 @@ function GestionPQRS() {
         {estadoFiltros.map(f => (
           <button key={f} onClick={() => setFiltroEstado(f)}
             className={`flex-shrink-0 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wide transition-all border
-              ${filtroEstado === f ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
+              ${filtroEstado === f ? "bg-[#111114] text-white border-slate-900 shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}>
             {f}{f !== "Todos" && contadores[f] ? <span className="ml-1.5 opacity-60">({contadores[f]})</span> : null}
           </button>
         ))}
@@ -871,7 +871,7 @@ function GestionComunicados() {
     <div className="space-y-4">
       <button onClick={() => { setShowForm(!showForm); if (showForm) { archivosHook.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); } }}
         className={`w-full flex items-center justify-center gap-2 font-black py-3.5 rounded-lg text-sm uppercase tracking-widest transition-all active:scale-[0.98]
-          ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800"}`}>
+          ${showForm ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-[#111114] text-white hover:bg-slate-800"}`}>
         {showForm ? <><X size={15} /> Cancelar</> : <><PlusCircle size={15} /> Nuevo comunicado</>}
       </button>
 
@@ -914,7 +914,7 @@ function GestionComunicados() {
             </div>
 
             <button type="submit" disabled={guardando}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-lg text-sm uppercase tracking-widest transition-all disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
+              className="w-full bg-[#111114] hover:bg-slate-800 text-white font-black py-3.5 rounded-lg text-sm uppercase tracking-widest transition-all disabled:opacity-40 flex items-center justify-center gap-2 active:scale-[0.98]">
               {guardando
                 ? <><Loader2 size={15} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Publicando..."}</>
                 : <><Send size={14} /> Publicar comunicado</>}
@@ -957,7 +957,7 @@ export default function AdminPortal() {
     <div className="max-w-5xl mx-auto space-y-5 pb-8">
 
       {/* ── CABECERA ── */}
-      <div className="bg-slate-900 rounded-lg px-4 sm:px-6 py-5 flex items-center gap-3">
+      <div className="bg-[#111114] rounded-lg px-4 sm:px-6 py-5 flex items-center gap-3">
         <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0">
           <KeyRound size={18} style={{ color: acento }} />
         </div>

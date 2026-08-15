@@ -72,10 +72,10 @@ const ESTILOS_IMPRESION = `
   p, td, th, span, li, div { color: inherit; }
 
   /* Cabecera */
-  .rpt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-  .rpt-empresa { font-size: 12px; font-weight: 900; text-transform: uppercase; color: #0f172a !important; }
+  .rpt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #111114; padding-bottom: 10px; margin-bottom: 14px; }
+  .rpt-empresa { font-size: 12px; font-weight: 900; text-transform: uppercase; color: #111114 !important; }
   .rpt-nit { font-size: 8px; font-weight: 700; text-transform: uppercase; color: #334155 !important; letter-spacing: 0.08em; margin-top: 2px; }
-  .rpt-tipo-badge { display: inline-block; background: #0f172a !important; color: #fff !important; border-radius: 4px; padding: 3px 10px; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
+  .rpt-tipo-badge { display: inline-block; background: #111114 !important; color: #fff !important; border-radius: 4px; padding: 3px 10px; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
   .rpt-periodo { font-size: 8px; font-weight: 700; color: #334155 !important; text-transform: uppercase; letter-spacing: 0.07em; margin-top: 3px; }
   .rpt-fecha-gen { font-size: 8px; color: #475569 !important; font-weight: 600; margin-top: 2px; }
 
@@ -90,16 +90,16 @@ const ESTILOS_IMPRESION = `
   .kpi-card { border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 13px; background: #f8fafc !important; }
   .kpi-card-green { border: 2px solid #16a34a !important; background: #f0fdf4 !important; border-radius: 8px; padding: 10px 13px; }
   .kpi-card-red { border: 2px solid #dc2626 !important; background: #fff1f2 !important; border-radius: 8px; padding: 10px 13px; }
-  .kpi-card-dark { border: 2px solid #0f172a !important; background: #0f172a !important; border-radius: 8px; padding: 10px 13px; }
+  .kpi-card-dark { border: 2px solid #111114 !important; background: #111114 !important; border-radius: 8px; padding: 10px 13px; }
   .kpi-label { font-size: 7.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: #334155 !important; margin-bottom: 1px; }
   .kpi-sublabel { font-size: 7px; font-weight: 600; text-transform: uppercase; color: #64748b !important; letter-spacing: 0.06em; margin-bottom: 4px; }
   .kpi-label-dark { color: #94a3b8 !important; }
   .kpi-sublabel-dark { color: #64748b !important; }
-  .kpi-val { font-size: 18px; font-weight: 900; color: #0f172a !important; font-variant-numeric: tabular-nums; line-height: 1; }
+  .kpi-val { font-size: 18px; font-weight: 900; color: #111114 !important; font-variant-numeric: tabular-nums; line-height: 1; }
   .kpi-val-green { color: #14532d !important; }
   .kpi-val-red { color: #7f1d1d !important; }
   .kpi-val-white { color: #fff !important; }
-  .kpi-val-sm { font-size: 14px; font-weight: 900; color: #0f172a !important; font-variant-numeric: tabular-nums; }
+  .kpi-val-sm { font-size: 14px; font-weight: 900; color: #111114 !important; font-variant-numeric: tabular-nums; }
 
   /* Tarjeta efectivo grande (balance consolidado) */
   .efvo-card { border: 2px solid #15803d; background: #f0fdf4 !important; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
@@ -112,7 +112,7 @@ const ESTILOS_IMPRESION = `
   .efvo-meta-red { color: #b91c1c !important; }
 
   /* Section titles */
-  .sec-title { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.13em; color: #0f172a !important; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 7px; display: flex; align-items: center; gap: 5px; }
+  .sec-title { font-size: 8px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.13em; color: #111114 !important; border-bottom: 2px solid #111114; padding-bottom: 4px; margin-bottom: 7px; display: flex; align-items: center; gap: 5px; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
   .dot-green { background: #16a34a !important; }
   .dot-red { background: #dc2626 !important; }
@@ -120,20 +120,20 @@ const ESTILOS_IMPRESION = `
 
   /* Tablas */
   table { border-collapse: collapse; width: 100%; }
-  thead tr { background: #0f172a !important; }
+  thead tr { background: #111114 !important; }
   th { padding: 5px 6px; font-size: 7.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: #fff !important; text-align: left; }
   th.r { text-align: right; }
   td { padding: 4px 6px; font-size: 9px; color: #1e293b !important; border-bottom: 1px solid #e2e8f0; }
   td.r { text-align: right; }
   td.mono { font-variant-numeric: tabular-nums; }
   tr.alt td { background: #f8fafc !important; }
-  tfoot td { border-top: 2px solid #0f172a !important; border-bottom: none; padding-top: 6px; font-weight: 900; font-size: 9.5px; }
-  .td-bold { font-weight: 900; color: #0f172a !important; }
+  tfoot td { border-top: 2px solid #111114 !important; border-bottom: none; padding-top: 6px; font-weight: 900; font-size: 9.5px; }
+  .td-bold { font-weight: 900; color: #111114 !important; }
   .td-green { color: #14532d !important; font-weight: 900; }
   .td-red { color: #7f1d1d !important; font-weight: 900; }
   .td-blue { color: #1e3a8a !important; font-weight: 900; }
   .td-muted { color: #475569 !important; }
-  .badge-unit { display: inline-block; background: #0f172a !important; color: #fff !important; border-radius: 4px; padding: 1px 6px; font-size: 8px; font-weight: 900; }
+  .badge-unit { display: inline-block; background: #111114 !important; color: #fff !important; border-radius: 4px; padding: 1px 6px; font-size: 8px; font-weight: 900; }
 
   /* Layout */
   .space { margin-bottom: 14px; }
@@ -144,20 +144,20 @@ const ESTILOS_IMPRESION = `
   .veh-header-cars { background: #eff6ff !important; border: 1.5px solid #3b82f6; }
   .veh-header-motos { background: #fffbeb !important; border: 1.5px solid #d97706; }
   .veh-header-bicis { background: #f0fdf4 !important; border: 1.5px solid #16a34a; }
-  .veh-title { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: #0f172a !important; }
-  .veh-count { font-size: 9px; font-weight: 900; color: #0f172a !important; }
+  .veh-title { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: #111114 !important; }
+  .veh-count { font-size: 9px; font-weight: 900; color: #111114 !important; }
 
   /* Pie */
   .rpt-footer { border-top: 1.5px solid #94a3b8; padding-top: 10px; margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
   .rpt-footer-note { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #475569 !important; }
   .firma-linea { border-top: 1.5px solid #475569; width: 140px; margin-bottom: 3px; margin-left: auto; }
-  .firma-nombre { font-size: 9px; font-weight: 900; text-transform: uppercase; color: #0f172a !important; text-align: right; }
+  .firma-nombre { font-size: 9px; font-weight: 900; text-transform: uppercase; color: #111114 !important; text-align: right; }
   .firma-cargo { font-size: 7.5px; font-weight: 700; text-transform: uppercase; color: #475569 !important; text-align: right; letter-spacing: 0.08em; }
 
   /* Tarjeta secundaria */
   .mini-card { border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; background: #f8fafc !important; }
   .mini-label { font-size: 7.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.09em; color: #334155 !important; margin-bottom: 2px; }
-  .mini-val { font-size: 15px; font-weight: 900; color: #0f172a !important; font-variant-numeric: tabular-nums; }
+  .mini-val { font-size: 15px; font-weight: 900; color: #111114 !important; font-variant-numeric: tabular-nums; }
   .mini-val-red { color: #7f1d1d !important; }
   .mini-val-blue { color: #1e3a8a !important; }
 
@@ -324,7 +324,7 @@ export default function Reportes() {
   /* ── Sub-componentes reutilizables (solo para la vista web) ── */
   const WebTableHead = ({ cols }: { cols: { label: string; right?: boolean }[] }) => (
     <thead>
-      <tr className="bg-slate-900">
+      <tr className="bg-[#111114]">
         {cols.map((c, i) => (
           <th key={i} className={`py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white ${c.right ? "text-right" : ""}`}>
             {c.label}
@@ -347,7 +347,7 @@ export default function Reportes() {
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800 px-0" style={{ ["--accent" as any]: acento }}>
 
       {/* ── PANEL DE CONTROLES ── */}
-      <section className="no-print bg-slate-900 p-4 sm:p-6 rounded-lg sm:rounded-lg shadow-2xl">
+      <section className="no-print bg-[#111114] p-4 sm:p-6 rounded-lg sm:rounded-lg shadow-2xl">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
             style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
@@ -395,7 +395,7 @@ export default function Reportes() {
             {/* Botón imprimir */}
             <div className="no-print px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-100 flex justify-end">
               <button onClick={handlePrint}
-                className="bg-slate-900 text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 active:scale-95">
+                className="bg-[#111114] text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 active:scale-95">
                 <Printer size={13} /> IMPRIMIR PDF
               </button>
             </div>
@@ -422,7 +422,7 @@ export default function Reportes() {
                   </div>
                 </div>
                 <div className="text-left sm:text-right flex-shrink-0">
-                  <span className="rpt-tipo-badge bg-slate-900 text-white px-3 py-1.5 rounded text-[10px] font-black uppercase tracking-widest inline-block mb-1">
+                  <span className="rpt-tipo-badge bg-[#111114] text-white px-3 py-1.5 rounded text-[10px] font-black uppercase tracking-widest inline-block mb-1">
                     {tipoReporte === "General" ? "Balance Consolidado"
                       : tipoReporte === "Solo Ingresos" ? "Libro de Ingresos"
                         : tipoReporte === "Solo Egresos" ? "Libro de Gastos"
@@ -492,7 +492,7 @@ export default function Reportes() {
                       </div>
                       <p className="kpi-val mini-val mini-val-blue text-xl font-black tabular-nums text-blue-900">{fmt(datosReporte.summary.ingresosBanco)}</p>
                     </div>
-                    <div className="kpi-card-dark rounded-lg bg-slate-900 px-5 py-4">
+                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
                       <div className="flex items-center gap-2 mb-2">
                         <ArrowUpRight size={14} className="flex-shrink-0" style={{ color: acento }} />
                         <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400">Ingresos Brutos del Mes</p>
@@ -625,7 +625,7 @@ export default function Reportes() {
                       <p className="kpi-sublabel text-[7.5px] font-semibold uppercase text-slate-600 mb-2">Pagos en efectivo</p>
                       <p className="kpi-val text-xl font-black tabular-nums text-slate-900">{fmt(datosReporte.summary.ingresosEfectivoBruto)}</p>
                     </div>
-                    <div className="kpi-card-dark rounded-lg bg-slate-900 px-5 py-4">
+                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
                       <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Transferencias</p>
                       <p className="kpi-sublabel kpi-sublabel-dark text-[7.5px] font-semibold uppercase text-slate-500 mb-2">Pagos bancarios</p>
                       <p className="kpi-val kpi-val-white text-xl font-black tabular-nums text-white">{fmt(datosReporte.summary.ingresosBanco)}</p>
@@ -924,7 +924,7 @@ export default function Reportes() {
                                     {i + 1}
                                   </td>
                                   <td className="py-2 px-2">
-                                    <span className="badge-unit inline-block bg-slate-900 text-white text-[8px] font-black px-2 py-0.5 rounded">
+                                    <span className="badge-unit inline-block bg-[#111114] text-white text-[8px] font-black px-2 py-0.5 rounded">
                                       {formatUnidad(r.unidad)}
                                     </span>
                                   </td>

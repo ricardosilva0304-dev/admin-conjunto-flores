@@ -221,7 +221,7 @@ export default function Documentos({ role }: { role?: string }) {
             {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
             <div
                 className="relative overflow-hidden rounded-lg p-5 sm:p-7"
-                style={{ background: `linear-gradient(135deg, #0f172a 0%, #0f172a 55%, ${hexToRgba(acento, 0.55)} 150%)` }}
+                style={{ background: `linear-gradient(135deg, #111114 0%, #111114 55%, ${hexToRgba(acento, 0.55)} 150%)` }}
             >
                 <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full blur-3xl opacity-30" style={{ backgroundColor: acento }} />
                 <div className="absolute right-16 bottom-0 opacity-[0.06]">

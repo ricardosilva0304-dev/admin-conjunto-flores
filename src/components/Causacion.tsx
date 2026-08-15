@@ -446,7 +446,7 @@ export default function Causacion({ role }: { role?: string }) {
       <section className="rounded-lg overflow-hidden shadow-sm border border-slate-200">
 
         {/* Cabecera oscura — plana, sin textura ni overlap */}
-        <div className="bg-slate-900 px-5 sm:px-8 py-4 sm:py-5 flex items-center gap-3">
+        <div className="bg-[#111114] px-5 sm:px-8 py-4 sm:py-5 flex items-center gap-3">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), border: `1px solid ${hexToRgba(acento, 0.3)}` }}>
             <Layers size={17} style={{ color: acento }} strokeWidth={2.3} />
           </div>
@@ -702,7 +702,7 @@ export default function Causacion({ role }: { role?: string }) {
                                       ? { backgroundColor: acento, color: "#fff" }
                                       : key === "M2"
                                         ? { backgroundColor: "#e11d48", color: "#fff" }
-                                        : { backgroundColor: "#0f172a", color: "#fff" };
+                                        : { backgroundColor: "#111114", color: "#fff" };
                                     return (
                                       <button key={key} onClick={() => cambiarModo(h.id, key)}
                                         className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[9px] font-black transition-all duration-150 ${active ? "shadow-sm" : "text-slate-400 hover:text-slate-700 hover:bg-white"}`}
@@ -758,7 +758,7 @@ export default function Causacion({ role }: { role?: string }) {
             {/* Header modal */}
             <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100 flex-shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 bg-[#111114] rounded-lg flex items-center justify-center flex-shrink-0">
                   <Eye size={15} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
@@ -778,7 +778,7 @@ export default function Causacion({ role }: { role?: string }) {
                 )}
                 <button
                   onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-900 text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95"
+                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95"
                 >
                   <Printer size={13} />
                   <span className="hidden sm:inline">Imprimir</span>
@@ -823,7 +823,7 @@ export default function Causacion({ role }: { role?: string }) {
               </div>
               <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-lg">
                 {[
-                  { key: "TODOS", label: "Todos", count: deudasDetalle.length, style: { backgroundColor: '#0f172a', color: '#fff' } },
+                  { key: "TODOS", label: "Todos", count: deudasDetalle.length, style: { backgroundColor: '#111114', color: '#fff' } },
                   { key: "PENDIENTE", label: "Sin pago", count: cntPendiente, style: { backgroundColor: '#e11d48', color: '#fff' } },
                   { key: "ABONO", label: "Abono", count: cntAbono, style: { backgroundColor: '#d97706', color: '#fff' } },
                   { key: "PAGADO", label: "Pagados", count: cntPagado, style: { backgroundColor: acento, color: '#fff' } },
@@ -869,7 +869,7 @@ export default function Causacion({ role }: { role?: string }) {
                             <td className="px-4 sm:px-6 py-3">
                               <span
                                 className="inline-block font-black text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg text-white"
-                                style={{ backgroundColor: pagado ? acento : '#0f172a' }}
+                                style={{ backgroundColor: pagado ? acento : '#111114' }}
                               >
                                 {dispUnidad(d.unidad)}
                               </span>

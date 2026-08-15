@@ -180,7 +180,7 @@ export default function Deudores({ role }: { role?: string }) {
       {/* ── KPI CARDS ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {/* Cartera */}
-        <div className="bg-slate-900 p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
+        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
           <div className="min-w-0">
             <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Cartera en Calle</p>
             <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
@@ -231,7 +231,7 @@ export default function Deudores({ role }: { role?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={abrirNuevoResidente}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-black text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-[#111114] hover:bg-black text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
               >
                 <UserPlus size={13} />
                 <span className="hidden sm:inline">Nuevo Residente</span>
@@ -266,7 +266,7 @@ export default function Deudores({ role }: { role?: string }) {
                 key={key}
                 onClick={() => setFiltroTorre(key)}
                 className={`py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
-                  ? "bg-slate-900 text-white shadow-sm"
+                  ? "bg-[#111114] text-white shadow-sm"
                   : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
               >
@@ -292,7 +292,7 @@ export default function Deudores({ role }: { role?: string }) {
                   ? { backgroundColor: acento, color: "#fff" }
                   : key === "ALDIA"
                     ? { backgroundColor: "#2563eb", color: "#fff" }
-                    : { backgroundColor: "#0f172a", color: "#fff" }
+                    : { backgroundColor: "#111114", color: "#fff" }
                 : undefined;
               return (
                 <button
@@ -480,7 +480,7 @@ export default function Deudores({ role }: { role?: string }) {
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
                       className={`flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-lg transition-all active:scale-95 ${esMora
-                        ? "bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
+                        ? "bg-[#111114] text-white hover:bg-slate-800 shadow-sm"
                         : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
@@ -491,7 +491,7 @@ export default function Deudores({ role }: { role?: string }) {
                     </button>
                     <button
                       onClick={() => setRecibosResidente(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-lg bg-[#111114] text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
                     >
                       <Receipt size={14} className="shrink-0" />
                       <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
@@ -663,7 +663,7 @@ export default function Deudores({ role }: { role?: string }) {
               </div>
 
               <div className="pt-2">
-                <button type="submit" className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3">
+                <button type="submit" className="w-full bg-[#111114] hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.2em] shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3">
                   {loading ? <Loader2 className="animate-spin" size={16} /> : <>Guardar en Cartera <ChevronRight size={14} /></>}
                 </button>
               </div>

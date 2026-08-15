@@ -195,7 +195,7 @@ export default function Egresos({ role }: { role?: string }) {
                     className={`px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all border ${form.metodo_pago === metodo
                       ? metodo === "Transferencia"
                         ? "bg-blue-600 text-white border-blue-600 shadow"
-                        : "bg-slate-900 text-white border-slate-900 shadow"
+                        : "bg-[#111114] text-white border-slate-900 shadow"
                       : "bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700"
                       }`}
                   >
@@ -270,7 +270,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 onClick={guardarEgreso}
                 disabled={procesando || totalGasto === 0}
-                className="flex-1 sm:flex-none bg-slate-900 hover:bg-[var(--accent)] text-white px-6 py-3 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2"
+                className="flex-1 sm:flex-none bg-[#111114] hover:bg-[var(--accent)] text-white px-6 py-3 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2"
               >
                 {procesando ? <Loader2 className="animate-spin" size={15} /> : "Procesar"}
               </button>
@@ -286,7 +286,7 @@ export default function Egresos({ role }: { role?: string }) {
         </div>
       ) : (
         /* ── BARRA DE CONTROLES (cuando formulario está oculto) ── */
-        <section className="bg-slate-900 rounded-lg border border-slate-800 shadow-sm">
+        <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
           <div className="p-4 xs:p-5 sm:p-6">
             {/* Encabezado */}
             <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">

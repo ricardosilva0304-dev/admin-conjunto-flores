@@ -45,7 +45,7 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center",
-      borderBottom: "2px solid #0f172a",
+      borderBottom: "2px solid #111114",
       paddingBottom: "16px",
       marginBottom: "24px",
       gap: "12px",
@@ -55,15 +55,15 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
     badge: {
       width: "160px",
       flexShrink: 0 as const,
-      border: "2px solid #0f172a",
+      border: "2px solid #111114",
       padding: "8px",
       textAlign: "center" as const,
       borderRadius: "2px",
       background: "#f8fafc",
     },
-    table: { border: "1px solid #0f172a", borderRadius: "2px", marginBottom: "4px" },
-    row: { display: "flex", borderBottom: "1px solid #0f172a" },
-    cell: { padding: "8px 10px", flex: 1, borderRight: "1px solid #0f172a" },
+    table: { border: "1px solid #111114", borderRadius: "2px", marginBottom: "4px" },
+    row: { display: "flex", borderBottom: "1px solid #111114" },
+    cell: { padding: "8px 10px", flex: 1, borderRight: "1px solid #111114" },
     cellRight: { padding: "8px 10px", width: "180px", flexShrink: 0 as const },
     label: {
       fontSize: "8px",
@@ -103,7 +103,7 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
           <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>
             Comprobante Egreso
           </div>
-          <div style={{ fontSize: "22px", fontWeight: 900, color: "#0f172a" }}>Nº {datos.numero}</div>
+          <div style={{ fontSize: "22px", fontWeight: 900, color: "#111114" }}>Nº {datos.numero}</div>
         </div>
       </div>
 
@@ -130,7 +130,7 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
         </div>
 
         {/* La suma de */}
-        <div style={{ ...s.cell, borderBottom: "1px solid #0f172a", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
+        <div style={{ ...s.cell, borderBottom: "1px solid #111114", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
           <span style={{ ...s.label, fontStyle: "normal" }}>La suma de:</span>
           <span style={{ textTransform: "uppercase", fontSize: "10px" }}>{numeroALetras(Number(datos.valor))}</span>
         </div>
@@ -146,7 +146,7 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
               return (
                 <div key={idx} style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px dotted #e2e8f0", paddingBottom: "4px", marginBottom: "8px", textTransform: "uppercase", fontWeight: 700 }}>
                   <span style={{ color: "#334155", flex: 1 }}>- {nombre}</span>
-                  <span style={{ color: "#0f172a", fontWeight: 900 }}>${precio?.replace("$", "")}</span>
+                  <span style={{ color: "#111114", fontWeight: 900 }}>${precio?.replace("$", "")}</span>
                 </div>
               );
             })}
@@ -155,15 +155,15 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
       </div>
 
       {/* MÉTODO DE PAGO */}
-      <div style={{ border: "1px solid #0f172a", padding: "8px 24px", marginBottom: "32px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "48px", fontSize: "10px", fontWeight: 900 }}>
+      <div style={{ border: "1px solid #111114", padding: "8px 24px", marginBottom: "32px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "48px", fontSize: "10px", fontWeight: 900 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "14px", height: "14px", border: "2px solid #0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ width: "14px", height: "14px", border: "2px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             {datos.metodo === "Efectivo" ? "X" : ""}
           </div>
           <span>EFECTIVO</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "14px", height: "14px", border: "2px solid #0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ width: "14px", height: "14px", border: "2px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             {datos.metodo !== "Efectivo" ? "X" : ""}
           </div>
           <span>BANCO / TRANSF.</span>
@@ -181,10 +181,10 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
 
       {/* FIRMAS */}
       <div style={{ display: "flex", justifyContent: "space-between", gap: "80px", padding: "0 16px", marginTop: "auto" }}>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
+        <div style={{ flex: 1, borderTop: "1px solid #111114", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
           Firma Administración
         </div>
-        <div style={{ flex: 1, borderTop: "1px solid #0f172a", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
+        <div style={{ flex: 1, borderTop: "1px solid #111114", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
           Firma Contador
         </div>
       </div>
@@ -431,14 +431,14 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
+    <div className="fixed inset-0 bg-[#111114]/90 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
       {/* BARRA DE ACCIONES */}
       <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-lg sm:rounded-lg mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-white/20 sticky top-0 z-10">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95"
+            className="flex items-center gap-2 bg-[#111114] hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
             Imprimir
@@ -488,7 +488,7 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
 
       {/* CONTROLES DE ZOOM — solo cuando no cabe completo a 100% */}
       {necesitaZoom && (
-        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
+        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#111114]/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
           <button
             onClick={alejar}
             disabled={zoom <= ZOOM_MIN}

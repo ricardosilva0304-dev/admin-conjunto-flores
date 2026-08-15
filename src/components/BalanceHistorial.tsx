@@ -147,15 +147,15 @@ export default function BalanceHistorial() {
 
   .doc-header {
     display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 3px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px;
+    border-bottom: 3px solid #111114; padding-bottom: 12px; margin-bottom: 18px;
   }
   .doc-header-left { display: flex; align-items: center; gap: 14px; }
   .doc-header-left img { width: 56px; height: auto; object-fit: contain; }
-  .doc-title { font-size: 14pt; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 0; letter-spacing: -0.2px; }
+  .doc-title { font-size: 14pt; font-weight: 800; color: #111114; text-transform: uppercase; margin: 0; letter-spacing: -0.2px; }
   .doc-subtitle { font-size: 9pt; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; margin: 2px 0 0 0; }
   .doc-badge { text-align: right; }
-  .doc-badge .tag { display: inline-block; background: #0f172a; color: #ffffff; font-size: 10pt; font-weight: 800; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; }
-  .doc-badge .period { font-size: 9.5pt; font-weight: 800; color: #0f172a; text-transform: uppercase; margin-top: 6px; }
+  .doc-badge .tag { display: inline-block; background: #111114; color: #ffffff; font-size: 10pt; font-weight: 800; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; }
+  .doc-badge .period { font-size: 9.5pt; font-weight: 800; color: #111114; text-transform: uppercase; margin-top: 6px; }
 
   .rpt-summary-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-bottom: 20px; }
   .rpt-summary-card { border-radius: 10px; padding: 14px 16px; border: 1.5px solid; }
@@ -171,12 +171,12 @@ export default function BalanceHistorial() {
   .rpt-summary-card.rpt-cash.rpt-negative .rpt-summary-value { color: #b91c1c; }
   .rpt-summary-card.rpt-bank .rpt-summary-value { color: #1d4ed8; }
   .rpt-summary-detail { font-size: 8.5pt; font-weight: 700; color: #334155; margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
-  .rpt-summary-detail b { color: #0f172a; }
+  .rpt-summary-detail b { color: #111114; }
 
   .rpt-section-block { margin-bottom: 22px; }
-  .rpt-section-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; }
-  .rpt-section-head h3 { font-size: 11pt; font-weight: 800; text-transform: uppercase; color: #0f172a; margin: 0; letter-spacing: 0.02em; }
-  .rpt-count { font-size: 9pt; font-weight: 800; color: #ffffff; background: #0f172a; padding: 3px 10px; border-radius: 12px; }
+  .rpt-section-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111114; padding-bottom: 6px; margin-bottom: 10px; }
+  .rpt-section-head h3 { font-size: 11pt; font-weight: 800; text-transform: uppercase; color: #111114; margin: 0; letter-spacing: 0.02em; }
+  .rpt-count { font-size: 9pt; font-weight: 800; color: #ffffff; background: #111114; padding: 3px 10px; border-radius: 12px; }
   .rpt-count.rpt-cash-tag { background: #047857; }
   .rpt-count.rpt-bank-tag { background: #1d4ed8; }
 
@@ -187,7 +187,7 @@ export default function BalanceHistorial() {
     break-inside: avoid;
   }
   .rpt-egreso-row .rpt-info { min-width: 0; }
-  .rpt-pagado-a { font-size: 9.5pt; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 0; line-height: 1.25; }
+  .rpt-pagado-a { font-size: 9.5pt; font-weight: 800; color: #111114; text-transform: uppercase; margin: 0; line-height: 1.25; }
   .rpt-conceptos { margin: 2px 0 0 0; }
   .rpt-concepto-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0.5px 0; }
   .rpt-concepto-nombre { font-size: 8.3pt; color: #475569; font-style: italic; line-height: 1.3; }
@@ -201,12 +201,12 @@ export default function BalanceHistorial() {
   .rpt-subtotal-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; margin-top: 4px; border-radius: 6px; font-weight: 800; }
   .rpt-subtotal-bar.rpt-cash-bar { background: #d1fae5; }
   .rpt-subtotal-bar.rpt-bank-bar { background: #dbeafe; }
-  .rpt-lbl { font-size: 8.5pt; text-transform: uppercase; color: #0f172a; letter-spacing: 0.04em; }
+  .rpt-lbl { font-size: 8.5pt; text-transform: uppercase; color: #111114; letter-spacing: 0.04em; }
   .rpt-val { font-size: 11pt; }
   .rpt-subtotal-bar.rpt-cash-bar .rpt-val { color: #047857; }
   .rpt-subtotal-bar.rpt-bank-bar .rpt-val { color: #1d4ed8; }
 
-  .doc-footer { margin-top: 26px; padding-top: 10px; border-top: 2px solid #0f172a; display: flex; justify-content: space-between; font-size: 8pt; color: #475569; font-weight: 700; text-transform: uppercase; }
+  .doc-footer { margin-top: 26px; padding-top: 10px; border-top: 2px solid #111114; display: flex; justify-content: space-between; font-size: 8pt; color: #475569; font-weight: 700; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -251,7 +251,7 @@ export default function BalanceHistorial() {
             <button
               onClick={cargarBalance}
               disabled={loading || !periodo}
-              className="bg-slate-900 text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
+              className="bg-[#111114] text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
             >
               {loading ? <Loader2 className="animate-spin" size={14} /> : "Consultar"}
             </button>

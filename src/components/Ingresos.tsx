@@ -810,7 +810,7 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="bg-slate-900 rounded-lg border border-slate-800 shadow-sm">
+      <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
         <div className="p-4 xs:p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-5 sm:mb-6">
             <div className="flex items-center gap-3 min-w-0">
@@ -972,7 +972,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="px-4 py-3.5 sm:px-5 bg-slate-900 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="px-4 py-3.5 sm:px-5 bg-[#111114] flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5 mr-1">
                     <Receipt size={12} /> Obligaciones
@@ -1137,7 +1137,7 @@ export default function Ingresos({ role }: { role?: string }) {
                         <div>
                           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
                           <p className="text-3xl sm:text-4xl font-black tabular-nums leading-none truncate"
-                            style={{ color: tienePago ? acento : '#0f172a' }}>
+                            style={{ color: tienePago ? acento : '#111114' }}>
                             ${sHoy.toLocaleString("es-CO")}
                           </p>
                         </div>
@@ -1203,7 +1203,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {/* ── COLUMNA DERECHA — Ticket de caja ── */}
           <div className="lg:col-span-5">
             <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-6">
-              <div className="bg-slate-900 px-4 sm:px-5 py-4 flex items-center gap-2.5">
+              <div className="bg-[#111114] px-4 sm:px-5 py-4 flex items-center gap-2.5">
                 <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <CreditCard size={14} style={{ color: acento }} />
                 </div>
@@ -1282,7 +1282,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     </div>
                     <Wallet size={16} className="flex-shrink-0 opacity-70" />
                   </div>
-                  <div className="bg-slate-900 p-4 rounded-lg text-white shadow-lg flex items-center justify-between">
+                  <div className="bg-[#111114] p-4 rounded-lg text-white shadow-lg flex items-center justify-between">
                     <div className="min-w-0">
                       <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest mb-1">Saldo Restante</p>
                       <h4 className="text-lg sm:text-xl font-black tabular-nums opacity-60 truncate">
@@ -1453,7 +1453,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
             {deudasConMora.length > 0 && (
               <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
-                <div className="flex items-center justify-between bg-slate-900 rounded-lg px-4 py-3.5">
+                <div className="flex items-center justify-between bg-[#111114] rounded-lg px-4 py-3.5">
                   <span className="text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
                   <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
                 </div>
@@ -1527,7 +1527,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
               </div>
               <button type="submit" disabled={guardandoManual}
-                className="w-full bg-slate-900 hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-[#111114] hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                 style={{ ["--accent" as any]: acento }}>
                 {guardandoManual ? <Loader2 className="animate-spin" size={15} /> : <>AGREGAR Y RECARGAR <ChevronRight size={13} /></>}
               </button>

@@ -141,7 +141,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     </div>
                 </div>
 
-                <div className="bg-slate-900 text-white px-3.5 sm:px-5 py-2 sm:py-3 rounded-lg flex items-center gap-2 shadow-sm flex-shrink-0 self-start sm:self-auto">
+                <div className="bg-[#111114] text-white px-3.5 sm:px-5 py-2 sm:py-3 rounded-lg flex items-center gap-2 shadow-sm flex-shrink-0 self-start sm:self-auto">
                     <Calendar size={13} className="flex-shrink-0" style={{ color: acento }} />
                     <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest whitespace-nowrap">
                         <span className="sm:hidden">
@@ -361,7 +361,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                         <div className="w-5 sm:w-6 flex justify-center flex-shrink-0">
                                             {renderRankIcon(i)}
                                         </div>
-                                        <div className="bg-slate-900 text-white rounded-lg flex items-center justify-center font-black text-[9px] sm:text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2 py-2.5">
+                                        <div className="bg-[#111114] text-white rounded-lg flex items-center justify-center font-black text-[9px] sm:text-[10px] flex-shrink-0 whitespace-nowrap leading-none px-2 py-2.5">
                                             {(() => {
                                                 const mu = m.unidad?.match(/^T?(\d+)-(.+)$/i);
                                                 return mu ? formatearUnidad(`T${mu[1]}`, mu[2], config.formatoUnidad) : m.unidad;
@@ -393,7 +393,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
 
                 <button
                     onClick={goToDeudores}
-                    className="w-full mt-4 sm:mt-6 py-3 sm:py-3.5 bg-slate-50 text-slate-500 font-black text-[9px] sm:text-[10px] uppercase tracking-[0.3em] rounded-lg hover:bg-slate-900 hover:text-white transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                    className="w-full mt-4 sm:mt-6 py-3 sm:py-3.5 bg-slate-50 text-slate-500 font-black text-[9px] sm:text-[10px] uppercase tracking-[0.3em] rounded-lg hover:bg-[#111114] hover:text-white transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
                     Gestionar Cartera Completa <ChevronRight size={12} />
                 </button>

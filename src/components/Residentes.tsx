@@ -381,7 +381,7 @@ export default function Residentes({ role }: { role?: string }) {
          {/* ── MODAL ─────────────────────────────────────────────────────────────── */}
          {showModal && (
             <div
-               className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[150] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-6"
+               className="fixed inset-0 bg-[#111114]/50 backdrop-blur-sm z-[150] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-6"
                onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
             >
                <div className="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">

@@ -248,7 +248,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
     return (
       <>
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-[#111114]/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
           onClick={onClose}
         >
           <div
@@ -256,7 +256,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera */}
-            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-slate-900">
+            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-[#111114]">
               <button
                 onClick={onClose}
                 className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
@@ -340,7 +340,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                             <button
                               onClick={() => setReciboSeleccionado(p)}
                               title="Ver recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
+                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
                             >
                               <Printer size={13} />
                             </button>
@@ -487,7 +487,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
       <section className="bg-white p-4 sm:p-5 rounded-lg border border-slate-200 sticky top-0 z-20 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center text-white shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-[#111114] flex items-center justify-center text-white shrink-0">
               <FileText size={18} />
             </div>
             <div className="min-w-0">
@@ -519,7 +519,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
               <button
                 key={t}
                 onClick={() => setFiltroTorre(t)}
-                className={`px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wide transition-all ${activo ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
+                className={`px-3 py-1.5 rounded-lg text-[10.5px] font-black uppercase tracking-wide transition-all ${activo ? "bg-[#111114] text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}
               >
                 {t === "TODAS" ? "Todas" : t.replace("Torre ", "T-")}
               </button>
@@ -613,7 +613,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
       {/* ── MODAL DE RECIBOS POR UNIDAD ── */}
       {grupoModal && (
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-[#111114]/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
           onClick={() => setUnidadModalId(null)}
         >
           <div
@@ -621,7 +621,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
             className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera — sólida, sin degradado de marca */}
-            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-slate-900">
+            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-[#111114]">
               <button
                 onClick={() => setUnidadModalId(null)}
                 className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
@@ -702,7 +702,7 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                           <button
                             onClick={() => setReciboSeleccionado(p)}
                             title="Ver recibo"
-                            className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
                           >
                             <Printer size={13} />
                           </button>

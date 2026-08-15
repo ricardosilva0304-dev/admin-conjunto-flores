@@ -490,7 +490,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
   return (
     <>
-      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[900]" onClick={() => setOpen(false)} />
+      <div className="fixed inset-0 bg-[#111114]/40 backdrop-blur-sm z-[900]" onClick={() => setOpen(false)} />
 
       <div className="fixed top-[10vh] left-1/2 -translate-x-1/2 w-full max-w-xl z-[1000] px-4">
         <div className="bg-white rounded-lg shadow-2xl shadow-slate-900/20 border border-slate-100 overflow-hidden">

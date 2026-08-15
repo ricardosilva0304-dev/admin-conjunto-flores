@@ -284,7 +284,7 @@ export default function ZonasComunes() {
             </div>
           </div>
 
-          <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 bg-slate-900 hover:bg-[var(--accent)] text-white rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
+          <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 bg-[#111114] hover:bg-[var(--accent)] text-white rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
             {guardando ? <Loader2 className="animate-spin" size={14} /> : "AGENDAR"}
           </button>
         </form>
@@ -292,7 +292,7 @@ export default function ZonasComunes() {
 
       {/* ── KPI RESERVAS ── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-slate-900 p-5 rounded-lg shadow-sm text-white flex items-center justify-between">
+        <div className="bg-[#111114] p-5 rounded-lg shadow-sm text-white flex items-center justify-between">
           <div>
             <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Recaudo del mes</p>
             <h3 className="text-2xl sm:text-3xl font-black tabular-nums" style={{ color: acento }}>${totalRecaudado.toLocaleString("es-CO")}</h3>
@@ -346,7 +346,7 @@ export default function ZonasComunes() {
             {(["Todas", "Salón Comunal", "BBQ"] as const).map(z => (
               <button key={z} onClick={() => setFiltroZona(z)}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
-                style={filtroZona === z ? { backgroundColor: '#0f172a', color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
+                style={filtroZona === z ? { backgroundColor: '#111114', color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
                 {z === "Todas" ? "Todas" : z === "Salón Comunal" ? "Salón" : "BBQ"}
               </button>
             ))}
