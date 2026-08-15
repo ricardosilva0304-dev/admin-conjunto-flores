@@ -412,8 +412,8 @@ export default function Egresos({ role }: { role?: string }) {
 
                 {/* Grid de egresos — 2 columnas */}
                 {abierto && (
-                  <div className="border-t border-white/10">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x-0 divide-white/5">
+                  <div className="border-t border-slate-100">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x-0">
                       {grupo.egresos.map((e, idx) => {
                         const conceptoPrincipal = e.concepto.split("||")[0].split("|")[0];
                         const tieneVarios = e.concepto.includes("||");
@@ -422,37 +422,37 @@ export default function Egresos({ role }: { role?: string }) {
                         return (
                           <div
                             key={e.id}
-                            className={`flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.04] transition-colors group/row border-white/10
+                            className={`flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50/80 transition-colors group/row border-slate-100 bg-white
                               ${idx % 2 === 0 && idx + 1 < grupo.egresos.length ? "sm:border-r" : ""}
                               ${idx >= 2 ? "sm:border-t" : ""}
                             `}
                           >
                             {/* Badge CE */}
-                            <div className="w-10 h-10 bg-white/5 border border-white/10 rounded-lg flex flex-col items-center justify-center font-black shadow-sm group-hover/row:bg-rose-500/10 group-hover/row:border-rose-500/20 transition-colors flex-shrink-0">
-                              <span className="text-[6px] text-rose-400 uppercase tracking-widest leading-none">CE</span>
-                              <span className="text-xs text-white leading-tight">#{e.recibo_n}</span>
+                            <div className="w-10 h-10 bg-slate-100 rounded-lg flex flex-col items-center justify-center font-black shadow-sm group-hover/row:bg-rose-50 transition-colors flex-shrink-0">
+                              <span className="text-[6px] text-rose-500 uppercase tracking-widest leading-none">CE</span>
+                              <span className="text-xs text-slate-800 leading-tight">#{e.recibo_n}</span>
                             </div>
 
                             {/* Info */}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1 mb-0.5">
-                                <Building2 size={9} className="text-slate-500 flex-shrink-0" />
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider truncate">
+                                <Building2 size={9} className="text-slate-400 flex-shrink-0" />
+                                <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider truncate">
                                   {e.pagado_a}
                                 </span>
                               </div>
-                              <p className="text-xs font-bold text-white uppercase truncate leading-snug">
+                              <p className="text-xs font-bold text-slate-800 uppercase truncate leading-snug">
                                 {conceptoPrincipal}
                                 {tieneVarios && (
-                                  <span className="text-slate-500 italic normal-case text-[10px] ml-1 font-normal">+ varios</span>
+                                  <span className="text-slate-400 italic normal-case text-[10px] ml-1 font-normal">+ varios</span>
                                 )}
                               </p>
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <Calendar size={8} className="text-slate-500" />
-                                <span className="text-[9px] font-semibold text-slate-400">{e.fecha}</span>
+                                <Calendar size={8} className="text-slate-400" />
+                                <span className="text-[9px] font-semibold text-slate-500">{e.fecha}</span>
                                 <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-lg uppercase tracking-wide ${esTransferencia
-                                  ? 'bg-blue-500/15 text-blue-400'
-                                  : 'bg-white/10 text-slate-300'
+                                  ? 'bg-blue-50 text-blue-600'
+                                  : 'bg-slate-100 text-slate-600'
                                   }`}>
                                   {esTransferencia ? '🏦' : '💵'} {e.metodo_pago}
                                 </span>
@@ -461,7 +461,7 @@ export default function Egresos({ role }: { role?: string }) {
 
                             {/* Monto + acciones */}
                             <div className="flex items-center gap-1 flex-shrink-0">
-                              <p className="font-black text-rose-400 tabular-nums text-sm mr-1">
+                              <p className="font-black text-rose-600 tabular-nums text-sm mr-1">
                                 -${Number(e.monto).toLocaleString('es-CO')}
                               </p>
                               <button
@@ -482,7 +482,7 @@ export default function Egresos({ role }: { role?: string }) {
                                     cargarEgresos();
                                   }
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
                                 title="Eliminar"
                               >
                                 <Trash size={13} />
@@ -494,11 +494,11 @@ export default function Egresos({ role }: { role?: string }) {
                     </div>
 
                     {/* Subtotal */}
-                    <div className="flex justify-between items-center px-5 py-3 bg-rose-500/10 border-t border-rose-500/20">
-                      <span className="text-[9px] font-black text-rose-400/80 uppercase tracking-widest">
+                    <div className="flex justify-between items-center px-5 py-3 bg-rose-50 border-t border-rose-100">
+                      <span className="text-[9px] font-black text-rose-400 uppercase tracking-widest">
                         Total {mesLabel}
                       </span>
-                      <span className="font-black text-rose-400 tabular-nums text-sm">
+                      <span className="font-black text-rose-600 tabular-nums text-sm">
                         -${grupo.total.toLocaleString('es-CO')}
                       </span>
                     </div>
