@@ -32,20 +32,35 @@ export const BikeIcon = ({ className, size = 20 }: { className?: string; size?: 
   </svg>
 );
 
-// Badge compacto de conteo de vehículos, pensado para vivir dentro de una
-// tarjeta ya densa (fila horizontal, no ocupa mucho alto).
+// Chip de conteo de vehículos con nombre visible (ej. "2 Carros"), pensado
+// para vivir dentro de una tarjeta ya densa. Se ve bien tanto apilado en
+// móvil (wrap) como en línea en pantallas más grandes.
 export const VehicleMiniBadge = ({
-  icon: Icon, count, activeColor
+  icon: Icon, count, label, colorClass, bgClass
 }: {
   icon: React.FC<{ className?: string; size?: number }>;
   count: number;
-  activeColor: string;
-}) => (
-  <span className={`inline-flex items-center gap-1 text-[10px] font-black tabular-nums ${count > 0 ? activeColor : "text-slate-300"}`}>
-    <Icon size={13} className={count > 0 ? activeColor : "text-slate-300"} />
-    {count}
-  </span>
-);
+  label: string;
+  colorClass: string;
+  bgClass: string;
+}) => {
+  const activo = count > 0;
+  const texto = `${label}${count === 1 ? "" : "s"}`;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full font-black transition-colors ${activo ? bgClass : "bg-slate-100"
+        }`}
+    >
+      <Icon size={13} className={activo ? colorClass : "text-slate-300"} />
+      <span className={`text-[10.5px] tabular-nums leading-none ${activo ? colorClass : "text-slate-300"}`}>
+        {count}
+      </span>
+      <span className={`text-[9px] uppercase tracking-wide leading-none ${activo ? colorClass : "text-slate-300"}`}>
+        {texto}
+      </span>
+    </span>
+  );
+};
 
 export const ESTRUCTURA_TORRES: Record<string, string[]> = {
   "Torre 1": ["101", "102", "103", "104", "105", "106", "107", "108", "109", "110"],

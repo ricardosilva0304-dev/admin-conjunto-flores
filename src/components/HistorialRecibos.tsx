@@ -11,11 +11,20 @@ import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad, hexToRgba } from "@/lib/utils";
 
-export default function HistorialRecibos() {
+interface HistorialRecibosProps {
+  // Si se pasa un residente, el componente se renderiza como un modal
+  // individual con SOLO los recibos de esa unidad (usado desde Cartera & Mora).
+  // Si no se pasa, se renderiza la vista completa (todas las unidades).
+  residente?: any;
+  onClose?: () => void;
+}
+
+export default function HistorialRecibos({ residente, onClose }: HistorialRecibosProps = {}) {
   const { config } = useConfigGlobal();
   const acento = config.colorAcento;
   const ESTRUCTURA_TORRES = config.estructuraTorres;
   const ORDEN_TORRES = Object.keys(ESTRUCTURA_TORRES);
+  const modoModal = !!residente;
   const [pagos, setPagos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
@@ -27,7 +36,11 @@ export default function HistorialRecibos() {
   const [pagoAEliminar, setPagoAEliminar] = useState<any>(null);
   const [eliminando, setEliminando] = useState(false);
 
-  useEffect(() => { cargarPagos(); }, []);
+  useEffect(() => {
+    if (modoModal) cargarPagosResidente();
+    else cargarPagos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modoModal, residente?.id]);
 
   async function cargarPagos() {
     setLoading(true);
@@ -35,6 +48,19 @@ export default function HistorialRecibos() {
       .from("pagos")
       .select(`*, residentes (id, nombre, torre, apartamento, email)`)
       .order("created_at", { ascending: false });
+
+    if (data) setPagos(data);
+    setLoading(false);
+  }
+
+  async function cargarPagosResidente() {
+    if (!residente) return;
+    setLoading(true);
+    const { data } = await supabase
+      .from("pagos")
+      .select(`*, residentes (id, nombre, torre, apartamento, email)`)
+      .eq("residente_id", residente.id)
+      .order("fecha_pago", { ascending: false });
 
     if (data) setPagos(data);
     setLoading(false);
@@ -215,6 +241,196 @@ export default function HistorialRecibos() {
       setUnidadModalId((gruposFiltrados[0] as any).info.id);
     }
   }, [busquedaEsRecibo, gruposFiltrados]);
+
+  // ── MODO MODAL: recibos de UNA sola unidad (abierto desde Cartera & Mora) ──
+  if (modoModal) {
+    const totalHistoricoModal = pagos.reduce((acc, p) => acc + Number(p.monto_total), 0);
+    return (
+      <>
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          onClick={onClose}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+          >
+            {/* Cabecera */}
+            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-slate-900">
+              <button
+                onClick={onClose}
+                className="absolute top-4 right-4 p-2 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+                aria-label="Cerrar"
+              >
+                <X size={18} />
+              </button>
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
+                  {residente.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={20} />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10.5px] font-black tracking-widest uppercase" style={{ color: acento }}>
+                    {formatearUnidad(residente.torre, residente.apartamento, config.formatoUnidad)}
+                  </p>
+                  <h3 className="text-[15px] sm:text-base font-black text-white uppercase leading-tight truncate">
+                    {residente.nombre}
+                  </h3>
+                </div>
+              </div>
+            </div>
+
+            {/* Resumen */}
+            <div className="flex items-center shrink-0 border-b border-slate-100">
+              <div className="flex-1 px-5 sm:px-7 py-3 border-r border-slate-100">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Recibos</p>
+                <p className="text-lg font-black text-slate-900 tabular-nums">{pagos.length}</p>
+              </div>
+              <div className="flex-1 px-5 sm:px-7 py-3">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total histórico</p>
+                <p className="text-lg font-black tabular-nums truncate" style={{ color: acento }}>
+                  ${totalHistoricoModal.toLocaleString("es-CO")}
+                </p>
+              </div>
+            </div>
+
+            {/* Lista de recibos */}
+            <div className="overflow-y-auto flex-1 px-3 sm:px-4 py-3 space-y-2 bg-slate-50 min-h-[160px]">
+              {loading ? (
+                <div className="flex h-40 items-center justify-center">
+                  <Loader2 className="animate-spin text-slate-300" size={26} />
+                </div>
+              ) : pagos.length === 0 ? (
+                <div className="py-14 text-center">
+                  <Receipt className="mx-auto text-slate-200 mb-2" size={32} />
+                  <p className="text-xs font-bold text-slate-300 uppercase tracking-widest">Sin recibos registrados</p>
+                </div>
+              ) : (
+                pagos
+                  .slice()
+                  .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
+                  .map((p: any) => {
+                    const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
+                    return (
+                      <div
+                        key={p.id}
+                        className="bg-white rounded-xl p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                            {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
+                          </div>
+                          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
+                            <Hash size={11} className="text-slate-300 shrink-0" />
+                            <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
+                          </div>
+                          <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                            ${Number(p.monto_total).toLocaleString("es-CO")}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                              <Calendar size={10} /> {p.fecha_pago}
+                            </p>
+                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
+                              {p.metodo_pago}
+                            </span>
+                          </div>
+                          <div className="flex gap-1 shrink-0">
+                            <button
+                              onClick={() => setReciboSeleccionado(p)}
+                              title="Ver recibo"
+                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-900 hover:text-white transition-colors"
+                            >
+                              <Printer size={13} />
+                            </button>
+                            <button
+                              onClick={() => setPagoAEliminar(p)}
+                              title="Eliminar recibo"
+                              className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
+              <button
+                onClick={onClose}
+                className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Confirmación de eliminación (reutilizada) */}
+        {pagoAEliminar && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center text-red-500 shrink-0">
+                  <AlertTriangle size={24} />
+                </div>
+                <div>
+                  <h3 className="font-black text-slate-900 text-base">¿Eliminar recibo #{pagoAEliminar.numero_recibo}?</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Esta acción <strong>revertirá el pago</strong> y restaurará la deuda de{" "}
+                    <strong>${Number(pagoAEliminar.monto_total).toLocaleString("es-CO")}</strong>{" "}
+                    en el estado de cuenta del residente.
+                  </p>
+                </div>
+              </div>
+              <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-xs font-bold text-slate-600">
+                <div className="flex justify-between"><span className="text-slate-400">Unidad</span><span>{pagoAEliminar.unidad}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Fecha</span><span>{pagoAEliminar.fecha_pago}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Monto</span><span className="text-red-500">-${Number(pagoAEliminar.monto_total).toLocaleString("es-CO")}</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">Método</span><span>{pagoAEliminar.metodo_pago}</span></div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setPagoAEliminar(null)} disabled={eliminando}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2">
+                  <X size={14} /> Cancelar
+                </button>
+                <button onClick={confirmarEliminar} disabled={eliminando}
+                  className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-black rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
+                  {eliminando ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  {eliminando ? "Eliminando..." : "Sí, eliminar"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Reimpresión de recibo (reutilizada) */}
+        {reciboSeleccionado && (
+          <ReciboCaja
+            datos={{
+              numero: reciboSeleccionado.numero_recibo,
+              fecha: reciboSeleccionado.fecha_pago,
+              nombre: reciboSeleccionado.residentes?.nombre || residente.nombre || "N/A",
+              unidad: reciboSeleccionado.unidad,
+              valor: reciboSeleccionado.monto_total,
+              concepto: reciboSeleccionado.concepto_texto || "GESTIÓN CARTERA (RESUMEN)",
+              metodo: reciboSeleccionado.metodo_pago,
+              comprobante: reciboSeleccionado.comprobante,
+              fechaTransaccion: reciboSeleccionado.fecha_transaccion,
+              saldoAnterior: reciboSeleccionado.saldo_anterior || reciboSeleccionado.monto_total,
+              email: reciboSeleccionado.residentes?.email || residente.email,
+            }}
+            onClose={() => setReciboSeleccionado(null)}
+          />
+        )}
+      </>
+    );
+  }
 
   if (loading)
     return (

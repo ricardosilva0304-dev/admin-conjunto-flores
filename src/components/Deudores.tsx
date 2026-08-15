@@ -8,13 +8,14 @@ import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight,
-  TrendingDown, BadgeCheck, AlertTriangle, History,
+  TrendingDown, BadgeCheck, AlertTriangle, History, Receipt,
   UserPlus, Edit, Trash2, Phone, AtSign
 } from "lucide-react";
 
 import EstadoCuenta from "./EstadoCuenta";
 import CuentaCobro from "./CuentaCobro";
 import HistorialPagosAnual from "./HistorialPagosAnual";
+import HistorialRecibos from "./HistorialRecibos";
 import ResidenteFormModal from "./ResidenteFormModal";
 import { CarIcon, MotoIcon, BikeIcon, VehicleMiniBadge } from "./vehicleIcons";
 
@@ -32,6 +33,7 @@ export default function Deudores({ role }: { role?: string }) {
   const [residenteDetalle, setResidenteDetalle] = useState<any>(null);
   const [cobroResidente, setCobroResidente] = useState<any>(null);
   const [historialResidente, setHistorialResidente] = useState<any>(null);
+  const [recibosResidente, setRecibosResidente] = useState<any>(null);
   const [busquedaManual, setBusquedaManual] = useState("");
   const [formManual, setFormManual] = useState({
     residente_id: "", concepto: "", mes: mesColStr(), valor: ""
@@ -386,9 +388,9 @@ export default function Deudores({ role }: { role?: string }) {
                     )}
                   </div>
 
-                  {/* Contacto + vehículos — siempre visibles */}
-                  {(res.celular || res.email || res.torre !== "Torre 1") && (
-                    <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-3 min-w-0">
+                  {/* Contacto — siempre visible */}
+                  {(res.celular || res.email) && (
+                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-2 min-w-0">
                       <div className="flex flex-col gap-0.5 min-w-0">
                         {res.celular && (
                           <span className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600 truncate">
@@ -402,21 +404,25 @@ export default function Deudores({ role }: { role?: string }) {
                             <span className="truncate">{res.email}</span>
                           </span>
                         )}
-                        {!res.celular && !res.email && (
-                          <span className="text-[10px] font-semibold text-slate-300 italic">Sin datos de contacto</span>
-                        )}
                       </div>
-                      {res.torre !== "Torre 1" && (
-                        <div className="flex items-center gap-2.5 shrink-0 pl-2 border-l border-slate-200">
-                          <VehicleMiniBadge icon={CarIcon} count={res.carros || 0} activeColor="text-emerald-600" />
-                          <VehicleMiniBadge icon={MotoIcon} count={res.motos || 0} activeColor="text-amber-600" />
-                          <VehicleMiniBadge icon={BikeIcon} count={res.bicis || 0} activeColor="text-blue-600" />
-                        </div>
-                      )}
+                    </div>
+                  )}
+                  {!res.celular && !res.email && (
+                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 mb-2">
+                      <span className="text-[10px] font-semibold text-slate-300 italic">Sin datos de contacto</span>
                     </div>
                   )}
 
-                  {/* Botones de acción */}
+                  {/* Vehículos — con nombre, se ve bien en pc y celular */}
+                  {res.torre !== "Torre 1" && (
+                    <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                      <VehicleMiniBadge icon={CarIcon} count={res.carros || 0} label="Carro" colorClass="text-emerald-700" bgClass="bg-emerald-50" />
+                      <VehicleMiniBadge icon={MotoIcon} count={res.motos || 0} label="Moto" colorClass="text-amber-700" bgClass="bg-amber-50" />
+                      <VehicleMiniBadge icon={BikeIcon} count={res.bicis || 0} label="Bici" colorClass="text-blue-700" bgClass="bg-blue-50" />
+                    </div>
+                  )}
+
+                  {/* Botones de acción — grid 2x2: blanco/negro alternado */}
                   <div className="grid grid-cols-2 gap-2 items-stretch">
                     <button
                       onClick={() => setResidenteDetalle(res)}
@@ -441,14 +447,20 @@ export default function Deudores({ role }: { role?: string }) {
                       </span>
                     </button>
                     <button
+                      onClick={() => setRecibosResidente(res)}
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
+                    >
+                      <Receipt size={14} className="shrink-0" />
+                      <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
+                        Historial Recibos
+                      </span>
+                    </button>
+                    <button
                       onClick={() => setHistorialResidente(res)}
-                      className="col-span-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 border rounded-xl transition-all active:scale-95"
-                      style={{ borderColor: hexToRgba(acento, 0.3), backgroundColor: hexToRgba(acento, 0.08), color: acento }}
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.08); e.currentTarget.style.color = acento; }}
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-xl text-slate-700 transition-all active:scale-95"
                     >
                       <History size={14} className="shrink-0" />
-                      <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wide leading-none">
+                      <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
                         Historial de Pagos
                       </span>
                     </button>
@@ -480,6 +492,12 @@ export default function Deudores({ role }: { role?: string }) {
         <HistorialPagosAnual
           residente={historialResidente}
           onClose={() => setHistorialResidente(null)}
+        />
+      )}
+      {recibosResidente && (
+        <HistorialRecibos
+          residente={recibosResidente}
+          onClose={() => setRecibosResidente(null)}
         />
       )}
       {showResidenteModal && (

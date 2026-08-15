@@ -10,7 +10,6 @@ import Configuracion from "@/components/Configuracion";
 import ZonasComunes from "@/components/ZonasComunes";
 import Causacion from "@/components/Causacion";
 import Ingresos from "@/components/Ingresos";
-import HistorialRecibos from "@/components/HistorialRecibos";
 import Resumen from "@/components/Resumen";
 import Reportes from "@/components/Reportes";
 import Egresos from "@/components/Egresos";
@@ -23,7 +22,7 @@ import GlobalSearch from "@/components/GlobalSearch";
 import {
   Lock, Fingerprint, Loader2,
   LayoutDashboard, Settings, Users, MapPin, Zap,
-  PieChart, Wallet, LogOut, UserCircle2, BarChart3, Receipt,
+  PieChart, Wallet, LogOut, UserCircle2, BarChart3,
   Menu, Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
 } from "lucide-react";
 
@@ -131,7 +130,6 @@ export default function App() {
   const sectionMeta: any = {
     resumen: { label: "Panel Principal", labelShort: "Dashboard", icon: <LayoutDashboard size={20} strokeWidth={2.5} /> },
     ingresos: { label: "Caja de Ingresos", labelShort: "Ingresos", icon: <Wallet size={20} strokeWidth={2.5} /> },
-    recibos: { label: "Historial Recibos", labelShort: "Recibos", icon: <Receipt size={20} strokeWidth={2.5} /> },
     causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
     egresos: { label: "Gestión de Gastos", labelShort: "Egresos", icon: <LogOut size={20} strokeWidth={2.5} /> },
     deudores: { label: "Control Cartera", labelShort: "Cartera", icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
@@ -378,7 +376,6 @@ export default function App() {
 
           {activeTab === "resumen" && <Resumen adminName={adminName} goToDeudores={() => setActiveTab("deudores")} />}
           {activeTab === "ingresos" && <Ingresos role={userRole} />}
-          {activeTab === "recibos" && <HistorialRecibos />}
           {activeTab === "causacion" && <Causacion role={userRole} />}
           {activeTab === "egresos" && <Egresos role={userRole} />}
           {activeTab === "deudores" && <Deudores role={userRole} />}

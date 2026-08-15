@@ -1,6 +1,6 @@
 "use client";
 import {
-  LayoutDashboard, Wallet, Receipt, Zap,
+  LayoutDashboard, Wallet, Zap,
   LogOut, UserCircle2, MapPin, BarChart3, Settings,
   Flower2, ChevronRight, FolderOpen, Globe
 } from "lucide-react";
@@ -12,7 +12,6 @@ const menuItems = [
   { id: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={18} /> },
   { id: 'reportes', label: 'Reportes Mensuales', icon: <BarChart3 size={18} /> },
   { id: 'ingresos', label: 'Ingresos', icon: <Wallet size={18} /> },
-  { id: 'recibos', label: 'Historial Recibos', icon: <Receipt size={18} /> },
   { id: 'causacion', label: 'Causación Mensual', icon: <Zap size={18} /> },
   { id: 'egresos', label: 'Egresos', icon: <LogOut size={18} className="rotate-180" /> },
   { id: 'deudores', label: 'Cartera & Mora', icon: <UserCircle2 size={18} /> },
@@ -40,7 +39,7 @@ export default function Sidebar({
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
     if (role === 'contador') {
-      return ['resumen', 'recibos', 'deudores', 'reportes'].includes(item.id);
+      return ['resumen', 'deudores', 'reportes'].includes(item.id);
     }
     return true;
   });

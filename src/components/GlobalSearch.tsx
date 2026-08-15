@@ -198,7 +198,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
               title:    `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
               meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab:      "recibos",
+              tab:      "deudores",
             });
           });
         }
@@ -234,7 +234,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
               title:    `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
               meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab:      "recibos",
+              tab:      "deudores",
             });
           });
         }
