@@ -17,7 +17,7 @@ import CuentaCobro from "./CuentaCobro";
 import HistorialPagosAnual from "./HistorialPagosAnual";
 import HistorialRecibos from "./HistorialRecibos";
 import ResidenteFormModal from "./ResidenteFormModal";
-import { CarIcon, MotoIcon, BikeIcon, VehicleMiniBadge } from "./vehicleIcons";
+import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
 
 export default function Deudores({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
@@ -35,6 +35,7 @@ export default function Deudores({ role }: { role?: string }) {
   const [historialResidente, setHistorialResidente] = useState<any>(null);
   const [recibosResidente, setRecibosResidente] = useState<any>(null);
   const [busquedaManual, setBusquedaManual] = useState("");
+  const [reciboMatchIds, setReciboMatchIds] = useState<number[]>([]);
   const [formManual, setFormManual] = useState({
     residente_id: "", concepto: "", mes: mesColStr(), valor: ""
   });
@@ -80,6 +81,30 @@ export default function Deudores({ role }: { role?: string }) {
     setLoading(false);
   }
 
+  // ── Búsqueda por N° de recibo ─────────────────────────────────────────
+  // Si lo que se escribe parece un número de recibo, se buscan en la tabla
+  // "pagos" las unidades dueñas de ese recibo para incluirlas en la lista,
+  // sin depender del nombre o el apto.
+  useEffect(() => {
+    const term = busqueda.trim();
+    if (!term || !/^\d+$/.test(term) || term.length < 2) {
+      setReciboMatchIds([]);
+      return;
+    }
+    let activo = true;
+    const timeout = setTimeout(async () => {
+      const { data } = await supabase
+        .from("pagos")
+        .select("residente_id, numero_recibo")
+        .ilike("numero_recibo", `%${term}%`)
+        .limit(30);
+      if (activo) {
+        setReciboMatchIds(data ? data.map((p: any) => p.residente_id).filter(Boolean) : []);
+      }
+    }, 300);
+    return () => { activo = false; clearTimeout(timeout); };
+  }, [busqueda]);
+
   const lista = useMemo(() => {
     return residentes.map(r => {
       const deudasUnidad = deudas.filter(d => d.residente_id === r.id);
@@ -98,6 +123,7 @@ export default function Deudores({ role }: { role?: string }) {
         (filtroEstado === "ALDIA" && esAlDia);
       if (!coincideTorre || !coincideEstado) return false;
       if (!term) return true;
+      if (reciboMatchIds.includes(r.id)) return true;
       if (term.includes("-") || /^\d{4,}$/.test(term)) {
         const [t, a] = term.includes("-") ? term.split("-") : [term[0], term.slice(1)];
         return r.torre.includes(t) && r.apartamento.startsWith(a);
@@ -108,7 +134,7 @@ export default function Deudores({ role }: { role?: string }) {
       if (a.torre !== b.torre) return ordenTorre(a.torre) - ordenTorre(b.torre);
       return parseInt(a.apartamento) - parseInt(b.apartamento);
     });
-  }, [residentes, deudas, busqueda, filtroTorre, filtroEstado]);
+  }, [residentes, deudas, busqueda, filtroTorre, filtroEstado, reciboMatchIds]);
 
   const totalCartera = lista.reduce((acc, r) => acc + (r.saldoReal > 0 ? r.saldoReal : 0), 0);
   const totalAnticipos = lista.reduce((acc, r) => acc + (r.saldoReal < 0 ? Math.abs(r.saldoReal) : 0), 0);
@@ -188,14 +214,14 @@ export default function Deudores({ role }: { role?: string }) {
       </div>
 
       {/* ── FILTROS ─────────────────────────────────────────────────── */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
 
         {/* Buscador + botones */}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1 group">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-600 transition-colors pointer-events-none" size={15} />
             <input
-              placeholder="Buscar por nombre o unidad (ej: 5-101)…"
+              placeholder="Nombre, unidad (5-101) o N° de recibo…"
               value={busqueda}
               className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-slate-300 transition-all"
               onChange={(e) => setBusqueda(e.target.value)}
@@ -224,10 +250,10 @@ export default function Deudores({ role }: { role?: string }) {
           )}
         </div>
 
-        {/* Filtro torres — grid 6 col, sin scroll */}
+        {/* Filtro torres — 2 col en celular (sin deslizar), 6 col en pc */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Torre</p>
-          <div className="grid grid-cols-6 gap-1 bg-slate-50 rounded-xl p-1">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 sm:gap-1 bg-slate-50 rounded-xl p-1.5 sm:p-1">
             {[
               { key: "TODAS", label: "Todas" },
               { key: "Torre 5", label: "Torre 5" },
@@ -239,7 +265,7 @@ export default function Deudores({ role }: { role?: string }) {
               <button
                 key={key}
                 onClick={() => setFiltroTorre(key)}
-                className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
+                className={`py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight ${filtroTorre === key
                   ? "bg-slate-900 text-white shadow-sm"
                   : "text-slate-500 hover:text-slate-800 hover:bg-white"
                   }`}
@@ -250,10 +276,10 @@ export default function Deudores({ role }: { role?: string }) {
           </div>
         </div>
 
-        {/* Filtro estado — grid 4 col, sin scroll */}
+        {/* Filtro estado — 2 col en celular (sin deslizar), 4 col en pc */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Estado</p>
-          <div className="grid grid-cols-4 gap-1 bg-slate-50 rounded-xl p-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-slate-50 rounded-xl p-1.5 sm:p-1">
             {[
               { key: "TODOS", label: "Todos" },
               { key: "MORA", label: "En mora" },
@@ -272,7 +298,7 @@ export default function Deudores({ role }: { role?: string }) {
                 <button
                   key={key}
                   onClick={() => setFiltroEstado(key)}
-                  className={`py-2 rounded-lg text-[9px] sm:text-[10px] font-black tracking-wide transition-all leading-tight shadow-sm ${activo ? "" : "text-slate-500 hover:text-slate-800 hover:bg-white"}`}
+                  className={`py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight shadow-sm ${activo ? "" : "text-slate-500 hover:text-slate-800 hover:bg-white"}`}
                   style={styleActivo}
                 >
                   {label}
@@ -413,12 +439,27 @@ export default function Deudores({ role }: { role?: string }) {
                     </div>
                   )}
 
-                  {/* Vehículos — con nombre, se ve bien en pc y celular */}
+                  {/* Vehículos — icono, tipo y cantidad grande, usa todo el ancho */}
                   {res.torre !== "Torre 1" && (
-                    <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                      <VehicleMiniBadge icon={CarIcon} count={res.carros || 0} label="Carro" colorClass="text-emerald-700" bgClass="bg-emerald-50" />
-                      <VehicleMiniBadge icon={MotoIcon} count={res.motos || 0} label="Moto" colorClass="text-amber-700" bgClass="bg-amber-50" />
-                      <VehicleMiniBadge icon={BikeIcon} count={res.bicis || 0} label="Bici" colorClass="text-blue-700" bgClass="bg-blue-50" />
+                    <div className="grid grid-cols-3 divide-x divide-slate-100 bg-slate-50 border border-slate-100 rounded-xl mb-3 overflow-hidden">
+                      {[
+                        { Icon: CarIcon, count: res.carros || 0, label: "Carro", colorClass: "text-emerald-600" },
+                        { Icon: MotoIcon, count: res.motos || 0, label: "Moto", colorClass: "text-amber-600" },
+                        { Icon: BikeIcon, count: res.bicis || 0, label: "Bicicleta", colorClass: "text-blue-600" },
+                      ].map((v, i) => {
+                        const activo = v.count > 0;
+                        return (
+                          <div key={i} className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-1">
+                            <v.Icon size={18} className={activo ? v.colorClass : "text-slate-300"} />
+                            <span className={`text-[8.5px] font-black uppercase tracking-wide leading-none mt-0.5 ${activo ? "text-slate-500" : "text-slate-300"}`}>
+                              {v.label}{v.count === 1 ? "" : "s"}
+                            </span>
+                            <span className={`text-xl font-black tabular-nums leading-none mt-0.5 ${activo ? v.colorClass : "text-slate-300"}`}>
+                              {v.count}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -426,7 +467,9 @@ export default function Deudores({ role }: { role?: string }) {
                   <div className="grid grid-cols-2 gap-2 items-stretch">
                     <button
                       onClick={() => setResidenteDetalle(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-xl text-slate-700 transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-slate-700 transition-all active:scale-95"
+                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
+                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
                     >
                       <FileText size={14} className="shrink-0" />
                       <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
@@ -457,7 +500,9 @@ export default function Deudores({ role }: { role?: string }) {
                     </button>
                     <button
                       onClick={() => setHistorialResidente(res)}
-                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-xl text-slate-700 transition-all active:scale-95"
+                      className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-2 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-slate-700 transition-all active:scale-95"
+                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
+                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
                     >
                       <History size={14} className="shrink-0" />
                       <span className="text-[9px] sm:text-[10px] font-black uppercase leading-[1.15] text-center break-words">
