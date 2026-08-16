@@ -983,9 +983,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
           {tab === "general" && (
             <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                <Building2 size={15} className="text-slate-400" />
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Datos del Conjunto</span>
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <Building2 size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Datos del Conjunto</span>
               </div>
 
               <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
@@ -1113,9 +1113,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
           {tab === "apariencia" && (
             <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
-              <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                <Palette size={15} className="text-slate-400" />
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Apariencia</span>
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <Palette size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Apariencia</span>
                 {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
               </div>
               <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
@@ -1226,13 +1226,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
               {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
               <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2 flex-wrap">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <LayoutGrid size={15} className="text-slate-400" />
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Torres, Bloques y Apartamentos</span>
+                    <LayoutGrid size={15} style={{ color: colorAcento }} />
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Torres, Bloques y Apartamentos</span>
                     {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500">{Object.keys(torres).length} configuradas</span>
+                  <span className="text-[10px] font-bold text-slate-300">{Object.keys(torres).length} configuradas</span>
                 </div>
 
                 <div className="p-4 sm:p-5 space-y-3">
@@ -1405,17 +1405,18 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             <>
               {/* ── CATÁLOGO ─────────────────────────────────────────── */}
               <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
-                <div className="p-3 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 gap-2 flex-wrap">
+                <div className="p-3 sm:p-5 flex justify-between items-center bg-[#111114] gap-2 flex-wrap">
                   <div className="flex items-center gap-2">
-                    <Wallet size={15} className="text-slate-400" />
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Servicios y Cobranza</span>
-                    <span className="text-[10px] font-bold text-slate-500">· {conceptos.length} items</span>
+                    <Wallet size={15} style={{ color: colorAcento }} />
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Servicios y Cobranza</span>
+                    <span className="text-[10px] font-bold text-slate-400">· {conceptos.length} items</span>
                   </div>
                   <button
                     onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
                     disabled={role === 'contador'}
-                    className="flex-shrink-0 bg-[#111114] text-white rounded-lg font-black tracking-widest hover:bg-black transition-all flex items-center gap-1.5 active:scale-95 shadow-lg shadow-slate-900/20 disabled:opacity-40
+                    className="flex-shrink-0 text-slate-900 rounded-lg font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
                       px-3 py-2 text-[9px]"
+                    style={{ backgroundColor: colorAcento }}
                   >
                     <Plus size={13} />
                     <span className="hidden sm:inline">NUEVO CONCEPTO</span>
@@ -1687,9 +1688,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
               {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
               <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                  <RotateCcw size={15} className="text-slate-400" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Restaurar desde una Copia</span>
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <RotateCcw size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Restaurar desde una Copia</span>
                 </div>
 
                 <div className="p-4 sm:p-6 space-y-5">
