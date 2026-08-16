@@ -340,39 +340,40 @@ export default function ZonasComunes() {
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
 
         {/* Cabecera de mes */}
-        <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 sm:p-6 bg-[#111114] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg border flex items-center justify-center shrink-0"
+              style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3), color: acento }}>
               <CalendarDays size={22} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg sm:text-2xl font-black text-slate-900 uppercase tracking-tighter leading-none truncate">{format(currentMonth, "MMMM yyyy", { locale: es })}</h2>
+              <h2 className="text-lg sm:text-2xl font-black text-white uppercase tracking-tighter leading-none truncate">{format(currentMonth, "MMMM yyyy", { locale: es })}</h2>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Disponibilidad de zonas</p>
             </div>
           </div>
 
-          <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 flex-shrink-0">
-            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500 hover:text-[var(--accent)]"><ChevronLeft size={20} /></button>
-            <button onClick={() => setCurrentMonth(hoyCol())} className="px-3 py-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>Hoy</button>
-            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-500 hover:text-[var(--accent)]"><ChevronRight size={20} /></button>
+          <div className="flex bg-white/5 p-1.5 rounded-lg border border-white/10 flex-shrink-0">
+            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronLeft size={20} /></button>
+            <button onClick={() => setCurrentMonth(hoyCol())} className="px-3 py-2 hover:bg-white/10 rounded-lg transition-all text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>Hoy</button>
+            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronRight size={20} /></button>
           </div>
         </div>
 
         {/* Filtros de la lista */}
-        <div className="px-4 sm:px-6 py-3 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-2">
-          <SlidersHorizontal size={13} className="text-slate-300 shrink-0" />
+        <div className="px-4 sm:px-6 py-3 bg-[#111114] border-t border-white/10 flex flex-wrap items-center gap-2">
+          <SlidersHorizontal size={13} className="text-slate-500 shrink-0" />
           <div className="flex gap-1.5 flex-wrap">
             {(["Todas", "Salón Comunal", "BBQ"] as const).map(z => (
               <button key={z} onClick={() => setFiltroZona(z)}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
-                style={filtroZona === z ? { backgroundColor: '#111114', color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
+                style={filtroZona === z ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' }}>
                 {z === "Todas" ? "Todas" : z === "Salón Comunal" ? "Salón" : "BBQ"}
               </button>
             ))}
           </div>
           <button onClick={() => setSoloConReservas(v => !v)}
             className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
-            style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.1), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#64748b' }}>
+            style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.35)}` } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' }}>
             <CheckCircle2 size={12} /> Solo con reservas
           </button>
         </div>
@@ -394,16 +395,15 @@ export default function ZonasComunes() {
                   style={hoy ? { borderColor: hexToRgba(acento, 0.4), boxShadow: `0 0 0 1px ${hexToRgba(acento, 0.15)}` } : { borderColor: '#e2e8f0' }}>
 
                   {/* Encabezado del día */}
-                  <div className="flex items-center gap-3 px-3.5 py-2.5 border-b"
-                    style={hoy ? { backgroundColor: hexToRgba(acento, 0.06), borderColor: hexToRgba(acento, 0.15) } : { backgroundColor: '#f8fafc', borderColor: '#f1f5f9' }}>
+                  <div className="flex items-center gap-3 px-3.5 py-2.5 bg-[#111114] border-b border-white/10">
                     <div className="w-9 h-9 rounded-lg flex flex-col items-center justify-center shrink-0 font-black leading-none"
-                      style={hoy ? { backgroundColor: acento, color: '#fff' } : { backgroundColor: '#fff', border: '1px solid #e2e8f0', color: '#334155' }}>
+                      style={hoy ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>
                       <span className="text-sm">{format(dia, "d")}</span>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-black leading-tight" style={{ color: hoy ? acento : '#334155' }}>
+                      <p className="text-[12.5px] font-black leading-tight" style={{ color: hoy ? acento : '#fff' }}>
                         {capitalizar(format(dia, "EEEE", { locale: es }))}
-                        {hoy && <span className="ml-2 text-[9px] font-black uppercase tracking-widest text-white px-1.5 py-0.5 rounded" style={{ backgroundColor: acento }}>Hoy</span>}
+                        {hoy && <span className="ml-2 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded" style={{ backgroundColor: acento, color: '#0f172a' }}>Hoy</span>}
                       </p>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
                         {reservasDia.length === 0 ? "Disponible" : `${reservasDia.length} reserva${reservasDia.length !== 1 ? "s" : ""}`}

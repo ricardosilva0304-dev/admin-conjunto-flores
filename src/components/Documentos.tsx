@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck, Sparkles, Calendar, Building2 } from "lucide-react";
+import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck, Calendar, Building2 } from "lucide-react";
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
 import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
@@ -219,42 +219,35 @@ export default function Documentos({ role }: { role?: string }) {
         <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-10" style={{ ["--accent" as any]: acento }}>
 
             {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
-            <div
-                className="relative overflow-hidden rounded-lg p-5 sm:p-7"
-                style={{ background: `linear-gradient(135deg, #111114 0%, #111114 55%, ${hexToRgba(acento, 0.55)} 150%)` }}
-            >
-                <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full blur-3xl opacity-30" style={{ backgroundColor: acento }} />
-                <div className="absolute right-16 bottom-0 opacity-[0.06]">
-                    <FileText size={140} className="text-white" />
-                </div>
-                <div className="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
-                    <div>
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest mb-3" style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
-                            <Sparkles size={11} /> Plataforma de gestión
+            <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
+                <div className="p-4 xs:p-5 sm:p-6">
+                    <div className="flex items-center gap-3 min-w-0 mb-5 sm:mb-6">
+                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+                            <FileText size={17} style={{ color: acento }} />
                         </div>
-                        <h1 className="text-white font-black text-xl sm:text-2xl leading-tight">Documentos oficiales</h1>
-                        <p className="text-slate-400 text-[11px] sm:text-xs font-semibold mt-1 max-w-md leading-relaxed">
-                            Genera, imprime y consulta certificados y requerimientos con el respaldo administrativo del conjunto.
-                        </p>
+                        <div className="min-w-0">
+                            <h1 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Documentos oficiales</h1>
+                            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Genera, imprime y consulta certificados y requerimientos de la propiedad horizontal</p>
+                        </div>
                     </div>
 
-                    {/* Estadísticas */}
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
-                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Total</p>
-                            <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalDocs}</p>
+                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Total</p>
+                            <p className="text-base sm:text-xl font-black text-white tabular-nums leading-none">{totalDocs}</p>
                         </div>
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
-                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Multas</p>
-                            <p className="text-lg sm:text-2xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
+                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Multas</p>
+                            <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
                         </div>
-                        <div className="bg-white/[0.06] backdrop-blur border border-white/10 rounded-lg px-3.5 py-2.5 sm:px-5 sm:py-3 min-w-[84px]">
-                            <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Paz y Salvo</p>
-                            <p className="text-lg sm:text-2xl font-black text-white tabular-nums leading-none">{totalPaz}</p>
+                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Paz y Salvo</p>
+                            <p className="text-base sm:text-xl font-black text-white tabular-nums leading-none">{totalPaz}</p>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             {/* ══ SECCIÓN: PLANTILLAS (solo admin) ══════════════════════════════════ */}
             {soloAdmin && (
