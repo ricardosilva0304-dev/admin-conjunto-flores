@@ -173,121 +173,140 @@ export default function ZonasComunes() {
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── FORMULARIO DE AGENDAMIENTO ── */}
-      <section className="bg-white p-4 sm:p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
+      <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-2xl overflow-hidden">
 
-        {/* Selector Residente / Externo */}
-        <div className="flex items-center gap-2">
-          <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-100 w-full sm:w-auto">
-            <button type="button" onClick={() => { setModoReserva("residente"); setExternoNombre(""); setExternoDetalle(""); }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all
-                ${modoReserva === "residente" ? "bg-white text-slate-900 shadow-sm border border-slate-200" : "text-slate-400"}`}>
-              <Building2 size={13} /> Residente
-            </button>
-            <button type="button" onClick={() => { setModoReserva("externo"); setResSeleccionado(null); setSearchRes(""); }}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all
-                ${modoReserva === "externo" ? "bg-white text-slate-900 shadow-sm border border-slate-200" : "text-slate-400"}`}>
-              <UserRound size={13} /> Persona externa
-            </button>
+        {/* Header */}
+        <div className="flex items-center gap-3 px-4 sm:px-6 pt-5 sm:pt-6 pb-4">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+            <CalendarDays size={17} style={{ color: acento }} />
           </div>
-          {modoReserva === "externo" && (
-            <span className="hidden sm:inline text-[11px] font-semibold text-slate-400">
-              Para invitados, contratistas o eventos de terceros
-            </span>
-          )}
+          <div className="min-w-0">
+            <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Agendar Reserva</h2>
+            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Salón comunal y zona BBQ de la propiedad horizontal</p>
+          </div>
         </div>
 
-        <form onSubmit={manejarReserva} className="flex flex-col xl:flex-row items-start xl:items-end gap-4">
-
-          {modoReserva === "residente" ? (
-            <div className="flex-1 w-full relative">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Responsable de Unidad</label>
-              <div className="relative">
-                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" />
-                <input
-                  placeholder="Buscar por nombre, T5-101 o 5101..."
-                  className="w-full bg-slate-50 border border-slate-100 p-3 pl-10 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
-                  style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.1) }}
-                  value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
-                  onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
-                />
-                {resSeleccionado && <button type="button" onClick={() => { setResSeleccionado(null); setSearchRes(""); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X size={16} /></button>}
-              </div>
-
-              {sugerencias.length > 0 && (
-                <div className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-2xl z-[150] overflow-hidden">
-                  {sugerencias.map(r => (
-                    <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }} className="w-full p-3.5 text-left hover:bg-slate-50 flex items-center justify-between gap-2 border-b last:border-0 font-bold text-xs">
-                      <span className="uppercase truncate">{r.nombre}</span>
-                      <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-black" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>{formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+        <div className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-4">
+          {/* Selector Residente / Externo */}
+          <div className="flex items-center gap-2">
+            <div className="flex bg-white/5 p-1 rounded-lg border border-white/10 w-full sm:w-auto">
+              <button type="button" onClick={() => { setModoReserva("residente"); setExternoNombre(""); setExternoDetalle(""); }}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all"
+                style={modoReserva === "residente" ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                <Building2 size={13} /> Residente
+              </button>
+              <button type="button" onClick={() => { setModoReserva("externo"); setResSeleccionado(null); setSearchRes(""); }}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all"
+                style={modoReserva === "externo" ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                <UserRound size={13} /> Persona externa
+              </button>
             </div>
-          ) : (
-            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Nombre completo</label>
-                <input
-                  placeholder="Nombre del visitante o contratista"
-                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
-                  value={externoNombre}
-                  onChange={(e) => setExternoNombre(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Referencia (opcional)</label>
-                <input
-                  placeholder="Ej: Evento familiar, teléfono..."
-                  className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
-                  value={externoDetalle}
-                  onChange={(e) => setExternoDetalle(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="w-full xl:w-48">
-            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Zona</label>
-            <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-100">
-              {['Salón Comunal', 'BBQ'].map(z => (
-                <button key={z} type="button" onClick={() => setZona(z)} className={`flex-1 py-2 rounded-lg text-[9px] font-black transition-all uppercase ${zona === z ? "bg-white text-slate-900 shadow-sm border border-slate-200" : "text-slate-400"}`}>
-                  {z === 'Salón Comunal' ? 'SALÓN' : 'BBQ'}
-                </button>
-              ))}
-            </div>
+            {modoReserva === "externo" && (
+              <span className="hidden sm:inline text-[11px] font-semibold text-slate-400">
+                Para invitados, contratistas o eventos de terceros
+              </span>
+            )}
           </div>
 
-          {zona === "Salón Comunal" && (
-            <div className="w-full xl:w-32">
-              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Horario</label>
-              <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-100">
-                {['Día', 'Noche'].map(j => (
-                  <button key={j} type="button" onClick={() => setJornada(j)} className={`flex-1 py-2 rounded-lg text-[9px] font-black transition-all uppercase ${jornada === j ? "bg-white text-slate-900 shadow-sm border border-slate-200" : "text-slate-400"}`}>
-                    {j}
+          <form onSubmit={manejarReserva} className="flex flex-col xl:flex-row items-start xl:items-end gap-4">
+
+            {modoReserva === "residente" ? (
+              <div className="flex-1 w-full relative">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Responsable de Unidad</label>
+                <div className="relative">
+                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <input
+                    placeholder="Buscar por nombre, T5-101 o 5101..."
+                    className="w-full bg-white/5 border border-white/10 p-3 pl-10 rounded-lg outline-none font-bold text-white text-sm placeholder:text-slate-500 focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                    value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
+                    onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
+                  />
+                  {resSeleccionado && <button type="button" onClick={() => { setResSeleccionado(null); setSearchRes(""); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-400"><X size={16} /></button>}
+                </div>
+
+                {sugerencias.length > 0 && (
+                  <div className="absolute top-[105%] left-0 right-0 bg-[#18181c] border border-slate-700 rounded-lg shadow-2xl z-[150] overflow-hidden">
+                    {sugerencias.map(r => (
+                      <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }} className="w-full p-3.5 text-left hover:bg-white/5 flex items-center justify-between gap-2 border-b border-white/10 last:border-0 font-bold text-xs">
+                        <span className="uppercase truncate text-white">{r.nombre}</span>
+                        <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-black" style={{ backgroundColor: hexToRgba(acento, 0.15), color: acento }}>{formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Nombre completo</label>
+                  <input
+                    placeholder="Nombre del visitante o contratista"
+                    className="w-full bg-white/5 border border-white/10 p-3 rounded-lg outline-none font-bold text-white text-sm placeholder:text-slate-500 focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                    value={externoNombre}
+                    onChange={(e) => setExternoNombre(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Referencia (opcional)</label>
+                  <input
+                    placeholder="Ej: Evento familiar, teléfono..."
+                    className="w-full bg-white/5 border border-white/10 p-3 rounded-lg outline-none font-bold text-white text-sm placeholder:text-slate-500 focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                    value={externoDetalle}
+                    onChange={(e) => setExternoDetalle(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="w-full xl:w-48">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Zona</label>
+              <div className="flex bg-white/5 p-1 rounded-lg border border-white/10">
+                {['Salón Comunal', 'BBQ'].map(z => (
+                  <button key={z} type="button" onClick={() => setZona(z)} className="flex-1 py-2 rounded-lg text-[9px] font-black transition-all uppercase"
+                    style={zona === z ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                    {z === 'Salón Comunal' ? 'SALÓN' : 'BBQ'}
                   </button>
                 ))}
               </div>
             </div>
-          )}
 
-          <div className="w-full xl:w-40">
-            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1 block">Fecha Reserva</label>
-            <input type="date" className="w-full bg-slate-50 border border-slate-100 p-3 rounded-lg font-bold text-sm outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-          </div>
+            {zona === "Salón Comunal" && (
+              <div className="w-full xl:w-32">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Horario</label>
+                <div className="flex bg-white/5 p-1 rounded-lg border border-white/10">
+                  {['Día', 'Noche'].map(j => (
+                    <button key={j} type="button" onClick={() => setJornada(j)} className="flex-1 py-2 rounded-lg text-[9px] font-black transition-all uppercase"
+                      style={jornada === j ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                      {j}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-          <div className="w-full xl:w-36 relative">
-            <label className="text-[9px] font-black uppercase tracking-widest ml-1 mb-1 block" style={{ color: acento }}>Costo de Uso</label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold" style={{ color: acento }}>$</span>
-              <input type="number" placeholder="0" className="w-full p-3 pl-7 rounded-lg font-black outline-none" style={{ backgroundColor: hexToRgba(acento, 0.08), border: `1px solid ${hexToRgba(acento, 0.25)}`, color: acento }} value={costo} onChange={(e) => setCosto(e.target.value)} />
+            <div className="w-full xl:w-40">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Fecha Reserva</label>
+              <input type="date" className="w-full bg-white/5 border border-white/10 p-3 rounded-lg font-bold text-white text-sm outline-none focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all [color-scheme:dark]" style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
             </div>
-          </div>
 
-          <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 bg-[#111114] hover:bg-[var(--accent)] text-white rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-lg shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
-            {guardando ? <Loader2 className="animate-spin" size={14} /> : "AGENDAR"}
-          </button>
-        </form>
+            <div className="w-full xl:w-36 relative">
+              <label className="text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block" style={{ color: acento }}>Costo de Uso</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold" style={{ color: acento }}>$</span>
+                <input type="number" placeholder="0" className="w-full p-3 pl-7 rounded-lg font-black outline-none" style={{ backgroundColor: hexToRgba(acento, 0.12), border: `1px solid ${hexToRgba(acento, 0.3)}`, color: acento }} value={costo} onChange={(e) => setCosto(e.target.value)} />
+              </div>
+            </div>
+
+            <button type="submit" disabled={guardando} className="w-full xl:w-auto px-8 py-3.5 text-slate-900 rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-lg flex items-center justify-center gap-2 transition-all hover:opacity-90"
+              style={{ backgroundColor: acento }}>
+              {guardando ? <Loader2 className="animate-spin" size={14} /> : "AGENDAR"}
+            </button>
+          </form>
+        </div>
       </section>
 
       {/* ── KPI RESERVAS ── */}
@@ -300,19 +319,19 @@ export default function ZonasComunes() {
           <DollarSign size={28} className="opacity-20 shrink-0" />
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-lg shadow-sm">
+        <div className="bg-[#111114] p-5 rounded-lg shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Uso del Salón</p>
-          <h3 className="text-xl sm:text-2xl font-black text-slate-800">{countSalon} <span className="text-xs text-slate-400 font-bold uppercase">Eventos</span></h3>
-          <div className="w-full bg-slate-100 h-1 rounded-full mt-3 overflow-hidden">
-            <div className="h-full bg-blue-500" style={{ width: `${Math.min(100, countSalon * 10)}%` }}></div>
+          <h3 className="text-xl sm:text-2xl font-black" style={{ color: acento }}>{countSalon} <span className="text-xs text-slate-400 font-bold uppercase">Eventos</span></h3>
+          <div className="w-full bg-white/10 h-1 rounded-full mt-3 overflow-hidden">
+            <div className="h-full" style={{ backgroundColor: acento, width: `${Math.min(100, countSalon * 10)}%` }}></div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-5 rounded-lg shadow-sm">
+        <div className="bg-[#111114] p-5 rounded-lg shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Uso de BBQ</p>
-          <h3 className="text-xl sm:text-2xl font-black text-slate-800">{countBBQ} <span className="text-xs text-slate-400 font-bold uppercase">Reservas</span></h3>
-          <div className="w-full bg-slate-100 h-1 rounded-full mt-3 overflow-hidden">
-            <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, countBBQ * 10)}%` }}></div>
+          <h3 className="text-xl sm:text-2xl font-black" style={{ color: acento }}>{countBBQ} <span className="text-xs text-slate-400 font-bold uppercase">Reservas</span></h3>
+          <div className="w-full bg-white/10 h-1 rounded-full mt-3 overflow-hidden">
+            <div className="h-full" style={{ backgroundColor: acento, width: `${Math.min(100, countBBQ * 10)}%` }}></div>
           </div>
         </div>
       </section>
