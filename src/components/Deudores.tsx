@@ -343,7 +343,7 @@ export default function Deudores({ role }: { role?: string }) {
                 <div className="px-5 pt-5 pb-0 flex items-center justify-between gap-2">
                   <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                     {/* Badge unidad */}
-                    <span className={`shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] border whitespace-nowrap ${esMora ? "bg-slate-50 text-slate-700 border-slate-200"
+                    <span className={`shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] border whitespace-nowrap ${esMora ? "bg-[#111114] text-white border-[#111114]"
                       : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
                         : "bg-slate-50 text-slate-500 border-slate-200"
                       }`}>
@@ -351,9 +351,9 @@ export default function Deudores({ role }: { role?: string }) {
                     </span>
                     {/* Estado pill */}
                     <span
-                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border whitespace-nowrap bg-white ${esMora ? "text-slate-500 border-slate-200" : esFavor ? "" : "text-slate-400 border-slate-200"
+                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border whitespace-nowrap bg-white ${esMora ? "" : esFavor ? "" : "text-slate-400 border-slate-200"
                         }`}
-                      style={esFavor ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : undefined}
+                      style={esMora ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : esFavor ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : undefined}
                     >
                       {esMora ? "En mora" : esFavor ? "Saldo a favor" : "Paz y salvo"}
                     </span>
