@@ -647,20 +647,20 @@ export default function Causacion({ role }: { role?: string }) {
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: abierto ? acento : '#cbd5e1' }} />
                   </div>
 
-                  <div className="bg-white border border-slate-100 rounded-lg sm:rounded-lg shadow-sm overflow-hidden">
+                  <div className="bg-[#111114] border border-slate-800 rounded-lg sm:rounded-lg shadow-sm overflow-hidden">
                     <button
                       onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
-                      className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-slate-50/80 transition-colors group"
+                      className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-white/[0.04] transition-colors group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-black text-slate-800 text-sm sm:text-base uppercase tracking-tight truncate">{nombreMes}</span>
-                        <span className="text-[9px] font-black text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg flex-shrink-0">
+                        <span className="font-black text-white text-sm sm:text-base uppercase tracking-tight truncate">{nombreMes}</span>
+                        <span className="text-[9px] font-black text-slate-300 bg-white/10 px-2.5 py-1 rounded-lg flex-shrink-0">
                           {items.length} concepto{items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
                       <div
                         className="w-7 h-7 rounded-lg flex items-center justify-center transition-all flex-shrink-0"
-                        style={abierto ? { backgroundColor: acento, color: '#fff' } : { backgroundColor: '#f1f5f9', color: '#94a3b8' }}
+                        style={abierto ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}
                       >
                         {abierto ? <ChevronUp size={13} strokeWidth={2.5} /> : <ChevronDown size={13} strokeWidth={2.5} />}
                       </div>
@@ -668,7 +668,7 @@ export default function Causacion({ role }: { role?: string }) {
 
                     {/* Lista de conceptos — filas, no tarjetas 2 columnas */}
                     {abierto && (
-                      <div className="border-t border-slate-100 divide-y divide-slate-50">
+                      <div className="bg-white border-t border-slate-100 divide-y divide-slate-50">
                         {items.map(h => {
                           const modoActual = h.tipo_cobro || "NORMAL";
                           return (

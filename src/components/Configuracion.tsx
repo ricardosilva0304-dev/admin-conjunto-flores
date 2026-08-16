@@ -769,10 +769,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── HEADER ──────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3 bg-white p-4 sm:p-6 rounded-lg border border-slate-200">
+      <div className="flex items-center justify-between gap-3 bg-[#111114] p-4 sm:p-6 rounded-lg border border-slate-800">
         <div className="min-w-0">
-          <h1 className="text-slate-800 font-bold flex items-center gap-2 text-base sm:text-xl">
-            <Settings size={16} className="text-slate-400 flex-shrink-0" />
+          <h1 className="text-white font-bold flex items-center gap-2 text-base sm:text-xl">
+            <Settings size={16} className="flex-shrink-0" style={{ color: colorAcento }} />
             <span className="truncate">CONFIGURACIÓN</span>
           </h1>
           <p className="text-slate-400 text-[9px] sm:text-xs mt-0.5 uppercase tracking-widest font-medium">
@@ -780,7 +780,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           </p>
         </div>
         {role === 'contador' && (
-          <span className="flex-shrink-0 flex items-center gap-1.5 bg-amber-50 text-amber-600 border border-amber-100 rounded-lg px-3 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide">
+          <span className="flex-shrink-0 flex items-center gap-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-lg px-3 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide">
             <AlertTriangle size={12} /> <span className="hidden sm:inline">Acceso de solo lectura</span><span className="sm:hidden">Solo lectura</span>
           </span>
         )}
@@ -791,7 +791,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
         {/* NAV */}
         <nav className="w-full md:w-64 flex-shrink-0 md:sticky md:top-4">
-          <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible no-scrollbar">
+          <div className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible no-scrollbar">
             {TABS.map(t => {
               const activo = tab === t.id;
               return (
@@ -799,11 +799,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`flex items-center gap-2.5 px-3.5 py-3 rounded-lg text-left flex-shrink-0 md:w-full transition-all text-[11px] font-black uppercase tracking-wide whitespace-nowrap
-                    ${activo ? "bg-slate-50 border border-slate-100" : "text-slate-400 hover:bg-slate-50 border border-transparent"}`}
-                  style={activo ? { color: colorAcento } : undefined}
+                  className="flex items-center gap-2.5 px-3.5 py-3 rounded-lg text-left flex-shrink-0 md:w-full transition-all text-[11px] font-black uppercase tracking-wide whitespace-nowrap border"
+                  style={activo ? { backgroundColor: hexToRgba(colorAcento, 0.15), borderColor: hexToRgba(colorAcento, 0.3), color: colorAcento } : { color: "#94a3b8", borderColor: "transparent" }}
                 >
-                  <span className="flex-shrink-0" style={activo ? { color: colorAcento } : { color: "#cbd5e1" }}>{t.icon}</span>
+                  <span className="flex-shrink-0" style={activo ? { color: colorAcento } : { color: "#64748b" }}>{t.icon}</span>
                   <span className="hidden min-[420px]:inline md:inline">{t.label}</span>
                   <span className="min-[420px]:hidden md:hidden">{t.labelCorto}</span>
                 </button>
@@ -819,9 +818,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           {tab === "cuenta" && (
             <>
               <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                  <User size={15} className="text-slate-400" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Información de la cuenta</span>
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <User size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Información de la cuenta</span>
                   {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
                 </div>
 
@@ -882,9 +881,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
               {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
               <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                  <KeyRound size={15} className="text-slate-400" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Seguridad · Cambiar contraseña</span>
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <KeyRound size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Seguridad · Cambiar contraseña</span>
                 </div>
 
                 <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
@@ -1653,9 +1652,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             <>
               {/* ── EXPORTAR ─────────────────────────────────────────── */}
               <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-3 sm:p-5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-                  <Download size={15} className="text-slate-400" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Exportar Configuración</span>
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <Download size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Exportar Configuración</span>
                 </div>
                 <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
                   <div className="flex-1 space-y-2">
