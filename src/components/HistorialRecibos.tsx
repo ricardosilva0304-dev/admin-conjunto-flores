@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Search, Printer, FileText, Loader2, Hash,
@@ -17,9 +17,26 @@ interface HistorialRecibosProps {
   // Si no se pasa, se renderiza la vista completa (todas las unidades).
   residente?: any;
   onClose?: () => void;
+  // Número de recibo a resaltar y abrir automáticamente (ej: cuando se llega
+  // aquí desde una búsqueda por N° de recibo en Deudores).
+  reciboDestacado?: string | null;
 }
 
-export default function HistorialRecibos({ residente, onClose }: HistorialRecibosProps = {}) {
+// Convierte el texto plano "CONCEPTO|$VALOR||CONCEPTO2|$VALOR2" que se
+// guarda en pagos.concepto_texto en una lista de {nombre, valor} para poder
+// mostrar el desglose de cada recibo.
+function parsearConceptosRecibo(texto?: string | null): { nombre: string; valor: number }[] {
+  if (!texto) return [];
+  return texto.split("||").map(linea => {
+    const partes = linea.split("|");
+    if (partes.length < 2) return null;
+    const nombre = partes[0].trim();
+    const valor = parseInt(partes[1].replace(/[^\d]/g, ""), 10);
+    return nombre ? { nombre, valor: isNaN(valor) ? 0 : valor } : null;
+  }).filter(Boolean) as { nombre: string; valor: number }[];
+}
+
+export default function HistorialRecibos({ residente, onClose, reciboDestacado }: HistorialRecibosProps = {}) {
   const { config } = useConfigGlobal();
   const acento = config.colorAcento;
   const ESTRUCTURA_TORRES = config.estructuraTorres;
@@ -31,6 +48,16 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
   const [filtroTorre, setFiltroTorre] = useState("TODAS");
   const [reciboSeleccionado, setReciboSeleccionado] = useState<any>(null);
   const [unidadModalId, setUnidadModalId] = useState<number | null>(null);
+  const [expandidos, setExpandidos] = useState<Set<number>>(new Set());
+  const recibosRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  function toggleExpandido(id: number) {
+    setExpandidos(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
 
   // Estado para el modal de confirmación de eliminación
   const [pagoAEliminar, setPagoAEliminar] = useState<any>(null);
@@ -41,6 +68,22 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
     else cargarPagos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modoModal, residente?.id]);
+
+  // Si llegamos con un recibo específico a resaltar (búsqueda por N° de
+  // recibo desde Deudores), lo expandimos y hacemos scroll hasta él en
+  // cuanto los pagos terminan de cargar.
+  useEffect(() => {
+    if (!reciboDestacado || loading || pagos.length === 0) return;
+    const encontrado = pagos.find(p => String(p.numero_recibo) === String(reciboDestacado));
+    if (encontrado) {
+      setExpandidos(prev => new Set(prev).add(encontrado.id));
+      const t = setTimeout(() => {
+        recibosRefs.current[String(encontrado.numero_recibo)]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reciboDestacado, loading, pagos]);
 
   async function cargarPagos() {
     setLoading(true);
@@ -310,49 +353,78 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                   .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
                   .map((p: any) => {
                     const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
+                    const estaExpandido = expandidos.has(p.id);
+                    const estaDestacado = reciboDestacado && String(p.numero_recibo) === String(reciboDestacado);
+                    const items = parsearConceptosRecibo(p.concepto_texto);
                     return (
                       <div
                         key={p.id}
-                        className="bg-white rounded-lg p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
+                        ref={el => { recibosRefs.current[String(p.numero_recibo)] = el; }}
+                        className="bg-white rounded-lg border overflow-hidden transition-all"
+                        style={estaDestacado
+                          ? { borderColor: acento, boxShadow: `0 0 0 3px ${hexToRgba(acento, 0.15)}` }
+                          : { borderColor: "#f1f5f9" }}
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
-                            {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
-                          </div>
-                          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                            <Hash size={11} className="text-slate-300 shrink-0" />
-                            <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
-                          </div>
-                          <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
-                            ${Number(p.monto_total).toLocaleString("es-CO")}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
-                              <Calendar size={10} /> {p.fecha_pago}
+                        <div
+                          onClick={() => toggleExpandido(p.id)}
+                          className="p-3 sm:p-3.5 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                              {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
+                            </div>
+                            <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
+                              <Hash size={11} className="text-slate-300 shrink-0" />
+                              <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
+                            </div>
+                            <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                              ${Number(p.monto_total).toLocaleString("es-CO")}
                             </p>
-                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
-                              {p.metodo_pago}
-                            </span>
+                            <ChevronRight size={14} className={`text-slate-300 shrink-0 transition-transform ${estaExpandido ? "rotate-90" : ""}`} />
                           </div>
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              onClick={() => setReciboSeleccionado(p)}
-                              title="Ver recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
-                            >
-                              <Printer size={13} />
-                            </button>
-                            <button
-                              onClick={() => setPagoAEliminar(p)}
-                              title="Eliminar recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                          <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                                <Calendar size={10} /> {p.fecha_pago}
+                              </p>
+                              <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
+                                {p.metodo_pago}
+                              </span>
+                            </div>
+                            <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                              <button
+                                onClick={() => setReciboSeleccionado(p)}
+                                title="Ver recibo"
+                                className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
+                              >
+                                <Printer size={13} />
+                              </button>
+                              <button
+                                onClick={() => setPagoAEliminar(p)}
+                                title="Eliminar recibo"
+                                className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
                           </div>
                         </div>
+
+                        {/* Desglose de conceptos pagados en este recibo */}
+                        {estaExpandido && (
+                          <div className="px-3 sm:px-3.5 pb-3 pl-[3rem] sm:pl-[3.25rem] pr-3">
+                            <div className="bg-slate-50 rounded-lg border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                              {items.length > 0 ? items.map((c, i) => (
+                                <div key={i} className="flex items-center justify-between gap-3 px-3 py-2">
+                                  <span className="text-[11px] font-semibold text-slate-600 truncate">{c.nombre}</span>
+                                  <span className="text-[11px] font-black text-slate-900 tabular-nums shrink-0">${c.valor.toLocaleString("es-CO")}</span>
+                                </div>
+                              )) : (
+                                <div className="px-3 py-2 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -666,55 +738,79 @@ export default function HistorialRecibos({ residente, onClose }: HistorialRecibo
                 .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
                 .map((p: any) => {
                   const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
+                  const estaExpandido = expandidos.has(p.id);
+                  const items = parsearConceptosRecibo(p.concepto_texto);
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-lg p-3 sm:p-3.5 border border-slate-100 hover:border-slate-200 transition-colors"
+                      className="bg-white rounded-lg border border-slate-100 overflow-hidden transition-all"
                     >
-                      {/* Fila superior: icono + número de recibo + monto */}
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
-                          {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
-                        </div>
+                      <div
+                        onClick={() => toggleExpandido(p.id)}
+                        className="p-3 sm:p-3.5 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                      >
+                        {/* Fila superior: icono + número de recibo + monto */}
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                            {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
+                          </div>
 
-                        <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                          <Hash size={11} className="text-slate-300 shrink-0" />
-                          <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
-                        </div>
+                          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
+                            <Hash size={11} className="text-slate-300 shrink-0" />
+                            <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
+                          </div>
 
-                        <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
-                          ${Number(p.monto_total).toLocaleString("es-CO")}
-                        </p>
-                      </div>
-
-                      {/* Fila inferior: fecha + método + acciones */}
-                      <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
-                            <Calendar size={10} /> {p.fecha_pago}
+                          <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                            ${Number(p.monto_total).toLocaleString("es-CO")}
                           </p>
-                          <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
-                            {p.metodo_pago}
-                          </span>
+                          <ChevronRight size={14} className={`text-slate-300 shrink-0 transition-transform ${estaExpandido ? "rotate-90" : ""}`} />
                         </div>
 
-                        <div className="flex gap-1 shrink-0">
-                          <button
-                            onClick={() => setReciboSeleccionado(p)}
-                            title="Ver recibo"
-                            className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
-                          >
-                            <Printer size={13} />
-                          </button>
-                          <button
-                            onClick={() => setPagoAEliminar(p)}
-                            title="Eliminar recibo"
-                            className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                        {/* Fila inferior: fecha + método + acciones */}
+                        <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                              <Calendar size={10} /> {p.fecha_pago}
+                            </p>
+                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
+                              {p.metodo_pago}
+                            </span>
+                          </div>
+
+                          <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                            <button
+                              onClick={() => setReciboSeleccionado(p)}
+                              title="Ver recibo"
+                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
+                            >
+                              <Printer size={13} />
+                            </button>
+                            <button
+                              onClick={() => setPagoAEliminar(p)}
+                              title="Eliminar recibo"
+                              className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
                         </div>
                       </div>
+
+                      {/* Desglose de conceptos pagados en este recibo */}
+                      {estaExpandido && (
+                        <div className="px-3 sm:px-3.5 pb-3 pl-[3rem] sm:pl-[3.25rem] pr-3">
+                          <div className="bg-slate-50 rounded-lg border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                            {items.length > 0 ? items.map((c, i) => (
+                              <div key={i} className="flex items-center justify-between gap-3 px-3 py-2">
+                                <span className="text-[11px] font-semibold text-slate-600 truncate">{c.nombre}</span>
+                                <span className="text-[11px] font-black text-slate-900 tabular-nums shrink-0">${c.valor.toLocaleString("es-CO")}</span>
+                              </div>
+                            )) : (
+                              <div className="px-3 py-2 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

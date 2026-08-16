@@ -36,6 +36,7 @@ export default function Deudores({ role }: { role?: string }) {
   const [recibosResidente, setRecibosResidente] = useState<any>(null);
   const [busquedaManual, setBusquedaManual] = useState("");
   const [reciboMatchIds, setReciboMatchIds] = useState<number[]>([]);
+  const [reciboAutoAbrir, setReciboAutoAbrir] = useState<string | null>(null);
   const [formManual, setFormManual] = useState({
     residente_id: "", concepto: "", mes: mesColStr(), valor: ""
   });
@@ -100,10 +101,22 @@ export default function Deudores({ role }: { role?: string }) {
         .limit(30);
       if (activo) {
         setReciboMatchIds(data ? data.map((p: any) => p.residente_id).filter(Boolean) : []);
+
+        // Si el término escrito coincide EXACTAMENTE con un único recibo,
+        // abrimos directamente el historial de esa unidad con ese recibo
+        // resaltado y desplegado, en vez de solo filtrar la lista.
+        const exactos = (data || []).filter((p: any) => String(p.numero_recibo) === term);
+        if (exactos.length === 1 && exactos[0].residente_id) {
+          const res = residentes.find(r => r.id === exactos[0].residente_id);
+          if (res) {
+            setReciboAutoAbrir(String(exactos[0].numero_recibo));
+            setRecibosResidente(res);
+          }
+        }
       }
     }, 300);
     return () => { activo = false; clearTimeout(timeout); };
-  }, [busqueda]);
+  }, [busqueda, residentes]);
 
   const lista = useMemo(() => {
     return residentes.map(r => {
@@ -482,7 +495,7 @@ export default function Deudores({ role }: { role?: string }) {
                       </span>
                     </button>
                     <button
-                      onClick={() => setRecibosResidente(res)}
+                      onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }}
                       className="flex flex-col items-center justify-center gap-1.5 min-h-[62px] px-2 py-3 rounded-lg bg-[#111114] text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
                     >
                       <Receipt size={14} className="shrink-0" />
@@ -534,7 +547,8 @@ export default function Deudores({ role }: { role?: string }) {
       {recibosResidente && (
         <HistorialRecibos
           residente={recibosResidente}
-          onClose={() => setRecibosResidente(null)}
+          reciboDestacado={reciboAutoAbrir}
+          onClose={() => { setRecibosResidente(null); setReciboAutoAbrir(null); }}
         />
       )}
       {showResidenteModal && (
