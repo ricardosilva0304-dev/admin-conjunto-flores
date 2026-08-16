@@ -138,22 +138,22 @@ export default function Egresos({ role }: { role?: string }) {
 
       {/* ── FORMULARIO INLINE ─────────────────────────────────────────── */}
       {showForm ? (
-        <div className="bg-[#111114] rounded-lg border border-slate-800 shadow-2xl overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
           {/* Header formulario */}
-          <div className="flex items-center justify-between px-4 xs:px-5 sm:px-6 py-4 sm:py-5 border-b border-white/10">
+          <div className="flex items-center justify-between px-4 xs:px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 bg-slate-50">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+                style={{ backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.3) }}>
                 <Receipt size={17} style={{ color: acento }} />
               </div>
               <div className="min-w-0">
-                <h3 className="text-white font-black text-sm sm:text-base uppercase tracking-tight leading-none truncate">
+                <h3 className="text-slate-900 font-black text-sm sm:text-base uppercase tracking-tight leading-none truncate">
                   Registrar Nuevo Gasto
                 </h3>
-                <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Completa los datos del egreso</p>
+                <p className="text-slate-500 text-[10px] sm:text-[11px] font-semibold mt-1.5">Completa los datos del egreso</p>
               </div>
             </div>
-            <button onClick={resetForm} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-all flex-shrink-0">
+            <button onClick={resetForm} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-all flex-shrink-0">
               <X size={18} />
             </button>
           </div>
@@ -162,26 +162,26 @@ export default function Egresos({ role }: { role?: string }) {
             {/* Fila 1: número + fecha + proveedor */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Egreso No.</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Egreso No.</label>
                 <input
-                  className="w-full bg-white/5 border border-white/10 px-3 py-2.5 rounded-lg outline-none font-black text-white text-sm focus:bg-white/10 focus:border-[var(--accent)] transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-black text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
                   value={form.recibo_n}
                   onChange={(e) => setForm({ ...form, recibo_n: e.target.value })}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fecha</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Fecha</label>
                 <input
                   type="date"
-                  className="w-full bg-white/5 border border-white/10 px-3 py-2.5 rounded-lg outline-none font-bold text-white text-sm focus:bg-white/10 focus:border-[var(--accent)] transition-all [color-scheme:dark]"
+                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
                   value={form.fecha}
                   onChange={(e) => setForm({ ...form, fecha: e.target.value })}
                 />
               </div>
               <div className="col-span-2 space-y-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Proveedor / Beneficiario</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Proveedor / Beneficiario</label>
                 <input
-                  className="w-full bg-white/5 border border-white/10 px-3 py-2.5 rounded-lg outline-none font-bold uppercase text-white text-sm focus:bg-white/10 focus:border-[var(--accent)] transition-all placeholder:text-slate-500 placeholder:normal-case"
+                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-bold uppercase text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:normal-case"
                   placeholder="EJ: EMPRESA DE VIGILANCIA"
                   value={form.pagado_a}
                   onChange={(e) => setForm({ ...form, pagado_a: e.target.value })}
@@ -191,7 +191,7 @@ export default function Egresos({ role }: { role?: string }) {
 
             {/* Método de pago */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Método de Pago</label>
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Método de Pago</label>
               <div className="flex gap-2">
                 {["Transferencia", "Efectivo"].map((metodo) => (
                   <button
@@ -202,7 +202,7 @@ export default function Egresos({ role }: { role?: string }) {
                       ? metodo === "Transferencia"
                         ? "bg-blue-600 text-white border-blue-600 shadow"
                         : "text-slate-900 border-transparent shadow"
-                      : "bg-white/5 text-slate-400 border-white/10 hover:border-white/20 hover:text-slate-200"
+                      : "bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700"
                       }`}
                     style={form.metodo_pago === metodo && metodo === "Efectivo" ? { backgroundColor: acento } : undefined}
                   >
@@ -211,7 +211,7 @@ export default function Egresos({ role }: { role?: string }) {
                 ))}
                 {form.metodo_pago === "Transferencia" && (
                   <input
-                    className="flex-1 bg-white/5 border border-white/10 px-3 py-2 rounded-lg outline-none font-bold text-white text-sm focus:bg-white/10 focus:border-[var(--accent)] transition-all placeholder:text-slate-500"
+                    className="flex-1 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
                     placeholder="Nº Referencia / Soporte"
                     value={form.referencia}
                     onChange={(e) => setForm({ ...form, referencia: e.target.value })}
@@ -222,23 +222,23 @@ export default function Egresos({ role }: { role?: string }) {
 
             {/* Desglose */}
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
                 <Receipt size={10} /> Desglose de Gastos
               </label>
               {items.map((item, index) => (
                 <div key={index} className="flex gap-2">
                   <input
-                    className="flex-1 min-w-0 bg-white/5 border border-white/10 px-3 py-2.5 rounded-lg outline-none font-bold text-sm uppercase text-white focus:bg-white/10 focus:border-[var(--accent)] transition-all placeholder:text-slate-500 placeholder:normal-case"
+                    className="flex-1 min-w-0 bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-bold text-sm uppercase text-slate-900 focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:normal-case"
                     placeholder="Descripción del concepto"
                     value={item.concepto}
                     onChange={(e) => actualizarItem(index, 'concepto', e.target.value)}
                   />
                   <div className="relative w-32 flex-shrink-0">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-400 font-bold text-sm">$</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-sm" style={{ color: acento }}>$</span>
                     <input
                       type="number"
                       inputMode="numeric"
-                      className="w-full bg-white/5 border border-white/10 py-2.5 pl-7 pr-3 rounded-lg outline-none font-black text-white focus:bg-white/10 focus:border-[var(--accent)] transition-all text-sm"
+                      className="w-full bg-slate-50 border border-slate-200 py-2.5 pl-7 pr-3 rounded-lg outline-none font-black text-slate-900 focus:bg-white focus:border-[var(--accent)] transition-all text-sm"
                       placeholder="0"
                       value={item.valor}
                       onChange={(e) => actualizarItem(index, 'valor', e.target.value)}
@@ -248,7 +248,7 @@ export default function Egresos({ role }: { role?: string }) {
                     <button
                       onClick={() => eliminarItem(index)}
                       type="button"
-                      className="p-2.5 text-rose-400/70 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all border border-transparent hover:border-rose-500/20 flex-shrink-0"
+                      className="p-2.5 text-rose-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all border border-transparent hover:border-rose-100 flex-shrink-0"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -258,7 +258,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 type="button"
                 onClick={agregarItem}
-                className="w-full py-2.5 border-2 border-dashed border-white/10 rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest hover:border-white/20 hover:text-slate-200 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 border-2 border-dashed border-slate-200 rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest hover:border-slate-300 hover:text-slate-600 transition-all flex items-center justify-center gap-2"
               >
                 <ListPlus size={13} /> Añadir línea
               </button>
@@ -266,10 +266,10 @@ export default function Egresos({ role }: { role?: string }) {
           </div>
 
           {/* Footer con total y acciones */}
-          <div className="px-4 xs:px-5 sm:px-6 py-4 sm:py-5 bg-white/[0.03] border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="px-4 xs:px-5 sm:px-6 py-4 sm:py-5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Egreso</p>
-              <p className="text-2xl font-black text-white tabular-nums">
+              <p className="text-2xl font-black text-slate-900 tabular-nums">
                 ${totalGasto.toLocaleString('es-CO')}
               </p>
             </div>
@@ -285,7 +285,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-5 py-3 bg-white/5 border border-white/10 text-slate-300 font-bold rounded-lg text-[11px] uppercase tracking-widest hover:bg-white/10 transition-colors"
+                className="px-5 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-lg text-[11px] uppercase tracking-widest hover:bg-slate-50 transition-colors"
               >
                 Cancelar
               </button>
@@ -400,7 +400,7 @@ export default function Egresos({ role }: { role?: string }) {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-black text-rose-400 tabular-nums text-sm sm:text-base">
+                    <span className="font-black tabular-nums text-sm sm:text-base" style={{ color: acento }}>
                       -${grupo.total.toLocaleString('es-CO')}
                     </span>
                     {abierto
@@ -461,7 +461,7 @@ export default function Egresos({ role }: { role?: string }) {
 
                             {/* Monto + acciones */}
                             <div className="flex items-center gap-1 flex-shrink-0">
-                              <p className="font-black text-rose-600 tabular-nums text-sm mr-1">
+                              <p className="font-black tabular-nums text-sm mr-1" style={{ color: acento }}>
                                 -${Number(e.monto).toLocaleString('es-CO')}
                               </p>
                               <button
@@ -494,11 +494,11 @@ export default function Egresos({ role }: { role?: string }) {
                     </div>
 
                     {/* Subtotal */}
-                    <div className="flex justify-between items-center px-5 py-3 bg-rose-50 border-t border-rose-100">
-                      <span className="text-[9px] font-black text-rose-400 uppercase tracking-widest">
+                    <div className="flex justify-between items-center px-5 py-3 bg-[#111114] border-t border-slate-800">
+                      <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: hexToRgba(acento, 0.8) }}>
                         Total {mesLabel}
                       </span>
-                      <span className="font-black text-rose-600 tabular-nums text-sm">
+                      <span className="font-black tabular-nums text-sm" style={{ color: acento }}>
                         -${grupo.total.toLocaleString('es-CO')}
                       </span>
                     </div>
