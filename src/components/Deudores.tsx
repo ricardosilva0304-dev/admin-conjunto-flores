@@ -323,7 +323,7 @@ export default function Deudores({ role }: { role?: string }) {
           <p className="text-sm font-bold text-slate-500">No se encontraron unidades</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
           {lista.map(res => {
             const esMora = res.saldoReal > 0;
             const esFavor = res.saldoReal < 0;
@@ -385,7 +385,7 @@ export default function Deudores({ role }: { role?: string }) {
                 {/* Cuerpo principal — nombre grande + monto */}
                 <div className="px-5 pt-4 pb-5">
                   {/* Nombre grande */}
-                  <h3 className={`font-black text-lg xl:text-xl uppercase leading-tight tracking-tight truncate mb-1.5 ${esAlDia ? "text-slate-400" : "text-slate-900"
+                  <h3 className={`font-black text-base sm:text-lg uppercase leading-snug tracking-tight mb-1.5 break-words ${esAlDia ? "text-slate-400" : "text-slate-900"
                     }`}>
                     {res.nombre}
                   </h3>
