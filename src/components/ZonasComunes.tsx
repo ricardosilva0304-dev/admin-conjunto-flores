@@ -311,26 +311,26 @@ export default function ZonasComunes() {
 
       {/* ── KPI RESERVAS ── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-[#111114] p-5 rounded-lg shadow-sm text-white flex items-center justify-between">
+        <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1">Recaudo del mes</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Recaudo del mes</p>
             <h3 className="text-2xl sm:text-3xl font-black tabular-nums" style={{ color: acento }}>${totalRecaudado.toLocaleString("es-CO")}</h3>
           </div>
-          <DollarSign size={28} className="opacity-20 shrink-0" />
+          <DollarSign size={28} className="text-slate-200 shrink-0" />
         </div>
 
-        <div className="bg-[#111114] p-5 rounded-lg shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Uso del Salón</p>
           <h3 className="text-xl sm:text-2xl font-black" style={{ color: acento }}>{countSalon} <span className="text-xs text-slate-400 font-bold uppercase">Eventos</span></h3>
-          <div className="w-full bg-white/10 h-1 rounded-full mt-3 overflow-hidden">
+          <div className="w-full bg-slate-100 h-1 rounded-full mt-3 overflow-hidden">
             <div className="h-full" style={{ backgroundColor: acento, width: `${Math.min(100, countSalon * 10)}%` }}></div>
           </div>
         </div>
 
-        <div className="bg-[#111114] p-5 rounded-lg shadow-sm">
+        <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Uso de BBQ</p>
           <h3 className="text-xl sm:text-2xl font-black" style={{ color: acento }}>{countBBQ} <span className="text-xs text-slate-400 font-bold uppercase">Reservas</span></h3>
-          <div className="w-full bg-white/10 h-1 rounded-full mt-3 overflow-hidden">
+          <div className="w-full bg-slate-100 h-1 rounded-full mt-3 overflow-hidden">
             <div className="h-full" style={{ backgroundColor: acento, width: `${Math.min(100, countBBQ * 10)}%` }}></div>
           </div>
         </div>
