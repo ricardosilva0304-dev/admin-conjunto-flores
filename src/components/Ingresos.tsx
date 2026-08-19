@@ -10,7 +10,7 @@ import {
   CheckCircle2, Plus, DollarSign, Clock,
   Trash2, AlertCircle, Pencil,
   ShieldCheck, Banknote, TrendingUp, Lock,
-  AlertTriangle, Percent
+  AlertTriangle, Percent, XCircle
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -475,6 +475,10 @@ export default function Ingresos({ role }: { role?: string }) {
       nuevo[d.id] = max > 0 ? String(max) : "";
     });
     setAbonos(nuevo);
+  }
+
+  function quitarTodo() {
+    setAbonos({});
   }
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
@@ -985,15 +989,36 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="px-4 py-3.5 sm:px-5 bg-[#111114] flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5 mr-1">
+              <div className="px-4 py-4 sm:px-5 bg-[#111114] flex flex-col gap-3.5">
+                {/* Fila 1: título + total como pastilla */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5">
                     <Receipt size={12} /> Obligaciones
                   </span>
+                  <span
+                    className="text-[10px] sm:text-[11px] font-black whitespace-nowrap px-2.5 py-1 rounded-full border"
+                    style={
+                      totalDeudaAcumulada < 0
+                        ? { color: acento, backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.3) }
+                        : { color: "#fb7185", backgroundColor: "rgba(251,113,133,0.12)", borderColor: "rgba(251,113,133,0.3)" }
+                    }>
+                    ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
+                    {totalDeudaAcumulada < 0 ? " CR" : ""}
+                  </span>
+                </div>
+
+                <div className="h-px bg-white/10" />
+
+                {/* Fila 2: acciones como iconos circulares con etiqueta */}
+                <div className="flex items-start justify-around sm:justify-start sm:gap-6">
                   <button onClick={() => setShowManualModal(true)}
-                    className="bg-slate-800 hover:bg-slate-700 border border-white/10 text-white px-3.5 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95">
-                    <Plus size={10} /> Cargo Extra
+                    className="flex flex-col items-center gap-1.5 group">
+                    <span className="w-11 h-11 rounded-full bg-white/[0.06] group-hover:bg-white/10 flex items-center justify-center transition-all group-active:scale-90">
+                      <Plus size={17} className="text-slate-300" />
+                    </span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Cargo</span>
                   </button>
+
                   <button
                     onClick={async () => {
                       const sig = await sugerirSiguienteRecibo();
@@ -1002,28 +1027,43 @@ export default function Ingresos({ role }: { role?: string }) {
                       setNuevaLinea({ concepto_id: "", mes: "" });
                       setShowAnticipoModal(true);
                     }}
-                    className="bg-amber-500 hover:bg-amber-400 text-white px-3.5 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_16px_-2px_rgba(245,158,11,0.6)]">
-                    <Clock size={10} /> Anticipo
+                    className="flex flex-col items-center gap-1.5 group">
+                    <span className="w-11 h-11 rounded-full bg-amber-500/15 group-hover:bg-amber-500/25 flex items-center justify-center transition-all group-active:scale-90">
+                      <Clock size={17} className="text-amber-400" />
+                    </span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Anticipo</span>
                   </button>
+
                   {config.cobroInteresesActivo && deudasConMora.length > 0 && (
-                    <button
-                      onClick={abrirModalIntereses}
-                      className="bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_16px_-2px_rgba(225,29,72,0.6)]">
-                      <Percent size={10} /> Intereses
+                    <button onClick={abrirModalIntereses}
+                      className="flex flex-col items-center gap-1.5 group">
+                      <span className="w-11 h-11 rounded-full bg-rose-600/15 group-hover:bg-rose-600/25 flex items-center justify-center transition-all group-active:scale-90">
+                        <Percent size={17} className="text-rose-400" />
+                      </span>
+                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Intereses</span>
                     </button>
                   )}
+
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
-                      className="text-white px-3.5 py-2 rounded-lg text-[9px] font-black uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:opacity-90"
-                      style={{ backgroundColor: acento, boxShadow: `0 0 16px -2px ${hexToRgba(acento, 0.7)}` }}>
-                      <CheckCircle2 size={10} /> Pagar todo
+                      className="flex flex-col items-center gap-1.5 group">
+                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: acento }}>
+                        <CheckCircle2 size={17} style={{ color: "#04342c" }} />
+                      </span>
+                      <span className="text-[8.5px] font-black text-slate-200 uppercase tracking-wide">Pagar todo</span>
+                    </button>
+                  )}
+
+                  {totalAPagarRecibo > 0 && (
+                    <button type="button" onClick={quitarTodo}
+                      className="flex flex-col items-center gap-1.5 group">
+                      <span className="w-11 h-11 rounded-full bg-white/[0.06] group-hover:bg-white/10 flex items-center justify-center transition-all group-active:scale-90">
+                        <XCircle size={17} className="text-slate-300" />
+                      </span>
+                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Quitar todo</span>
                     </button>
                   )}
                 </div>
-                <span className="text-[10px] font-black" style={{ color: totalDeudaAcumulada < 0 ? acento : '#fb7185' }}>
-                  TOTAL: ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
-                  {totalDeudaAcumulada < 0 ? " CR" : ""}
-                </span>
               </div>
 
               {/* Libro de líneas */}
