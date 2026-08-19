@@ -701,7 +701,7 @@ export default function Ingresos({ role }: { role?: string }) {
           return `${nombre}|$${abonosSeguros[d.id].toLocaleString("es-CO")}`;
         }).join("||");
 
-      const { error: errP } = await supabase.from("pagos").insert([{
+      const { data: pagoInsertado, error: errP } = await supabase.from("pagos").insert([{
         residente_id: resSeleccionado.id,
         unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
         numero_recibo: formRecibo.numero,
@@ -712,7 +712,7 @@ export default function Ingresos({ role }: { role?: string }) {
         fecha_transaccion: formRecibo.fechaTransaccion,
         concepto_texto: conceptoTextoParaDB,
         saldo_anterior: saldoPrevio,
-      }]);
+      }]).select("id").single();
       if (errP) throw errP;
 
       for (const [dId, montoAbono] of Object.entries(abonosSeguros)) {
@@ -733,6 +733,19 @@ export default function Ingresos({ role }: { role?: string }) {
           const nuevoTotalAbonado = Number(orig.total_abonado || 0) + montoAbono;
           await supabase.from("deudas_residentes")
             .update({ saldo_pendiente: nuevoSaldo, total_abonado: nuevoTotalAbonado }).eq("id", dId);
+
+          // Trazabilidad: qué deuda/causación exacta cubrió este recibo.
+          // No afecta el saldo ni la contabilidad; es solo un registro
+          // adicional para poder auditar y, en el futuro, anular pagos
+          // con precisión.
+          if (pagoInsertado?.id) {
+            await supabase.from("pagos_detalle").insert([{
+              pago_id: pagoInsertado.id,
+              deuda_id: orig.id,
+              causacion_id: orig.causacion_id ?? null,
+              monto_abonado: montoAbono,
+            }]);
+          }
         }
       }
 
