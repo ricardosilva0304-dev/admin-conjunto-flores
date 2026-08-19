@@ -6,7 +6,7 @@ import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Plus, Search, Trash2, Printer,
   Loader2, X, Receipt,
-  Calendar, Trash, ListPlus, Building2,
+  Trash, ListPlus,
   ChevronDown, ChevronUp, TrendingDown, Filter, RotateCcw,
   Copy, AlertCircle, Wallet, Landmark
 } from "lucide-react";
@@ -478,7 +478,6 @@ export default function Egresos({ role }: { role?: string }) {
             const [anio, mesNum] = clave.split("-");
             const mesLabel = `${MESES[mesNum] || mesNum} ${anio}`;
             const abierto = mesesAbiertos[clave] ?? false;
-            const esImpar = grupo.egresos.length % 2 === 1;
 
             return (
               <div key={clave} className="bg-[#111114] border border-slate-800 rounded-lg overflow-hidden shadow-sm">
@@ -510,119 +509,81 @@ export default function Egresos({ role }: { role?: string }) {
                   </div>
                 </button>
 
-                {/* Grid de egresos — tarjetas grandes con desglose completo */}
+                {/* Lista de egresos — una sola fila por egreso, minimalista, en una sola columna */}
                 {abierto && (
-                  <div className="border-t border-slate-800 bg-slate-50 p-3 sm:p-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {grupo.egresos.map((e, idx) => {
-                        const items2 = parsearConceptosEgreso(e.concepto);
-                        const esTransferencia = e.metodo_pago === "Transferencia";
-                        // El último egreso del mes (el más antiguo, primero en registrarse)
-                        // ocupa el ancho completo cuando el total del mes es impar, para no
-                        // dejar un hueco vacío en la última fila de la grilla de 2 columnas.
-                        const esUltimoImpar = esImpar && idx === grupo.egresos.length - 1;
+                  <div className="border-t border-slate-800 bg-slate-50 p-2.5 sm:p-3 space-y-2">
+                    {grupo.egresos.map((e) => {
+                      const items2 = parsearConceptosEgreso(e.concepto);
+                      const esTransferencia = e.metodo_pago === "Transferencia";
 
-                        return (
-                          <div
-                            key={e.id}
-                            className={`bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors ${esUltimoImpar ? "sm:col-span-2" : ""}`}
-                            onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = hexToRgba(acento, 0.035))}
-                            onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "")}
-                          >
-                            {/* Header de la tarjeta */}
-                            <div className="p-3.5 sm:p-4">
-                              <div className="flex items-center gap-3">
-                                <div
-                                  className="w-11 h-11 rounded-lg flex flex-col items-center justify-center flex-shrink-0"
-                                  style={{ backgroundColor: hexToRgba(acento, 0.1) }}
-                                >
-                                  <span className="text-[8px] font-black uppercase tracking-widest leading-none" style={{ color: acento }}>CE</span>
-                                  <span className="text-[13px] font-black tabular-nums leading-tight" style={{ color: acento }}>#{e.recibo_n}</span>
-                                </div>
+                      return (
+                        <div
+                          key={e.id}
+                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors flex flex-col sm:flex-row"
+                          onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = hexToRgba(acento, 0.03))}
+                          onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "")}
+                        >
+                          {/* Comprobante + fecha */}
+                          <div className="flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-0.5 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[104px] sm:shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100">
+                            <span className="text-[11.5px] font-black tabular-nums whitespace-nowrap" style={{ color: acento }}>CE-{e.recibo_n}</span>
+                            <span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">{e.fecha}</span>
+                          </div>
 
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1 mb-0.5">
-                                    <Building2 size={10} className="text-slate-400 flex-shrink-0" />
-                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider truncate">
-                                      {e.pagado_a}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-1.5">
-                                    <Calendar size={9} className="text-slate-400 flex-shrink-0" />
-                                    <span className="text-[10px] font-semibold text-slate-500">{e.fecha}</span>
-                                    <span className={`text-[8.5px] font-black px-1.5 py-0.5 rounded-lg uppercase tracking-wide flex items-center gap-1 ${esTransferencia ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-600'}`}>
-                                      {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
-                                    </span>
-                                  </div>
-                                </div>
+                          {/* Proveedor + método */}
+                          <div className="flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[190px] sm:shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100">
+                            <span className="text-[11.5px] font-black text-slate-900 uppercase truncate min-w-0">{e.pagado_a}</span>
+                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
+                              {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
+                            </span>
+                          </div>
 
-                                <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                                  <p className="font-black tabular-nums text-base sm:text-lg" style={{ color: acento }}>
-                                    -${Number(e.monto).toLocaleString('es-CO')}
-                                  </p>
-                                  <div className="flex gap-1">
-                                    <button
-                                      onClick={() => setEgreSeleccionado(e)}
-                                      className="p-1.5 text-slate-400 rounded-lg transition-all hover:text-white"
-                                      onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = acento)}
-                                      onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "transparent")}
-                                      title="Imprimir"
-                                    >
-                                      <Printer size={13} />
-                                    </button>
-                                    <button
-                                      onClick={async () => {
-                                        if (role === 'contador') return alert("No tienes permiso para eliminar egresos.");
-                                        if (confirm("¿Eliminar este egreso?")) {
-                                          await supabase.from("egresos").delete().eq("id", e.id);
-                                          cargarEgresos();
-                                        }
-                                      }}
-                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                                      title="Eliminar"
-                                    >
-                                      <Trash size={13} />
-                                    </button>
-                                  </div>
-                                </div>
+                          {/* Conceptos — lista minimalista en una sola columna */}
+                          <div className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5">
+                            {items2.length > 0 ? items2.map((c, i) => (
+                              <div key={i} className="flex items-center justify-between gap-3 py-1">
+                                <span className="text-[11.5px] italic text-slate-500 truncate min-w-0">{c.nombre}</span>
+                                <span className="text-[11.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                                  ${c.valor.toLocaleString("es-CO")}
+                                </span>
                               </div>
-                            </div>
+                            )) : (
+                              <p className="text-[11px] text-slate-400 italic py-1">Sin desglose disponible</p>
+                            )}
+                          </div>
 
-                            {/* Desglose de conceptos — una sola columna, minimalista */}
-                            <div className="bg-slate-50/60 border-t border-slate-100">
-                              <div className="flex items-center justify-between px-3.5 sm:px-4 pt-2.5 pb-1.5">
-                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Conceptos</p>
-                                {items2.length > 0 && (
-                                  <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{items2.length} ítem{items2.length !== 1 ? "s" : ""}</p>
-                                )}
-                              </div>
-                              <div className="divide-y divide-slate-100">
-                                {items2.length > 0 ? items2.map((c, i) => (
-                                  <div key={i} className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                                      <span className="text-[11.5px] sm:text-[12px] font-black text-slate-900 uppercase truncate">{c.nombre}</span>
-                                    </div>
-                                    <span className="text-[12px] sm:text-[12.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>${c.valor.toLocaleString("es-CO")}</span>
-                                  </div>
-                                )) : (
-                                  <div className="px-3.5 sm:px-4 py-3 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
-                                )}
-                              </div>
-                              {items2.length > 1 && (
-                                <div
-                                  className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-t"
-                                  style={{ borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }}
-                                >
-                                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total egreso</span>
-                                  <span className="text-[13px] font-black tabular-nums" style={{ color: acento }}>-${Number(e.monto).toLocaleString('es-CO')}</span>
-                                </div>
-                              )}
+                          {/* Total + acciones */}
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[128px] sm:shrink-0 border-t sm:border-t-0 sm:border-l border-slate-100 bg-slate-50/60 sm:bg-transparent">
+                            <span className="text-sm font-black tabular-nums whitespace-nowrap" style={{ color: acento }}>
+                              -${Number(e.monto).toLocaleString('es-CO')}
+                            </span>
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => setEgreSeleccionado(e)}
+                                className="p-1.5 text-slate-400 rounded-lg transition-all hover:text-white"
+                                onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = acento)}
+                                onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "transparent")}
+                                title="Imprimir"
+                              >
+                                <Printer size={13} />
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (role === 'contador') return alert("No tienes permiso para eliminar egresos.");
+                                  if (confirm("¿Eliminar este egreso?")) {
+                                    await supabase.from("egresos").delete().eq("id", e.id);
+                                    cargarEgresos();
+                                  }
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
+                                title="Eliminar"
+                              >
+                                <Trash size={13} />
+                              </button>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
