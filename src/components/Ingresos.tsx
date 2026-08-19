@@ -2,6 +2,9 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
+import CuentaCobro from "./CuentaCobro";
+import HistorialPagosAnual from "./HistorialPagosAnual";
+import HistorialRecibos from "./HistorialRecibos";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
@@ -10,7 +13,8 @@ import {
   CheckCircle2, Plus, DollarSign, Clock,
   Trash2, AlertCircle, Pencil,
   ShieldCheck, Banknote, TrendingUp, Lock,
-  AlertTriangle, Percent, XCircle
+  AlertTriangle, Percent, XCircle,
+  ScrollText, FileText, History, ChevronDown
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -480,6 +484,13 @@ export default function Ingresos({ role }: { role?: string }) {
   function quitarTodo() {
     setAbonos({});
   }
+
+  // Atajos nuevos en el header: reutilizan los mismos modales que ya
+  // existen en Deudores, mostrando la info del residente seleccionado
+  // aquí en Ingresos, sin duplicar lógica.
+  const [showCuentaCobro, setShowCuentaCobro] = useState(false);
+  const [showHistorialAnual, setShowHistorialAnual] = useState(false);
+  const [showHistorialRecibos, setShowHistorialRecibos] = useState(false);
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
   async function guardarCargoManual(e: React.FormEvent) {
@@ -1009,14 +1020,14 @@ export default function Ingresos({ role }: { role?: string }) {
 
                 <div className="h-px bg-white/10" />
 
-                {/* Fila 2: acciones como iconos circulares con etiqueta */}
-                <div className="flex items-start justify-around sm:justify-start sm:gap-6">
+                {/* Fila 2: acciones como iconos circulares con etiqueta — todas usan el color de acento */}
+                <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
                   <button onClick={() => setShowManualModal(true)}
-                    className="flex flex-col items-center gap-1.5 group">
-                    <span className="w-11 h-11 rounded-full bg-white/[0.06] group-hover:bg-white/10 flex items-center justify-center transition-all group-active:scale-90">
-                      <Plus size={17} className="text-slate-300" />
+                    className="flex flex-col items-center gap-1.5 group shrink-0">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <Plus size={17} style={{ color: acento }} />
                     </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Cargo</span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cargo</span>
                   </button>
 
                   <button
@@ -1027,40 +1038,64 @@ export default function Ingresos({ role }: { role?: string }) {
                       setNuevaLinea({ concepto_id: "", mes: "" });
                       setShowAnticipoModal(true);
                     }}
-                    className="flex flex-col items-center gap-1.5 group">
-                    <span className="w-11 h-11 rounded-full bg-amber-500/15 group-hover:bg-amber-500/25 flex items-center justify-center transition-all group-active:scale-90">
-                      <Clock size={17} className="text-amber-400" />
+                    className="flex flex-col items-center gap-1.5 group shrink-0">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <Clock size={17} style={{ color: acento }} />
                     </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Anticipo</span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Anticipo</span>
                   </button>
 
                   {config.cobroInteresesActivo && deudasConMora.length > 0 && (
                     <button onClick={abrirModalIntereses}
-                      className="flex flex-col items-center gap-1.5 group">
-                      <span className="w-11 h-11 rounded-full bg-rose-600/15 group-hover:bg-rose-600/25 flex items-center justify-center transition-all group-active:scale-90">
-                        <Percent size={17} className="text-rose-400" />
+                      className="flex flex-col items-center gap-1.5 group shrink-0">
+                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                        <Percent size={17} style={{ color: acento }} />
                       </span>
-                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Intereses</span>
+                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Intereses</span>
                     </button>
                   )}
 
+                  <button onClick={() => setShowHistorialRecibos(true)}
+                    className="flex flex-col items-center gap-1.5 group shrink-0">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <ScrollText size={17} style={{ color: acento }} />
+                    </span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Recibos</span>
+                  </button>
+
+                  <button onClick={() => setShowCuentaCobro(true)}
+                    className="flex flex-col items-center gap-1.5 group shrink-0">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <FileText size={17} style={{ color: acento }} />
+                    </span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cta. cobro</span>
+                  </button>
+
+                  <button onClick={() => setShowHistorialAnual(true)}
+                    className="flex flex-col items-center gap-1.5 group shrink-0">
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <History size={17} style={{ color: acento }} />
+                    </span>
+                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Historial</span>
+                  </button>
+
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
-                      className="flex flex-col items-center gap-1.5 group">
+                      className="flex flex-col items-center gap-1.5 group shrink-0">
                       <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: acento }}>
-                        <CheckCircle2 size={17} style={{ color: "#04342c" }} />
+                        <CheckCircle2 size={17} className="text-white" />
                       </span>
-                      <span className="text-[8.5px] font-black text-slate-200 uppercase tracking-wide">Pagar todo</span>
+                      <span className="text-[8.5px] font-black text-slate-200 uppercase tracking-wide whitespace-nowrap">Pagar todo</span>
                     </button>
                   )}
 
                   {totalAPagarRecibo > 0 && (
                     <button type="button" onClick={quitarTodo}
-                      className="flex flex-col items-center gap-1.5 group">
-                      <span className="w-11 h-11 rounded-full bg-white/[0.06] group-hover:bg-white/10 flex items-center justify-center transition-all group-active:scale-90">
-                        <XCircle size={17} className="text-slate-300" />
+                      className="flex flex-col items-center gap-1.5 group shrink-0">
+                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90 border" style={{ borderColor: hexToRgba(acento, 0.4) }}>
+                        <XCircle size={17} style={{ color: acento }} />
                       </span>
-                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide">Quitar todo</span>
+                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Quitar todo</span>
                     </button>
                   )}
                 </div>
@@ -1142,7 +1177,7 @@ export default function Ingresos({ role }: { role?: string }) {
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
-                            : "border-slate-150 bg-slate-50/40 hover:bg-white hover:border-slate-200"
+                            : "border-slate-200 bg-slate-50/40 hover:bg-white hover:border-slate-300"
                           }`}
                         style={tienePago && !enTope ? {
                           borderColor: hexToRgba(acento, 0.35),
@@ -1151,7 +1186,13 @@ export default function Ingresos({ role }: { role?: string }) {
                       >
                         {/* Periodo + acciones */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                          <span
+                            className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full"
+                            style={
+                              tienePago && !enTope
+                                ? { color: acento, backgroundColor: hexToRgba(acento, 0.14) }
+                                : { color: "#64748b", backgroundColor: "#f1f5f9" }
+                            }>
                             {formatPeriodo(d)}
                           </span>
                           <div className="flex items-center gap-0.5 shrink-0">
@@ -1392,38 +1433,44 @@ export default function Ingresos({ role }: { role?: string }) {
                 debe el residente (ej: solo Administración, solo Parqueadero
                 Carro, solo deudas de 2025). */}
             {deudasConMora.length > 0 && (
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Concepto</label>
-                    <select
-                      className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-lg font-bold text-[11px] text-slate-700 outline-none focus:border-rose-300 focus:bg-white appearance-none"
-                      value={filtroConceptoIntereses}
-                      onChange={e => setFiltroConceptoIntereses(e.target.value)}
-                    >
-                      <option value="TODOS">Todos los conceptos</option>
-                      {conceptosDisponiblesIntereses.map(c => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Concepto</label>
+                    <div className="relative">
+                      <select
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
+                        value={filtroConceptoIntereses}
+                        onChange={e => setFiltroConceptoIntereses(e.target.value)}
+                      >
+                        <option value="TODOS">Todos los conceptos</option>
+                        {conceptosDisponiblesIntereses.map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Año</label>
-                    <select
-                      className="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-lg font-bold text-[11px] text-slate-700 outline-none focus:border-rose-300 focus:bg-white appearance-none"
-                      value={filtroAnioIntereses}
-                      onChange={e => setFiltroAnioIntereses(e.target.value)}
-                    >
-                      <option value="TODOS">Todos los años</option>
-                      {aniosDisponiblesIntereses.map(a => (
-                        <option key={a} value={a}>{a}</option>
-                      ))}
-                    </select>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Año</label>
+                    <div className="relative">
+                      <select
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
+                        value={filtroAnioIntereses}
+                        onChange={e => setFiltroAnioIntereses(e.target.value)}
+                      >
+                        <option value="TODOS">Todos los años</option>
+                        {aniosDisponiblesIntereses.map(a => (
+                          <option key={a} value={a}>{a}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    </div>
                   </div>
                 </div>
                 {(filtroConceptoIntereses !== "TODOS" || filtroAnioIntereses !== "TODOS") && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">
+                  <div className="flex items-center justify-between gap-2 pt-1 pb-0.5">
+                    <span className="text-[9px] font-black text-rose-500 uppercase tracking-wide bg-rose-50 px-2 py-1 rounded-lg">
                       {deudasConMoraFiltradas.length} obligación{deudasConMoraFiltradas.length !== 1 ? "es" : ""} filtrada{deudasConMoraFiltradas.length !== 1 ? "s" : ""}
                     </span>
                     <div className="flex items-center gap-3">
@@ -1462,7 +1509,7 @@ export default function Ingresos({ role }: { role?: string }) {
                         ? "border-amber-200 bg-amber-50/60"
                         : seleccionado
                           ? "border-rose-300 bg-rose-50/60"
-                          : "border-slate-150 bg-slate-50/60 hover:bg-white"
+                          : "border-slate-200 bg-slate-50/60 hover:bg-white"
                         }`}
                     >
                       <div className="flex items-start gap-3">
@@ -1795,6 +1842,27 @@ export default function Ingresos({ role }: { role?: string }) {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Atajos nuevos del header: mismos componentes que ya existen en Deudores */}
+      {showCuentaCobro && resSeleccionado && (
+        <CuentaCobro
+          residente={resSeleccionado}
+          deudas={deudas}
+          onClose={() => setShowCuentaCobro(false)}
+        />
+      )}
+      {showHistorialAnual && resSeleccionado && (
+        <HistorialPagosAnual
+          residente={resSeleccionado}
+          onClose={() => setShowHistorialAnual(false)}
+        />
+      )}
+      {showHistorialRecibos && resSeleccionado && (
+        <HistorialRecibos
+          residente={resSeleccionado}
+          onClose={() => setShowHistorialRecibos(false)}
+        />
       )}
     </div>
   );
