@@ -354,20 +354,20 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                           ? { borderColor: acento, boxShadow: `0 0 0 3px ${hexToRgba(acento, 0.15)}` }
                           : { borderColor: "#f1f5f9" }}
                       >
-                        <div className="p-3 sm:p-3.5">
+                        <div className="p-3.5 sm:p-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                              {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
+                            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                              {esTransferencia ? <ArrowRightLeft size={16} /> : <Wallet size={16} />}
                             </div>
                             <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                              <Hash size={11} className="text-slate-300 shrink-0" />
-                              <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
+                              <Hash size={12} className="text-slate-300 shrink-0" />
+                              <p className="text-[13.5px] sm:text-sm font-black uppercase truncate">Recibo #{p.numero_recibo}</p>
                             </div>
-                            <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                            <p className="text-base sm:text-lg font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
                               ${Number(p.monto_total).toLocaleString("es-CO")}
                             </p>
                           </div>
-                          <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
+                          <div className="flex items-center justify-between gap-2 mt-2.5 pl-[3.25rem] sm:pl-[3.5rem]">
                             <div className="flex items-center gap-2 min-w-0">
                               <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
                                 <Calendar size={10} /> {p.fecha_pago}
@@ -396,14 +396,34 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                         </div>
 
                         {/* Desglose de conceptos pagados en este recibo — siempre visible, sin necesidad de clic */}
-                        <div className="border-t border-slate-100 divide-y divide-slate-100">
-                          {items.length > 0 ? items.map((c, i) => (
-                            <div key={i} className="flex items-center justify-between gap-3 py-2 px-3 sm:px-3.5">
-                              <span className="text-[12px] sm:text-[12.5px] font-semibold truncate" style={{ color: acento }}>{c.nombre}</span>
-                              <span className="text-[12px] sm:text-[12.5px] font-black text-slate-900 tabular-nums shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                        <div className="bg-slate-50/60 border-t border-slate-100">
+                          <div className="flex items-center justify-between px-3.5 sm:px-4 pt-2.5 pb-1.5">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Conceptos pagados</p>
+                            {items.length > 0 && (
+                              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{items.length} ítem{items.length !== 1 ? "s" : ""}</p>
+                            )}
+                          </div>
+                          <div className="divide-y divide-slate-100">
+                            {items.length > 0 ? items.map((c, i) => (
+                              <div key={i} className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                                  <span className="text-[11.5px] sm:text-[12px] font-black text-slate-900 uppercase truncate">{c.nombre}</span>
+                                </div>
+                                <span className="text-[12px] sm:text-[12.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>${c.valor.toLocaleString("es-CO")}</span>
+                              </div>
+                            )) : (
+                              <div className="px-3.5 sm:px-4 py-3 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
+                            )}
+                          </div>
+                          {items.length > 0 && (
+                            <div
+                              className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-t"
+                              style={{ borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }}
+                            >
+                              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total recibo</span>
+                              <span className="text-[13px] font-black tabular-nums" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</span>
                             </div>
-                          )) : (
-                            <div className="py-2 px-3 sm:px-3.5 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
                           )}
                         </div>
                       </div>
@@ -725,25 +745,25 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                       key={p.id}
                       className="bg-white rounded-lg border border-slate-100 overflow-hidden transition-all"
                     >
-                      <div className="p-3 sm:p-3.5">
+                      <div className="p-3.5 sm:p-4">
                         {/* Fila superior: icono + número de recibo + monto */}
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                            {esTransferencia ? <ArrowRightLeft size={15} /> : <Wallet size={15} />}
+                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                            {esTransferencia ? <ArrowRightLeft size={16} /> : <Wallet size={16} />}
                           </div>
 
                           <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                            <Hash size={11} className="text-slate-300 shrink-0" />
-                            <p className="text-[13px] font-black truncate">Recibo #{p.numero_recibo}</p>
+                            <Hash size={12} className="text-slate-300 shrink-0" />
+                            <p className="text-[13.5px] sm:text-sm font-black uppercase truncate">Recibo #{p.numero_recibo}</p>
                           </div>
 
-                          <p className="text-sm font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                          <p className="text-base sm:text-lg font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
                             ${Number(p.monto_total).toLocaleString("es-CO")}
                           </p>
                         </div>
 
                         {/* Fila inferior: fecha + método + acciones */}
-                        <div className="flex items-center justify-between gap-2 mt-2 pl-[3rem] sm:pl-[3.25rem]">
+                        <div className="flex items-center justify-between gap-2 mt-2.5 pl-[3.25rem] sm:pl-[3.5rem]">
                           <div className="flex items-center gap-2 min-w-0">
                             <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
                               <Calendar size={10} /> {p.fecha_pago}
@@ -773,14 +793,34 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                       </div>
 
                       {/* Desglose de conceptos pagados en este recibo — siempre visible, sin necesidad de clic */}
-                      <div className="border-t border-slate-100 divide-y divide-slate-100">
-                        {items.length > 0 ? items.map((c, i) => (
-                          <div key={i} className="flex items-center justify-between gap-3 py-2 px-3 sm:px-3.5">
-                            <span className="text-[12px] sm:text-[12.5px] font-semibold truncate" style={{ color: acento }}>{c.nombre}</span>
-                            <span className="text-[12px] sm:text-[12.5px] font-black text-slate-900 tabular-nums shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                      <div className="bg-slate-50/60 border-t border-slate-100">
+                        <div className="flex items-center justify-between px-3.5 sm:px-4 pt-2.5 pb-1.5">
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Conceptos pagados</p>
+                          {items.length > 0 && (
+                            <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{items.length} ítem{items.length !== 1 ? "s" : ""}</p>
+                          )}
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {items.length > 0 ? items.map((c, i) => (
+                            <div key={i} className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                                <span className="text-[11.5px] sm:text-[12px] font-black text-slate-900 uppercase truncate">{c.nombre}</span>
+                              </div>
+                              <span className="text-[12px] sm:text-[12.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>${c.valor.toLocaleString("es-CO")}</span>
+                            </div>
+                          )) : (
+                            <div className="px-3.5 sm:px-4 py-3 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
+                          )}
+                        </div>
+                        {items.length > 0 && (
+                          <div
+                            className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-t"
+                            style={{ borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }}
+                          >
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total recibo</span>
+                            <span className="text-[13px] font-black tabular-nums" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</span>
                           </div>
-                        )) : (
-                          <div className="py-2 px-3 sm:px-3.5 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
                         )}
                       </div>
                     </div>
