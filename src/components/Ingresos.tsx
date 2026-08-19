@@ -1087,7 +1087,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                     if (enEdicion) {
                       return (
-                        <div key={d.id} className="rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-3">
+                        <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-4">
                           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                             <Pencil size={10} /> Editar obligación
                           </p>
@@ -1096,20 +1096,20 @@ export default function Ingresos({ role }: { role?: string }) {
                             <input
                               type="month"
                               autoFocus
-                              className="w-full mt-1 bg-slate-50 border border-slate-200 p-2.5 rounded-lg text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                              className="w-full mt-1.5 bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                               value={formEditarObligacion.mes}
                               onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
                             />
                           </div>
                           <div>
                             <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Valor total a pagar</label>
-                            <div className="relative mt-1">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs" style={{ color: acento }}>$</span>
+                            <div className="relative mt-1.5">
+                              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-sm" style={{ color: acento }}>$</span>
                               <input
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
-                                className="w-full bg-slate-50 border border-slate-200 p-2.5 pl-6 rounded-lg text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                                className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-xl text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                                 value={formEditarObligacion.valor}
                                 onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
                                 placeholder="0"
@@ -1120,13 +1120,13 @@ export default function Ingresos({ role }: { role?: string }) {
                             <button type="button"
                               onClick={cancelarEdicionObligacion}
                               disabled={guardandoEdicionObligacion}
-                              className="flex-1 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all disabled:opacity-40">
+                              className="flex-1 py-3 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all disabled:opacity-40">
                               Cancelar
                             </button>
                             <button type="button"
                               onClick={() => guardarEdicionObligacion(d)}
                               disabled={guardandoEdicionObligacion}
-                              className="flex-1 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5"
+                              className="flex-1 py-3 rounded-full text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5 hover:opacity-90"
                               style={{ backgroundColor: acento }}>
                               {guardandoEdicionObligacion ? <Loader2 size={11} className="animate-spin" /> : "Guardar"}
                             </button>
@@ -1138,7 +1138,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     return (
                       <div
                         key={d.id}
-                        className={`relative rounded-lg border p-4 transition-all flex flex-col gap-4 ${enTope
+                        className={`rounded-xl border p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
@@ -1149,75 +1149,79 @@ export default function Ingresos({ role }: { role?: string }) {
                           backgroundColor: hexToRgba(acento, 0.05),
                         } : undefined}
                       >
-                        <div className="absolute top-3 right-3 flex items-center gap-0.5 z-10">
-                          <button
-                            onClick={() => abrirEditarObligacion(d)}
-                            title="Editar mes o valor"
-                            className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-all"
-                          >
-                            <Pencil size={11} />
-                          </button>
-                          <button
-                            onClick={() => eliminarObligacion(d)}
-                            disabled={eliminandoId === d.id}
-                            title="Eliminar obligación"
-                            className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
-                          >
-                            {eliminandoId === d.id
-                              ? <Loader2 size={11} className="animate-spin" />
-                              : <Trash2 size={11} />}
-                          </button>
-                        </div>
-
-                        {/* Nombre + periodo */}
-                        <div className="min-w-0 pr-14">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-sm font-black text-slate-900 uppercase leading-tight break-words">
-                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                            </h4>
-                            {d.es_interes && (
-                              <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
-                                <Percent size={8} /> Mora
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                        {/* Periodo + acciones */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
                             {formatPeriodo(d)}
-                          </p>
-                        </div>
-
-                        {/* Saldo — el dato más importante de la tarjeta */}
-                        <div>
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
-                          <p className="text-3xl sm:text-4xl font-black tabular-nums leading-none truncate"
-                            style={{ color: tienePago ? acento : '#111114' }}>
-                            ${sHoy.toLocaleString("es-CO")}
-                          </p>
-                        </div>
-
-                        {/* Valor a pagar */}
-                        <div className="mt-auto">
-                          <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              max={max}
-                              className={`w-full border p-2.5 pl-7 rounded-lg text-right font-black text-sm tabular-nums outline-none transition-all bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
-                                }`}
-                              style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
-                              value={abonos[d.id] || ""}
-                              onChange={e => handleAbonoChange(d, e.target.value)}
-                              placeholder="0"
-                            />
+                          </span>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              onClick={() => abrirEditarObligacion(d)}
+                              title="Editar mes o valor"
+                              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                            >
+                              <Pencil size={11} />
+                            </button>
+                            <button
+                              onClick={() => eliminarObligacion(d)}
+                              disabled={eliminandoId === d.id}
+                              title="Eliminar obligación"
+                              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                            >
+                              {eliminandoId === d.id
+                                ? <Loader2 size={11} className="animate-spin" />
+                                : <Trash2 size={11} />}
+                            </button>
                           </div>
-                          {enTope && (
-                            <p className="text-[8px] font-black text-rose-500 uppercase mt-1 flex items-center gap-0.5">
-                              <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
-                            </p>
+                        </div>
+
+                        {/* Nombre del concepto — a todo el ancho, sin estorbos */}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h4 className="text-sm font-black text-slate-900 uppercase leading-snug break-words">
+                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
+                          </h4>
+                          {d.es_interes && (
+                            <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
+                              <Percent size={8} /> Mora
+                            </span>
                           )}
                         </div>
+
+                        <div className="h-px bg-slate-100" />
+
+                        {/* Saldo + valor a pagar, lado a lado */}
+                        <div className="flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
+                            <p className="text-xl sm:text-2xl font-black tabular-nums leading-none truncate"
+                              style={{ color: tienePago ? acento : '#111114' }}>
+                              ${sHoy.toLocaleString("es-CO")}
+                            </p>
+                          </div>
+                          <div className="w-[104px] sm:w-28 shrink-0">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1 text-right">A pagar</p>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                max={max}
+                                className={`w-full border p-2 pl-6 rounded-lg text-right font-black text-xs sm:text-sm tabular-nums outline-none transition-all bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
+                                  }`}
+                                style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
+                                value={abonos[d.id] || ""}
+                                onChange={e => handleAbonoChange(d, e.target.value)}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        {enTope && (
+                          <p className="text-[8px] font-black text-rose-500 uppercase -mt-1 flex items-center justify-end gap-0.5">
+                            <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
