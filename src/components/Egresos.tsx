@@ -519,30 +519,30 @@ export default function Egresos({ role }: { role?: string }) {
                       return (
                         <div
                           key={e.id}
-                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors flex flex-col sm:flex-row"
+                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors grid grid-cols-1 sm:grid-cols-[100px_180px_minmax(0,1fr)_120px]"
                           onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = hexToRgba(acento, 0.03))}
                           onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "")}
                         >
                           {/* Comprobante + fecha */}
-                          <div className="flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-0.5 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[104px] sm:shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100">
+                          <div className="min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-0.5 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
                             <span className="text-[11.5px] font-black tabular-nums whitespace-nowrap" style={{ color: acento }}>CE-{e.recibo_n}</span>
                             <span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">{e.fecha}</span>
                           </div>
 
                           {/* Proveedor + método */}
-                          <div className="flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[190px] sm:shrink-0 border-b sm:border-b-0 sm:border-r border-slate-100">
-                            <span className="text-[11.5px] font-black text-slate-900 uppercase truncate min-w-0">{e.pagado_a}</span>
+                          <div className="min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
+                            <span className="min-w-0 max-w-full text-[11.5px] font-black text-slate-900 uppercase truncate">{e.pagado_a}</span>
                             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
                               {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
                             </span>
                           </div>
 
-                          {/* Conceptos — lista minimalista en una sola columna */}
-                          <div className="flex-1 min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5">
+                          {/* Conceptos — lista minimalista en una sola columna, mismo color para nombre y valor */}
+                          <div className="min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 border-b sm:border-b-0 sm:border-r border-slate-100">
                             {items2.length > 0 ? items2.map((c, i) => (
                               <div key={i} className="flex items-center justify-between gap-3 py-1">
-                                <span className="text-[11.5px] italic text-slate-500 truncate min-w-0">{c.nombre}</span>
-                                <span className="text-[11.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
+                                <span className="min-w-0 text-[11.5px] italic text-slate-500 truncate">{c.nombre}</span>
+                                <span className="text-[11.5px] font-bold text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
                                   ${c.valor.toLocaleString("es-CO")}
                                 </span>
                               </div>
@@ -552,7 +552,7 @@ export default function Egresos({ role }: { role?: string }) {
                           </div>
 
                           {/* Total + acciones */}
-                          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 sm:w-[128px] sm:shrink-0 border-t sm:border-t-0 sm:border-l border-slate-100 bg-slate-50/60 sm:bg-transparent">
+                          <div className="min-w-0 flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-slate-50/60 sm:bg-transparent">
                             <span className="text-sm font-black tabular-nums whitespace-nowrap" style={{ color: acento }}>
                               -${Number(e.monto).toLocaleString('es-CO')}
                             </span>
@@ -580,6 +580,7 @@ export default function Egresos({ role }: { role?: string }) {
                                 <Trash size={13} />
                               </button>
                             </div>
+
                           </div>
                         </div>
                       );
