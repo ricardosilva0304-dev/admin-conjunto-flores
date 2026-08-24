@@ -1024,7 +1024,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
                   <button onClick={() => setShowManualModal(true)}
                     className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                       <Plus size={17} style={{ color: acento }} />
                     </span>
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cargo</span>
@@ -1039,7 +1039,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       setShowAnticipoModal(true);
                     }}
                     className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                       <Clock size={17} style={{ color: acento }} />
                     </span>
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Anticipo</span>
@@ -1048,7 +1048,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   {config.cobroInteresesActivo && deudasConMora.length > 0 && (
                     <button onClick={abrirModalIntereses}
                       className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                         <Percent size={17} style={{ color: acento }} />
                       </span>
                       <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Intereses</span>
@@ -1057,7 +1057,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                   <button onClick={() => setShowHistorialRecibos(true)}
                     className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                       <ScrollText size={17} style={{ color: acento }} />
                     </span>
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Recibos</span>
@@ -1065,7 +1065,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                   <button onClick={() => setShowCuentaCobro(true)}
                     className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                       <FileText size={17} style={{ color: acento }} />
                     </span>
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cta. cobro</span>
@@ -1073,7 +1073,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                   <button onClick={() => setShowHistorialAnual(true)}
                     className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
+                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
                       <History size={17} style={{ color: acento }} />
                     </span>
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Historial</span>
@@ -1082,7 +1082,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   {deudas.length > 1 && (
                     <button type="button" onClick={pagarTodoCompleto}
                       className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: acento }}>
+                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: acento }}>
                         <CheckCircle2 size={17} className="text-white" />
                       </span>
                       <span className="text-[8.5px] font-black text-slate-200 uppercase tracking-wide whitespace-nowrap">Pagar todo</span>
@@ -1092,7 +1092,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   {totalAPagarRecibo > 0 && (
                     <button type="button" onClick={quitarTodo}
                       className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-full flex items-center justify-center transition-all group-active:scale-90 border" style={{ borderColor: hexToRgba(acento, 0.4) }}>
+                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90 border" style={{ borderColor: hexToRgba(acento, 0.4) }}>
                         <XCircle size={17} style={{ color: acento }} />
                       </span>
                       <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Quitar todo</span>

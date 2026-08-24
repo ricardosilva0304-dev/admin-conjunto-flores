@@ -7,9 +7,9 @@ import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
-  DollarSign, Calendar, ChevronRight,
+  DollarSign, Calendar, ChevronRight, ChevronDown,
   TrendingDown, BadgeCheck, AlertTriangle, History, Receipt,
-  UserPlus, Edit, Trash2, Phone, AtSign
+  UserPlus, Edit, Trash2, Phone, AtSign, SlidersHorizontal, ArrowUpDown, Car
 } from "lucide-react";
 
 import EstadoCuenta from "./EstadoCuenta";
@@ -28,6 +28,9 @@ export default function Deudores({ role }: { role?: string }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtroTorre, setFiltroTorre] = useState("TODAS");
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
+  const [filtroVehiculo, setFiltroVehiculo] = useState("TODOS");
+  const [montoMinimo, setMontoMinimo] = useState("");
+  const [ordenarPor, setOrdenarPor] = useState("torre");
   const [showManualModal, setShowManualModal] = useState(false);
 
   const [residenteDetalle, setResidenteDetalle] = useState<any>(null);
@@ -134,7 +137,13 @@ export default function Deudores({ role }: { role?: string }) {
         (filtroEstado === "MORA" && esMora) ||
         (filtroEstado === "FAVOR" && esFavor) ||
         (filtroEstado === "ALDIA" && esAlDia);
-      if (!coincideTorre || !coincideEstado) return false;
+      const tieneVehiculo = (Number(r.carros) || 0) + (Number(r.motos) || 0) + (Number(r.bicis) || 0) > 0;
+      const coincideVehiculo =
+        filtroVehiculo === "TODOS" ||
+        (filtroVehiculo === "CON" && tieneVehiculo) ||
+        (filtroVehiculo === "SIN" && !tieneVehiculo);
+      const coincideMontoMinimo = !montoMinimo || Math.abs(r.saldoReal) >= Number(montoMinimo);
+      if (!coincideTorre || !coincideEstado || !coincideVehiculo || !coincideMontoMinimo) return false;
       if (!term) return true;
       if (reciboMatchIds.includes(r.id)) return true;
       if (term.includes("-") || /^\d{4,}$/.test(term)) {
@@ -143,11 +152,25 @@ export default function Deudores({ role }: { role?: string }) {
       }
       return r.nombre.toLowerCase().includes(term) || r.apartamento.includes(term);
     }).sort((a, b) => {
+      if (ordenarPor === "nombre") return a.nombre.localeCompare(b.nombre);
+      if (ordenarPor === "monto_desc") return b.saldoReal - a.saldoReal;
+      if (ordenarPor === "monto_asc") return a.saldoReal - b.saldoReal;
       const ordenTorre = (t: string) => t === "Torre 1" ? 9 : parseInt(t.replace("Torre ", ""));
       if (a.torre !== b.torre) return ordenTorre(a.torre) - ordenTorre(b.torre);
       return parseInt(a.apartamento) - parseInt(b.apartamento);
     });
-  }, [residentes, deudas, busqueda, filtroTorre, filtroEstado, reciboMatchIds]);
+  }, [residentes, deudas, busqueda, filtroTorre, filtroEstado, reciboMatchIds, filtroVehiculo, montoMinimo, ordenarPor]);
+
+  function limpiarFiltros() {
+    setBusqueda("");
+    setFiltroTorre("TODAS");
+    setFiltroEstado("TODOS");
+    setFiltroVehiculo("TODOS");
+    setMontoMinimo("");
+    setOrdenarPor("torre");
+  }
+
+  const hayFiltrosActivos = !!(busqueda || filtroTorre !== "TODAS" || filtroEstado !== "TODOS" || filtroVehiculo !== "TODOS" || montoMinimo || ordenarPor !== "torre");
 
   const totalCartera = lista.reduce((acc, r) => acc + (r.saldoReal > 0 ? r.saldoReal : 0), 0);
   const totalAnticipos = lista.reduce((acc, r) => acc + (r.saldoReal < 0 ? Math.abs(r.saldoReal) : 0), 0);
@@ -227,16 +250,32 @@ export default function Deudores({ role }: { role?: string }) {
       </div>
 
       {/* ── FILTROS ─────────────────────────────────────────────────── */}
-      <div className="bg-[#111114] p-3 sm:p-4 rounded-lg border border-slate-800 shadow-sm space-y-3">
+      <div className="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
 
-        {/* Buscador + botones */}
+        {/* Encabezado */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-black text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
+            <SlidersHorizontal size={12} style={{ color: acento }} /> Filtros
+          </span>
+          {hayFiltrosActivos && (
+            <button
+              onClick={limpiarFiltros}
+              className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border transition-all active:scale-95 hover:opacity-80"
+              style={{ color: acento, borderColor: hexToRgba(acento, 0.35), backgroundColor: hexToRgba(acento, 0.08) }}
+            >
+              <X size={11} /> Limpiar
+            </button>
+          )}
+        </div>
+
+        {/* Buscador + botones de acción */}
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1 group">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-white transition-colors pointer-events-none" size={15} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={15} />
             <input
               placeholder="Nombre, unidad (5-101) o N° de recibo…"
               value={busqueda}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-white outline-none bg-white/5 border border-white/10 rounded-lg text-sm placeholder:text-slate-500 placeholder:font-normal focus:bg-white/10 focus:border-[var(--accent)] transition-all"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-lg text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] transition-all"
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
@@ -244,7 +283,7 @@ export default function Deudores({ role }: { role?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={abrirNuevoResidente}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg font-black uppercase tracking-wide transition-all shadow-sm active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
               >
                 <UserPlus size={13} />
                 <span className="hidden sm:inline">Nuevo Residente</span>
@@ -252,7 +291,7 @@ export default function Deudores({ role }: { role?: string }) {
               </button>
               <button
                 onClick={() => setShowManualModal(true)}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-slate-900 rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
                 <Plus size={13} />
@@ -263,34 +302,10 @@ export default function Deudores({ role }: { role?: string }) {
           )}
         </div>
 
-        {/* Filtro torres — 2 col en celular (sin deslizar), 6 col en pc */}
-        <div>
-          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Torre</p>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 sm:gap-1 bg-white/5 rounded-lg p-1.5 sm:p-1 border border-white/10">
-            {[
-              { key: "TODAS", label: "Todas" },
-              { key: "Torre 5", label: "Torre 5" },
-              { key: "Torre 6", label: "Torre 6" },
-              { key: "Torre 7", label: "Torre 7" },
-              { key: "Torre 8", label: "Torre 8" },
-              { key: "Torre 1", label: "Torre 1" },
-            ].map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setFiltroTorre(key)}
-                className="py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight"
-                style={filtroTorre === key ? { backgroundColor: acento, color: '#0f172a' } : { color: '#94a3b8' }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Filtro estado — 2 col en celular (sin deslizar), 4 col en pc */}
+        {/* Estado — chips de acceso rápido */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Estado</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-white/5 rounded-lg p-1.5 sm:p-1 border border-white/10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-slate-50 rounded-lg p-1.5 sm:p-1 border border-slate-200">
             {[
               { key: "TODOS", label: "Todos" },
               { key: "MORA", label: "En mora" },
@@ -298,13 +313,12 @@ export default function Deudores({ role }: { role?: string }) {
               { key: "ALDIA", label: "Paz y salvo" },
             ].map(({ key, label }) => {
               const activo = filtroEstado === key;
-              const styleActivo = activo ? { backgroundColor: acento, color: "#0f172a" } : { color: "#94a3b8" };
               return (
                 <button
                   key={key}
                   onClick={() => setFiltroEstado(key)}
                   className="py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight"
-                  style={styleActivo}
+                  style={activo ? { backgroundColor: acento, color: "#fff" } : { color: "#64748b" }}
                 >
                   {label}
                 </button>
@@ -313,9 +327,77 @@ export default function Deudores({ role }: { role?: string }) {
           </div>
         </div>
 
+        {/* Más filtros — torre, orden, vehículos y saldo mínimo */}
+        <div>
+          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Más filtros</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+
+            {/* Torre */}
+            <div className="relative">
+              <select
+                value={filtroTorre}
+                onChange={(e) => setFiltroTorre(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+              >
+                <option value="TODAS">Todas las torres</option>
+                <option value="Torre 5">Torre 5</option>
+                <option value="Torre 6">Torre 6</option>
+                <option value="Torre 7">Torre 7</option>
+                <option value="Torre 8">Torre 8</option>
+                <option value="Torre 1">Torre 1</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+            </div>
+
+            {/* Ordenar por */}
+            <div className="relative">
+              <select
+                value={ordenarPor}
+                onChange={(e) => setOrdenarPor(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+              >
+                <option value="torre">Torre / Apto</option>
+                <option value="nombre">Nombre A-Z</option>
+                <option value="monto_desc">Mayor deuda</option>
+                <option value="monto_asc">Menor deuda</option>
+              </select>
+              <ArrowUpDown className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+            </div>
+
+            {/* Vehículos */}
+            <div className="relative">
+              <select
+                value={filtroVehiculo}
+                onChange={(e) => setFiltroVehiculo(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+              >
+                <option value="TODOS">Con o sin vehículo</option>
+                <option value="CON">Con vehículo</option>
+                <option value="SIN">Sin vehículo</option>
+              </select>
+              <Car className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+            </div>
+
+            {/* Saldo mínimo */}
+            <div className="relative">
+              <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="Saldo mínimo"
+                value={montoMinimo}
+                onChange={(e) => setMontoMinimo(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-3 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all placeholder:text-slate-400 placeholder:font-normal"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Contador resultados */}
-        {(busqueda || filtroTorre !== "TODAS" || filtroEstado !== "TODOS") && (
-          <p className="text-[11px] text-slate-400 font-semibold px-0.5">
+        {hayFiltrosActivos && (
+          <p className="text-[11px] text-slate-500 font-semibold px-0.5 pt-1 border-t border-slate-100">
             {lista.length} resultado{lista.length !== 1 ? "s" : ""}
           </p>
         )}
