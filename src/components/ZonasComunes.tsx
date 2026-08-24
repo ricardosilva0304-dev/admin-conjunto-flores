@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import {
   format, addMonths, subMonths, startOfMonth, endOfMonth,
-  eachDayOfInterval, isToday, isSameDay, parseISO
+  startOfWeek, endOfWeek, eachDayOfInterval, isToday,
+  isSameMonth, parseISO
 } from "date-fns";
 import { es } from "date-fns/locale";
 
@@ -48,6 +49,23 @@ export default function ZonasComunes() {
   // ── FILTROS DE LA LISTA ────────────────────────────────────────────────
   const [filtroZona, setFiltroZona] = useState<"Todas" | "Salón Comunal" | "BBQ">("Todas");
   const [soloConReservas, setSoloConReservas] = useState(false);
+  const [diaSeleccionado, setDiaSeleccionado] = useState(() => format(hoyCol(), "yyyy-MM-dd"));
+
+  function irMesAnterior() {
+    const nuevoMes = subMonths(currentMonth, 1);
+    setCurrentMonth(nuevoMes);
+    setDiaSeleccionado(format(startOfMonth(nuevoMes), "yyyy-MM-dd"));
+  }
+  function irMesSiguiente() {
+    const nuevoMes = addMonths(currentMonth, 1);
+    setCurrentMonth(nuevoMes);
+    setDiaSeleccionado(format(startOfMonth(nuevoMes), "yyyy-MM-dd"));
+  }
+  function irHoy() {
+    const hoy = hoyCol();
+    setCurrentMonth(hoy);
+    setDiaSeleccionado(format(hoy, "yyyy-MM-dd"));
+  }
 
   useEffect(() => {
     cargarDatos();
@@ -153,21 +171,24 @@ export default function ZonasComunes() {
   const countSalon = reservasDelMesTodas.filter(r => r.zona === "Salón Comunal").length;
   const countBBQ = reservasDelMesTodas.filter(r => r.zona === "BBQ").length;
 
-  // ── LISTA DE DÍAS DEL MES ─────────────────────────────────────────────
-  const diasDelMes = useMemo(() => {
-    const inicio = startOfMonth(currentMonth);
-    const fin = endOfMonth(currentMonth);
+  // ── CUADRÍCULA DE CALENDARIO CLÁSICO (semanas completas, lunes a domingo) ──
+  const diasCalendario = useMemo(() => {
+    const inicio = startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 });
+    const fin = endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 });
     return eachDayOfInterval({ start: inicio, end: fin }).map(dia => {
       const dFmt = format(dia, "yyyy-MM-dd");
       let listRes = reservas.filter(r => r.fecha === dFmt);
       if (filtroZona !== "Todas") listRes = listRes.filter(r => r.zona === filtroZona);
       const orden: Record<string, number> = { "Día": 0, "Noche": 1, "Día Completo": 2 };
       listRes = listRes.slice().sort((a, b) => (orden[a.jornada] ?? 9) - (orden[b.jornada] ?? 9));
-      return { dia, dFmt, reservas: listRes };
+      return { dia, dFmt, reservas: listRes, enMes: isSameMonth(dia, currentMonth) };
     });
   }, [currentMonth, reservas, filtroZona]);
 
-  const diasVisibles = soloConReservas ? diasDelMes.filter(d => d.reservas.length > 0) : diasDelMes;
+  const diaSeleccionadoInfo = useMemo(
+    () => diasCalendario.find(d => d.dFmt === diaSeleccionado) || null,
+    [diasCalendario, diaSeleccionado]
+  );
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
@@ -353,77 +374,130 @@ export default function ZonasComunes() {
           </div>
 
           <div className="flex bg-white/5 p-1.5 rounded-lg border border-white/10 flex-shrink-0">
-            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronLeft size={20} /></button>
-            <button onClick={() => setCurrentMonth(hoyCol())} className="px-3 py-2 hover:bg-white/10 rounded-lg transition-all text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>Hoy</button>
-            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronRight size={20} /></button>
+            <button onClick={irMesAnterior} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronLeft size={20} /></button>
+            <button onClick={irHoy} className="px-3 py-2 hover:bg-white/10 rounded-lg transition-all text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>Hoy</button>
+            <button onClick={irMesSiguiente} className="p-2 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white"><ChevronRight size={20} /></button>
           </div>
         </div>
 
-        {/* Filtros de la lista */}
-        <div className="px-4 sm:px-6 py-3 bg-[#111114] border-t border-white/10 flex flex-wrap items-center gap-2">
-          <SlidersHorizontal size={13} className="text-slate-500 shrink-0" />
-          <div className="flex gap-1.5 flex-wrap">
-            {(["Todas", "Salón Comunal", "BBQ"] as const).map(z => (
-              <button key={z} onClick={() => setFiltroZona(z)}
-                className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
-                style={filtroZona === z ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' }}>
-                {z === "Todas" ? "Todas" : z === "Salón Comunal" ? "Salón" : "BBQ"}
-              </button>
-            ))}
+        {/* Filtros — tema claro, color de acento */}
+        <div className="px-4 sm:px-6 py-4 bg-white border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 mr-0.5 shrink-0">
+              <SlidersHorizontal size={12} style={{ color: acento }} /> Filtrar por zona
+            </span>
+            <div className="flex gap-1 bg-slate-50 border border-slate-200 rounded-lg p-1">
+              {(["Todas", "Salón Comunal", "BBQ"] as const).map(z => (
+                <button key={z} onClick={() => setFiltroZona(z)}
+                  className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
+                  style={filtroZona === z ? { backgroundColor: acento, color: '#fff' } : { color: '#64748b' }}>
+                  {z === "Todas" ? "Todas" : z === "Salón Comunal" ? "Salón" : "BBQ"}
+                </button>
+              ))}
+            </div>
           </div>
           <button onClick={() => setSoloConReservas(v => !v)}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
-            style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.15), color: acento, border: `1px solid ${hexToRgba(acento, 0.35)}` } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' }}>
-            <CheckCircle2 size={12} /> Solo con reservas
+            className="sm:ml-auto flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all border active:scale-95"
+            style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.1), color: acento, borderColor: hexToRgba(acento, 0.35) } : { backgroundColor: '#f8fafc', color: '#64748b', borderColor: '#e2e8f0' }}>
+            <CheckCircle2 size={12} /> Resaltar solo días con reservas
           </button>
         </div>
 
-        {/* Lista de días */}
+        {/* Calendario clásico en cuadrícula */}
         {loading ? (
           <div className="py-24 flex items-center justify-center"><Loader2 className="animate-spin text-slate-300" size={30} /></div>
-        ) : diasVisibles.length === 0 ? (
-          <div className="py-20 text-center">
-            <CalendarDays className="mx-auto text-slate-200 mb-2" size={36} />
-            <p className="text-xs font-black text-slate-300 uppercase tracking-widest">No hay reservas para este filtro</p>
-          </div>
         ) : (
-          <div className="p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
-            {diasVisibles.map(({ dia, dFmt, reservas: reservasDia }) => {
-              const hoy = isToday(dia);
-              return (
-                <div key={dFmt} className="rounded-lg border overflow-hidden transition-all hover:shadow-sm"
-                  style={hoy ? { borderColor: hexToRgba(acento, 0.4), boxShadow: `0 0 0 1px ${hexToRgba(acento, 0.15)}` } : { borderColor: '#e2e8f0' }}>
+          <>
+            {/* Encabezado días de la semana */}
+            <div className="grid grid-cols-7 px-3 sm:px-6 pt-5 pb-2 gap-1.5 sm:gap-2.5 bg-white">
+              {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => (
+                <div key={d} className="text-center text-[9px] sm:text-[10.5px] font-black text-slate-400 uppercase tracking-widest">
+                  {d}
+                </div>
+              ))}
+            </div>
 
-                  {/* Encabezado del día */}
-                  <div className="flex items-center gap-3 px-3.5 py-2.5 bg-[#111114] border-b border-white/10">
-                    <div className="w-9 h-9 rounded-lg flex flex-col items-center justify-center shrink-0 font-black leading-none"
-                      style={hoy ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }}>
-                      <span className="text-sm">{format(dia, "d")}</span>
+            {/* Celdas de los días */}
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 px-3 sm:px-6 pb-6 bg-white">
+              {diasCalendario.map(({ dia, dFmt, reservas: reservasDia, enMes }) => {
+                const hoy = isToday(dia);
+                const seleccionado = diaSeleccionado === dFmt;
+                const tieneReservas = reservasDia.length > 0;
+                const atenuado = soloConReservas && !tieneReservas;
+                return (
+                  <button
+                    key={dFmt}
+                    type="button"
+                    onClick={() => setDiaSeleccionado(dFmt)}
+                    className={`flex flex-col items-center justify-start gap-1 rounded-lg border p-1.5 sm:p-2.5 min-h-[58px] sm:min-h-[96px] transition-all ${atenuado ? "opacity-30" : ""}`}
+                    style={
+                      seleccionado
+                        ? { backgroundColor: hexToRgba(acento, 0.08), borderColor: acento, boxShadow: `0 0 0 1px ${acento}` }
+                        : hoy
+                          ? { borderColor: hexToRgba(acento, 0.4), backgroundColor: hexToRgba(acento, 0.04) }
+                          : { borderColor: '#e2e8f0', backgroundColor: enMes ? '#fff' : '#f8fafc' }
+                    }
+                  >
+                    <span
+                      className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] sm:text-[13px] font-black shrink-0"
+                      style={
+                        tieneReservas
+                          ? { backgroundColor: acento, color: '#fff' }
+                          : hoy
+                            ? { color: acento }
+                            : { color: enMes ? '#334155' : '#cbd5e1' }
+                      }
+                    >
+                      {format(dia, "d")}
+                    </span>
+                    {tieneReservas && (
+                      <>
+                        <span className="hidden sm:flex flex-wrap justify-center gap-0.5">
+                          {reservasDia.slice(0, 4).map(r => (
+                            <span key={r.id} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: r.zona === "BBQ" ? "#f59e0b" : "#3b82f6" }} />
+                          ))}
+                        </span>
+                        <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wide text-center leading-none" style={{ color: acento }}>
+                          {reservasDia.length} {reservasDia.length === 1 ? "reserva" : "reservas"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Panel de detalle del día seleccionado */}
+            <div className="border-t border-slate-100 bg-slate-50/60 px-4 sm:px-6 py-5 sm:py-6">
+              {diaSeleccionadoInfo ? (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-lg flex flex-col items-center justify-center shrink-0 font-black leading-none" style={{ backgroundColor: acento, color: '#fff' }}>
+                      <span className="text-base">{format(diaSeleccionadoInfo.dia, "d")}</span>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[12.5px] font-black leading-tight" style={{ color: hoy ? acento : '#fff' }}>
-                        {capitalizar(format(dia, "EEEE", { locale: es }))}
-                        {hoy && <span className="ml-2 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded" style={{ backgroundColor: acento, color: '#0f172a' }}>Hoy</span>}
+                      <p className="text-[13.5px] font-black text-slate-800 leading-tight">
+                        {capitalizar(format(diaSeleccionadoInfo.dia, "EEEE d 'de' MMMM", { locale: es }))}
                       </p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
-                        {reservasDia.length === 0 ? "Disponible" : `${reservasDia.length} reserva${reservasDia.length !== 1 ? "s" : ""}`}
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mt-0.5">
+                        {diaSeleccionadoInfo.reservas.length === 0 ? "Día disponible" : `${diaSeleccionadoInfo.reservas.length} reserva${diaSeleccionadoInfo.reservas.length !== 1 ? "s" : ""} registrada${diaSeleccionadoInfo.reservas.length !== 1 ? "s" : ""}`}
                       </p>
                     </div>
                   </div>
 
-                  {/* Reservas del día */}
-                  {reservasDia.length === 0 ? (
-                    <div className="px-3.5 py-4 text-center">
-                      <p className="text-[11px] font-semibold text-slate-300">Sin reservas registradas</p>
+                  {diaSeleccionadoInfo.reservas.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <CalendarDays className="mx-auto text-slate-200 mb-2" size={30} />
+                      <p className="text-[12px] font-semibold text-slate-400">No hay reservas para este día.</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100">
-                      {reservasDia.map(r => {
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                      {diaSeleccionadoInfo.reservas.map(r => {
                         const esExterno = (r.residente_unidad || "").toUpperCase().startsWith("EXTERNO");
                         const JornadaIcon = r.jornada === "Día" ? Sun : r.jornada === "Noche" ? Moon : Flame;
                         const esBBQ = r.zona === "BBQ";
                         return (
-                          <div key={r.id} className="group flex items-center gap-3 px-3.5 py-3 hover:bg-slate-50/70 transition-colors">
+                          <div key={r.id} className="group flex items-center gap-3 px-3.5 py-3 bg-white rounded-lg border border-slate-100 hover:shadow-sm transition-all">
                             <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border
                               ${esBBQ ? "bg-amber-50 border-amber-100 text-amber-600" : "bg-blue-50 border-blue-100 text-blue-600"}`}>
                               <JornadaIcon size={15} />
@@ -451,7 +525,7 @@ export default function ZonasComunes() {
                                 </span>
                               )}
                               <button onClick={() => eliminarReserva(r.id)} title="Eliminar reserva"
-                                className="p-1.5 rounded-lg text-slate-300 hover:bg-rose-500 hover:text-white transition-colors opacity-0 group-hover:opacity-100">
+                                className="p-1.5 rounded-lg text-slate-300 hover:bg-rose-500 hover:text-white transition-colors">
                                 <Trash2 size={13} />
                               </button>
                             </div>
@@ -460,10 +534,15 @@ export default function ZonasComunes() {
                       })}
                     </div>
                   )}
+                </>
+              ) : (
+                <div className="py-8 text-center">
+                  <CalendarDays className="mx-auto text-slate-200 mb-2" size={30} />
+                  <p className="text-[12px] font-semibold text-slate-400">Selecciona un día del calendario para ver el detalle.</p>
                 </div>
-              );
-            })}
-          </div>
+              )}
+            </div>
+          </>
         )}
       </div>
 
