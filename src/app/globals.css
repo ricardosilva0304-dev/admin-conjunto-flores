@@ -3,6 +3,18 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* ── Sistema de diseño "Contable Profesional" ──────────────────────────
+     Un solo lenguaje visual para todo el panel admin/contador:
+     - Paneles oscuros (mismo tono que el Sidebar, #111114) para cabeceras
+       de sección, bandas de KPI y elementos de énfasis.
+     - Paneles claros (slate) para el contenido operativo y tablas.
+     - El color de acento configurable ilumina ambos. */
+  --panel-dark: #111114;
+  --panel-dark-soft: #17171b;
+  --panel-dark-border: rgba(255, 255, 255, 0.08);
+  --surface: #f4f5f8;
+  --surface-card: #ffffff;
 }
 
 @theme inline {
@@ -12,15 +24,48 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+@layer components {
+  /* Tarjeta clara estándar (contenido, formularios, tablas) */
+  .cf-card {
+    background: var(--surface-card);
+    border: 1px solid rgb(226 232 240);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  }
+
+  /* Tarjeta/banda oscura, mismo tono del sidebar — para KPIs y cabeceras */
+  .cf-panel-dark {
+    background: linear-gradient(155deg, var(--panel-dark) 0%, var(--panel-dark-soft) 100%);
+    border: 1px solid var(--panel-dark-border);
+    border-radius: 1rem;
+    color: #fff;
+  }
+
+  /* Cabecera de sección reutilizable */
+  .cf-section-title {
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(100 116 139);
+  }
+
+  .cf-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+  .cf-scrollbar::-webkit-scrollbar-thumb { background: rgb(203 213 225); border-radius: 999px; }
+  .cf-scrollbar::-webkit-scrollbar-track { background: transparent; }
+}
+
+@keyframes cf-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.cf-animate-in {
+  animation: cf-fade-up 0.45s ease both;
 }

@@ -136,13 +136,13 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
 
       {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
       <div
-        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-lg shadow-2xl sticky top-0 z-10"
+        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-xl shadow-2xl sticky top-0 z-10"
         style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
       >
         <div className="flex items-center justify-between sm:justify-start gap-3">
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-lg"
               style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
             >
               <History size={17} />
@@ -154,14 +154,14 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
               </h2>
             </div>
           </div>
-          <button onClick={onClose} className="sm:hidden p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all">
+          <button onClick={onClose} className="sm:hidden p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-xl transition-all">
             <X size={20} />
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Selector de año */}
-          <div className="flex items-center gap-1 bg-white/10 border border-white/10 rounded-lg px-1 py-1">
+          <div className="flex items-center gap-1 bg-white/10 border border-white/10 rounded-xl px-1 py-1">
             <button
               type="button"
               onClick={() => {
@@ -170,7 +170,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
                 if (next) setAnio(next);
               }}
               disabled={aniosDisponibles.indexOf(anio) >= aniosDisponibles.length - 1}
-              className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+              className="p-1.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
             >
               <ChevronLeft size={14} />
             </button>
@@ -191,7 +191,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
                 if (next) setAnio(next);
               }}
               disabled={aniosDisponibles.indexOf(anio) <= 0}
-              className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+              className="p-1.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
             >
               <ChevronRightIcon size={14} />
             </button>
@@ -199,14 +199,14 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
 
           <button
             onClick={handlePrint}
-            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs flex-shrink-0"
+            className="text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs flex-shrink-0"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Printer size={13} />
             <span className="hidden sm:inline">IMPRIMIR</span>
             <span className="sm:hidden">Imprimir</span>
           </button>
-          <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all">
+          <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-xl transition-all">
             <X size={20} />
           </button>
         </div>

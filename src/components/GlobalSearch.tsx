@@ -474,7 +474,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:border-slate-300 hover:bg-white hover:text-slate-700 transition-all group"
+        className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-xl text-xs font-bold hover:border-slate-300 hover:bg-white hover:text-slate-700 transition-all group"
         title="Búsqueda global (⌘K)"
       >
         <Search size={14} className="text-slate-400 group-hover:text-slate-600 transition-colors" />
@@ -493,7 +493,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       <div className="fixed inset-0 bg-[#111114]/40 backdrop-blur-sm z-[900]" onClick={() => setOpen(false)} />
 
       <div className="fixed top-[10vh] left-1/2 -translate-x-1/2 w-full max-w-xl z-[1000] px-4">
-        <div className="bg-white rounded-lg shadow-2xl shadow-slate-900/20 border border-slate-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-2xl shadow-slate-900/20 border border-slate-100 overflow-hidden">
 
           {/* Input */}
           <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100">
@@ -514,7 +514,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                 <X size={15} />
               </button>
             )}
-            <kbd className="hidden sm:inline-flex items-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-black text-slate-400">
+            <kbd className="hidden sm:inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-[10px] font-black text-slate-400">
               ESC
             </kbd>
           </div>
@@ -559,7 +559,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                             onMouseEnter={() => setSelected(globalIdx)}
                             className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-left ${isSel ? "bg-slate-50" : "hover:bg-slate-50"}`}
                           >
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${conf.bg} ${conf.color}`}>
+                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${conf.bg} ${conf.color}`}>
                               {conf.icon}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -571,7 +571,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                               </p>
                             </div>
                             {result.meta && (
-                              <span className={`flex-shrink-0 text-[10px] font-black px-2 py-1 rounded-lg ${conf.bg} ${conf.color}`}>
+                              <span className={`flex-shrink-0 text-[10px] font-black px-2 py-1 rounded-xl ${conf.bg} ${conf.color}`}>
                                 {result.meta}
                               </span>
                             )}

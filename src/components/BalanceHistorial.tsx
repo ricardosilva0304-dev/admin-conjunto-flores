@@ -244,21 +244,21 @@ export default function BalanceHistorial() {
               <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" size={15} />
               <input
                 type="month"
-                className="pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-slate-900/15 transition-all shadow-sm"
+                className="pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-slate-900/15 transition-all shadow-sm"
                 onChange={(e) => { setPeriodo(e.target.value); setResumen(null); }}
               />
             </div>
             <button
               onClick={cargarBalance}
               disabled={loading || !periodo}
-              className="bg-[#111114] text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
+              className="bg-[#111114] text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
             >
               {loading ? <Loader2 className="animate-spin" size={14} /> : "Consultar"}
             </button>
             {resumen && (
               <button
                 onClick={handlePrint}
-                className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
+                className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
               >
                 <Printer size={14} />
                 <span className="hidden sm:inline">Imprimir Reporte</span>
@@ -294,7 +294,7 @@ export default function BalanceHistorial() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rpt-summary-grid">
 
                 {/* EFECTIVO EN CAJA */}
-                <div className={`md:col-span-2 rounded-lg p-6 sm:p-8 flex flex-col justify-between border-2 shadow-sm relative overflow-hidden rpt-summary-card rpt-cash ${neg(resumen.efectivo) ? 'rpt-negative' : ''}
+                <div className={`md:col-span-2 rounded-xl p-6 sm:p-8 flex flex-col justify-between border-2 shadow-sm relative overflow-hidden rpt-summary-card rpt-cash ${neg(resumen.efectivo) ? 'rpt-negative' : ''}
                   ${neg(resumen.efectivo)
                     ? 'bg-rose-50 border-rose-300'
                     : 'bg-emerald-50 border-emerald-300'}`}>
@@ -303,7 +303,7 @@ export default function BalanceHistorial() {
 
                   <div className="relative z-10">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className={`p-2 rounded-lg no-print ${neg(resumen.efectivo) ? 'bg-rose-100' : 'bg-emerald-100'}`}>
+                      <div className={`p-2 rounded-xl no-print ${neg(resumen.efectivo) ? 'bg-rose-100' : 'bg-emerald-100'}`}>
                         <Banknote size={18} className={neg(resumen.efectivo) ? 'text-rose-600' : 'text-emerald-700'} />
                       </div>
                       <div>
@@ -339,11 +339,11 @@ export default function BalanceHistorial() {
                 </div>
 
                 {/* INGRESOS POR BANCO */}
-                <div className="rounded-lg p-6 flex flex-col justify-between border-2 border-blue-300 bg-blue-50 shadow-sm relative overflow-hidden rpt-summary-card rpt-bank">
+                <div className="rounded-xl p-6 flex flex-col justify-between border-2 border-blue-300 bg-blue-50 shadow-sm relative overflow-hidden rpt-summary-card rpt-bank">
                   <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full opacity-10 bg-blue-400 no-print" />
                   <div className="relative z-10">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="p-2 rounded-lg bg-blue-100 no-print">
+                      <div className="p-2 rounded-xl bg-blue-100 no-print">
                         <Landmark size={18} className="text-blue-700" />
                       </div>
                       <div>
@@ -368,7 +368,7 @@ export default function BalanceHistorial() {
               </div>
 
               {/* ── INGRESOS EN EFECTIVO ── */}
-              <div className="bg-white rounded-lg border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
+              <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
                 <div className="px-5 sm:px-6 py-4 border-b-2 border-slate-200 flex items-center justify-between rpt-section-head">
                   <div className="flex items-center gap-2">
                     <Banknote size={15} className="text-emerald-600 no-print" />
@@ -376,7 +376,7 @@ export default function BalanceHistorial() {
                       Ingresos en Efectivo
                     </h3>
                   </div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-lg border border-emerald-300 rpt-count rpt-cash-tag">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-xl border border-emerald-300 rpt-count rpt-cash-tag">
                     {resumen.listaIngresosEfectivo.length} {resumen.listaIngresosEfectivo.length === 1 ? 'registro' : 'registros'} · +{fmt(resumen.efectivoBruto)}
                   </span>
                 </div>
@@ -422,7 +422,7 @@ export default function BalanceHistorial() {
                 </div>
 
                 {/* Subtotal ingresos efectivo */}
-                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-emerald-100 border-t-2 border-emerald-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-lg rpt-subtotal-bar rpt-cash-bar">
+                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-emerald-100 border-t-2 border-emerald-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-xl rpt-subtotal-bar rpt-cash-bar">
                   <span className="text-[11px] font-black text-emerald-800 uppercase tracking-widest rpt-lbl">
                     Total Ingresos en Efectivo
                   </span>
@@ -433,7 +433,7 @@ export default function BalanceHistorial() {
               </div>
 
               {/* ── EGRESOS EN EFECTIVO ── */}
-              <div className="bg-white rounded-lg border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
+              <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
                 <div className="px-5 sm:px-6 py-4 border-b-2 border-slate-200 flex items-center justify-between rpt-section-head">
                   <div className="flex items-center gap-2">
                     <ArrowDownLeft size={15} className="text-rose-500 no-print" />
@@ -441,7 +441,7 @@ export default function BalanceHistorial() {
                       Egresos en Efectivo
                     </h3>
                   </div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 bg-rose-100 px-3 py-1 rounded-lg border border-rose-300 rpt-count rpt-cash-tag">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-rose-700 bg-rose-100 px-3 py-1 rounded-xl border border-rose-300 rpt-count rpt-cash-tag">
                     {resumen.listaEgresosEfectivo.length} {resumen.listaEgresosEfectivo.length === 1 ? 'registro' : 'registros'} · -{fmt(resumen.gastosEfectivo)}
                   </span>
                 </div>
@@ -478,7 +478,7 @@ export default function BalanceHistorial() {
                 </div>
 
                 {/* Subtotal efectivo */}
-                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-emerald-100 border-t-2 border-emerald-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-lg rpt-subtotal-bar rpt-cash-bar">
+                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-emerald-100 border-t-2 border-emerald-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-xl rpt-subtotal-bar rpt-cash-bar">
                   <span className="text-[11px] font-black text-emerald-800 uppercase tracking-widest rpt-lbl">
                     Total Egresos en Efectivo
                   </span>
@@ -489,7 +489,7 @@ export default function BalanceHistorial() {
               </div>
 
               {/* ── EGRESOS POR TRANSFERENCIA ── */}
-              <div className="bg-white rounded-lg border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
+              <div className="bg-white rounded-xl border-2 border-slate-200 shadow-sm overflow-hidden mt-4 rpt-section-block">
                 <div className="px-5 sm:px-6 py-4 border-b-2 border-slate-200 flex items-center justify-between rpt-section-head">
                   <div className="flex items-center gap-2">
                     <Landmark size={15} className="text-blue-600 no-print" />
@@ -497,7 +497,7 @@ export default function BalanceHistorial() {
                       Egresos por Transferencia
                     </h3>
                   </div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-100 px-3 py-1 rounded-lg border border-blue-300 rpt-count rpt-bank-tag">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-100 px-3 py-1 rounded-xl border border-blue-300 rpt-count rpt-bank-tag">
                     {resumen.listaEgresosTransferencia.length} {resumen.listaEgresosTransferencia.length === 1 ? 'registro' : 'registros'} · -{fmt(resumen.gastosTransferencia)}
                   </span>
                 </div>
@@ -534,7 +534,7 @@ export default function BalanceHistorial() {
                 </div>
 
                 {/* Subtotal transferencia */}
-                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-blue-100 border-t-2 border-blue-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-lg rpt-subtotal-bar rpt-bank-bar">
+                <div className="flex justify-between items-center px-5 sm:px-6 py-3 bg-blue-100 border-t-2 border-blue-300 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-xl rpt-subtotal-bar rpt-bank-bar">
                   <span className="text-[11px] font-black text-blue-800 uppercase tracking-widest rpt-lbl">
                     Total Egresos por Transferencia
                   </span>
@@ -555,7 +555,7 @@ export default function BalanceHistorial() {
           </div>
         ) : (
           /* Estado vacío */
-          <div className="py-28 sm:py-36 text-center bg-white border-2 border-dashed border-slate-300 rounded-lg">
+          <div className="py-28 sm:py-36 text-center bg-white border-2 border-dashed border-slate-300 rounded-xl">
             <Wallet className="mx-auto text-slate-300 mb-4" size={36} />
             <p className="text-slate-500 text-[11px] font-black uppercase tracking-[0.3em]">
               Seleccione un periodo para consultar
