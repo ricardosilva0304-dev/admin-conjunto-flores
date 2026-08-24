@@ -226,15 +226,14 @@ export default function Deudores({ role }: { role?: string }) {
           <Wallet className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
         </div>
         {/* Saldos a favor */}
-        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg border shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0"
-          style={{ borderColor: hexToRgba(acento, 0.3) }}>
+        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
           <div className="min-w-0">
-            <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest leading-none mb-1 truncate" style={{ color: acento }}>Saldos a Favor</p>
+            <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Saldos a Favor</p>
             <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
               ${totalAnticipos.toLocaleString("es-CO")}
             </h3>
           </div>
-          <CheckCircle2 className="hidden sm:block flex-shrink-0" style={{ color: hexToRgba(acento, 0.3) }} size={30} />
+          <CheckCircle2 className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
         </div>
         {/* Morosos */}
         <div className="bg-[#111114] p-3 sm:p-5 rounded-lg shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
