@@ -443,11 +443,11 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════
           GENERADOR — panel oscuro tipo "consola", flujo en 3 pasos
       ══════════════════════════════════════════════════════════════ */}
-      <section className="rounded-xl overflow-hidden shadow-sm border border-slate-200">
+      <section className="rounded-lg overflow-hidden shadow-sm border border-slate-200">
 
         {/* Cabecera oscura — plana, sin textura ni overlap */}
         <div className="bg-[#111114] px-5 sm:px-8 py-4 sm:py-5 flex items-center gap-3">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), border: `1px solid ${hexToRgba(acento, 0.3)}` }}>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), border: `1px solid ${hexToRgba(acento, 0.3)}` }}>
             <Layers size={17} style={{ color: acento }} strokeWidth={2.3} />
           </div>
           <div className="min-w-0">
@@ -461,7 +461,7 @@ export default function Causacion({ role }: { role?: string }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Paso 1 — Concepto */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>1</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Concepto</label>
@@ -477,7 +477,7 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
 
             {/* Paso 2 — Mes */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>2</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Periodo a causar</label>
@@ -486,7 +486,7 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
 
             {/* Paso 3 — Fecha límite */}
-            <div className="relative bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4">
+            <div className="relative bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4">
               <div className="flex items-center gap-2 mb-2">
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>3</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Fecha límite</label>
@@ -504,7 +504,7 @@ export default function Causacion({ role }: { role?: string }) {
                 return (
                   <button key={key}
                     onClick={() => { setFiltroTipo(key); setResidentesSeleccionados(new Set()); }}
-                    className="flex items-center gap-2 pl-3 pr-2.5 py-2.5 rounded-xl font-black text-xs border transition-all whitespace-nowrap flex-shrink-0"
+                    className="flex items-center gap-2 pl-3 pr-2.5 py-2.5 rounded-lg font-black text-xs border transition-all whitespace-nowrap flex-shrink-0"
                     style={activo
                       ? { backgroundColor: acento, borderColor: acento, color: '#fff' }
                       : { backgroundColor: '#fff', borderColor: '#e2e8f0', color: '#475569' }
@@ -513,7 +513,7 @@ export default function Causacion({ role }: { role?: string }) {
                     {icon}
                     <span className="uppercase tracking-wide">{label}</span>
                     <span
-                      className="text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded-xl leading-none"
+                      className="text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded-lg leading-none"
                       style={activo ? { backgroundColor: 'rgba(255,255,255,0.25)' } : { backgroundColor: '#f1f5f9', color: '#64748b' }}
                     >
                       {count}
@@ -537,16 +537,16 @@ export default function Causacion({ role }: { role?: string }) {
             </button>
 
             {modoSeleccion && (
-              <div className="mt-3 border border-violet-200 bg-violet-50/40 rounded-xl overflow-hidden animate-in slide-in-from-top-2 duration-300">
+              <div className="mt-3 border border-violet-200 bg-violet-50/40 rounded-lg overflow-hidden animate-in slide-in-from-top-2 duration-300">
                 <div className="flex items-center justify-between px-4 py-2.5 bg-violet-50 border-b border-violet-100">
                   <p className="text-[10px] font-black uppercase tracking-widest text-violet-700">
                     {residentesSeleccionados.size === 0 ? "Ninguno seleccionado" : `${residentesSeleccionados.size} seleccionado${residentesSeleccionados.size !== 1 ? "s" : ""}`}
                   </p>
                   <div className="flex gap-2">
-                    <button onClick={seleccionarTodos} className="text-[9px] font-black uppercase tracking-widest text-violet-600 hover:text-violet-800 px-2 py-1 hover:bg-violet-100 rounded-xl transition-colors">
+                    <button onClick={seleccionarTodos} className="text-[9px] font-black uppercase tracking-widest text-violet-600 hover:text-violet-800 px-2 py-1 hover:bg-violet-100 rounded-lg transition-colors">
                       Todos
                     </button>
-                    <button onClick={limpiarSeleccion} className="text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 px-2 py-1 hover:bg-slate-100 rounded-xl transition-colors">
+                    <button onClick={limpiarSeleccion} className="text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 px-2 py-1 hover:bg-slate-100 rounded-lg transition-colors">
                       Limpiar
                     </button>
                   </div>
@@ -559,7 +559,7 @@ export default function Causacion({ role }: { role?: string }) {
                       placeholder="Buscar residente, torre, apto…"
                       value={busquedaResidente}
                       onChange={e => setBusquedaResidente(e.target.value)}
-                      className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
+                      className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
                     />
                   </div>
                 </div>
@@ -573,7 +573,7 @@ export default function Causacion({ role }: { role?: string }) {
                         <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all ${sel ? "bg-violet-600 border-violet-600" : "border-slate-300 bg-white"}`}>
                           {sel && <CheckCircle2 size={10} className="text-white" strokeWidth={3} />}
                         </div>
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-xl flex-shrink-0 ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0 ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
                           {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                         </span>
                         <span className="text-[11px] font-semibold text-slate-700 truncate">{r.nombre}</span>
@@ -592,7 +592,7 @@ export default function Causacion({ role }: { role?: string }) {
           {/* Barra final de confirmación */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-slate-100">
             <div className="flex items-center gap-2.5 flex-1 min-w-0 pt-4 sm:pt-0">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
                 <ClipboardList size={16} />
               </div>
               <div className="min-w-0">
@@ -605,7 +605,7 @@ export default function Causacion({ role }: { role?: string }) {
             <button
               onClick={generarCausacion}
               disabled={generando || !listoParaGenerar}
-              className="text-white py-3.5 px-6 rounded-xl font-black text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 flex-shrink-0 shadow-lg transition-all hover:opacity-90"
+              className="text-white py-3.5 px-6 rounded-lg font-black text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 flex-shrink-0 shadow-lg transition-all hover:opacity-90"
               style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.45)}` }}
             >
               {generando
@@ -620,8 +620,8 @@ export default function Causacion({ role }: { role?: string }) {
           HISTORIAL — línea de tiempo vertical (orden cronológico real)
       ══════════════════════════════════════════════════════════════ */}
       {mesesOrdenados.length === 0 ? (
-        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-xl">
-          <div className="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-lg">
+          <div className="w-14 h-14 bg-slate-100 rounded-lg flex items-center justify-center mx-auto mb-4">
             <TrendingUp className="text-slate-300" size={24} />
           </div>
           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">Sin causaciones registradas</p>
@@ -647,19 +647,19 @@ export default function Causacion({ role }: { role?: string }) {
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: abierto ? acento : '#cbd5e1' }} />
                   </div>
 
-                  <div className="bg-[#111114] border border-slate-800 rounded-xl sm:rounded-xl shadow-sm overflow-hidden">
+                  <div className="bg-[#111114] border border-slate-800 rounded-lg sm:rounded-lg shadow-sm overflow-hidden">
                     <button
                       onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
                       className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-white/[0.04] transition-colors group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="font-black text-white text-sm sm:text-base uppercase tracking-tight truncate">{nombreMes}</span>
-                        <span className="text-[9px] font-black text-slate-300 bg-white/10 px-2.5 py-1 rounded-xl flex-shrink-0">
+                        <span className="text-[9px] font-black text-slate-300 bg-white/10 px-2.5 py-1 rounded-lg flex-shrink-0">
                           {items.length} concepto{items.length !== 1 ? "s" : ""}
                         </span>
                       </div>
                       <div
-                        className="w-7 h-7 rounded-xl flex items-center justify-center transition-all flex-shrink-0"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center transition-all flex-shrink-0"
                         style={abierto ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}
                       >
                         {abierto ? <ChevronUp size={13} strokeWidth={2.5} /> : <ChevronDown size={13} strokeWidth={2.5} />}
@@ -676,7 +676,7 @@ export default function Causacion({ role }: { role?: string }) {
 
                               {/* Concepto */}
                               <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <div className="w-8 h-8 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <div className="w-8 h-8 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center flex-shrink-0">
                                   <History size={13} className="text-slate-400" />
                                 </div>
                                 <div className="min-w-0">
@@ -691,7 +691,7 @@ export default function Causacion({ role }: { role?: string }) {
 
                               {/* Selector de tarifa + acciones */}
                               <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
-                                <div className="flex bg-slate-50 border border-slate-200 p-0.5 rounded-xl gap-0.5">
+                                <div className="flex bg-slate-50 border border-slate-200 p-0.5 rounded-lg gap-0.5">
                                   {[
                                     { key: "M1", label: "Desc.", icon: <Percent size={10} /> },
                                     { key: "M2", label: "S/D.", icon: <ShieldOff size={10} /> },
@@ -705,7 +705,7 @@ export default function Causacion({ role }: { role?: string }) {
                                         : { backgroundColor: "#111114", color: "#fff" };
                                     return (
                                       <button key={key} onClick={() => cambiarModo(h.id, key)}
-                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[9px] font-black transition-all duration-150 ${active ? "shadow-sm" : "text-slate-400 hover:text-slate-700 hover:bg-white"}`}
+                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[9px] font-black transition-all duration-150 ${active ? "shadow-sm" : "text-slate-400 hover:text-slate-700 hover:bg-white"}`}
                                         style={active ? styleActive : undefined}
                                       >
                                         {icon}{label}
@@ -716,7 +716,7 @@ export default function Causacion({ role }: { role?: string }) {
 
                                 <div className="flex items-center gap-1.5">
                                   <button onClick={() => verDetalles(h)} title="Ver detalle"
-                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-400 rounded-xl flex items-center justify-center transition-all active:scale-95 shadow-sm hover:text-white"
+                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-400 rounded-lg flex items-center justify-center transition-all active:scale-95 shadow-sm hover:text-white"
                                     onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.borderColor = acento; }}
                                     onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#fff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                                   >
@@ -732,7 +732,7 @@ export default function Causacion({ role }: { role?: string }) {
                                       }
                                     }}
                                     title="Eliminar"
-                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-300 rounded-xl flex items-center justify-center hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95 shadow-sm">
+                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-300 rounded-lg flex items-center justify-center hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95 shadow-sm">
                                     <Trash2 size={13} />
                                   </button>
                                 </div>
@@ -753,12 +753,12 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ── MODAL DETALLE ─────────────────────────────────────────────── */}
       {showDetalles && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[500] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full sm:max-w-2xl rounded-t-lg sm:rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+          <div className="bg-white w-full sm:max-w-2xl rounded-t-lg sm:rounded-lg shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
             {/* Header modal */}
             <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100 flex-shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 bg-[#111114] rounded-xl flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 bg-[#111114] rounded-lg flex items-center justify-center flex-shrink-0">
                   <Eye size={15} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
@@ -770,7 +770,7 @@ export default function Causacion({ role }: { role?: string }) {
                 {causacionActiva?.tipo_cobro === "MANUAL" && role !== "contador" && (
                   <button
                     onClick={() => { setShowAgregarResidente(true); setResidentesParaAgregar(new Set()); setBusquedaAgregar(""); }}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-violet-600 text-white rounded-xl text-[10px] sm:text-xs font-black hover:bg-violet-500 transition-all active:scale-95"
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-violet-600 text-white rounded-lg text-[10px] sm:text-xs font-black hover:bg-violet-500 transition-all active:scale-95"
                   >
                     <UserPlus size={13} />
                     <span className="hidden sm:inline">Agregar</span>
@@ -778,13 +778,13 @@ export default function Causacion({ role }: { role?: string }) {
                 )}
                 <button
                   onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-xl text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95"
+                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95"
                 >
                   <Printer size={13} />
                   <span className="hidden sm:inline">Imprimir</span>
                 </button>
                 <button onClick={() => setShowDetalles(false)}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-all">
+                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-all">
                   <X size={18} />
                 </button>
               </div>
@@ -816,12 +816,12 @@ export default function Causacion({ role }: { role?: string }) {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
                 <input
                   placeholder="Buscar unidad o nombre..."
-                  className="w-full bg-slate-50 border border-slate-200 py-2.5 pl-9 pr-3 rounded-xl sm:rounded-xl text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 py-2.5 pl-9 pr-3 rounded-lg sm:rounded-lg text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                   value={busquedaDetalle}
                   onChange={e => setBusquedaDetalle(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+              <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-lg">
                 {[
                   { key: "TODOS", label: "Todos", count: deudasDetalle.length, style: { backgroundColor: '#111114', color: '#fff' } },
                   { key: "PENDIENTE", label: "Sin pago", count: cntPendiente, style: { backgroundColor: '#e11d48', color: '#fff' } },
@@ -829,7 +829,7 @@ export default function Causacion({ role }: { role?: string }) {
                   { key: "PAGADO", label: "Pagados", count: cntPagado, style: { backgroundColor: acento, color: '#fff' } },
                 ].map(({ key, label, count, style }) => (
                   <button key={key} onClick={() => setFiltroModal(key as any)}
-                    className="py-2 rounded-xl text-[9px] sm:text-[10px] font-black transition-all flex items-center justify-center gap-1"
+                    className="py-2 rounded-lg text-[9px] sm:text-[10px] font-black transition-all flex items-center justify-center gap-1"
                     style={filtroModal === key ? style : { color: '#94a3b8' }}
                   >
                     <span>{label}</span>
@@ -868,7 +868,7 @@ export default function Causacion({ role }: { role?: string }) {
                           <tr key={d.id} className={`hover:bg-slate-50 transition-colors ${pagado ? "opacity-50" : ""}`}>
                             <td className="px-4 sm:px-6 py-3">
                               <span
-                                className="inline-block font-black text-[10px] sm:text-[11px] px-2.5 py-1 rounded-xl text-white"
+                                className="inline-block font-black text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg text-white"
                                 style={{ backgroundColor: pagado ? acento : '#111114' }}
                               >
                                 {dispUnidad(d.unidad)}
@@ -908,10 +908,10 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ── MODAL AGREGAR RESIDENTE A CAUSACIÓN MANUAL ───────────────── */}
       {showAgregarResidente && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md border border-slate-100 animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-md border border-slate-100 animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100 flex-shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-violet-100 text-violet-600 rounded-xl flex items-center justify-center">
+                <div className="w-9 h-9 bg-violet-100 text-violet-600 rounded-lg flex items-center justify-center">
                   <UserPlus size={16} />
                 </div>
                 <div>
@@ -919,7 +919,7 @@ export default function Causacion({ role }: { role?: string }) {
                   <p className="text-[10px] text-slate-400 font-semibold truncate max-w-[200px]">{causacionActiva?.concepto_nombre}</p>
                 </div>
               </div>
-              <button onClick={() => setShowAgregarResidente(false)} className="p-2 hover:bg-slate-50 rounded-xl text-slate-300 transition-colors">
+              <button onClick={() => setShowAgregarResidente(false)} className="p-2 hover:bg-slate-50 rounded-lg text-slate-300 transition-colors">
                 <X size={18} />
               </button>
             </div>
@@ -931,7 +931,7 @@ export default function Causacion({ role }: { role?: string }) {
                   placeholder="Buscar por nombre, 5101 o 5-101..."
                   value={busquedaAgregar}
                   onChange={e => setBusquedaAgregar(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
                   autoFocus
                 />
               </div>
@@ -975,14 +975,14 @@ export default function Causacion({ role }: { role?: string }) {
                         return n;
                       });
                     }}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors
                         ${sel ? "bg-violet-50" : "hover:bg-slate-50"}`}
                     >
                       <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all
                         ${sel ? "bg-violet-600 border-violet-600" : "border-slate-300 bg-white"}`}>
                         {sel && <CheckCircle2 size={10} className="text-white" strokeWidth={3} />}
                       </div>
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-xl flex-shrink-0
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0
                         ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
                         {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                       </span>
@@ -994,11 +994,11 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
             <div className="px-5 py-4 border-t border-slate-100 flex gap-3 flex-shrink-0">
               <button onClick={() => setShowAgregarResidente(false)}
-                className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
+                className="flex-1 py-3 rounded-lg border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
                 Cancelar
               </button>
               <button onClick={agregarResidentesACausacion} disabled={agregando || residentesParaAgregar.size === 0}
-                className="flex-1 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-violet-500/20">
+                className="flex-1 py-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-violet-500/20">
                 {agregando ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
                 {agregando ? "Agregando..." : `Agregar${residentesParaAgregar.size > 0 ? ` (${residentesParaAgregar.size})` : ""}`}
               </button>

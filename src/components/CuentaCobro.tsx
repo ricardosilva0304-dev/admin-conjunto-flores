@@ -144,12 +144,12 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
 
       {/* ── TOOLBAR (tema oscuro + color de acento) ── */}
       <div
-        className="no-print sticky top-0 w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-xl shadow-2xl z-50"
+        className="no-print sticky top-0 w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-lg shadow-2xl z-50"
         style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
       >
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0 shadow-lg font-black text-xs"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg font-black text-xs"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             N°
@@ -166,13 +166,13 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         <div className="flex gap-2 flex-shrink-0">
           <button
             onClick={handlePrint}
-            className="text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-4 py-2.5 text-[9px] sm:px-6 sm:py-2.5 sm:text-xs"
+            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-4 py-2.5 text-[9px] sm:px-6 sm:py-2.5 sm:text-xs"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Printer size={13} />
             IMPRIMIR
           </button>
-          <button onClick={onClose} className="text-slate-300 hover:text-rose-400 bg-white/10 hover:bg-white/20 p-2.5 rounded-xl transition-all">
+          <button onClick={onClose} className="text-slate-300 hover:text-rose-400 bg-white/10 hover:bg-white/20 p-2.5 rounded-lg transition-all">
             <X size={18} />
           </button>
         </div>

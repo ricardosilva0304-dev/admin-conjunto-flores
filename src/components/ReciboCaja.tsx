@@ -197,14 +197,14 @@ const ReciboContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }
           ))}
           {config.email && <p className="font-bold text-[10px] text-slate-500">E-MAIL: {config.email}</p>}
         </div>
-        <div className="w-[140px] flex-shrink-0 border-2 border-slate-900 p-2 text-center rounded-xl bg-slate-50 shadow-inner">
+        <div className="w-[140px] flex-shrink-0 border-2 border-slate-900 p-2 text-center rounded-lg bg-slate-50 shadow-inner">
           <p className="font-black text-[8px] uppercase text-slate-400 mb-0.5 tracking-widest">Recibo de Caja</p>
           <p className="text-2xl font-black text-slate-900 tabular-nums leading-none tracking-tighter">Nº {datos.numero}</p>
         </div>
       </div>
 
       {/* TABLA PRINCIPAL */}
-      <div className="border border-slate-900 rounded-xl mb-1">
+      <div className="border border-slate-900 rounded-lg mb-1">
         <div className="flex border-b border-slate-900">
           <div className="flex-1 p-2.5 border-r border-slate-900 bg-slate-50/30 uppercase">
             <span className="font-black text-[8px] text-slate-900 mr-2 uppercase">Ciudad y Fecha:</span>
@@ -408,18 +408,18 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
     <div className="fixed inset-0 bg-[#111114]/90 backdrop-blur-md z-[500] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
       {/* BARRA DE ACCIONES */}
-      <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-xl sm:rounded-xl mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-white/20 sticky top-0 z-10">
+      <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-lg sm:rounded-lg mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-white/20 sticky top-0 z-10">
         <div className="flex items-center gap-2 sm:gap-3">
-          <button onClick={handlePrint} className="flex items-center gap-2 bg-[#111114] hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95">
+          <button onClick={handlePrint} className="flex items-center gap-2 bg-[#111114] hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
             Imprimir
           </button>
-          <button onClick={handleGuardarPDF} className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95">
+          <button onClick={handleGuardarPDF} className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" /></svg>
             Guardar PDF
           </button>
         </div>
-        <button onClick={onClose} className="p-2.5 sm:p-3 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-xl transition-all">
+        <button onClick={onClose} className="p-2.5 sm:p-3 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-lg transition-all">
           <X size={20} />
         </button>
       </div>
@@ -458,18 +458,18 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
 
       {/* CONTROLES DE ZOOM — solo cuando el recibo no cabe completo a 100% en la pantalla */}
       {necesitaZoom && (
-        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#111114]/95 backdrop-blur border border-white/10 rounded-xl shadow-2xl px-2 py-2">
+        <div className="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-[#111114]/95 backdrop-blur border border-white/10 rounded-lg shadow-2xl px-2 py-2">
           <button
             onClick={alejar}
             disabled={zoom <= ZOOM_MIN}
-            className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
+            className="p-2.5 rounded-lg text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
             aria-label="Alejar"
           >
             <ZoomOut size={18} />
           </button>
           <button
             onClick={restablecer}
-            className="px-3 py-2.5 rounded-xl text-white text-xs font-black tabular-nums min-w-[3.5rem] text-center active:bg-white/10 transition-colors"
+            className="px-3 py-2.5 rounded-lg text-white text-xs font-black tabular-nums min-w-[3.5rem] text-center active:bg-white/10 transition-colors"
             aria-label="Restablecer zoom"
             title="Ajustar a pantalla"
           >
@@ -478,7 +478,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
           <button
             onClick={acercar}
             disabled={zoom >= ZOOM_MAX}
-            className="p-2.5 rounded-xl text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
+            className="p-2.5 rounded-lg text-white disabled:text-slate-600 active:bg-white/10 transition-colors"
             aria-label="Acercar"
           >
             <ZoomIn size={18} />
@@ -486,7 +486,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
           <div className="w-px h-6 bg-white/15 mx-1" />
           <button
             onClick={restablecer}
-            className="p-2.5 rounded-xl text-white active:bg-white/10 transition-colors"
+            className="p-2.5 rounded-lg text-white active:bg-white/10 transition-colors"
             aria-label="Ajustar a pantalla"
             title="Ajustar a pantalla"
           >

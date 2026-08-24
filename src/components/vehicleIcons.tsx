@@ -48,7 +48,7 @@ export const VehicleMiniBadge = ({
   const texto = `${label}${count === 1 ? "" : "s"}`;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-xl font-black transition-colors ${activo ? bgClass : "bg-slate-100"
+      className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-lg font-black transition-colors ${activo ? bgClass : "bg-slate-100"
         }`}
     >
       <Icon size={13} className={activo ? colorClass : "text-slate-300"} />

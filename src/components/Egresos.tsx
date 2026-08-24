@@ -11,8 +11,6 @@ import {
   Copy, AlertCircle, Wallet, Landmark
 } from "lucide-react";
 import ComprobanteEgreso from "./ComprobanteEgreso";
-import PageHeader from "./ui/PageHeader";
-import HeaderStat from "./ui/HeaderStat";
 
 const MESES: Record<string, string> = {
   "01": "Enero", "02": "Febrero", "03": "Marzo", "04": "Abril",
@@ -185,9 +183,6 @@ export default function Egresos({ role }: { role?: string }) {
     setMesesAbiertos(prev => ({ ...prev, [clave]: !prev[clave] }));
 
   const limpiarFiltros = () => { setBusqueda(""); setFiltroMes(""); };
-
-  // NUEVO: total y cantidad de egresos según el filtro activo, para el encabezado.
-  const totalFiltrado = egresosFiltrados.reduce((acc, e) => acc + Number(e.monto || 0), 0);
   const hayFiltros = busqueda !== "" || filtroMes !== "";
 
   const hayErrores = erroresForm.pagado_a || erroresForm.items?.some(Boolean);
@@ -210,11 +205,11 @@ export default function Egresos({ role }: { role?: string }) {
 
       {/* ── FORMULARIO INLINE ─────────────────────────────────────────── */}
       {showForm ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
           {/* Header formulario */}
           <div className="flex items-center justify-between px-4 xs:px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 bg-slate-50">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center flex-shrink-0"
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.3) }}>
                 <Receipt size={17} style={{ color: acento }} />
               </div>
@@ -225,7 +220,7 @@ export default function Egresos({ role }: { role?: string }) {
                 <p className="text-slate-500 text-[10px] sm:text-[11px] font-semibold mt-1.5">Completa los datos del egreso</p>
               </div>
             </div>
-            <button onClick={resetForm} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-all flex-shrink-0">
+            <button onClick={resetForm} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-all flex-shrink-0">
               <X size={18} />
             </button>
           </div>
@@ -234,7 +229,7 @@ export default function Egresos({ role }: { role?: string }) {
 
             {/* Banner de validación */}
             {hayErrores && (
-              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600">
                 <AlertCircle size={15} className="shrink-0" />
                 <p className="text-[11px] font-bold">Completa los campos resaltados en rojo para continuar.</p>
               </div>
@@ -245,7 +240,7 @@ export default function Egresos({ role }: { role?: string }) {
               <div className="space-y-1.5">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Egreso No.</label>
                 <input
-                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl outline-none font-black text-sm focus:bg-white focus:border-[var(--accent)] transition-all tabular-nums"
+                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-black text-sm focus:bg-white focus:border-[var(--accent)] transition-all tabular-nums"
                   style={{ color: acento }}
                   value={form.recibo_n}
                   onChange={(e) => setForm({ ...form, recibo_n: e.target.value })}
@@ -255,7 +250,7 @@ export default function Egresos({ role }: { role?: string }) {
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Fecha</label>
                 <input
                   type="date"
-                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
                   value={form.fecha}
                   onChange={(e) => setForm({ ...form, fecha: e.target.value })}
                 />
@@ -264,7 +259,7 @@ export default function Egresos({ role }: { role?: string }) {
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Proveedor / Beneficiario</label>
                 <input
                   list="lista-proveedores"
-                  className={`w-full bg-slate-50 border px-3 py-2.5 rounded-xl outline-none font-bold uppercase text-slate-900 text-sm focus:bg-white transition-all placeholder:text-slate-400 placeholder:normal-case ${erroresForm.pagado_a ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
+                  className={`w-full bg-slate-50 border px-3 py-2.5 rounded-lg outline-none font-bold uppercase text-slate-900 text-sm focus:bg-white transition-all placeholder:text-slate-400 placeholder:normal-case ${erroresForm.pagado_a ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
                   placeholder="EJ: EMPRESA DE VIGILANCIA"
                   value={form.pagado_a}
                   onChange={(e) => { setForm({ ...form, pagado_a: e.target.value }); if (erroresForm.pagado_a) setErroresForm(prev => ({ ...prev, pagado_a: false })); }}
@@ -281,7 +276,7 @@ export default function Egresos({ role }: { role?: string }) {
                     key={metodo}
                     type="button"
                     onClick={() => setForm({ ...form, metodo_pago: metodo, referencia: "" })}
-                    className={`px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all border flex items-center gap-1.5 ${form.metodo_pago === metodo
+                    className={`px-4 py-2 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all border flex items-center gap-1.5 ${form.metodo_pago === metodo
                       ? "text-white border-transparent shadow"
                       : "bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700"
                       }`}
@@ -293,7 +288,7 @@ export default function Egresos({ role }: { role?: string }) {
                 ))}
                 {form.metodo_pago === "Transferencia" && (
                   <input
-                    className="flex-1 min-w-[160px] bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
+                    className="flex-1 min-w-[160px] bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg outline-none font-bold text-slate-700 text-sm focus:bg-white focus:border-[var(--accent)] transition-all"
                     placeholder="Nº Referencia / Soporte"
                     value={form.referencia}
                     onChange={(e) => setForm({ ...form, referencia: e.target.value })}
@@ -320,7 +315,7 @@ export default function Egresos({ role }: { role?: string }) {
                   <div key={index} className="flex gap-2">
                     <input
                       list="lista-conceptos"
-                      className={`flex-1 min-w-0 bg-slate-50 border px-3 py-2.5 rounded-xl outline-none font-bold text-sm uppercase text-slate-900 focus:bg-white transition-all placeholder:text-slate-400 placeholder:normal-case ${errorItem ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
+                      className={`flex-1 min-w-0 bg-slate-50 border px-3 py-2.5 rounded-lg outline-none font-bold text-sm uppercase text-slate-900 focus:bg-white transition-all placeholder:text-slate-400 placeholder:normal-case ${errorItem ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
                       placeholder="Descripción del concepto"
                       value={item.concepto}
                       onChange={(e) => actualizarItem(index, 'concepto', e.target.value)}
@@ -330,7 +325,7 @@ export default function Egresos({ role }: { role?: string }) {
                       <input
                         type="text"
                         inputMode="numeric"
-                        className={`w-full bg-slate-50 border py-2.5 pl-7 pr-3 rounded-xl outline-none font-black text-slate-900 focus:bg-white transition-all text-sm tabular-nums ${errorItem ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
+                        className={`w-full bg-slate-50 border py-2.5 pl-7 pr-3 rounded-lg outline-none font-black text-slate-900 focus:bg-white transition-all text-sm tabular-nums ${errorItem ? "border-rose-400 ring-2 ring-rose-100" : "border-slate-200 focus:border-[var(--accent)]"}`}
                         placeholder="0"
                         value={formatMiles(item.valor)}
                         onChange={(e) => actualizarItem(index, 'valor', e.target.value.replace(/[^\d]/g, ""))}
@@ -340,7 +335,7 @@ export default function Egresos({ role }: { role?: string }) {
                       onClick={() => duplicarItem(index)}
                       type="button"
                       title="Duplicar línea"
-                      className="p-2.5 text-slate-300 hover:bg-[var(--accent)]/10 rounded-xl transition-all border border-transparent hover:border-[var(--accent)]/30 flex-shrink-0"
+                      className="p-2.5 text-slate-300 hover:bg-[var(--accent)]/10 rounded-lg transition-all border border-transparent hover:border-[var(--accent)]/30 flex-shrink-0"
                       onMouseEnter={ev => (ev.currentTarget.style.color = acento)}
                       onMouseLeave={ev => (ev.currentTarget.style.color = "")}
                     >
@@ -351,7 +346,7 @@ export default function Egresos({ role }: { role?: string }) {
                         onClick={() => eliminarItem(index)}
                         type="button"
                         title="Eliminar línea"
-                        className="p-2.5 text-rose-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all border border-transparent hover:border-rose-100 flex-shrink-0"
+                        className="p-2.5 text-rose-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all border border-transparent hover:border-rose-100 flex-shrink-0"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -362,7 +357,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 type="button"
                 onClick={agregarItem}
-                className="w-full py-2.5 border-2 border-dashed border-slate-200 rounded-xl text-[10px] font-black text-slate-400 uppercase tracking-widest hover:border-slate-300 hover:text-slate-600 transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 border-2 border-dashed border-slate-200 rounded-lg text-[10px] font-black text-slate-400 uppercase tracking-widest hover:border-slate-300 hover:text-slate-600 transition-all flex items-center justify-center gap-2"
               >
                 <ListPlus size={13} /> Añadir línea
               </button>
@@ -381,7 +376,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 onClick={guardarEgreso}
                 disabled={procesando || totalGasto === 0}
-                className="flex-1 sm:flex-none text-slate-900 px-6 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 hover:opacity-90"
+                className="flex-1 sm:flex-none text-slate-900 px-6 py-3 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
                 {procesando ? <Loader2 className="animate-spin" size={15} /> : "Procesar"}
@@ -389,7 +384,7 @@ export default function Egresos({ role }: { role?: string }) {
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-5 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-xl text-[11px] uppercase tracking-widest hover:bg-slate-50 transition-colors"
+                className="px-5 py-3 bg-white border border-slate-200 text-slate-500 font-bold rounded-lg text-[11px] uppercase tracking-widest hover:bg-slate-50 transition-colors"
               >
                 Cancelar
               </button>
@@ -398,40 +393,31 @@ export default function Egresos({ role }: { role?: string }) {
         </div>
       ) : (
         /* ── BARRA DE CONTROLES (cuando formulario está oculto) ── */
-        <PageHeader
-          icon={<TrendingDown size={20} strokeWidth={2.5} />}
-          title="Centro de Egresos"
-          subtitle="Gastos y proveedores de la propiedad horizontal"
-          colorAcento={acento}
-          actions={hayFiltros && (
-            <button
-              onClick={limpiarFiltros}
-              className="hidden sm:flex items-center gap-1.5 border px-3 py-1.5 rounded-xl flex-shrink-0 text-[10px] font-black text-slate-300 hover:text-rose-400 uppercase tracking-widest transition-all"
-              style={{ backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }}
-            >
-              <RotateCcw size={11} /> Limpiar
-            </button>
-          )}
-        >
-          {/* NUEVO: total de gasto según el filtro activo */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
-            <HeaderStat
-              label="Total filtrado"
-              colorAcento={acento}
-              tone="negative"
-              icon={<Wallet size={14} />}
-              value={`$${totalFiltrado.toLocaleString('es-CO')}`}
-            />
-            <HeaderStat
-              label="Egresos"
-              colorAcento={acento}
-              tone="neutral"
-              icon={<Receipt size={14} />}
-              value={egresosFiltrados.length}
-            />
-          </div>
+        <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
+          <div className="p-4 xs:p-5 sm:p-6">
+            {/* Encabezado */}
+            <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
+                  <TrendingDown size={17} style={{ color: acento }} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Egresos</h2>
+                  <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Gastos y proveedores de la propiedad horizontal</p>
+                </div>
+              </div>
+              {hayFiltros && (
+                <button
+                  onClick={limpiarFiltros}
+                  className="hidden sm:flex items-center gap-1.5 border px-3 py-1.5 rounded-lg flex-shrink-0 text-[10px] font-black text-slate-300 hover:text-rose-400 uppercase tracking-widest transition-all"
+                  style={{ backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }}
+                >
+                  <RotateCcw size={11} /> Limpiar
+                </button>
+              )}
+            </div>
 
-          <section className="bg-transparent">
             {/* Fila superior: búsqueda + botón */}
             <div className="flex gap-2 items-center">
               <div className="relative flex-1 group">
@@ -439,14 +425,14 @@ export default function Egresos({ role }: { role?: string }) {
                 <input
                   placeholder="Buscar beneficiario o concepto..."
                   value={busqueda}
-                  className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-2.5 sm:py-3 rounded-xl outline-none font-semibold text-white text-sm placeholder:text-slate-500 placeholder:font-normal focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                  className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-2.5 sm:py-3 rounded-lg outline-none font-semibold text-white text-sm placeholder:text-slate-500 placeholder:font-normal focus:bg-white/10 focus:border-[var(--accent)] focus:ring-2 transition-all"
                   style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                   onChange={(e) => setBusqueda(e.target.value)}
                 />
               </div>
               <button
                 onClick={() => { setShowForm(true); sugerirSiguienteEgreso(); }}
-                className="flex-shrink-0 text-slate-900 px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5 hover:opacity-90"
+                className="flex-shrink-0 text-slate-900 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg font-black text-[10px] uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5 hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
                 <Plus size={14} />
@@ -461,26 +447,26 @@ export default function Egresos({ role }: { role?: string }) {
                 <input
                   type="month"
                   value={filtroMes}
-                  className="flex-1 sm:w-44 bg-white/5 border border-white/10 px-3 py-2 rounded-xl font-semibold text-white text-sm outline-none focus:bg-white/10 focus:border-[var(--accent)] transition-all [color-scheme:dark]"
+                  className="flex-1 sm:w-44 bg-white/5 border border-white/10 px-3 py-2 rounded-lg font-semibold text-white text-sm outline-none focus:bg-white/10 focus:border-[var(--accent)] transition-all [color-scheme:dark]"
                   onChange={(e) => setFiltroMes(e.target.value)}
                 />
                 {hayFiltros && (
                   <button
                     onClick={limpiarFiltros}
-                    className="sm:hidden flex items-center gap-1 px-3 py-2 text-[10px] font-black text-slate-300 hover:text-rose-400 bg-white/5 hover:bg-rose-500/10 rounded-xl transition-all uppercase tracking-wider border border-white/10"
+                    className="sm:hidden flex items-center gap-1 px-3 py-2 text-[10px] font-black text-slate-300 hover:text-rose-400 bg-white/5 hover:bg-rose-500/10 rounded-lg transition-all uppercase tracking-wider border border-white/10"
                   >
                     <RotateCcw size={11} /> Limpiar
                   </button>
                 )}
               </div>
             </div>
-          </section>
-        </PageHeader>
+          </div>
+        </section>
       )}
 
       {/* ── LISTADO AGRUPADO POR MES ──────────────────────────────────── */}
       {Object.keys(grupoPorMes).length === 0 ? (
-        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
+        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
           <Receipt className="mx-auto text-slate-300 mb-3" size={36} />
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
             No hay gastos registrados
@@ -494,7 +480,7 @@ export default function Egresos({ role }: { role?: string }) {
             const abierto = mesesAbiertos[clave] ?? false;
 
             return (
-              <div key={clave} className="bg-[#111114] border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+              <div key={clave} className="bg-[#111114] border border-slate-800 rounded-lg overflow-hidden shadow-sm">
 
                 {/* Cabecera del mes */}
                 <button
@@ -533,7 +519,7 @@ export default function Egresos({ role }: { role?: string }) {
                       return (
                         <div
                           key={e.id}
-                          className="bg-white rounded-xl border border-slate-200 overflow-hidden transition-colors grid grid-cols-1 sm:grid-cols-[100px_180px_minmax(0,1fr)_120px]"
+                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors grid grid-cols-1 sm:grid-cols-[100px_180px_minmax(0,1fr)_120px]"
                           onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = hexToRgba(acento, 0.03))}
                           onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "")}
                         >
@@ -573,7 +559,7 @@ export default function Egresos({ role }: { role?: string }) {
                             <div className="flex gap-1">
                               <button
                                 onClick={() => setEgreSeleccionado(e)}
-                                className="p-1.5 text-slate-400 rounded-xl transition-all hover:text-white"
+                                className="p-1.5 text-slate-400 rounded-lg transition-all hover:text-white"
                                 onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = acento)}
                                 onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "transparent")}
                                 title="Imprimir"
@@ -588,7 +574,7 @@ export default function Egresos({ role }: { role?: string }) {
                                     cargarEgresos();
                                   }
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
                                 title="Eliminar"
                               >
                                 <Trash size={13} />

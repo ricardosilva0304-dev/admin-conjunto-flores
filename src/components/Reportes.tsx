@@ -347,9 +347,9 @@ export default function Reportes() {
     <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800 px-0" style={{ ["--accent" as any]: acento }}>
 
       {/* ── PANEL DE CONTROLES ── */}
-      <section className="no-print bg-[#111114] p-4 sm:p-6 rounded-xl sm:rounded-xl shadow-2xl">
+      <section className="no-print bg-[#111114] p-4 sm:p-6 rounded-lg sm:rounded-lg shadow-2xl">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center flex-shrink-0"
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
             style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
             <PieChart size={17} style={{ color: acento }} />
           </div>
@@ -360,7 +360,7 @@ export default function Reportes() {
         </div>
         <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
           <select
-            className="w-full sm:flex-1 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-xl text-xs font-black outline-none focus:ring-2 transition-all"
+            className="w-full sm:flex-1 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
             style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
             value={tipoReporte}
             onChange={(e) => { setTipoReporte(e.target.value); setDatosReporte(null); }}
@@ -374,13 +374,13 @@ export default function Reportes() {
           </select>
           {needsMes && (
             <input type="month"
-              className="w-full sm:w-44 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-xl text-xs font-black outline-none focus:ring-2 transition-all"
+              className="w-full sm:w-44 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
               style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
               onChange={(e) => { setMes(e.target.value); setDatosReporte(null); }}
             />
           )}
           <button onClick={generarReporte} disabled={loading}
-            className="w-full sm:w-auto text-slate-900 px-6 py-3.5 sm:py-3 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
+            className="w-full sm:w-auto text-slate-900 px-6 py-3.5 sm:py-3 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
             style={{ backgroundColor: acento }}>
             {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
           </button>
@@ -390,12 +390,12 @@ export default function Reportes() {
       {/* ── RESULTADO ── */}
       {datosReporte && (
         <div className="flex justify-center px-2 sm:px-0">
-          <div className="w-full max-w-4xl bg-white shadow-2xl rounded-xl overflow-hidden border border-slate-100">
+          <div className="w-full max-w-4xl bg-white shadow-2xl rounded-lg overflow-hidden border border-slate-100">
 
             {/* Botón imprimir */}
             <div className="no-print px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-100 flex justify-end">
               <button onClick={handlePrint}
-                className="bg-[#111114] text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 active:scale-95">
+                className="bg-[#111114] text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 active:scale-95">
                 <Printer size={13} /> IMPRIMIR PDF
               </button>
             </div>
@@ -446,13 +446,13 @@ export default function Reportes() {
                 <div className="space-y-8">
 
                   {/* Tarjeta principal: Efectivo en Caja */}
-                  <div className={`efvo-card rounded-xl p-6 border-2 relative overflow-hidden
+                  <div className={`efvo-card rounded-lg p-6 border-2 relative overflow-hidden
                     ${neg(datosReporte.summary.efectivoAcumulado) ? 'efvo-card-red bg-red-50 border-red-600' : 'bg-green-50 border-green-600'}`}>
                     <div className={`absolute -bottom-10 -right-10 w-44 h-44 rounded-full opacity-10
                       ${neg(datosReporte.summary.efectivoAcumulado) ? 'bg-red-400' : 'bg-green-400'}`} />
                     <div className="relative z-10">
                       <div className="flex items-center gap-2 mb-3">
-                        <div className={`p-2 rounded-xl ${neg(datosReporte.summary.efectivoAcumulado) ? 'bg-red-100' : 'bg-green-100'}`}>
+                        <div className={`p-2 rounded-lg ${neg(datosReporte.summary.efectivoAcumulado) ? 'bg-red-100' : 'bg-green-100'}`}>
                           <Banknote size={18} className={neg(datosReporte.summary.efectivoAcumulado) ? 'text-red-600' : 'text-green-700'} />
                         </div>
                         <div>
@@ -485,21 +485,21 @@ export default function Reportes() {
 
                   {/* KPIs secundarios: Bancos + Bruto + Egresos */}
                   <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="kpi-card mini-card rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                    <div className="kpi-card mini-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
                       <div className="flex items-center gap-2 mb-2">
                         <Landmark size={14} className="text-blue-600 flex-shrink-0" />
                         <p className="kpi-label mini-label text-[8px] font-black uppercase tracking-widest text-slate-700">Bancos · Transferencias</p>
                       </div>
                       <p className="kpi-val mini-val mini-val-blue text-xl font-black tabular-nums text-blue-900">{fmt(datosReporte.summary.ingresosBanco)}</p>
                     </div>
-                    <div className="kpi-card-dark rounded-xl bg-[#111114] px-5 py-4">
+                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
                       <div className="flex items-center gap-2 mb-2">
                         <ArrowUpRight size={14} className="flex-shrink-0" style={{ color: acento }} />
                         <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400">Ingresos Brutos del Mes</p>
                       </div>
                       <p className="kpi-val kpi-val-white text-xl font-black tabular-nums text-white">{fmt(datosReporte.summary.totalIngresos)}</p>
                     </div>
-                    <div className="kpi-card-red rounded-xl border-2 border-red-600 bg-red-50 px-5 py-4">
+                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4">
                       <div className="flex items-center gap-2 mb-2">
                         <TrendingDown size={14} className="text-red-700 flex-shrink-0" />
                         <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-red-800">Total Egresos del Mes</p>
@@ -615,17 +615,17 @@ export default function Reportes() {
 
                   {/* KPIs */}
                   <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="kpi-card-green rounded-xl border-2 border-green-600 bg-green-50 px-5 py-4">
+                    <div className="kpi-card-green rounded-lg border-2 border-green-600 bg-green-50 px-5 py-4">
                       <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-green-800 mb-0.5">Total Ingresos</p>
                       <p className="kpi-sublabel text-[7.5px] font-semibold uppercase text-green-700 mb-2">Todos los métodos</p>
                       <p className="kpi-val kpi-val-green text-xl font-black tabular-nums text-green-900">{fmt(datosReporte.summary.totalIngresos)}</p>
                     </div>
-                    <div className="kpi-card rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                    <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
                       <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Efectivo</p>
                       <p className="kpi-sublabel text-[7.5px] font-semibold uppercase text-slate-600 mb-2">Pagos en efectivo</p>
                       <p className="kpi-val text-xl font-black tabular-nums text-slate-900">{fmt(datosReporte.summary.ingresosEfectivoBruto)}</p>
                     </div>
-                    <div className="kpi-card-dark rounded-xl bg-[#111114] px-5 py-4">
+                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
                       <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Transferencias</p>
                       <p className="kpi-sublabel kpi-sublabel-dark text-[7.5px] font-semibold uppercase text-slate-500 mb-2">Pagos bancarios</p>
                       <p className="kpi-val kpi-val-white text-xl font-black tabular-nums text-white">{fmt(datosReporte.summary.ingresosBanco)}</p>
@@ -739,9 +739,9 @@ export default function Reportes() {
 
                   {/* KPIs */}
                   <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                    <div className="kpi-card-red rounded-xl border-2 border-red-600 bg-red-50 px-5 py-5">
+                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-5">
                       <div className="flex items-center gap-2 mb-3">
-                        <div className="bg-red-100 p-2 rounded-xl"><TrendingDown size={18} className="text-red-700" /></div>
+                        <div className="bg-red-100 p-2 rounded-lg"><TrendingDown size={18} className="text-red-700" /></div>
                         <div>
                           <p className="kpi-label text-[9px] font-black tracking-widest uppercase text-red-800">Gastos del Periodo</p>
                           <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase tracking-wider">Total egresos registrados</p>
@@ -749,7 +749,7 @@ export default function Reportes() {
                       </div>
                       <p className="kpi-val kpi-val-red text-4xl font-black tabular-nums text-red-900">{fmt(datosReporte.summary.totalEgresos)}</p>
                     </div>
-                    <div className="kpi-card rounded-xl border border-slate-200 bg-slate-50 px-5 py-5 flex flex-col justify-center">
+                    <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-5 flex flex-col justify-center">
                       <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Facturas Registradas</p>
                       <p className="kpi-val text-4xl font-black tabular-nums text-slate-900">{datosReporte.summary.numEgresos}</p>
                       <p className="text-[8.5px] text-slate-600 font-semibold mt-1 uppercase tracking-wide">comprobantes de egreso</p>
@@ -810,12 +810,12 @@ export default function Reportes() {
 
                   {/* KPIs */}
                   <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                    <div className="kpi-card-red rounded-xl border-2 border-red-600 bg-red-50 px-5 py-4">
+                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4">
                       <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-red-800 mb-0.5">Cartera Morosa Total</p>
                       <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase mb-2">Deuda acumulada con mora</p>
                       <p className="kpi-val kpi-val-red text-3xl font-black tabular-nums text-red-900">{fmt(datosReporte.summary.totalEnMora)}</p>
                     </div>
-                    <div className="kpi-card-red rounded-xl border-2 border-red-600 bg-red-50 px-5 py-4 flex flex-col justify-between">
+                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4 flex flex-col justify-between">
                       <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-red-800 mb-0.5">Unidades en Mora</p>
                       <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase mb-2">Apartamentos con saldo pendiente</p>
                       <p className="kpi-val kpi-val-red text-3xl font-black tabular-nums text-red-900">{datosReporte.summary.unidadesEnMora}</p>
@@ -881,11 +881,11 @@ export default function Reportes() {
                 return (
                   <section className="space-y-6">
                     <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                      <div className="kpi-card rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                      <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
                         <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Total Residentes</p>
                         <p className="kpi-val text-3xl font-black tabular-nums text-slate-900">{datosReporte.residentes.length}</p>
                       </div>
-                      <div className="kpi-card rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                      <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
                         <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Torres</p>
                         <p className="kpi-val text-3xl font-black text-slate-900">5 · 6 · 7 · 8</p>
                       </div>
@@ -907,7 +907,7 @@ export default function Reportes() {
                   return (
                     <div className="space-y-3">
                       {/* Header del tipo de vehículo */}
-                      <div className={`flex items-center justify-between px-4 py-2.5 rounded-xl border-2 ${color}`}>
+                      <div className={`flex items-center justify-between px-4 py-2.5 rounded-lg border-2 ${color}`}>
                         <h3 className="veh-title text-[11px] font-black uppercase tracking-widest text-slate-900">{titulo}</h3>
                         <span className={`text-[11px] font-black tabular-nums text-slate-900`}>{num} unidad{num !== 1 ? 'es' : ''}</span>
                       </div>
@@ -945,15 +945,15 @@ export default function Reportes() {
                   <section className="space-y-8">
                     {/* KPIs resumen */}
                     <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="kpi-card rounded-xl border-2 border-blue-300 bg-blue-50 px-5 py-4">
+                      <div className="kpi-card rounded-lg border-2 border-blue-300 bg-blue-50 px-5 py-4">
                         <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-blue-800 mb-1">Carros</p>
                         <p className="kpi-val text-3xl font-black tabular-nums text-blue-900">{datosReporte.totalCarros}</p>
                       </div>
-                      <div className="kpi-card rounded-xl border-2 border-amber-400 bg-amber-50 px-5 py-4">
+                      <div className="kpi-card rounded-lg border-2 border-amber-400 bg-amber-50 px-5 py-4">
                         <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-amber-900 mb-1">Motos</p>
                         <p className="kpi-val text-3xl font-black tabular-nums text-amber-900">{datosReporte.totalMotos}</p>
                       </div>
-                      <div className="kpi-card rounded-xl border-2 border-green-500 bg-green-50 px-5 py-4">
+                      <div className="kpi-card rounded-lg border-2 border-green-500 bg-green-50 px-5 py-4">
                         <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-green-900 mb-1">Bicicletas</p>
                         <p className="kpi-val text-3xl font-black tabular-nums text-green-900">{datosReporte.totalBicis}</p>
                       </div>
