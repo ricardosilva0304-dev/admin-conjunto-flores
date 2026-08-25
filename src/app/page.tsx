@@ -308,21 +308,21 @@ export default function App() {
               </button>
 
               <div
-                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-lg items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: "rgba(255,255,255,0.1)", color: config.colorAcento }}
+                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-md items-center justify-center flex-shrink-0 border"
+                style={{ backgroundColor: hexToRgba(config.colorAcento, 0.12), borderColor: hexToRgba(config.colorAcento, 0.2), color: config.colorAcento }}
               >
                 {currentMeta.icon}
               </div>
 
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] font-black text-white/30 uppercase tracking-[0.2em] leading-none mb-0.5 hidden sm:block">
+                <span className="text-[9px] font-semibold text-white/35 uppercase tracking-[0.18em] leading-none mb-0.5 hidden sm:block">
                   Plataforma de Gestión
                 </span>
-                <h1 className="font-black tracking-tight leading-none text-white truncate text-base sm:text-lg">
+                <h1 className="font-bold tracking-tight leading-none text-white truncate text-base sm:text-lg flex items-center">
                   <span className="sm:hidden">{currentMeta.labelShort}</span>
                   <span className="hidden sm:inline">{currentMeta.label}</span>
                   <span
-                    className="inline-block w-1.5 h-1.5 rounded-full animate-pulse ml-2 align-middle"
+                    className="inline-block w-1.5 h-1.5 rounded-full ml-2"
                     style={{ backgroundColor: config.colorAcento }}
                   />
                 </h1>
@@ -337,32 +337,32 @@ export default function App() {
 
               {/* Hora */}
               <div className="flex items-baseline gap-0.5">
-                <span className="font-black tabular-nums tracking-tighter text-lg md:text-2xl text-white">
+                <span className="font-bold tabular-nums tracking-tight text-base md:text-xl text-white">
                   {currentTime.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })}
                 </span>
-                <span className="text-[10px] md:text-xs font-bold tabular-nums ml-0.5" style={{ color: config.colorAcento }}>
+                <span className="text-[10px] md:text-xs font-semibold tabular-nums ml-0.5" style={{ color: hexToRgba(config.colorAcento, 0.85) }}>
                   {currentTime.getSeconds().toString().padStart(2, '0')}
                 </span>
               </div>
 
               {/* Fecha — bloque tipo hoja de calendario de escritorio */}
               <div className="hidden sm:flex items-center gap-2 pl-3 md:pl-4 border-l border-white/10">
-                <div className="flex flex-col items-center rounded-lg overflow-hidden border border-white/10 shadow-sm leading-none shrink-0">
+                <div className="flex flex-col items-center rounded-md overflow-hidden border shadow-sm leading-none shrink-0" style={{ borderColor: hexToRgba(config.colorAcento, 0.25) }}>
                   <div
-                    className="w-9 text-center text-[7px] font-black uppercase py-0.5 tracking-wider"
-                    style={{ backgroundColor: config.colorAcento, color: "#000" }}
+                    className="w-9 text-center text-[7px] font-bold uppercase py-0.5 tracking-wider"
+                    style={{ backgroundColor: hexToRgba(config.colorAcento, 0.18), color: config.colorAcento }}
                   >
                     {currentTime.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
                   </div>
-                  <div className="w-9 text-center text-[13px] font-black text-white py-1 bg-white/5">
+                  <div className="w-9 text-center text-[13px] font-bold text-white py-1 bg-white/5">
                     {currentTime.getDate().toString().padStart(2, '0')}
                   </div>
                 </div>
                 <div className="flex flex-col leading-none">
-                  <span className="text-[10px] font-black text-white uppercase tracking-wide">
+                  <span className="text-[10px] font-semibold text-white/85 uppercase tracking-wide">
                     {currentTime.toLocaleDateString('es-CO', { weekday: 'long' })}
                   </span>
-                  <span className="text-[9px] font-bold text-white/35 uppercase tracking-wide mt-1">
+                  <span className="text-[9px] font-medium text-white/35 uppercase tracking-wide mt-1">
                     {currentTime.getFullYear()}
                   </span>
                 </div>
