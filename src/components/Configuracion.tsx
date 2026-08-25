@@ -6,11 +6,12 @@ import {
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
   Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
   LogOut, Mail, AlertTriangle, Wallet, Download, Database, RotateCcw,
-  ShieldAlert, FileCheck2, CalendarClock,
+  ShieldAlert, FileCheck2, CalendarClock, AppWindow,
 } from "lucide-react";
 import {
   LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
 } from "@/lib/useConfigGlobal";
+import { FAVICON_ICONS, FAVICON_ICON_DEFAULT, FAVICON_LOGO_ID, colorGlifoParaFondo } from "@/lib/faviconIcons";
 import { hexToRgba, formatearUnidad, mesColStr } from "@/lib/utils";
 
 // Paleta ampliada de colores para el acento de la plataforma,
@@ -125,6 +126,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [colorAcento, setColorAcento] = useState<string>(COLOR_ACENTO_DEFAULT);
   const [guardandoColor, setGuardandoColor] = useState(false);
 
+  // ── Apariencia (ícono del panel / favicon) ──
+  const [iconoFavicon, setIconoFavicon] = useState<string>(FAVICON_ICON_DEFAULT);
+  const [guardandoIcono, setGuardandoIcono] = useState(false);
+
   // ── Formato de unidad (Torre - Apto  vs  TorreApto) ──
   const [formatoUnidad, setFormatoUnidad] = useState<FormatoUnidad>("guion");
 
@@ -196,6 +201,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         });
         setLogoUrl(gData.logo_url || LOGO_GENERICO);
         setColorAcento(gData.color_acento || COLOR_ACENTO_DEFAULT);
+        setIconoFavicon(gData.icono_favicon || FAVICON_ICON_DEFAULT);
         setFormatoUnidad(gData.formato_unidad === "junto" ? "junto" : "guion");
         setTorres(
           gData.estructura_torres && Object.keys(gData.estructura_torres).length > 0
@@ -304,6 +310,27 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       alert("No se pudo guardar el color: " + e.message);
     } finally {
       setGuardandoColor(false);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // APARIENCIA — ícono del panel (favicon)
+  // ══════════════════════════════════════════════════════════════════
+  async function actualizarIconoFavicon(id: string) {
+    setIconoFavicon(id);
+    // Refleja el cambio al instante en esta misma pestaña (FaviconManager
+    // escucha este mismo config); las demás pestañas/usuarios lo reciben
+    // vía Supabase Realtime en cuanto se guarda abajo.
+    onConfigChange?.({ iconoFavicon: id });
+    if (role === 'contador') return;
+    setGuardandoIcono(true);
+    try {
+      const { error } = await supabase.from("configuracion_global").update({ icono_favicon: id }).eq("id", 1);
+      if (error) throw error;
+    } catch (e: any) {
+      alert("No se pudo guardar el ícono del panel: " + e.message);
+    } finally {
+      setGuardandoIcono(false);
     }
   }
 
@@ -1188,6 +1215,72 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <Building2 size={13} /> Ingresos
                   </div>
                 </div>
+              </div>
+
+              {/* ── Ícono del panel (favicon) ───────────────────────── */}
+              <div className="border-t border-slate-100 p-4 sm:p-6 space-y-3">
+                <div className="flex items-center gap-2">
+                  <AppWindow size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>
+                    Ícono del panel (favicon)
+                  </span>
+                  {guardandoIcono && <Loader2 size={12} className="animate-spin text-slate-400" />}
+                </div>
+                <p className="text-slate-500 text-xs leading-relaxed">
+                  Es el ícono que se ve en la pestaña del navegador (y en el acceso directo si alguien lo agrega
+                  a la pantalla de inicio del celular). Se colorea automáticamente con el color de acento de
+                  arriba, y el cambio se aplica de inmediato a todos los que tengan el panel abierto.
+                </p>
+
+                <div className="grid grid-cols-4 min-[380px]:grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-2 sm:gap-2.5">
+                  {FAVICON_ICONS.map((def) => {
+                    const activo = iconoFavicon === def.id;
+                    const glifo = colorGlifoParaFondo(colorAcento);
+                    return (
+                      <button
+                        key={def.id} type="button" disabled={role === 'contador'}
+                        onClick={() => actualizarIconoFavicon(def.id)}
+                        title={def.label}
+                        className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center"
+                        style={{
+                          backgroundColor: colorAcento,
+                          boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke={glifo} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                          {def.paths.map((d, i) => <path key={i} d={d} />)}
+                          {(def.circles || []).map((c, i) => <circle key={i} cx={c.cx} cy={c.cy} r={c.r} />)}
+                        </svg>
+                        {activo && (
+                          <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
+                            <CheckCircle2 size={13} style={{ color: colorAcento }} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  {/* Opción especial: usar el logo del conjunto tal cual */}
+                  <button
+                    type="button" disabled={role === 'contador'}
+                    onClick={() => actualizarIconoFavicon(FAVICON_LOGO_ID)}
+                    title="Usar el logo del conjunto"
+                    className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center bg-slate-100 overflow-hidden"
+                    style={{
+                      boxShadow: iconoFavicon === FAVICON_LOGO_ID ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
+                    }}
+                  >
+                    <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-1.5" />
+                    {iconoFavicon === FAVICON_LOGO_ID && (
+                      <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
+                        <CheckCircle2 size={13} style={{ color: colorAcento }} />
+                      </span>
+                    )}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  La última opción (con el logo) usa tal cual la imagen que subiste arriba en "Datos del Conjunto" — sin recolorear.
+                </p>
               </div>
             </section>
           )}

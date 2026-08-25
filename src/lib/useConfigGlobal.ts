@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { FAVICON_ICON_DEFAULT } from "@/lib/faviconIcons";
 
 export const LOGO_GENERICO = "/logo-generico.svg";
 
@@ -53,6 +54,9 @@ export interface ConfigGlobal {
   cobroInteresesActivo: boolean;
   estructuraTorres: Record<string, string[]>;
   colorAcento: string;
+  /** Ícono del panel mostrado en la pestaña del navegador (favicon).
+   *  Ver src/lib/faviconIcons.ts para las opciones disponibles. */
+  iconoFavicon: string;
   formatoUnidad: FormatoUnidad;
   estiloReciboCaja: EstiloRecibo;
   estiloComprobanteEgreso: EstiloComprobante;
@@ -71,6 +75,7 @@ const DEFAULTS: ConfigGlobal = {
   cobroInteresesActivo: false,
   estructuraTorres: ESTRUCTURA_TORRES_DEFAULT,
   colorAcento: COLOR_ACENTO_DEFAULT,
+  iconoFavicon: FAVICON_ICON_DEFAULT,
   formatoUnidad: "guion",
   estiloReciboCaja: ESTILO_RECIBO_DEFAULT,
   estiloComprobanteEgreso: ESTILO_COMPROBANTE_DEFAULT,
@@ -102,6 +107,7 @@ export function useConfigGlobal() {
         estructuraTorres: (data.estructura_torres && Object.keys(data.estructura_torres).length > 0)
           ? data.estructura_torres : ESTRUCTURA_TORRES_DEFAULT,
         colorAcento: data.color_acento || COLOR_ACENTO_DEFAULT,
+        iconoFavicon: data.icono_favicon || FAVICON_ICON_DEFAULT,
         formatoUnidad: (data.formato_unidad === "junto" ? "junto" : "guion"),
         estiloReciboCaja: ESTILOS_VALIDOS.includes(data.estilo_recibo_caja) ? data.estilo_recibo_caja : ESTILO_RECIBO_DEFAULT,
         estiloComprobanteEgreso: ESTILOS_VALIDOS.includes(data.estilo_comprobante_egreso) ? data.estilo_comprobante_egreso : ESTILO_COMPROBANTE_DEFAULT,
