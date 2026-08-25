@@ -8,7 +8,8 @@ import {
   Loader2, X, Receipt,
   Trash, ListPlus,
   ChevronDown, ChevronUp, TrendingDown, Filter, RotateCcw,
-  Copy, AlertCircle, Wallet, Landmark
+  Copy, AlertCircle, Wallet, Landmark,
+  Pencil, Tag, ArrowUpDown, DollarSign, SlidersHorizontal, StickyNote
 } from "lucide-react";
 import ComprobanteEgreso from "./ComprobanteEgreso";
 
@@ -17,6 +18,19 @@ const MESES: Record<string, string> = {
   "05": "Mayo", "06": "Junio", "07": "Julio", "08": "Agosto",
   "09": "Septiembre", "10": "Octubre", "11": "Noviembre", "12": "Diciembre"
 };
+
+const CATEGORIAS_GASTO = [
+  "Administración y nómina",
+  "Servicios públicos",
+  "Mantenimiento y reparaciones",
+  "Aseo y jardinería",
+  "Vigilancia y seguridad",
+  "Seguros",
+  "Insumos y suministros",
+  "Honorarios profesionales",
+  "Impuestos y tasas",
+  "Otros",
+];
 
 // Convierte el texto plano "CONCEPTO|$VALOR||CONCEPTO2|$VALOR2" guardado en
 // egresos.concepto en una lista de {nombre, valor} para el desglose de la tarjeta.
@@ -47,16 +61,24 @@ export default function Egresos({ role }: { role?: string }) {
   const [showForm, setShowForm] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [filtroMes, setFiltroMes] = useState("");
+  const [filtroMetodo, setFiltroMetodo] = useState<"TODOS" | "Efectivo" | "Transferencia">("TODOS");
+  const [filtroCategoria, setFiltroCategoria] = useState("TODAS");
+  const [montoMin, setMontoMin] = useState("");
+  const [montoMax, setMontoMax] = useState("");
+  const [ordenarPor, setOrdenarPor] = useState<"fecha_desc" | "fecha_asc" | "monto_desc" | "monto_asc">("fecha_desc");
   const [egreSeleccionado, setEgreSeleccionado] = useState<any>(null);
   const [procesando, setProcesando] = useState(false);
   const [mesesAbiertos, setMesesAbiertos] = useState<Record<string, boolean>>({});
+  const [editandoId, setEditandoId] = useState<number | null>(null);
 
   const [items, setItems] = useState([{ concepto: "", valor: "" }]);
   const [form, setForm] = useState<any>({
     recibo_n: "", pagado_a: "",
     fecha: fechaColStr(),
     metodo_pago: "Efectivo",
-    referencia: ""
+    referencia: "",
+    categoria: "",
+    notas: "",
   });
 
   // Validación en línea del formulario — reemplaza los alert() por señales
@@ -102,6 +124,13 @@ export default function Egresos({ role }: { role?: string }) {
     return Array.from(set).sort();
   }, [egresos]);
 
+  // Categorías realmente usadas en los egresos ya guardados (solo aplica si la
+  // tabla ya tiene la columna 'categoria'; si no, esta lista queda vacía y el
+  // filtro de categoría simplemente no se muestra).
+  const categoriasDisponibles = useMemo(() => {
+    return Array.from(new Set(egresos.map(e => e.categoria).filter(Boolean))).sort();
+  }, [egresos]);
+
   const agregarItem = () => setItems([...items, { concepto: "", valor: "" }]);
   const duplicarItem = (index: number) => {
     const copia = { ...items[index] };
@@ -128,14 +157,59 @@ export default function Egresos({ role }: { role?: string }) {
 
   function resetForm() {
     setItems([{ concepto: "", valor: "" }]);
-    setForm({ recibo_n: "", pagado_a: "", fecha: fechaColStr(), metodo_pago: "Efectivo", referencia: "" });
+    setForm({ recibo_n: "", pagado_a: "", fecha: fechaColStr(), metodo_pago: "Efectivo", referencia: "", categoria: "", notas: "" });
     setErroresForm({});
+    setEditandoId(null);
     setShowForm(false);
+  }
+
+  // Precarga el formulario con los datos de un egreso existente para editarlo.
+  function iniciarEdicion(e: any) {
+    if (role === 'contador') return alert("No tienes permiso para editar egresos.");
+    const parsed = parsearConceptosEgreso(e.concepto);
+    setItems(parsed.length > 0 ? parsed.map(p => ({ concepto: p.nombre, valor: String(p.valor) })) : [{ concepto: "", valor: "" }]);
+    setForm({
+      recibo_n: e.recibo_n || "",
+      pagado_a: e.pagado_a || "",
+      fecha: e.fecha || fechaColStr(),
+      metodo_pago: e.metodo_pago || "Efectivo",
+      referencia: e.referencia || "",
+      categoria: e.categoria || "",
+      notas: e.notas || "",
+    });
+    setErroresForm({});
+    setEditandoId(e.id);
+    setShowForm(true);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Guarda (crea o actualiza) un egreso. Si la tabla todavía no tiene las
+  // columnas opcionales 'categoria' / 'notas', reintenta sin ese campo en vez
+  // de romper el guardado — así el formulario funciona ya mismo, y si más
+  // adelante agregan esas columnas en Supabase, empiezan a guardarse solas.
+  async function guardarEnBD(payload: Record<string, any>, idAEditar: number | null) {
+    let payloadActual = { ...payload };
+    const ejecutar = (p: Record<string, any>) =>
+      idAEditar
+        ? supabase.from("egresos").update(p).eq("id", idAEditar).select().single()
+        : supabase.from("egresos").insert([p]).select().single();
+
+    let resultado = await ejecutar(payloadActual);
+    while (resultado.error && /column .*does not exist/i.test(resultado.error.message || "")) {
+      const match = resultado.error.message.match(/column\s+"?([a-zA-Z_][a-zA-Z0-9_]*)"?/i);
+      const columnaFaltante = match?.[1];
+      if (!columnaFaltante || !(columnaFaltante in payloadActual)) break;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { [columnaFaltante]: _omitida, ...resto } = payloadActual;
+      payloadActual = resto;
+      resultado = await ejecutar(payloadActual);
+    }
+    return resultado;
   }
 
   async function guardarEgreso(e: React.FormEvent) {
     e.preventDefault();
-    if (role === 'contador') return alert("No tienes permiso para registrar egresos.");
+    if (role === 'contador') return alert(`No tienes permiso para ${editandoId ? "editar" : "registrar"} egresos.`);
 
     const proveedorInvalido = !form.pagado_a.trim();
     const itemsInvalidos = items.map(i => !i.concepto.trim() || !(Number(i.valor) > 0));
@@ -147,43 +221,73 @@ export default function Egresos({ role }: { role?: string }) {
 
     setProcesando(true);
     const conceptoFinal = items.map(i => `${i.concepto.toUpperCase()}|$${Number(i.valor).toLocaleString('es-CO')}`).join("||");
-    const nuevoEgresoObj = {
+    const nuevoEgresoObj: Record<string, any> = {
       recibo_n: form.recibo_n, concepto: conceptoFinal,
       pagado_a: form.pagado_a.toUpperCase(), monto: totalGasto,
       fecha: form.fecha, metodo_pago: form.metodo_pago,
-      referencia: form.referencia || null
+      referencia: form.referencia || null,
     };
-    const { data, error } = await supabase.from("egresos").insert([nuevoEgresoObj]).select().single();
+    if (form.categoria) nuevoEgresoObj.categoria = form.categoria;
+    if (form.notas && form.notas.trim()) nuevoEgresoObj.notas = form.notas.trim();
+
+    const { data, error } = await guardarEnBD(nuevoEgresoObj, editandoId);
     if (!error && data) {
       resetForm();
       await cargarEgresos();
-      setEgreSeleccionado(data);
+      setEgreSeleccionado(data); // abre el comprobante ya actualizado con los datos editados
     } else { alert(error?.message || "Error al guardar"); }
     setProcesando(false);
   }
 
   const egresosFiltrados = egresos.filter(e => {
     const term = busqueda.toLowerCase();
-    return (e.concepto.toLowerCase().includes(term) || e.pagado_a.toLowerCase().includes(term))
-      && (!filtroMes || e.fecha.startsWith(filtroMes));
+    const coincideTexto = e.concepto.toLowerCase().includes(term) || e.pagado_a.toLowerCase().includes(term);
+    const coincideMes = !filtroMes || e.fecha.startsWith(filtroMes);
+    const coincideMetodo = filtroMetodo === "TODOS" || e.metodo_pago === filtroMetodo;
+    const coincideCategoria = filtroCategoria === "TODAS" || e.categoria === filtroCategoria;
+    const coincideMin = !montoMin || Number(e.monto) >= Number(montoMin);
+    const coincideMax = !montoMax || Number(e.monto) <= Number(montoMax);
+    return coincideTexto && coincideMes && coincideMetodo && coincideCategoria && coincideMin && coincideMax;
   });
+
+  const egresosOrdenados = useMemo(() => {
+    const arr = [...egresosFiltrados];
+    arr.sort((a, b) => {
+      if (ordenarPor === "monto_desc") return Number(b.monto) - Number(a.monto);
+      if (ordenarPor === "monto_asc") return Number(a.monto) - Number(b.monto);
+      if (ordenarPor === "fecha_asc") return String(a.fecha).localeCompare(String(b.fecha)) || Number(a.recibo_n || 0) - Number(b.recibo_n || 0);
+      return String(b.fecha).localeCompare(String(a.fecha)) || Number(b.recibo_n || 0) - Number(a.recibo_n || 0);
+    });
+    return arr;
+  }, [egresosFiltrados, ordenarPor]);
 
   const grupoPorMes = useMemo(() => {
     const grupos: Record<string, { egresos: any[]; total: number }> = {};
-    egresosFiltrados.forEach(e => {
+    egresosOrdenados.forEach(e => {
       const clave = e.fecha?.substring(0, 7) || "0000-00";
       if (!grupos[clave]) grupos[clave] = { egresos: [], total: 0 };
       grupos[clave].egresos.push(e);
       grupos[clave].total += Number(e.monto);
     });
     return grupos;
-  }, [egresosFiltrados]);
+  }, [egresosOrdenados]);
+
+  // Los meses siempre se muestran en orden cronológico descendente,
+  // independiente del criterio de orden elegido para los egresos dentro de cada mes.
+  const gruposOrdenados = useMemo(
+    () => Object.entries(grupoPorMes).sort((a, b) => b[0].localeCompare(a[0])),
+    [grupoPorMes]
+  );
 
   const toggleMes = (clave: string) =>
     setMesesAbiertos(prev => ({ ...prev, [clave]: !prev[clave] }));
 
-  const limpiarFiltros = () => { setBusqueda(""); setFiltroMes(""); };
-  const hayFiltros = busqueda !== "" || filtroMes !== "";
+  const limpiarFiltros = () => {
+    setBusqueda(""); setFiltroMes(""); setFiltroMetodo("TODOS");
+    setFiltroCategoria("TODAS"); setMontoMin(""); setMontoMax(""); setOrdenarPor("fecha_desc");
+  };
+  const hayFiltros = busqueda !== "" || filtroMes !== "" || filtroMetodo !== "TODOS" ||
+    filtroCategoria !== "TODAS" || montoMin !== "" || montoMax !== "" || ordenarPor !== "fecha_desc";
 
   const hayErrores = erroresForm.pagado_a || erroresForm.items?.some(Boolean);
 
@@ -211,13 +315,15 @@ export default function Egresos({ role }: { role?: string }) {
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.3) }}>
-                <Receipt size={17} style={{ color: acento }} />
+                {editandoId ? <Pencil size={16} style={{ color: acento }} /> : <Receipt size={17} style={{ color: acento }} />}
               </div>
               <div className="min-w-0">
                 <h3 className="text-slate-900 font-black text-sm sm:text-base uppercase tracking-tight leading-none truncate">
-                  Registrar Nuevo Gasto
+                  {editandoId ? `Editar Egreso Nº ${form.recibo_n}` : "Registrar Nuevo Gasto"}
                 </h3>
-                <p className="text-slate-500 text-[10px] sm:text-[11px] font-semibold mt-1.5">Completa los datos del egreso</p>
+                <p className="text-slate-500 text-[10px] sm:text-[11px] font-semibold mt-1.5">
+                  {editandoId ? "Los cambios se reflejarán en el comprobante" : "Completa los datos del egreso"}
+                </p>
               </div>
             </div>
             <button onClick={resetForm} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-all flex-shrink-0">
@@ -294,6 +400,37 @@ export default function Egresos({ role }: { role?: string }) {
                     onChange={(e) => setForm({ ...form, referencia: e.target.value })}
                   />
                 )}
+              </div>
+            </div>
+
+            {/* Información adicional — categoría y notas (uso interno / contable) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 sm:p-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-lg">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                  <Tag size={11} /> Categoría del Gasto <span className="font-semibold normal-case text-slate-400">(opcional)</span>
+                </label>
+                <div className="relative">
+                  <select
+                    value={form.categoria}
+                    onChange={(e) => setForm({ ...form, categoria: e.target.value })}
+                    className="w-full appearance-none bg-white border border-slate-200 pl-3 pr-8 py-2.5 rounded-lg outline-none font-bold text-slate-700 text-sm focus:border-[var(--accent)] transition-all cursor-pointer"
+                  >
+                    <option value="">Sin categorizar</option>
+                    {CATEGORIAS_GASTO.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                  <StickyNote size={11} /> Notas / Observaciones <span className="font-semibold normal-case text-slate-400">(opcional)</span>
+                </label>
+                <input
+                  className="w-full bg-white border border-slate-200 px-3 py-2.5 rounded-lg outline-none font-semibold text-slate-700 text-sm focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:font-normal"
+                  placeholder="Ej: corresponde a la cuota 2 de 3..."
+                  value={form.notas}
+                  onChange={(e) => setForm({ ...form, notas: e.target.value })}
+                />
               </div>
             </div>
 
@@ -379,7 +516,7 @@ export default function Egresos({ role }: { role?: string }) {
                 className="flex-1 sm:flex-none text-slate-900 px-6 py-3 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
-                {procesando ? <Loader2 className="animate-spin" size={15} /> : "Procesar"}
+                {procesando ? <Loader2 className="animate-spin" size={15} /> : (editandoId ? "Guardar Cambios" : "Procesar")}
               </button>
               <button
                 type="button"
@@ -393,10 +530,10 @@ export default function Egresos({ role }: { role?: string }) {
         </div>
       ) : (
         /* ── BARRA DE CONTROLES (cuando formulario está oculto) ── */
-        <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
+        <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm overflow-hidden">
           <div className="p-4 xs:p-5 sm:p-6">
             {/* Encabezado */}
-            <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
+            <div className="flex items-center justify-between gap-3 mb-5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
                   style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
@@ -407,18 +544,9 @@ export default function Egresos({ role }: { role?: string }) {
                   <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Gastos y proveedores de la propiedad horizontal</p>
                 </div>
               </div>
-              {hayFiltros && (
-                <button
-                  onClick={limpiarFiltros}
-                  className="hidden sm:flex items-center gap-1.5 border px-3 py-1.5 rounded-lg flex-shrink-0 text-[10px] font-black text-slate-300 hover:text-rose-400 uppercase tracking-widest transition-all"
-                  style={{ backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)" }}
-                >
-                  <RotateCcw size={11} /> Limpiar
-                </button>
-              )}
             </div>
 
-            {/* Fila superior: búsqueda + botón */}
+            {/* Búsqueda + botón registrar */}
             <div className="flex gap-2 items-center">
               <div className="relative flex-1 group">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-[var(--accent)] transition-colors" size={15} />
@@ -439,33 +567,130 @@ export default function Egresos({ role }: { role?: string }) {
                 <span className="hidden sm:inline">Registrar Gasto</span>
               </button>
             </div>
+          </div>
 
-            {/* Fila inferior: filtro mes + limpiar (móvil) */}
-            <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center mt-2.5 sm:mt-3">
-              <div className="flex items-center gap-2 flex-1 w-full sm:w-auto">
-                <Filter size={12} className="text-slate-500 flex-shrink-0" />
-                <input
-                  type="month"
-                  value={filtroMes}
-                  className="flex-1 sm:w-44 bg-white/5 border border-white/10 px-3 py-2 rounded-lg font-semibold text-white text-sm outline-none focus:bg-white/10 focus:border-[var(--accent)] transition-all [color-scheme:dark]"
-                  onChange={(e) => setFiltroMes(e.target.value)}
-                />
-                {hayFiltros && (
+          {/* ── FILTROS — tema claro, color de acento ─────────────────── */}
+          <div className="bg-white p-4 xs:p-5 sm:p-6 border-t border-slate-800 space-y-4">
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
+                <SlidersHorizontal size={12} style={{ color: acento }} /> Filtros
+              </span>
+              {hayFiltros && (
+                <button
+                  onClick={limpiarFiltros}
+                  className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border transition-all active:scale-95 hover:opacity-80"
+                  style={{ color: acento, borderColor: hexToRgba(acento, 0.35), backgroundColor: hexToRgba(acento, 0.08) }}
+                >
+                  <RotateCcw size={11} /> Limpiar
+                </button>
+              )}
+            </div>
+
+            {/* Método de pago — chips */}
+            <div>
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Método de pago</p>
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-1 bg-slate-50 rounded-lg p-1.5 sm:p-1 border border-slate-200">
+                {([
+                  { key: "TODOS", label: "Todos" },
+                  { key: "Efectivo", label: "Efectivo" },
+                  { key: "Transferencia", label: "Transferencia" },
+                ] as const).map(({ key, label }) => (
                   <button
-                    onClick={limpiarFiltros}
-                    className="sm:hidden flex items-center gap-1 px-3 py-2 text-[10px] font-black text-slate-300 hover:text-rose-400 bg-white/5 hover:bg-rose-500/10 rounded-lg transition-all uppercase tracking-wider border border-white/10"
+                    key={key}
+                    onClick={() => setFiltroMetodo(key)}
+                    className="py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight"
+                    style={filtroMetodo === key ? { backgroundColor: acento, color: '#fff' } : { color: '#64748b' }}
                   >
-                    <RotateCcw size={11} /> Limpiar
+                    {label}
                   </button>
-                )}
+                ))}
               </div>
             </div>
+
+            {/* Más filtros — mes, categoría, orden, rango de valor */}
+            <div>
+              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Más filtros</p>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+
+                {/* Mes */}
+                <div className="relative">
+                  <Filter className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+                  <input
+                    type="month"
+                    value={filtroMes}
+                    className="w-full bg-slate-50 border border-slate-200 pl-8 pr-3 py-2.5 rounded-lg font-bold text-slate-700 text-[11px] sm:text-xs outline-none focus:bg-white focus:border-[var(--accent)] transition-all"
+                    onChange={(e) => setFiltroMes(e.target.value)}
+                  />
+                </div>
+
+                {/* Categoría — solo aparece si ya hay egresos categorizados */}
+                {categoriasDisponibles.length > 0 && (
+                  <div className="relative">
+                    <select
+                      value={filtroCategoria}
+                      onChange={(e) => setFiltroCategoria(e.target.value)}
+                      className="w-full appearance-none bg-slate-50 border border-slate-200 pl-8 pr-7 py-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+                    >
+                      <option value="TODAS">Todas las categorías</option>
+                      {categoriasDisponibles.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <Tag className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+                  </div>
+                )}
+
+                {/* Ordenar por */}
+                <div className="relative">
+                  <select
+                    value={ordenarPor}
+                    onChange={(e) => setOrdenarPor(e.target.value as any)}
+                    className="w-full appearance-none bg-slate-50 border border-slate-200 pl-8 pr-7 py-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+                  >
+                    <option value="fecha_desc">Más reciente</option>
+                    <option value="fecha_asc">Más antiguo</option>
+                    <option value="monto_desc">Mayor valor</option>
+                    <option value="monto_asc">Menor valor</option>
+                  </select>
+                  <ArrowUpDown className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+                </div>
+
+                {/* Rango de valor */}
+                <div className="grid grid-cols-2 gap-2 col-span-2 lg:col-span-1">
+                  <div className="relative">
+                    <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+                    <input
+                      type="number" inputMode="numeric" placeholder="Mínimo"
+                      value={montoMin}
+                      onChange={(e) => setMontoMin(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all placeholder:text-slate-400 placeholder:font-normal"
+                    />
+                  </div>
+                  <div className="relative">
+                    <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
+                    <input
+                      type="number" inputMode="numeric" placeholder="Máximo"
+                      value={montoMax}
+                      onChange={(e) => setMontoMax(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all placeholder:text-slate-400 placeholder:font-normal"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {hayFiltros && (
+              <p className="text-[11px] text-slate-500 font-semibold px-0.5 pt-1 border-t border-slate-100">
+                {egresosFiltrados.length} resultado{egresosFiltrados.length !== 1 ? "s" : ""}
+              </p>
+            )}
           </div>
         </section>
       )}
 
       {/* ── LISTADO AGRUPADO POR MES ──────────────────────────────────── */}
-      {Object.keys(grupoPorMes).length === 0 ? (
+      {gruposOrdenados.length === 0 ? (
         <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-lg bg-slate-50">
           <Receipt className="mx-auto text-slate-300 mb-3" size={36} />
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
@@ -474,7 +699,7 @@ export default function Egresos({ role }: { role?: string }) {
         </div>
       ) : (
         <div className="space-y-4">
-          {Object.entries(grupoPorMes).map(([clave, grupo]) => {
+          {gruposOrdenados.map(([clave, grupo]) => {
             const [anio, mesNum] = clave.split("-");
             const mesLabel = `${MESES[mesNum] || mesNum} ${anio}`;
             const abierto = mesesAbiertos[clave] ?? false;
@@ -519,7 +744,7 @@ export default function Egresos({ role }: { role?: string }) {
                       return (
                         <div
                           key={e.id}
-                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors grid grid-cols-1 sm:grid-cols-[100px_180px_minmax(0,1fr)_120px]"
+                          className="bg-white rounded-lg border border-slate-200 overflow-hidden transition-colors grid grid-cols-1 sm:grid-cols-[100px_180px_minmax(0,1fr)_140px]"
                           onMouseEnter={ev => (ev.currentTarget.style.backgroundColor = hexToRgba(acento, 0.03))}
                           onMouseLeave={ev => (ev.currentTarget.style.backgroundColor = "")}
                         >
@@ -532,9 +757,20 @@ export default function Egresos({ role }: { role?: string }) {
                           {/* Proveedor + método */}
                           <div className="min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
                             <span className="min-w-0 max-w-full text-[11.5px] font-black text-slate-900 uppercase truncate">{e.pagado_a}</span>
-                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
-                              {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
-                            </span>
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
+                                {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
+                              </span>
+                              {e.categoria && (
+                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wide flex items-center gap-1 shrink-0"
+                                  style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                                  <Tag size={9} /> {e.categoria}
+                                </span>
+                              )}
+                              {e.notas && (
+                                <span title={e.notas} className="text-slate-300 shrink-0"><StickyNote size={11} /></span>
+                              )}
+                            </div>
                           </div>
 
                           {/* Conceptos — lista minimalista en una sola columna, mismo color para nombre y valor */}
@@ -557,6 +793,13 @@ export default function Egresos({ role }: { role?: string }) {
                               -${Number(e.monto).toLocaleString('es-CO')}
                             </span>
                             <div className="flex gap-1">
+                              <button
+                                onClick={() => iniciarEdicion(e)}
+                                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
+                                title="Editar"
+                              >
+                                <Pencil size={13} />
+                              </button>
                               <button
                                 onClick={() => setEgreSeleccionado(e)}
                                 className="p-1.5 text-slate-400 rounded-lg transition-all hover:text-white"
