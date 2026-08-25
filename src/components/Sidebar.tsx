@@ -126,7 +126,7 @@ export default function Sidebar({
             }}
           >
             <LogOut size={16} />
-            <span className="text-[13px] font-medium">Cerrar sesión</span>
+            <span className="text-[13px] font-medium">Cerrar Sesión</span>
           </button>
         </div>
 

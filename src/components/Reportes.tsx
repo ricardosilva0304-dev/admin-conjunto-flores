@@ -1,9 +1,9 @@
 "use client";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, Search, X, Users, Car, CalendarClock, RotateCcw } from "lucide-react";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock } from "lucide-react";
 import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
 import jsPDF from "jspdf";
 
@@ -193,22 +193,8 @@ export default function Reportes() {
 
   // ── Selector de reporte personalizado (reemplaza el <select> nativo) ──
   const [selectorAbierto, setSelectorAbierto] = useState(false);
-  const [busquedaReporte, setBusquedaReporte] = useState("");
   const [indiceActivo, setIndiceActivo] = useState(0);
   const selectorRef = useRef<HTMLDivElement>(null);
-  const buscadorInputRef = useRef<HTMLInputElement>(null);
-
-  const reportesFiltrados = useMemo(() => {
-    const q = busquedaReporte.trim().toLowerCase();
-    if (!q) return REPORTES;
-    return REPORTES.filter((r) => r.label.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.categoria.toLowerCase().includes(q));
-  }, [busquedaReporte]);
-
-  const categoriasFiltradas = useMemo(() => {
-    const cats: string[] = [];
-    reportesFiltrados.forEach((r) => { if (!cats.includes(r.categoria)) cats.push(r.categoria); });
-    return cats;
-  }, [reportesFiltrados]);
 
   const reporteActivo = REPORTES.find((r) => r.value === tipoReporte) ?? REPORTES[0];
 
@@ -216,7 +202,6 @@ export default function Reportes() {
     setTipoReporte(value);
     setDatosReporte(null);
     setSelectorAbierto(false);
-    setBusquedaReporte("");
   };
 
   // Cierra el desplegable al hacer clic fuera de él
@@ -225,42 +210,66 @@ export default function Reportes() {
     const onClickFuera = (e: MouseEvent) => {
       if (selectorRef.current && !selectorRef.current.contains(e.target as Node)) {
         setSelectorAbierto(false);
-        setBusquedaReporte("");
       }
     };
     document.addEventListener("mousedown", onClickFuera);
     return () => document.removeEventListener("mousedown", onClickFuera);
   }, [selectorAbierto]);
 
-  // Enfoca el buscador y resetea el índice activo al abrir
+  // Resetea el índice activo (para navegación con teclado) al abrir
   useEffect(() => {
     if (selectorAbierto) {
-      setIndiceActivo(Math.max(0, reportesFiltrados.findIndex((r) => r.value === tipoReporte)));
-      setTimeout(() => buscadorInputRef.current?.focus(), 30);
+      setIndiceActivo(Math.max(0, REPORTES.findIndex((r) => r.value === tipoReporte)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectorAbierto]);
 
   const onKeyDownSelector = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") { setSelectorAbierto(false); setBusquedaReporte(""); return; }
+    if (e.key === "Escape") { setSelectorAbierto(false); return; }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setIndiceActivo((i) => Math.min(i + 1, reportesFiltrados.length - 1));
+      setIndiceActivo((i) => Math.min(i + 1, REPORTES.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setIndiceActivo((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const r = reportesFiltrados[indiceActivo];
+      const r = REPORTES[indiceActivo];
       if (r) seleccionarReporte(r.value);
     }
   };
 
-  // Atajos rápidos de período
   const hoy = new Date();
-  const mesActualStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
-  const mesAnteriorDate = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-  const mesAnteriorStr = `${mesAnteriorDate.getFullYear()}-${String(mesAnteriorDate.getMonth() + 1).padStart(2, "0")}`;
+
+  // ── Selector de período (mes/año) personalizado ──
+  const [selectorMesAbierto, setSelectorMesAbierto] = useState(false);
+  const [pickerAnio, setPickerAnio] = useState(hoy.getFullYear());
+  const mesPickerRef = useRef<HTMLDivElement>(null);
+
+  const abrirSelectorMes = () => {
+    setPickerAnio(mes ? parseInt(mes.split("-")[0], 10) : hoy.getFullYear());
+    setSelectorMesAbierto((v) => !v);
+  };
+
+  const elegirMes = (indiceMes: number) => {
+    const valor = `${pickerAnio}-${String(indiceMes + 1).padStart(2, "0")}`;
+    setMes(valor);
+    setDatosReporte(null);
+    setSelectorMesAbierto(false);
+  };
+
+  // Cierra el selector de mes al hacer clic fuera de él
+  useEffect(() => {
+    if (!selectorMesAbierto) return;
+    const onClickFuera = (e: MouseEvent) => {
+      if (mesPickerRef.current && !mesPickerRef.current.contains(e.target as Node)) {
+        setSelectorMesAbierto(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
+  }, [selectorMesAbierto]);
+
 
   const fmt = (n: number) => `$${Math.abs(n).toLocaleString("es-CO")}`;
   const neg = (n: number) => n < 0;
@@ -518,100 +527,91 @@ export default function Reportes() {
 
             {selectorAbierto && (
               <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] bg-[#111114] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]">
-                {/* Buscador / filtro de reportes */}
-                <div className="p-2.5 border-b border-white/10 bg-white/[0.02]">
-                  <div className="relative">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                      ref={buscadorInputRef}
-                      value={busquedaReporte}
-                      onChange={(e) => { setBusquedaReporte(e.target.value); setIndiceActivo(0); }}
-                      placeholder="Buscar reporte..."
-                      className="w-full bg-slate-800/80 border border-white/10 text-white placeholder:text-slate-500 rounded-lg py-2 pl-8 pr-7 text-[11px] font-semibold outline-none focus:ring-2 transition-all"
-                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
-                    />
-                    {busquedaReporte && (
-                      <button type="button" onClick={() => setBusquedaReporte("")}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Listado agrupado por categoría */}
                 <div role="listbox" className="max-h-80 overflow-y-auto py-1.5">
-                  {categoriasFiltradas.length === 0 && (
-                    <p className="text-center text-slate-500 text-[11px] font-semibold py-6">Sin resultados para "{busquedaReporte}"</p>
-                  )}
-                  {categoriasFiltradas.map((cat) => (
-                    <div key={cat} className="mb-1 last:mb-0">
-                      <p className="px-3.5 pt-2.5 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-500">{cat}</p>
-                      {reportesFiltrados.filter((r) => r.categoria === cat).map((r) => {
-                        const idxGlobal = reportesFiltrados.indexOf(r);
-                        const activo = idxGlobal === indiceActivo;
-                        const seleccionado = r.value === tipoReporte;
-                        const Icon = r.icon;
-                        return (
-                          <button
-                            key={r.value}
-                            type="button"
-                            role="option"
-                            aria-selected={seleccionado}
-                            onMouseEnter={() => setIndiceActivo(idxGlobal)}
-                            onClick={() => seleccionarReporte(r.value)}
-                            className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-100"
-                            style={activo ? { backgroundColor: acento } : undefined}
-                          >
-                            <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
-                              style={activo
-                                ? { backgroundColor: "rgba(0,0,0,0.18)", color: "#111114" }
-                                : { backgroundColor: hexToRgba(acento, 0.15), color: acento }}>
-                              <Icon size={15} />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className={`block text-[11.5px] font-black truncate ${activo ? "text-slate-900" : "text-white"}`}>{r.label}</span>
-                              <span className={`block text-[10px] font-medium truncate ${activo ? "text-slate-900/70" : "text-slate-400"}`}>{r.desc}</span>
-                            </span>
-                            {seleccionado && (
-                              <Check size={15} className="flex-shrink-0" style={{ color: activo ? "#111114" : acento }} />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
+                  {REPORTES.map((r, idx) => {
+                    const activo = idx === indiceActivo;
+                    const seleccionado = r.value === tipoReporte;
+                    const Icon = r.icon;
+                    return (
+                      <button
+                        key={r.value}
+                        type="button"
+                        role="option"
+                        aria-selected={seleccionado}
+                        onMouseEnter={() => setIndiceActivo(idx)}
+                        onClick={() => seleccionarReporte(r.value)}
+                        className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-100"
+                        style={activo ? { backgroundColor: acento } : undefined}
+                      >
+                        <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
+                          style={activo
+                            ? { backgroundColor: "rgba(0,0,0,0.18)", color: "#111114" }
+                            : { backgroundColor: hexToRgba(acento, 0.15), color: acento }}>
+                          <Icon size={15} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block text-[11.5px] font-black truncate ${activo ? "text-slate-900" : "text-white"}`}>{r.label}</span>
+                          <span className={`block text-[10px] font-medium truncate ${activo ? "text-slate-900/70" : "text-slate-400"}`}>{r.desc}</span>
+                        </span>
+                        {seleccionado && (
+                          <Check size={15} className="flex-shrink-0" style={{ color: activo ? "#111114" : acento }} />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
           {needsMes && (
-            <div className="flex gap-2 w-full sm:w-auto">
-              <input type="month" value={mes}
-                className="w-full sm:w-44 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
-                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
-                onChange={(e) => { setMes(e.target.value); setDatosReporte(null); }}
-              />
-              {/* Atajos rápidos de período */}
-              <div className="hidden md:flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" title="Mes actual"
-                  onClick={() => { setMes(mesActualStr); setDatosReporte(null); }}
-                  className="p-3 rounded-lg border border-white/10 bg-slate-800 text-slate-300 hover:text-white transition-colors"
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.18); e.currentTarget.style.borderColor = hexToRgba(acento, 0.4); }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.borderColor = ""; }}>
-                  <CalendarClock size={14} />
-                </button>
-                {mes && (
-                  <button type="button" title="Limpiar período"
-                    onClick={() => { setMes(""); setDatosReporte(null); }}
-                    className="p-3 rounded-lg border border-white/10 bg-slate-800 text-slate-300 hover:text-white transition-colors"
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.18); e.currentTarget.style.borderColor = hexToRgba(acento, 0.4); }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.borderColor = ""; }}>
-                    <RotateCcw size={14} />
-                  </button>
-                )}
-              </div>
+            <div className="relative w-full sm:w-auto" ref={mesPickerRef}>
+              <button
+                type="button"
+                onClick={abrirSelectorMes}
+                aria-haspopup="dialog"
+                aria-expanded={selectorMesAbierto}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 sm:py-3 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
+                style={{ backgroundColor: acento, color: "#111114" }}
+              >
+                <CalendarClock size={15} />
+                {mes ? periodoLabel(mes) : "Elegir mes"}
+              </button>
+
+              {selectorMesAbierto && (
+                <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 bg-[#111114] border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]">
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                      <ChevronLeft size={16} />
+                    </button>
+                    <span className="text-white font-black text-sm tabular-nums">{pickerAnio}</span>
+                    <button type="button" onClick={() => setPickerAnio((a) => a + 1)}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {MESES.map((m, i) => {
+                      const valor = `${pickerAnio}-${String(i + 1).padStart(2, "0")}`;
+                      const seleccionado = mes === valor;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => elegirMes(i)}
+                          className="py-2 rounded-lg text-[10px] font-black uppercase transition-colors"
+                          style={seleccionado ? { backgroundColor: acento, color: "#111114" } : { backgroundColor: "rgba(255,255,255,0.05)", color: "#cbd5e1" }}
+                          onMouseEnter={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.25); }}
+                          onMouseLeave={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
+                        >
+                          {m.slice(0, 3)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           <button onClick={generarReporte} disabled={loading}
@@ -620,12 +620,6 @@ export default function Reportes() {
             {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
           </button>
         </div>
-        {mes && needsMes && (
-          <p className="mt-2.5 text-[10px] font-bold text-slate-400 flex items-center gap-1.5">
-            <CalendarClock size={11} style={{ color: acento }} />
-            Período seleccionado: <span className="text-white">{periodoLabel(mes)}</span>
-          </p>
-        )}
       </section>
 
       {/* ── RESULTADO ── */}
