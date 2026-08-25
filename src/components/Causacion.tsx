@@ -482,7 +482,7 @@ export default function Causacion({ role }: { role?: string }) {
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>2</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Periodo a causar</label>
               </div>
-              <input type="month" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none" value={mesDeuda} onChange={e => setMesDeuda(e.target.value)} />
+              <input type="month" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none rounded-lg" value={mesDeuda} onChange={e => setMesDeuda(e.target.value)} />
             </div>
 
             {/* Paso 3 — Fecha límite */}
@@ -491,7 +491,7 @@ export default function Causacion({ role }: { role?: string }) {
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>3</span>
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.18em]">Fecha límite</label>
               </div>
-              <input type="date" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none" value={fechaLimite} onChange={e => setFechaLimite(e.target.value)} />
+              <input type="date" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none rounded-lg" value={fechaLimite} onChange={e => setFechaLimite(e.target.value)} />
             </div>
           </div>
 

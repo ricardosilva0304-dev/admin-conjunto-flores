@@ -3,7 +3,9 @@ import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown } from "lucide-react";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check } from "lucide-react";
+import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
+import jsPDF from "jspdf";
 
 interface ReporteFinancieroData {
   tipo: 'FINANCIERO';
@@ -218,6 +220,61 @@ export default function Reportes() {
     doc.close();
   };
 
+  const [guardandoPDF, setGuardandoPDF] = useState(false);
+  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
+  const [compartiendo, setCompartiendo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const mostrarAviso = (texto: string) => {
+    setAviso(texto);
+    setTimeout(() => setAviso(null), 2200);
+  };
+
+  const handleGuardarPDF = async () => {
+    const content = printRef.current;
+    if (!content) return;
+    setGuardandoPDF(true);
+    const nombreArchivo = `Reporte-${tipoReporte.replace(/\s+/g, "-")}${mes ? `-${mes}` : ""}`;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(content, {
+        scale: 2.2, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+      });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      setUltimoPDF(new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" }));
+      mostrarAviso("PDF guardado ✓");
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      mostrarAviso("No se pudo generar el PDF");
+    } finally {
+      setGuardandoPDF(false);
+    }
+  };
+
+  const resumenReporte = `Reporte: ${tipoReporte}${mes ? `\nPeriodo: ${mes}` : ""}\nGenerado: ${new Date().toLocaleDateString("es-CO")}`;
+
+  const handleCompartir = async () => {
+    setCompartiendo(true);
+    try {
+      const resultado = await compartirDocumento({ titulo: `Reporte ${tipoReporte}`, resumen: resumenReporte }, ultimoPDF);
+      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
+    } finally {
+      setCompartiendo(false);
+    }
+  };
+
+  const handleCorreo = () => {
+    enviarPorCorreo({ titulo: `Reporte ${tipoReporte}`, resumen: resumenReporte });
+    mostrarAviso("Abriendo tu correo…");
+  };
+
   async function generarReporte() {
     setLoading(true);
     setDatosReporte(null);
@@ -392,12 +449,31 @@ export default function Reportes() {
         <div className="flex justify-center px-2 sm:px-0">
           <div className="w-full max-w-4xl bg-white shadow-2xl rounded-lg overflow-hidden border border-slate-100">
 
-            {/* Botón imprimir */}
-            <div className="no-print px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-100 flex justify-end">
+            {/* Acciones del documento */}
+            <div className="no-print px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-100 flex justify-end items-center gap-2 flex-wrap relative">
               <button onClick={handlePrint}
-                className="bg-[#111114] text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all flex items-center gap-2 active:scale-95">
-                <Printer size={13} /> IMPRIMIR PDF
+                className="text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 hover:opacity-90"
+                style={{ backgroundColor: acento }}>
+                <Printer size={13} /> Imprimir
               </button>
+              <button onClick={handleGuardarPDF} disabled={guardandoPDF}
+                className="bg-[#111114] hover:bg-black text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50">
+                {guardandoPDF ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />} Guardar PDF
+              </button>
+              <button onClick={handleCompartir} disabled={compartiendo}
+                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50">
+                <Share2 size={13} /> Compartir
+              </button>
+              <button onClick={handleCorreo}
+                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95">
+                <Mail size={13} /> Correo
+              </button>
+              {aviso && (
+                <div className="absolute -bottom-2 right-4 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
+                  <Check size={12} style={{ color: acento }} />
+                  {aviso}
+                </div>
+              )}
             </div>
 
             {/* ══ CONTENIDO IMPRIMIBLE ══

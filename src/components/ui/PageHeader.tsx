@@ -41,7 +41,7 @@ export default function PageHeader({
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0"
             style={{ backgroundColor: hexToRgba(colorAcento, 0.15), color: colorAcento }}
           >
             {icon}

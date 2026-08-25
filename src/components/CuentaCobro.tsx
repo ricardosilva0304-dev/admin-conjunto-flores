@@ -1,9 +1,11 @@
 "use client";
 import React, { useMemo, useRef } from "react";
-import { X, Printer } from "lucide-react";
 import { hoyCol, hexToRgba } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import DocumentToolbar from "@/components/ui/DocumentToolbar";
+import { Banknote } from "lucide-react";
+import jsPDF from "jspdf";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
   const { config } = useConfigGlobal();
@@ -139,44 +141,56 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
     doc.close();
   };
 
+  const handleGuardarPDF = async () => {
+    const content = printRef.current;
+    if (!content) return null;
+    const nombreArchivo = `CuentaCobro-${residente.apartamento}`;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(content, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+      });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      return null;
+    }
+  };
+
+  const resumenCompartir = [
+    `Deudor: ${residente.nombre || "Propietario"}`,
+    `Unidad: ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
+    `N.º ${numeroDoc}`,
+    `Saldo a la fecha: $${total.toLocaleString()}`,
+  ].join("\n");
+
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto p-3 sm:p-6 md:p-8">
 
       {/* ── TOOLBAR (tema oscuro + color de acento) ── */}
-      <div
-        className="no-print sticky top-0 w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-lg shadow-2xl z-50"
-        style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
-      >
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg font-black text-xs"
-            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-          >
-            N°
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-white font-black text-xs sm:text-sm uppercase leading-tight truncate">
-              Documento de Cobro
-            </h2>
-            <p className="text-[9px] text-slate-400 font-bold tracking-widest">
-              {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2 flex-shrink-0">
-          <button
-            onClick={handlePrint}
-            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-4 py-2.5 text-[9px] sm:px-6 sm:py-2.5 sm:text-xs"
-            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-          >
-            <Printer size={13} />
-            IMPRIMIR
-          </button>
-          <button onClick={onClose} className="text-slate-300 hover:text-rose-400 bg-white/10 hover:bg-white/20 p-2.5 rounded-lg transition-all">
-            <X size={18} />
-          </button>
-        </div>
-      </div>
+      <DocumentToolbar
+        acento={acento}
+        icon={<Banknote size={17} />}
+        titulo="Documento de Cobro"
+        subtitulo={formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
+        onPrint={handlePrint}
+        onGuardarPDF={handleGuardarPDF}
+        onClose={onClose}
+        compartirDatos={{
+          titulo: `Cuenta de Cobro N.º ${numeroDoc}`,
+          resumen: resumenCompartir,
+          email: residente.email,
+          telefono: residente.celular || residente.telefono,
+        }}
+      />
 
       {/* ── DOCUMENTO — estilo factura formal, minimalista ── */}
       <div

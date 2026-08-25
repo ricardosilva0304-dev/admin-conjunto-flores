@@ -2,8 +2,10 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, fechaColStr, formatearUnidad, hexToRgba, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
-import { Printer, X, Loader2, Wallet, CheckCircle2 } from "lucide-react";
+import { Loader2, Wallet, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import DocumentToolbar from "@/components/ui/DocumentToolbar";
+import jsPDF from "jspdf";
 
 interface Props { residente: any; deudas: any[]; onClose: () => void; }
 
@@ -106,6 +108,36 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
     doc.close();
   };
 
+  const handleGuardarPDF = async () => {
+    const content = printRef.current;
+    if (!content) return null;
+    const nombreArchivo = `Estado-Cuenta-${residente.apartamento}`;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(content, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+      });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      return null;
+    }
+  };
+
+  const resumenCompartir = [
+    `Unidad: ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
+    `Deuda total: $${totalDeuda.toLocaleString()}`,
+    `Residente: ${residente.nombre || ""}`,
+  ].join("\n");
+
   if (loading) return (
     <div className="fixed inset-0 bg-white/90 z-[400] flex items-center justify-center">
       <Loader2 className="animate-spin text-slate-300" size={36} />
@@ -116,39 +148,21 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-10">
 
       {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
-      <div
-        className="no-print w-full max-w-3xl p-3 sm:p-4 mb-4 sm:mb-6 flex justify-between items-center rounded-lg shadow-2xl sticky top-0 z-10"
-        style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
-            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-          >
-            <Wallet size={17} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[9px] font-black uppercase text-slate-400 leading-none">Estado de Cuenta</p>
-            <h2 className="text-xs sm:text-sm font-black uppercase text-white truncate">
-              {formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
-            </h2>
-          </div>
-        </div>
-        <div className="flex gap-2 flex-shrink-0">
-          <button
-            onClick={handlePrint}
-            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs"
-            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-          >
-            <Printer size={13} />
-            <span className="hidden sm:inline">IMPRIMIR REPORTE</span>
-            <span className="sm:hidden">Imprimir</span>
-          </button>
-          <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all">
-            <X size={20} />
-          </button>
-        </div>
-      </div>
+      <DocumentToolbar
+        acento={acento}
+        icon={<Wallet size={17} />}
+        titulo="Estado de Cuenta"
+        subtitulo={formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
+        onPrint={handlePrint}
+        onGuardarPDF={handleGuardarPDF}
+        onClose={onClose}
+        compartirDatos={{
+          titulo: `Estado de Cuenta - ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
+          resumen: resumenCompartir,
+          email: residente.email,
+          telefono: residente.celular || residente.telefono,
+        }}
+      />
 
       {/* ── DOCUMENTO — minimalista, sin acento, sin tarjetas ── */}
       <div ref={printRef} className="w-full max-w-3xl bg-white text-slate-800 flex flex-col border border-slate-200 shadow-sm mb-10 p-5 sm:p-10 md:p-14">

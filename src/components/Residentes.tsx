@@ -153,18 +153,18 @@ export default function Residentes({ role }: { role?: string }) {
 
    if (loading) return (
       <div className="flex h-64 items-center justify-center">
-         <Loader2 className="animate-spin text-emerald-500" size={28} />
+         <Loader2 className="animate-spin" style={{ color: config.colorAcento }} size={28} />
       </div>
    );
 
    return (
-      <div className="max-w-6xl mx-auto space-y-4 pb-24 font-sans px-0">
+      <div className="max-w-6xl mx-auto space-y-4 pb-24 font-sans px-0" style={{ ["--accent" as any]: config.colorAcento }}>
 
          {/* ── CABECERA ──────────────────────────────────────────────────────────── */}
          <div className="bg-white rounded-lg border border-slate-200 shadow-sm px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm shadow-emerald-200">
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm" style={{ backgroundColor: config.colorAcento, boxShadow: `0 2px 8px -2px ${config.colorAcento}66` }}>
                      <Users size={17} className="text-white" />
                   </div>
                   <h1 className="font-black text-slate-900 text-lg sm:text-xl tracking-tight uppercase leading-none">
@@ -197,7 +197,8 @@ export default function Residentes({ role }: { role?: string }) {
                   setForm({ nombre: "", celular: "", email: "", torre: "", apto: "", carros: 0, motos: 0, bicis: 0 });
                   setShowModal(true);
                }}
-               className="flex-shrink-0 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg font-bold transition-all shadow-md shadow-emerald-200 px-3 py-2.5 text-[10px] sm:px-5 sm:py-3 sm:text-xs"
+               className="flex-shrink-0 flex items-center gap-2 hover:opacity-90 active:scale-95 text-white rounded-lg font-bold transition-all shadow-md px-3 py-2.5 text-[10px] sm:px-5 sm:py-3 sm:text-xs"
+               style={{ backgroundColor: config.colorAcento, boxShadow: `0 4px 12px -3px ${config.colorAcento}66` }}
             >
                <UserPlus size={15} />
                <span className="hidden sm:inline tracking-wide uppercase">Registrar Nuevo</span>
@@ -214,7 +215,7 @@ export default function Residentes({ role }: { role?: string }) {
                   value={busqueda}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-10 pr-4 py-2.5 sm:py-3
               text-sm font-medium text-slate-800 placeholder:text-slate-400
-              focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+              focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                   onChange={(e) => setBusqueda(e.target.value)}
                />
             </div>
@@ -233,9 +234,10 @@ export default function Residentes({ role }: { role?: string }) {
                      key={key}
                      onClick={() => setFiltroTorre(key)}
                      className={`flex-1 py-2 rounded-lg text-[10px] sm:text-[11px] font-black tracking-wide transition-all ${filtroTorre === key
-                           ? "bg-emerald-600 text-white shadow-sm"
+                           ? "text-white shadow-sm"
                            : "text-slate-500 hover:text-slate-800 hover:bg-white"
                         }`}
+                     style={filtroTorre === key ? { backgroundColor: config.colorAcento } : undefined}
                   >
                      {label}
                   </button>
@@ -262,7 +264,7 @@ export default function Residentes({ role }: { role?: string }) {
                      {/* Header de torre */}
                      <div className="flex items-center gap-3 mb-3 sm:mb-4">
                         <div className="flex items-center gap-2">
-                           <div className="w-1.5 h-5 bg-emerald-500 rounded-full" />
+                           <div className="w-1.5 h-5 rounded-full" style={{ backgroundColor: config.colorAcento }} />
                            <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">
                               {torreLabel}
                            </span>
@@ -279,13 +281,13 @@ export default function Residentes({ role }: { role?: string }) {
                            <div
                               key={res.id}
                               className="group bg-white border border-slate-200 rounded-lg overflow-hidden
-                      hover:border-emerald-200 hover:shadow-md hover:shadow-emerald-50
+                      hover:border-[var(--accent)]/30 hover:shadow-md
                       transition-all duration-200"
                            >
                               {/* Franja top con número de apto */}
-                              <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100 group-hover:bg-emerald-50/60 group-hover:border-emerald-100 transition-colors">
+                              <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100 group-hover:bg-[var(--accent)]/[0.06] group-hover:border-[var(--accent)]/20 transition-colors">
                                  <div className="flex items-center gap-2.5">
-                                    <span className="bg-white border border-slate-200 group-hover:border-emerald-200 group-hover:bg-emerald-50 text-slate-700 group-hover:text-emerald-700 font-black text-xs px-2.5 py-1 rounded-lg transition-colors shadow-sm">
+                                    <span className="bg-white border border-slate-200 group-hover:border-[var(--accent)]/30 group-hover:bg-[var(--accent)]/10 text-slate-700 group-hover:text-[var(--accent)] font-black text-xs px-2.5 py-1 rounded-lg transition-colors shadow-sm">
                                        {res.apartamento}
                                     </span>
                                     <p className="font-black text-slate-800 text-sm leading-snug uppercase tracking-tight">
@@ -306,7 +308,7 @@ export default function Residentes({ role }: { role?: string }) {
                                           });
                                           setShowModal(true);
                                        }}
-                                       className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                       className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--accent)] hover:bg-[var(--accent)]/10 transition-colors"
                                     >
                                        <Edit size={13} />
                                     </button>
@@ -410,7 +412,7 @@ export default function Residentes({ role }: { role?: string }) {
                         <div className="space-y-1.5">
                            <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Nombre Completo *</label>
                            <input
-                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                               value={form.nombre}
                               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                               placeholder="Nombre completo" required
@@ -427,7 +429,7 @@ export default function Residentes({ role }: { role?: string }) {
                                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">{label}</label>
                                  <input
                                     type={type}
-                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                                     value={form[key as keyof typeof form] as string}
                                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                                     placeholder={placeholder}
@@ -442,7 +444,7 @@ export default function Residentes({ role }: { role?: string }) {
                               <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Torre *</label>
                               <div className="relative">
                                  <select
-                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                                     value={form.torre}
                                     onChange={(e) => setForm({ ...form, torre: e.target.value, apto: "" })}
                                     required
@@ -457,7 +459,7 @@ export default function Residentes({ role }: { role?: string }) {
                               <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Apartamento *</label>
                               <div className="relative">
                                  <select
-                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                                     value={form.apto}
                                     onChange={(e) => setForm({ ...form, apto: e.target.value })}
                                     disabled={!form.torre} required
@@ -487,7 +489,7 @@ export default function Residentes({ role }: { role?: string }) {
                                        <p className="text-[9px] font-black text-slate-500 uppercase">{label}</p>
                                        <input
                                           type="number" inputMode="numeric" min={0} max={9}
-                                          className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                                          className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent"
                                           value={form[key as keyof typeof form]}
                                           onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })}
                                        />
@@ -502,7 +504,8 @@ export default function Residentes({ role }: { role?: string }) {
                      <div className="px-5 pb-5 pt-3 sm:px-6 sm:pb-6 flex gap-2.5 border-t border-slate-100">
                         <button
                            type="submit" disabled={guardando}
-                           className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg text-xs uppercase tracking-wide transition-all shadow-md shadow-emerald-100 active:scale-95 disabled:opacity-60"
+                           className="flex-1 flex items-center justify-center gap-2 hover:opacity-90 text-white font-bold py-3 rounded-lg text-xs uppercase tracking-wide transition-all shadow-md active:scale-95 disabled:opacity-60"
+                           style={{ backgroundColor: config.colorAcento }}
                         >
                            {guardando
                               ? <Loader2 className="animate-spin" size={16} />

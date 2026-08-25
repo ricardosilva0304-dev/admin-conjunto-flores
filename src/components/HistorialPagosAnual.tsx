@@ -2,8 +2,10 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
-import { Printer, X, Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { Printer, Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon, FileDown, Share2, Mail, Check, X } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
+import jsPDF from "jspdf";
 
 interface Props { residente: any; onClose: () => void; }
 
@@ -131,12 +133,67 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     doc.close();
   };
 
+  const [guardandoPDF, setGuardandoPDF] = useState(false);
+  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [compartiendo, setCompartiendo] = useState(false);
+
+  const mostrarAviso = (texto: string) => {
+    setAviso(texto);
+    setTimeout(() => setAviso(null), 2200);
+  };
+
+  const handleGuardarPDF = async () => {
+    const content = printRef.current;
+    if (!content) return;
+    setGuardandoPDF(true);
+    const nombreArchivo = `Historial-Pagos-${anio}-${residente.torre?.slice(-1)}${residente.apartamento}`;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(content, {
+        scale: 2.2, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+      });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      setUltimoPDF(new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" }));
+      mostrarAviso("PDF guardado ✓");
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      mostrarAviso("No se pudo generar el PDF");
+    } finally {
+      setGuardandoPDF(false);
+    }
+  };
+
+  const resumenCompartir = `Unidad: ${formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}\nAño: ${anio}\nTotal pagado: $${totalAnio.toLocaleString()}`;
+
+  const handleCompartir = async () => {
+    setCompartiendo(true);
+    try {
+      const resultado = await compartirDocumento({ titulo: `Historial de Pagos ${anio}`, resumen: resumenCompartir, email: residente.email, telefono: residente.celular || residente.telefono }, ultimoPDF);
+      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
+    } finally {
+      setCompartiendo(false);
+    }
+  };
+
+  const handleCorreo = () => {
+    enviarPorCorreo({ titulo: `Historial de Pagos ${anio}`, resumen: resumenCompartir, email: residente.email });
+    mostrarAviso("Abriendo tu correo…");
+  };
+
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-10">
 
       {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
       <div
-        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-lg shadow-2xl sticky top-0 z-10"
+        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-lg shadow-2xl sticky top-0 z-10 relative"
         style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
       >
         <div className="flex items-center justify-between sm:justify-start gap-3">
@@ -159,7 +216,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {/* Selector de año */}
           <div className="flex items-center gap-1 bg-white/10 border border-white/10 rounded-lg px-1 py-1">
             <button
@@ -199,17 +256,46 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
 
           <button
             onClick={handlePrint}
-            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-6 sm:py-3 sm:text-xs flex-shrink-0"
+            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] flex-shrink-0"
             style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
           >
             <Printer size={13} />
-            <span className="hidden sm:inline">IMPRIMIR</span>
-            <span className="sm:hidden">Imprimir</span>
+            <span className="hidden sm:inline">Imprimir</span>
+          </button>
+          <button
+            onClick={handleGuardarPDF}
+            disabled={guardandoPDF}
+            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
+          >
+            {guardandoPDF ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+            <span className="hidden sm:inline">Guardar PDF</span>
+          </button>
+          <button
+            onClick={handleCompartir}
+            disabled={compartiendo}
+            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
+          >
+            <Share2 size={13} />
+            <span className="hidden sm:inline">Compartir</span>
+          </button>
+          <button
+            onClick={handleCorreo}
+            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95"
+          >
+            <Mail size={13} />
+            <span className="hidden sm:inline">Correo</span>
           </button>
           <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all">
             <X size={20} />
           </button>
         </div>
+
+        {aviso && (
+          <div className="absolute -bottom-3 right-3 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
+            <Check size={12} style={{ color: acento }} />
+            {aviso}
+          </div>
+        )}
       </div>
 
       {/* ── DOCUMENTO — tabla continua, estilo minimalista ── */}

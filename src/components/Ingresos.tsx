@@ -1122,7 +1122,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
                     if (enEdicion) {
                       return (
-                        <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-4">
+                        <div key={d.id} className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-4">
                           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                             <Pencil size={10} /> Editar obligación
                           </p>
@@ -1131,7 +1131,7 @@ export default function Ingresos({ role }: { role?: string }) {
                             <input
                               type="month"
                               autoFocus
-                              className="w-full mt-1.5 bg-slate-50 border border-slate-200 p-3 rounded-xl text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                              className="w-full mt-1.5 bg-slate-50 border border-slate-200 p-3 rounded-lg text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                               value={formEditarObligacion.mes}
                               onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
                             />
@@ -1144,7 +1144,7 @@ export default function Ingresos({ role }: { role?: string }) {
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
-                                className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-xl text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                                className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-lg text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                                 value={formEditarObligacion.valor}
                                 onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
                                 placeholder="0"
@@ -1173,7 +1173,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-xl border p-4 transition-all flex flex-col gap-3 ${enTope
+                        className={`rounded-lg border p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
@@ -1439,7 +1439,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Concepto</label>
                     <div className="relative">
                       <select
-                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-lg font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
                         value={filtroConceptoIntereses}
                         onChange={e => setFiltroConceptoIntereses(e.target.value)}
                       >
@@ -1455,7 +1455,7 @@ export default function Ingresos({ role }: { role?: string }) {
                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Año</label>
                     <div className="relative">
                       <select
-                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-lg font-bold text-[12px] text-slate-800 outline-none focus:border-rose-300 focus:ring-4 focus:ring-rose-50 appearance-none transition-all cursor-pointer"
                         value={filtroAnioIntereses}
                         onChange={e => setFiltroAnioIntereses(e.target.value)}
                       >

@@ -72,6 +72,7 @@ export default function ResidenteFormModal({
   return (
     <div
       className="fixed inset-0 bg-[#111114]/50 backdrop-blur-sm z-[250] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-6"
+      style={{ ["--accent" as any]: config.colorAcento }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="bg-white w-full sm:max-w-lg rounded-t-lg sm:rounded-lg shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
@@ -100,7 +101,7 @@ export default function ResidenteFormModal({
             <div className="space-y-1.5">
               <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Nombre Completo *</label>
               <input
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                 value={form.nombre}
                 onChange={(e) => setForm({ ...form, nombre: e.target.value })}
                 placeholder="Nombre completo" required
@@ -117,7 +118,7 @@ export default function ResidenteFormModal({
                   <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">{label}</label>
                   <input
                     type={type}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                     value={form[key as keyof typeof form] as string}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                     placeholder={placeholder}
@@ -132,7 +133,7 @@ export default function ResidenteFormModal({
                 <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Torre *</label>
                 <div className="relative">
                   <select
-                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                     value={form.torre}
                     onChange={(e) => setForm({ ...form, torre: e.target.value, apto: "" })}
                     required
@@ -147,7 +148,7 @@ export default function ResidenteFormModal({
                 <label className="text-[10px] font-black text-slate-600 uppercase tracking-wider">Apartamento *</label>
                 <div className="relative">
                   <select
-                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all"
+                    className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm font-semibold text-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent transition-all"
                     value={form.apto}
                     onChange={(e) => setForm({ ...form, apto: e.target.value })}
                     disabled={!form.torre} required
@@ -177,7 +178,7 @@ export default function ResidenteFormModal({
                       <p className="text-[9px] font-black text-slate-500 uppercase">{label}</p>
                       <input
                         type="number" inputMode="numeric" min={0} max={9}
-                        className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                        className="w-14 text-center bg-white border border-slate-200 rounded-lg py-1.5 font-black text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:border-transparent"
                         value={form[key as keyof typeof form]}
                         onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })}
                       />
@@ -192,7 +193,8 @@ export default function ResidenteFormModal({
           <div className="px-5 pb-5 pt-3 sm:px-6 sm:pb-6 flex gap-2.5 border-t border-slate-100">
             <button
               type="submit" disabled={guardando}
-              className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg text-xs uppercase tracking-wide transition-all shadow-md shadow-emerald-100 active:scale-95 disabled:opacity-60"
+              className="flex-1 flex items-center justify-center gap-2 hover:opacity-90 text-white font-bold py-3 rounded-lg text-xs uppercase tracking-wide transition-all shadow-md active:scale-95 disabled:opacity-60"
+              style={{ backgroundColor: config.colorAcento }}
             >
               {guardando
                 ? <Loader2 className="animate-spin" size={16} />

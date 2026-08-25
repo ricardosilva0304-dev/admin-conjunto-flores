@@ -507,7 +507,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
               onChange={e => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Nombre, apartamento (5101 ó 5-101), recibo, gasto..."
-              className="flex-1 bg-transparent text-slate-800 font-medium text-sm outline-none placeholder:text-slate-400"
+              className="flex-1 bg-transparent text-slate-800 font-medium text-sm outline-none placeholder:text-slate-400 rounded-lg"
             />
             {query && (
               <button onClick={() => setQuery("")} className="text-slate-400 hover:text-slate-600 transition-colors">

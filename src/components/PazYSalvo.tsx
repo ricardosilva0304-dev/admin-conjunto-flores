@@ -1,9 +1,10 @@
 "use client";
 import React, { useRef } from "react";
-import { Printer, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { ZoomIn, ZoomOut, Maximize2, ShieldCheck } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { hexToRgba } from "@/lib/utils";
 import { useDocZoom } from "@/lib/useDocZoom";
+import DocumentToolbar from "@/components/ui/DocumentToolbar";
+import jsPDF from "jspdf";
 
 interface PazYSalvoProps {
     datos: {
@@ -52,22 +53,56 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
         doc.close();
     };
 
+    const handleGuardarPDF = async () => {
+        const content = printRef.current;
+        if (!content) return null;
+        const nombreArchivo = `Paz-y-Salvo-${String(datos.numero).padStart(4, "0")}`;
+        try {
+            const html2canvas = (await import("html2canvas")).default;
+            const canvas = await html2canvas(content, {
+                scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+            });
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const usableW = pageW;
+            const imgH = (canvas.height * usableW) / canvas.width;
+            const yOffset = imgH < pageH ? (pageH - imgH) / 2 : 0;
+            pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, yOffset, usableW, imgH);
+            pdf.save(`${nombreArchivo}.pdf`);
+            const blob = pdf.output("blob");
+            return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
+        } catch (err) {
+            console.error("Error generando PDF:", err);
+            return null;
+        }
+    };
+
+    const resumenCompartir = [
+        `Propietario: ${datos.propietario}`,
+        `Cédula: ${datos.cedula}`,
+        `Unidad: Torre ${datos.torre} - Apto ${datos.apartamento}`,
+        `Periodo: ${datos.periodo}`,
+        `Fecha de expedición: ${datos.fecha_expedicion}`,
+    ].join("\n");
+
     return (
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
 
-            {/* BARRA DE ACCIONES */}
-            <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-b-lg sm:rounded-lg mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-slate-200 sticky top-0 z-10">
-                <button
-                    onClick={handlePrint}
-                    className="flex items-center gap-2 text-white px-4 sm:px-8 py-2.5 sm:py-3 rounded-lg sm:rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest active:scale-95 shadow-lg transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.4)}` }}
-                >
-                    <Printer size={16} /> <span className="hidden xs:inline">Imprimir / Guardar PDF</span><span className="xs:hidden">Imprimir</span>
-                </button>
-                <button onClick={onClose} className="p-2.5 sm:p-4 hover:bg-slate-50 text-slate-300 rounded-full transition-colors">
-                    <X size={22} />
-                </button>
-            </div>
+            {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
+            <DocumentToolbar
+                acento={acento}
+                icon={<ShieldCheck size={17} />}
+                titulo="Paz y Salvo"
+                subtitulo={`N.º ${String(datos.numero).padStart(4, "0")} · ${datos.propietario}`}
+                onPrint={handlePrint}
+                onGuardarPDF={handleGuardarPDF}
+                onClose={onClose}
+                compartirDatos={{
+                    titulo: `Paz y Salvo N.º ${String(datos.numero).padStart(4, "0")}`,
+                    resumen: resumenCompartir,
+                }}
+            />
 
             {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
             <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">

@@ -1,9 +1,10 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
-import { X, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { ZoomIn, ZoomOut, Maximize2, ReceiptText } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
 import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
+import DocumentToolbar from "@/components/ui/DocumentToolbar";
 
 interface EgresoProps {
   datos: {
@@ -425,36 +426,38 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
       const yOffset = imgH < pageH - margin * 2 ? (pageH - imgH) / 2 : margin;
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, yOffset, usableW, imgH);
       pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
     } catch (err) {
       console.error("Error generando PDF:", err);
+      return null;
     }
   };
+
+  const resumenCompartir = [
+    `Pagado a: ${datos.pagado_a}`,
+    `Concepto: ${datos.concepto}`,
+    `Valor: $${Number(datos.valor).toLocaleString()}`,
+    `Fecha: ${datos.fecha}`,
+  ].join("\n");
 
   return (
     <div className="fixed inset-0 bg-[#111114]/90 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
-      {/* BARRA DE ACCIONES */}
-      <div className="no-print w-full max-w-4xl bg-white p-3 sm:p-4 rounded-lg sm:rounded-lg mb-4 sm:mb-6 flex justify-between items-center shadow-2xl border border-white/20 sticky top-0 z-10">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={handlePrint}
-            className="flex items-center gap-2 bg-[#111114] hover:bg-black text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
-            Imprimir
-          </button>
-          <button
-            onClick={handleGuardarPDF}
-            className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all active:scale-95"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" /></svg>
-            Guardar PDF
-          </button>
-        </div>
-        <button onClick={onClose} className="p-2.5 sm:p-3 bg-slate-100 text-slate-400 hover:text-rose-500 rounded-lg transition-all">
-          <X size={20} />
-        </button>
-      </div>
+      {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
+      <DocumentToolbar
+        acento={config.colorAcento}
+        icon={<ReceiptText size={17} />}
+        titulo="Comprobante de Egreso"
+        subtitulo={`CE-${datos.numero}`}
+        onPrint={handlePrint}
+        onGuardarPDF={handleGuardarPDF}
+        onClose={onClose}
+        compartirDatos={{
+          titulo: `Comprobante de Egreso CE-${datos.numero}`,
+          resumen: resumenCompartir,
+        }}
+      />
 
       {/* COMPROBANTE VISIBLE EN PANTALLA — ancho fijo 896px, reducido con transform: scale en móvil */}
       <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">

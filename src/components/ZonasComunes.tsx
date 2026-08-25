@@ -471,7 +471,7 @@ export default function ZonasComunes() {
                 <div className="grid grid-cols-3 gap-1 mb-3">
                   {NOMBRES_MES.map((nombre, idx) => (
                     <button key={nombre} type="button" onClick={() => irAMes(idx, currentMonth.getFullYear())}
-                      className="py-1.5 rounded-md text-[10px] font-black uppercase tracking-wide transition-all"
+                      className="py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all"
                       style={idx === currentMonth.getMonth() ? { backgroundColor: acento, color: '#fff' } : { color: '#64748b', backgroundColor: '#f8fafc' }}>
                       {nombre.slice(0, 3)}
                     </button>
@@ -480,14 +480,14 @@ export default function ZonasComunes() {
                 <div className="flex items-center gap-1 mb-3">
                   {aniosSelector.map(a => (
                     <button key={a} type="button" onClick={() => irAMes(currentMonth.getMonth(), a)}
-                      className="flex-1 py-1.5 rounded-md text-[10.5px] font-black tabular-nums transition-all"
+                      className="flex-1 py-1.5 rounded-lg text-[10.5px] font-black tabular-nums transition-all"
                       style={a === currentMonth.getFullYear() ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#64748b', border: '1px solid #e2e8f0' }}>
                       {a}
                     </button>
                   ))}
                 </div>
                 <button type="button" onClick={irHoy}
-                  className="w-full py-2 rounded-md text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full py-2 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 transition-all"
                   style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
                   <CalendarClock size={12} /> Ir al mes actual
                 </button>
