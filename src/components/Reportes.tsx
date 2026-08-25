@@ -1,9 +1,9 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check } from "lucide-react";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, Search, X, Users, Car, CalendarClock, RotateCcw } from "lucide-react";
 import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
 import jsPDF from "jspdf";
 
@@ -36,6 +36,17 @@ interface ReporteVehiculosData {
 type ReporteData = ReporteFinancieroData | ReporteCarteraData | ReporteCensoData | ReporteVehiculosData | null;
 
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
+// Catálogo de reportes disponibles: alimenta el nuevo selector con ícono, descripción y
+// categoría — esto es lo que permite agrupar/filtrar en el desplegable personalizado.
+const REPORTES = [
+  { value: "General", label: "Balance Consolidado", desc: "Resumen financiero completo del período", icon: PieChart, categoria: "Financieros" },
+  { value: "Solo Ingresos", label: "Libro de Ingresos", desc: "Detalle de todos los pagos recibidos", icon: ArrowUpRight, categoria: "Financieros" },
+  { value: "Solo Egresos", label: "Libro de Gastos", desc: "Detalle de todos los egresos realizados", icon: TrendingDown, categoria: "Financieros" },
+  { value: "Estado Cartera", label: "Estado de Cartera", desc: "Residentes con saldos pendientes de pago", icon: Landmark, categoria: "Cartera" },
+  { value: "Directorio Residentes", label: "Censo Residentes", desc: "Directorio completo de residentes", icon: Users, categoria: "Directorio" },
+  { value: "Vehículos", label: "Reporte de Vehículos", desc: "Carros, motos y bicicletas registrados", icon: Car, categoria: "Directorio" },
+] as const;
 
 function periodoLabel(mes: string) {
   if (!mes) return "";
@@ -179,6 +190,77 @@ export default function Reportes() {
   const [loading, setLoading] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const [datosReporte, setDatosReporte] = useState<ReporteData>(null);
+
+  // ── Selector de reporte personalizado (reemplaza el <select> nativo) ──
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const [busquedaReporte, setBusquedaReporte] = useState("");
+  const [indiceActivo, setIndiceActivo] = useState(0);
+  const selectorRef = useRef<HTMLDivElement>(null);
+  const buscadorInputRef = useRef<HTMLInputElement>(null);
+
+  const reportesFiltrados = useMemo(() => {
+    const q = busquedaReporte.trim().toLowerCase();
+    if (!q) return REPORTES;
+    return REPORTES.filter((r) => r.label.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.categoria.toLowerCase().includes(q));
+  }, [busquedaReporte]);
+
+  const categoriasFiltradas = useMemo(() => {
+    const cats: string[] = [];
+    reportesFiltrados.forEach((r) => { if (!cats.includes(r.categoria)) cats.push(r.categoria); });
+    return cats;
+  }, [reportesFiltrados]);
+
+  const reporteActivo = REPORTES.find((r) => r.value === tipoReporte) ?? REPORTES[0];
+
+  const seleccionarReporte = (value: string) => {
+    setTipoReporte(value);
+    setDatosReporte(null);
+    setSelectorAbierto(false);
+    setBusquedaReporte("");
+  };
+
+  // Cierra el desplegable al hacer clic fuera de él
+  useEffect(() => {
+    if (!selectorAbierto) return;
+    const onClickFuera = (e: MouseEvent) => {
+      if (selectorRef.current && !selectorRef.current.contains(e.target as Node)) {
+        setSelectorAbierto(false);
+        setBusquedaReporte("");
+      }
+    };
+    document.addEventListener("mousedown", onClickFuera);
+    return () => document.removeEventListener("mousedown", onClickFuera);
+  }, [selectorAbierto]);
+
+  // Enfoca el buscador y resetea el índice activo al abrir
+  useEffect(() => {
+    if (selectorAbierto) {
+      setIndiceActivo(Math.max(0, reportesFiltrados.findIndex((r) => r.value === tipoReporte)));
+      setTimeout(() => buscadorInputRef.current?.focus(), 30);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectorAbierto]);
+
+  const onKeyDownSelector = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") { setSelectorAbierto(false); setBusquedaReporte(""); return; }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setIndiceActivo((i) => Math.min(i + 1, reportesFiltrados.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setIndiceActivo((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const r = reportesFiltrados[indiceActivo];
+      if (r) seleccionarReporte(r.value);
+    }
+  };
+
+  // Atajos rápidos de período
+  const hoy = new Date();
+  const mesActualStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+  const mesAnteriorDate = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+  const mesAnteriorStr = `${mesAnteriorDate.getFullYear()}-${String(mesAnteriorDate.getMonth() + 1).padStart(2, "0")}`;
 
   const fmt = (n: number) => `$${Math.abs(n).toLocaleString("es-CO")}`;
   const neg = (n: number) => n < 0;
@@ -416,25 +498,121 @@ export default function Reportes() {
           </div>
         </div>
         <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
-          <select
-            className="w-full sm:flex-1 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
-            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
-            value={tipoReporte}
-            onChange={(e) => { setTipoReporte(e.target.value); setDatosReporte(null); }}
-          >
-            <option value="General">Balance Consolidado</option>
-            <option value="Solo Ingresos">Libro de Ingresos</option>
-            <option value="Solo Egresos">Libro de Gastos</option>
-            <option value="Estado Cartera">Estado de Cartera</option>
-            <option value="Directorio Residentes">Censo Residentes</option>
-            <option value="Vehículos">Reporte de Vehículos</option>
-          </select>
-          {needsMes && (
-            <input type="month"
-              className="w-full sm:w-44 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
+          {/* ── Selector de tipo de reporte (personalizado) ── */}
+          <div className="relative w-full sm:flex-1" ref={selectorRef} onKeyDown={onKeyDownSelector}>
+            <button
+              type="button"
+              onClick={() => setSelectorAbierto((v) => !v)}
+              aria-haspopup="listbox"
+              aria-expanded={selectorAbierto}
+              className="w-full bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
               style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
-              onChange={(e) => { setMes(e.target.value); setDatosReporte(null); }}
-            />
+            >
+              <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
+                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
+                <reporteActivo.icon size={13} />
+              </span>
+              <span className="flex-1 text-left truncate">{reporteActivo.label}</span>
+              <ChevronDown size={15} className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${selectorAbierto ? "rotate-180" : ""}`} />
+            </button>
+
+            {selectorAbierto && (
+              <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] bg-[#111114] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]">
+                {/* Buscador / filtro de reportes */}
+                <div className="p-2.5 border-b border-white/10 bg-white/[0.02]">
+                  <div className="relative">
+                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                    <input
+                      ref={buscadorInputRef}
+                      value={busquedaReporte}
+                      onChange={(e) => { setBusquedaReporte(e.target.value); setIndiceActivo(0); }}
+                      placeholder="Buscar reporte..."
+                      className="w-full bg-slate-800/80 border border-white/10 text-white placeholder:text-slate-500 rounded-lg py-2 pl-8 pr-7 text-[11px] font-semibold outline-none focus:ring-2 transition-all"
+                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
+                    />
+                    {busquedaReporte && (
+                      <button type="button" onClick={() => setBusquedaReporte("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors">
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Listado agrupado por categoría */}
+                <div role="listbox" className="max-h-80 overflow-y-auto py-1.5">
+                  {categoriasFiltradas.length === 0 && (
+                    <p className="text-center text-slate-500 text-[11px] font-semibold py-6">Sin resultados para "{busquedaReporte}"</p>
+                  )}
+                  {categoriasFiltradas.map((cat) => (
+                    <div key={cat} className="mb-1 last:mb-0">
+                      <p className="px-3.5 pt-2.5 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-500">{cat}</p>
+                      {reportesFiltrados.filter((r) => r.categoria === cat).map((r) => {
+                        const idxGlobal = reportesFiltrados.indexOf(r);
+                        const activo = idxGlobal === indiceActivo;
+                        const seleccionado = r.value === tipoReporte;
+                        const Icon = r.icon;
+                        return (
+                          <button
+                            key={r.value}
+                            type="button"
+                            role="option"
+                            aria-selected={seleccionado}
+                            onMouseEnter={() => setIndiceActivo(idxGlobal)}
+                            onClick={() => seleccionarReporte(r.value)}
+                            className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-100"
+                            style={activo ? { backgroundColor: acento } : undefined}
+                          >
+                            <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
+                              style={activo
+                                ? { backgroundColor: "rgba(0,0,0,0.18)", color: "#111114" }
+                                : { backgroundColor: hexToRgba(acento, 0.15), color: acento }}>
+                              <Icon size={15} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className={`block text-[11.5px] font-black truncate ${activo ? "text-slate-900" : "text-white"}`}>{r.label}</span>
+                              <span className={`block text-[10px] font-medium truncate ${activo ? "text-slate-900/70" : "text-slate-400"}`}>{r.desc}</span>
+                            </span>
+                            {seleccionado && (
+                              <Check size={15} className="flex-shrink-0" style={{ color: activo ? "#111114" : acento }} />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {needsMes && (
+            <div className="flex gap-2 w-full sm:w-auto">
+              <input type="month" value={mes}
+                className="w-full sm:w-44 bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
+                onChange={(e) => { setMes(e.target.value); setDatosReporte(null); }}
+              />
+              {/* Atajos rápidos de período */}
+              <div className="hidden md:flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" title="Mes actual"
+                  onClick={() => { setMes(mesActualStr); setDatosReporte(null); }}
+                  className="p-3 rounded-lg border border-white/10 bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.18); e.currentTarget.style.borderColor = hexToRgba(acento, 0.4); }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.borderColor = ""; }}>
+                  <CalendarClock size={14} />
+                </button>
+                {mes && (
+                  <button type="button" title="Limpiar período"
+                    onClick={() => { setMes(""); setDatosReporte(null); }}
+                    className="p-3 rounded-lg border border-white/10 bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.18); e.currentTarget.style.borderColor = hexToRgba(acento, 0.4); }}
+                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ""; e.currentTarget.style.borderColor = ""; }}>
+                    <RotateCcw size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
           )}
           <button onClick={generarReporte} disabled={loading}
             className="w-full sm:w-auto text-slate-900 px-6 py-3.5 sm:py-3 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
@@ -442,6 +620,12 @@ export default function Reportes() {
             {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
           </button>
         </div>
+        {mes && needsMes && (
+          <p className="mt-2.5 text-[10px] font-bold text-slate-400 flex items-center gap-1.5">
+            <CalendarClock size={11} style={{ color: acento }} />
+            Período seleccionado: <span className="text-white">{periodoLabel(mes)}</span>
+          </p>
+        )}
       </section>
 
       {/* ── RESULTADO ── */}
