@@ -307,13 +307,6 @@ export default function App() {
                 <Menu size={18} strokeWidth={2.5} />
               </button>
 
-              <div
-                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-md items-center justify-center flex-shrink-0 border border-white/10 bg-black/40"
-                style={{ color: config.colorAcento }}
-              >
-                {currentMeta.icon}
-              </div>
-
               <div className="flex flex-col min-w-0">
                 <span className="text-[9px] font-semibold text-white/35 uppercase tracking-[0.18em] leading-none mb-0.5 hidden sm:block truncate">
                   {config.nombreConjunto || "Plataforma de Gestión"}
@@ -347,14 +340,14 @@ export default function App() {
 
               {/* Fecha — bloque tipo hoja de calendario de escritorio */}
               <div className="hidden sm:flex items-center gap-2 pl-3 md:pl-4 border-l border-white/10">
-                <div className="flex flex-col items-center rounded-md overflow-hidden border shadow-sm leading-none shrink-0" style={{ borderColor: hexToRgba(config.colorAcento, 0.25) }}>
+                <div className="flex flex-col items-center rounded-md overflow-hidden border shadow-sm leading-none shrink-0 bg-white" style={{ borderColor: hexToRgba(config.colorAcento, 0.25) }}>
                   <div
                     className="w-9 text-center text-[7px] font-bold uppercase py-0.5 tracking-wider"
-                    style={{ backgroundColor: hexToRgba(config.colorAcento, 0.18), color: config.colorAcento }}
+                    style={{ backgroundColor: hexToRgba(config.colorAcento, 0.14), color: config.colorAcento }}
                   >
                     {currentTime.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
                   </div>
-                  <div className="w-9 text-center text-[13px] font-bold text-white py-1 bg-white/5">
+                  <div className="w-9 text-center text-[13px] font-bold text-slate-900 py-1 bg-white">
                     {currentTime.getDate().toString().padStart(2, '0')}
                   </div>
                 </div>
