@@ -59,20 +59,22 @@ export default function Sidebar({
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}>
 
-        {/* ENCABEZADO — solo texto, sin ícono. El nombre corto en grande y el
-            nombre del conjunto debajo, separados por una línea sutil. */}
-        <div className="px-6 py-7 border-b border-white/[0.06]">
-          <h1 className="text-white text-2xl font-black italic tracking-tighter leading-none">
+        {/* ENCABEZADO — solo texto. Nombre corto arriba, nombre del conjunto debajo. */}
+        <div className="px-6 py-6 border-b border-white/[0.06]">
+          <h1 className="text-white text-xl font-bold tracking-tight leading-none">
             ADMIN<span style={{ color: colorAcento }}>.</span>
           </h1>
-          <p className="text-zinc-500 font-bold uppercase text-[9px] tracking-[0.22em] leading-relaxed mt-2.5">
+          <p className="text-zinc-500 font-medium uppercase text-[9px] tracking-[0.16em] leading-relaxed mt-2">
             {nombreConjunto || "Panel Administrativo"}
           </p>
         </div>
 
-        {/* NAVEGACIÓN - AQUÍ USAMOS filteredMenuItems */}
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto no-scrollbar">
-          {filteredMenuItems.map((item) => { // <--- CAMBIO AQUÍ
+        {/* NAVEGACIÓN */}
+        <nav className="flex-1 px-3 pt-5 pb-3 space-y-0.5 overflow-y-auto no-scrollbar">
+          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">
+            Menú
+          </p>
+          {filteredMenuItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
@@ -82,61 +84,49 @@ export default function Sidebar({
                   if (window.innerWidth < 768) setIsOpen(false);
                 }}
                 className={`
-                  w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 group relative
-                  ${isActive
-                    ? ""
-                    : "text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]"
-                  }
+                  w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md transition-colors duration-150 group relative
+                  ${isActive ? "" : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"}
                 `}
-                style={{
-                  ...(isActive ? { backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento } : {}),
-                  ["--accent" as any]: colorAcento,
-                }}
+                style={isActive ? { backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento } : undefined}
               >
                 {isActive && (
-                  <div
-                    className="absolute left-0 w-1 h-5 rounded-r-full"
-                    style={{ backgroundColor: colorAcento, boxShadow: `0 0 10px ${colorAcento}` }}
-                  ></div>
+                  <span
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full"
+                    style={{ backgroundColor: colorAcento }}
+                  ></span>
                 )}
                 <span
-                  className={!isActive ? "group-hover:text-[var(--accent)]" : ""}
+                  className={!isActive ? "text-zinc-500 group-hover:text-zinc-300 transition-colors" : ""}
                   style={isActive ? { color: colorAcento } : undefined}
                 >
                   {item.icon}
                 </span>
-                <span className={`text-[12px] tracking-tight ${isActive ? "font-black" : "font-semibold"}`}>
+                <span className={`text-[13px] tracking-tight ${isActive ? "font-semibold" : "font-medium"}`}>
                   {item.label}
                 </span>
-                <ChevronRight size={10} className={`ml-auto opacity-0 group-hover:opacity-40 transition-opacity`} />
+                <ChevronRight
+                  size={13}
+                  className="ml-auto opacity-0 group-hover:opacity-40 -translate-x-0.5 group-hover:translate-x-0 transition-all duration-150"
+                />
               </button>
             );
           })}
         </nav>
 
         {/* BOTÓN CERRAR SESIÓN */}
-        <div className="p-4 border-t border-white/5">
+        <div className="p-3 border-t border-white/[0.06]">
           <button
             onClick={onLogout}
             onMouseEnter={() => setHoverLogout(true)}
             onMouseLeave={() => setHoverLogout(false)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border active:scale-[0.98] transition-all"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md transition-colors duration-150"
             style={{
-              color: colorAcento,
+              color: hoverLogout ? colorAcento : "#a1a1aa",
               backgroundColor: hoverLogout ? hexToRgba(colorAcento, 0.1) : "transparent",
-              borderColor: hoverLogout ? hexToRgba(colorAcento, 0.25) : "transparent",
             }}
           >
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all"
-              style={{
-                backgroundColor: hoverLogout ? colorAcento : hexToRgba(colorAcento, 0.12),
-                color: hoverLogout ? "#fff" : colorAcento,
-              }}
-            >
-              <LogOut size={16} />
-            </div>
-            <span className="text-xs font-black uppercase tracking-widest">Cerrar Sesión</span>
+            <LogOut size={16} />
+            <span className="text-[13px] font-medium">Cerrar sesión</span>
           </button>
         </div>
 
