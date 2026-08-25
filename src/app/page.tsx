@@ -308,15 +308,15 @@ export default function App() {
               </button>
 
               <div
-                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-md items-center justify-center flex-shrink-0 border"
-                style={{ backgroundColor: hexToRgba(config.colorAcento, 0.12), borderColor: hexToRgba(config.colorAcento, 0.2), color: config.colorAcento }}
+                className="hidden sm:flex w-8 h-8 md:w-9 md:h-9 rounded-md items-center justify-center flex-shrink-0 border border-white/10 bg-black/40"
+                style={{ color: config.colorAcento }}
               >
                 {currentMeta.icon}
               </div>
 
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] font-semibold text-white/35 uppercase tracking-[0.18em] leading-none mb-0.5 hidden sm:block">
-                  Plataforma de Gestión
+                <span className="text-[9px] font-semibold text-white/35 uppercase tracking-[0.18em] leading-none mb-0.5 hidden sm:block truncate">
+                  {config.nombreConjunto || "Plataforma de Gestión"}
                 </span>
                 <h1 className="font-bold tracking-tight leading-none text-white truncate text-base sm:text-lg flex items-center">
                   <span className="sm:hidden">{currentMeta.labelShort}</span>
