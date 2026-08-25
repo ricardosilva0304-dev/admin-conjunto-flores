@@ -999,7 +999,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       onClick={onLogout}
                       className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-lg text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
                     >
-                      <LogOut size={13} /> Cerrar sesión
+                      <LogOut size={13} /> Cerrar Sesión
                     </button>
                   </div>
                 </section>
