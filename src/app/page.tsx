@@ -74,7 +74,7 @@ export default function App() {
 
   useEffect(() => {
     const nombre = sectionMeta[activeTab]?.label || activeTab;
-    document.title = `${nombre} · Parque de las Flores`;
+    document.title = nombre;
   }, [activeTab, isLoggedIn]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -290,6 +290,8 @@ export default function App() {
         role={userRole}
         colorAcento={config.colorAcento}
         nombreConjunto={config.nombreConjunto}
+        iconoFavicon={config.iconoFavicon}
+        logoUrl={config.logoUrl}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Parque de las Flores · Admin",
+  title: "Panel Principal",
   description: "Sistema de administración Agrupación Residencial El Parque de las Flores",
 };
 
