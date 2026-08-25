@@ -74,8 +74,8 @@ export default function App() {
 
   useEffect(() => {
     const nombre = sectionMeta[activeTab]?.label || activeTab;
-    document.title = nombre;
-  }, [activeTab, isLoggedIn]);
+    document.title = config.nombreConjunto ? `${nombre} · ${config.nombreConjunto}` : nombre;
+  }, [activeTab, isLoggedIn, config.nombreConjunto]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

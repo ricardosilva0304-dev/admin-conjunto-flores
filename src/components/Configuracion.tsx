@@ -1228,8 +1228,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 </div>
                 <p className="text-slate-500 text-xs leading-relaxed">
                   Es el ícono que se ve en la pestaña del navegador (y en el acceso directo si alguien lo agrega
-                  a la pantalla de inicio del celular). Se colorea automáticamente con el color de acento de
-                  arriba, y el cambio se aplica de inmediato a todos los que tengan el panel abierto.
+                  a la pantalla de inicio del celular). El fondo se colorea con tu color de acento y el símbolo
+                  siempre se mantiene en un tono oscuro, sin importar qué acento elijas. El cambio se aplica de
+                  inmediato a todos los que tengan el panel abierto.
                 </p>
 
                 <div className="grid grid-cols-4 min-[380px]:grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-2 sm:gap-2.5">
@@ -1247,7 +1248,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                           boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
                         }}
                       >
-                        <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke={glifo} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                        <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke={glifo} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
                           {def.paths.map((d, i) => <path key={i} d={d} />)}
                           {(def.circles || []).map((c, i) => <circle key={i} cx={c.cx} cy={c.cy} r={c.r} />)}
                         </svg>

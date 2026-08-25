@@ -3,10 +3,10 @@
 // navegador), estilo "insignia": cuadrado redondeado con el color de
 // acento de fondo y un glifo simple encima.
 //
-// El trazo de cada glifo NO se guarda con un color fijo: se calcula al
-// vuelo a partir del color de acento actual (colorGlifoParaFondo), así
-// que si el administrador cambia el color de acento, el favicon se
-// re-colorea automáticamente sin tocar nada más.
+// El fondo de la insignia sí usa el color de acento elegido en
+// Configuración, pero el trazo del glifo se mantiene siempre en un tono
+// oscuro fijo (colorGlifoParaFondo), para que el ícono se vea consistente
+// sin importar qué color de acento elija el administrador.
 // ══════════════════════════════════════════════════════════════════
 
 export interface FaviconIconDef {
@@ -119,31 +119,14 @@ export const FAVICON_ICONS: FaviconIconDef[] = [
   },
 ];
 
-function hexToRgb(hex: string) {
-  const limpio = hex.replace("#", "").trim();
-  const normalizado = limpio.length === 3
-    ? limpio.split("").map((c) => c + c).join("")
-    : limpio;
-  const entero = parseInt(normalizado, 16) || 0;
-  return { r: (entero >> 16) & 255, g: (entero >> 8) & 255, b: entero & 255 };
-}
-
-function mezclar(base: number, objetivo: number, cantidad: number) {
-  return Math.round(base + (objetivo - base) * cantidad);
-}
-
 /**
- * Calcula el color del glifo (trazo del ícono) con buen contraste sobre un
- * fondo dado: lo oscurece si el fondo es claro, lo aclara si es oscuro.
- * Así el favicon siempre se ve bien sin importar qué color de acento elija
- * el administrador.
+ * Color del glifo (trazo del ícono) del favicon: siempre un tono oscuro fijo,
+ * sin importar qué color de acento elija el administrador. Esto le da al
+ * ícono un aspecto consistente y "de marca" en vez de saltar entre trazo
+ * claro/oscuro según el fondo.
  */
-export function colorGlifoParaFondo(hexFondo: string): string {
-  const { r, g, b } = hexToRgb(hexFondo);
-  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  const objetivo = luminancia > 0.55 ? 0 : 255;
-  const cantidad = 0.62;
-  return `rgb(${mezclar(r, objetivo, cantidad)}, ${mezclar(g, objetivo, cantidad)}, ${mezclar(b, objetivo, cantidad)})`;
+export function colorGlifoParaFondo(_hexFondo: string): string {
+  return "#111114";
 }
 
 /** Arma el SVG completo de una insignia (fondo + glifo) como texto. */
@@ -155,8 +138,8 @@ export function construirSvgFavicon(icono: FaviconIconDef, colorFondo: string): 
     .join("");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-    `<rect width="64" height="64" rx="15" fill="${colorFondo}"/>` +
-    `<g transform="translate(12,12) scale(1.6667)" fill="none" stroke="${glifo}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+    `<rect width="64" height="64" rx="16" fill="${colorFondo}"/>` +
+    `<g transform="translate(12,12) scale(1.6667)" fill="none" stroke="${glifo}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">` +
     pathsMarkup + circlesMarkup +
     `</g></svg>`
   );
