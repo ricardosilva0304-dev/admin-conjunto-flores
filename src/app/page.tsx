@@ -290,8 +290,6 @@ export default function App() {
         role={userRole}
         colorAcento={config.colorAcento}
         nombreConjunto={config.nombreConjunto}
-        iconoFavicon={config.iconoFavicon}
-        logoUrl={config.logoUrl}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">

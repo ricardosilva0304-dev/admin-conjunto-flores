@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
-import { FAVICON_ICONS, FAVICON_ICON_DEFAULT, FAVICON_LOGO_ID, colorGlifoParaFondo } from "@/lib/faviconIcons";
 
 // Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
 const menuItems = [
@@ -32,27 +31,13 @@ interface SidebarProps {
   role: string;
   colorAcento?: string;
   nombreConjunto?: string;
-  /** Ícono elegido en Configuración → Apariencia (uno de FAVICON_ICONS, o "logo"). */
-  iconoFavicon?: string;
-  /** Logo real del conjunto, usado cuando iconoFavicon === "logo". */
-  logoUrl?: string;
 }
 
 export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
   colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto,
-  iconoFavicon = FAVICON_ICON_DEFAULT, logoUrl,
 }: SidebarProps) {
   const [hoverLogout, setHoverLogout] = useState(false);
-
-  // Ícono del badge: sigue exactamente lo elegido en Configuración → Apariencia,
-  // coloreado con el mismo cálculo que usa el favicon — así el badge del panel
-  // y el ícono de la pestaña del navegador siempre lucen iguales, y como
-  // colorAcento/iconoFavicon vienen del mismo config en tiempo real, este
-  // badge cambia al instante, sin recargar ni cambiar de sección.
-  const usaLogo = iconoFavicon === FAVICON_LOGO_ID;
-  const iconoDef = FAVICON_ICONS.find(i => i.id === iconoFavicon) || FAVICON_ICONS.find(i => i.id === FAVICON_ICON_DEFAULT)!;
-  const colorGlifo = colorGlifoParaFondo(colorAcento);
 
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
@@ -74,31 +59,15 @@ export default function Sidebar({
         ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
       `}>
 
-        {/* LOGO COMPACTO — sigue el ícono elegido en Configuración → Apariencia,
-            tintado con el color de acento (o el logo real, si esa es la opción elegida) */}
-        <div className="px-6 py-6 flex items-center gap-3">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center shadow-lg shrink-0 overflow-hidden"
-            style={{
-              background: `linear-gradient(135deg, ${colorAcento}, ${hexToRgba(colorAcento, 0.55)})`,
-              boxShadow: `0 10px 15px -3px ${hexToRgba(colorAcento, 0.3)}`,
-            }}
-          >
-            {usaLogo && logoUrl ? (
-              <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-1.5" />
-            ) : (
-              <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke={colorGlifo} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                {iconoDef.paths.map((d, i) => <path key={i} d={d} />)}
-                {(iconoDef.circles || []).map((c, i) => <circle key={i} cx={c.cx} cy={c.cy} r={c.r} />)}
-              </svg>
-            )}
-          </div>
-          <div className="flex flex-col min-w-0">
-            <h1 className="text-white text-base font-black tracking-tighter italic leading-none">ADMIN</h1>
-            <p className="text-zinc-600 font-bold uppercase text-[7px] tracking-[0.2em] mt-1 leading-relaxed whitespace-normal break-words">
-              {nombreConjunto || "Panel Administrativo"}
-            </p>
-          </div>
+        {/* ENCABEZADO — solo texto, sin ícono. El nombre corto en grande y el
+            nombre del conjunto debajo, separados por una línea sutil. */}
+        <div className="px-6 py-7 border-b border-white/[0.06]">
+          <h1 className="text-white text-2xl font-black italic tracking-tighter leading-none">
+            ADMIN<span style={{ color: colorAcento }}>.</span>
+          </h1>
+          <p className="text-zinc-500 font-bold uppercase text-[9px] tracking-[0.22em] leading-relaxed mt-2.5">
+            {nombreConjunto || "Panel Administrativo"}
+          </p>
         </div>
 
         {/* NAVEGACIÓN - AQUÍ USAMOS filteredMenuItems */}
