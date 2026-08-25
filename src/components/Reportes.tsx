@@ -514,7 +514,7 @@ export default function Reportes() {
               onClick={() => setSelectorAbierto((v) => !v)}
               aria-haspopup="listbox"
               aria-expanded={selectorAbierto}
-              className="w-full bg-slate-800 border border-white/10 text-white p-3.5 sm:p-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
+              className="w-full h-12 sm:h-11 bg-[#111114] border border-white/10 text-white px-3.5 sm:px-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
               style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
             >
               <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
@@ -571,7 +571,7 @@ export default function Reportes() {
                 onClick={abrirSelectorMes}
                 aria-haspopup="dialog"
                 aria-expanded={selectorMesAbierto}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 sm:py-3 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
+                className="w-full sm:w-auto h-12 sm:h-11 flex items-center justify-center gap-2 px-4 sm:px-5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
                 style={{ backgroundColor: acento, color: "#111114" }}
               >
                 <CalendarClock size={15} />
@@ -615,7 +615,7 @@ export default function Reportes() {
             </div>
           )}
           <button onClick={generarReporte} disabled={loading}
-            className="w-full sm:w-auto text-slate-900 px-6 py-3.5 sm:py-3 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
+            className="w-full sm:w-auto h-12 sm:h-11 text-slate-900 px-6 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
             style={{ backgroundColor: acento }}>
             {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
           </button>

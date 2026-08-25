@@ -343,7 +343,7 @@ export default function App() {
                 <div className="flex flex-col items-center rounded-md overflow-hidden border shadow-sm leading-none shrink-0 bg-white" style={{ borderColor: hexToRgba(config.colorAcento, 0.25) }}>
                   <div
                     className="w-9 text-center text-[7px] font-bold uppercase py-0.5 tracking-wider"
-                    style={{ backgroundColor: hexToRgba(config.colorAcento, 0.14), color: config.colorAcento }}
+                    style={{ backgroundColor: config.colorAcento, color: '#ffffff' }}
                   >
                     {currentTime.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
                   </div>
