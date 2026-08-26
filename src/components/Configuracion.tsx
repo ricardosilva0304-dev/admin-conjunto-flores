@@ -1,12 +1,12 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Plus, Edit, X, Loader2, Percent, Settings, Trash2, Upload,
   Building2, Save, CheckCircle2, Palette, LayoutGrid, ChevronDown, ChevronUp,
   Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
   LogOut, Mail, AlertTriangle, Wallet, Download, Database, RotateCcw,
-  ShieldAlert, FileCheck2, CalendarClock, AppWindow,
+  ShieldAlert, FileCheck2, CalendarClock, AppWindow, Search, SlidersHorizontal,
 } from "lucide-react";
 import {
   LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
@@ -106,6 +106,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [tasasHistorico, setTasasHistorico] = useState<any[]>([]);
   const [nuevaTasaMes, setNuevaTasaMes] = useState(mesColStr());
   const [nuevaTasaValor, setNuevaTasaValor] = useState("");
+  const [busquedaTasa, setBusquedaTasa] = useState("");
+  const [filtroAnioTasa, setFiltroAnioTasa] = useState("todos");
+  const [ordenTasa, setOrdenTasa] = useState<"recientes" | "antiguas">("recientes");
   const [guardandoTasa, setGuardandoTasa] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -121,6 +124,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [guardandoDatos, setGuardandoDatos] = useState(false);
   const [guardadoOk, setGuardadoOk] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formTasaRef = useRef<HTMLFormElement>(null);
 
   // ── Apariencia (color de acento) ──
   const [colorAcento, setColorAcento] = useState<string>(COLOR_ACENTO_DEFAULT);
@@ -542,6 +546,25 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     return meses[m - 1] ? `${meses[m - 1]} ${y}` : mes;
   }
 
+  // ── Filtros del histórico de tasas de mora ──
+  const aniosTasasDisponibles = useMemo(() => {
+    const set = new Set(tasasHistorico.map((t) => (t.mes || "").split("-")[0]).filter(Boolean));
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [tasasHistorico]);
+
+  const tasasFiltradas = useMemo(() => {
+    const q = busquedaTasa.trim().toLowerCase();
+    let lista = tasasHistorico.filter((t) => {
+      if (filtroAnioTasa !== "todos" && !(t.mes || "").startsWith(filtroAnioTasa)) return false;
+      if (!q) return true;
+      const label = mesLabelLargo(t.mes).toLowerCase();
+      const tasaTxt = Number(t.tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 });
+      return label.includes(q) || (t.mes || "").includes(q) || tasaTxt.includes(q);
+    });
+    lista = [...lista].sort((a, b) => ordenTasa === "recientes" ? b.mes.localeCompare(a.mes) : a.mes.localeCompare(b.mes));
+    return lista;
+  }, [tasasHistorico, busquedaTasa, filtroAnioTasa, ordenTasa]);
+
   // ══════════════════════════════════════════════════════════════════
   // COPIAS DE SEGURIDAD — Exportar / Importar
   //
@@ -845,1113 +868,1199 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       {/* ── CONTENIDO ───────────────────────────────────────── */}
       <div className="space-y-5 sm:space-y-7">
 
-        {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
-        {tab === "cuenta" && (
-          <>
-            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-                <User size={15} style={{ color: colorAcento }} />
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Información de la cuenta</span>
-                {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
-              </div>
-
-              <div className="p-4 sm:p-6 space-y-5">
-                <div className="flex items-center gap-4">
-                  <div
-                    className="w-14 h-14 rounded-lg flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
-                    style={{ backgroundColor: colorAcento, boxShadow: `0 10px 20px -8px ${hexToRgba(colorAcento, 0.5)}` }}
-                  >
-                    {(nombrePerfil || "?").trim().charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-black text-slate-800 text-sm sm:text-base truncate">{nombrePerfil || "Sin nombre"}</p>
-                    <p className="text-slate-400 text-[11px] font-medium truncate flex items-center gap-1 mt-0.5">
-                      <Mail size={11} className="flex-shrink-0" /> {correoUsuario || "—"}
-                    </p>
-                    <span
-                      className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg"
-                      style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
-                    >
-                      {role === 'contador' ? 'Contador' : 'Administrador'}
-                    </span>
-                  </div>
+          {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
+          {tab === "cuenta" && (
+            <>
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <User size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Información de la cuenta</span>
+                  {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
                 </div>
 
-                <form onSubmit={actualizarNombrePerfil} className="pt-4 border-t border-slate-100 space-y-3">
-                  <div>
-                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre para mostrar</label>
-                    <input
-                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                      value={nombrePerfil}
-                      onChange={(e) => setNombrePerfil(e.target.value)}
-                      placeholder="Tu nombre completo"
-                      required
-                    />
-                  </div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <button
-                      type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
-                      className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
-                      style={{ backgroundColor: colorAcento }}
+                <div className="p-4 sm:p-6 space-y-5">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className="w-14 h-14 rounded-lg flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
+                      style={{ backgroundColor: colorAcento, boxShadow: `0 10px 20px -8px ${hexToRgba(colorAcento, 0.5)}` }}
                     >
-                      {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      Guardar nombre
+                      {(nombrePerfil || "?").trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-black text-slate-800 text-sm sm:text-base truncate">{nombrePerfil || "Sin nombre"}</p>
+                      <p className="text-slate-400 text-[11px] font-medium truncate flex items-center gap-1 mt-0.5">
+                        <Mail size={11} className="flex-shrink-0" /> {correoUsuario || "—"}
+                      </p>
+                      <span
+                        className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg"
+                        style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                      >
+                        {role === 'contador' ? 'Contador' : 'Administrador'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <form onSubmit={actualizarNombrePerfil} className="pt-4 border-t border-slate-100 space-y-3">
+                    <div>
+                      <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre para mostrar</label>
+                      <input
+                        className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                        value={nombrePerfil}
+                        onChange={(e) => setNombrePerfil(e.target.value)}
+                        placeholder="Tu nombre completo"
+                        required
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <button
+                        type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
+                        className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                        style={{ backgroundColor: colorAcento }}
+                      >
+                        {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        Guardar nombre
+                      </button>
+                      {nombreGuardadoOk && (
+                        <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
+                          <CheckCircle2 size={14} /> Nombre actualizado
+                        </span>
+                      )}
+                    </div>
+                  </form>
+
+                  <p className="text-slate-300 text-[9px] uppercase tracking-wide font-bold flex items-center gap-1.5">
+                    <Info size={11} className="flex-shrink-0" /> El correo de acceso no se puede modificar desde aquí.
+                  </p>
+                </div>
+              </section>
+
+              {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <KeyRound size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Seguridad · Cambiar contraseña</span>
+                </div>
+
+                <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nueva contraseña</label>
+                    <div className="relative mt-1">
+                      <input
+                        type={showPass1 ? "text" : "password"}
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        value={nuevaPassword}
+                        onChange={(e) => setNuevaPassword(e.target.value)}
+                        autoComplete="new-password"
+                        placeholder="Mínimo 6 caracteres"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button" tabIndex={-1}
+                        onClick={() => setShowPass1(v => !v)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
+                        aria-label={showPass1 ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      >
+                        {showPass1 ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Confirmar nueva contraseña</label>
+                    <div className="relative mt-1">
+                      <input
+                        type={showPass2 ? "text" : "password"}
+                        className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
+                        value={confirmarPassword}
+                        onChange={(e) => setConfirmarPassword(e.target.value)}
+                        autoComplete="new-password"
+                        placeholder="Repite la contraseña"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button" tabIndex={-1}
+                        onClick={() => setShowPass2(v => !v)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
+                        aria-label={showPass2 ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      >
+                        {showPass2 ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {passwordError && (
+                    <p className="text-rose-500 text-[11px] font-bold bg-rose-50 py-2.5 px-3.5 rounded-xl border border-rose-100 leading-relaxed">
+                      {passwordError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-3 flex-wrap pt-1">
+                    <button
+                      type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
+                      className="flex items-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                    >
+                      {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                      Actualizar contraseña
                     </button>
-                    {nombreGuardadoOk && (
-                      <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
-                        <CheckCircle2 size={14} /> Nombre actualizado
+                    {passwordOk && (
+                      <span className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-black uppercase">
+                        <CheckCircle2 size={14} /> Contraseña actualizada
                       </span>
                     )}
                   </div>
                 </form>
+              </section>
 
-                <p className="text-slate-300 text-[9px] uppercase tracking-wide font-bold flex items-center gap-1.5">
-                  <Info size={11} className="flex-shrink-0" /> El correo de acceso no se puede modificar desde aquí.
-                </p>
-              </div>
-            </section>
+              {/* ── CERRAR SESIÓN ── */}
+              {onLogout && (
+                <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
+                        <LogOut size={15} className="text-rose-400" /> Cerrar sesión
+                      </h3>
+                      <p className="text-slate-400 text-[11px] mt-0.5">Cierra tu sesión actual en este dispositivo.</p>
+                    </div>
+                    <button
+                      onClick={onLogout}
+                      className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-lg text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
+                    >
+                      <LogOut size={13} /> Cerrar Sesión
+                    </button>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
 
-            {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
+          {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
+          {tab === "general" && (
             <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-                <KeyRound size={15} style={{ color: colorAcento }} />
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Seguridad · Cambiar contraseña</span>
+                <Building2 size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Datos del Conjunto</span>
               </div>
 
-              <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nueva contraseña</label>
-                  <div className="relative mt-1">
-                    <input
-                      type={showPass1 ? "text" : "password"}
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
-                      value={nuevaPassword}
-                      onChange={(e) => setNuevaPassword(e.target.value)}
-                      autoComplete="new-password"
-                      placeholder="Mínimo 6 caracteres"
-                      required
-                      minLength={6}
-                    />
-                    <button
-                      type="button" tabIndex={-1}
-                      onClick={() => setShowPass1(v => !v)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
-                      aria-label={showPass1 ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    >
-                      {showPass1 ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
+              <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
+                {/* Logo */}
+                <div className="flex flex-col items-center gap-3 flex-shrink-0">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg border-2 border-dashed flex items-center justify-center overflow-hidden relative" style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}>
+                    {subiendoLogo ? (
+                      <Loader2 className="animate-spin text-slate-300" size={24} />
+                    ) : (
+                      <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-2" />
+                    )}
                   </div>
-                </div>
-
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Confirmar nueva contraseña</label>
-                  <div className="relative mt-1">
-                    <input
-                      type={showPass2 ? "text" : "password"}
-                      className="w-full bg-slate-50 border border-slate-100 p-3 pr-11 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm"
-                      value={confirmarPassword}
-                      onChange={(e) => setConfirmarPassword(e.target.value)}
-                      autoComplete="new-password"
-                      placeholder="Repite la contraseña"
-                      required
-                      minLength={6}
-                    />
-                    <button
-                      type="button" tabIndex={-1}
-                      onClick={() => setShowPass2(v => !v)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
-                      aria-label={showPass2 ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    >
-                      {showPass2 ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
-                {passwordError && (
-                  <p className="text-rose-500 text-[11px] font-bold bg-rose-50 py-2.5 px-3.5 rounded-xl border border-rose-100 leading-relaxed">
-                    {passwordError}
-                  </p>
-                )}
-
-                <div className="flex items-center gap-3 flex-wrap pt-1">
-                  <button
-                    type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
-                    className="flex items-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
-                  >
-                    {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
-                    Actualizar contraseña
-                  </button>
-                  {passwordOk && (
-                    <span className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-black uppercase">
-                      <CheckCircle2 size={14} /> Contraseña actualizada
-                    </span>
-                  )}
-                </div>
-              </form>
-            </section>
-
-            {/* ── CERRAR SESIÓN ── */}
-            {onLogout && (
-              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
-                      <LogOut size={15} className="text-rose-400" /> Cerrar sesión
-                    </h3>
-                    <p className="text-slate-400 text-[11px] mt-0.5">Cierra tu sesión actual en este dispositivo.</p>
-                  </div>
-                  <button
-                    onClick={onLogout}
-                    className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-lg text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
-                  >
-                    <LogOut size={13} /> Cerrar Sesión
-                  </button>
-                </div>
-              </section>
-            )}
-          </>
-        )}
-
-        {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
-        {tab === "general" && (
-          <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-              <Building2 size={15} style={{ color: colorAcento }} />
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Datos del Conjunto</span>
-            </div>
-
-            <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
-              {/* Logo */}
-              <div className="flex flex-col items-center gap-3 flex-shrink-0">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg border-2 border-dashed flex items-center justify-center overflow-hidden relative" style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}>
-                  {subiendoLogo ? (
-                    <Loader2 className="animate-spin text-slate-300" size={24} />
-                  ) : (
-                    <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-2" />
-                  )}
-                </div>
-                <input
-                  ref={fileInputRef} type="file" accept="image/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) subirLogo(f); }}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button" disabled={subiendoLogo || role === 'contador'}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40"
-                    style={{ backgroundColor: colorAcento }}
-                  >
-                    <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
-                  </button>
-                  {logoUrl !== LOGO_GENERICO && (
+                  <input
+                    ref={fileInputRef} type="file" accept="image/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) subirLogo(f); }}
+                  />
+                  <div className="flex gap-2">
                     <button
                       type="button" disabled={subiendoLogo || role === 'contador'}
-                      onClick={eliminarLogo}
-                      className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40"
+                      style={{ backgroundColor: colorAcento }}
                     >
-                      <Trash2 size={12} />
+                      <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
                     </button>
-                  )}
-                </div>
-                <p className="text-slate-300 text-[8px] text-center uppercase tracking-wide font-bold max-w-[130px]">PNG, JPG o SVG · máx 2MB</p>
-              </div>
-
-              {/* Formulario de datos */}
-              <form onSubmit={guardarDatosConjunto} className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div className="sm:col-span-2">
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.nombre_conjunto}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
-                    placeholder="Agrupación Residencial El Parque de las Flores PH"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.nit}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
-                    placeholder="832.011.421-3"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.ciudad}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
-                    placeholder="Soacha, Cundinamarca"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.direccion}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
-                    placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.telefono}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
-                    placeholder="3XX XXX XXXX"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
-                  <input
-                    type="email"
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
-                    value={datosConjunto.email}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
-                    placeholder="administracion@conjunto.com"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
-                  <textarea
-                    rows={2}
-                    className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
-                    value={datosConjunto.texto_pie_recibo}
-                    onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
-                    placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
-                  />
-                </div>
-
-                <div className="sm:col-span-2 flex items-center gap-3 pt-1">
-                  <button
-                    type="submit" disabled={guardandoDatos || role === 'contador'}
-                    className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
-                    style={{ backgroundColor: colorAcento }}
-                  >
-                    {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                    Guardar Datos
-                  </button>
-                  {guardadoOk && (
-                    <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
-                      <CheckCircle2 size={14} /> Guardado
-                    </span>
-                  )}
-                </div>
-              </form>
-            </div>
-          </section>
-        )}
-
-        {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
-        {tab === "apariencia" && (
-          <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
-            <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-              <Palette size={15} style={{ color: colorAcento }} />
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Apariencia</span>
-              {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
-            </div>
-            <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
-              <div className="flex-1 space-y-4 min-w-0">
-                <p className="text-slate-500 text-xs leading-relaxed">
-                  Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
-                </p>
-
-                {/* Paleta ampliada — grid responsivo */}
-                <div className="grid grid-cols-8 min-[420px]:grid-cols-9 sm:grid-cols-11 md:grid-cols-12 gap-1.5 sm:gap-2">
-                  {COLORES_SUGERIDOS.map(c => {
-                    const activo = colorAcento.toLowerCase() === c.toLowerCase();
-                    return (
+                    {logoUrl !== LOGO_GENERICO && (
                       <button
-                        key={c} type="button" disabled={role === 'contador'}
-                        onClick={() => actualizarColor(c)}
-                        title={c}
-                        className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-110"
-                        style={{
-                          backgroundColor: c,
-                          boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "0 0 0 1px rgba(0,0,0,0.05)",
-                        }}
+                        type="button" disabled={subiendoLogo || role === 'contador'}
+                        onClick={eliminarLogo}
+                        className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
                       >
-                        {activo && (
-                          <CheckCircle2
-                            size={13}
-                            className="absolute inset-0 m-auto drop-shadow"
-                            style={{ color: esColorClaro(c) ? "#111114" : "#ffffff" }}
-                            strokeWidth={3}
-                          />
-                        )}
+                        <Trash2 size={12} />
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+                  <p className="text-slate-300 text-[8px] text-center uppercase tracking-wide font-bold max-w-[130px]">PNG, JPG o SVG · máx 2MB</p>
                 </div>
 
-                {/* Color personalizado */}
-                <div className="flex items-center gap-2 pt-1">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-1">Personalizado</p>
-                  <div className="relative w-8 h-8 flex-shrink-0">
+                {/* Formulario de datos */}
+                <form onSubmit={guardarDatosConjunto} className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nombre del Conjunto / Agrupación</label>
                     <input
-                      type="color" value={colorAcento} disabled={role === 'contador'}
-                      onChange={(e) => actualizarColor(e.target.value)}
-                      className="absolute inset-0 w-8 h-8 rounded-xl cursor-pointer border-2 border-dashed border-slate-300 bg-white disabled:opacity-40"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.nombre_conjunto}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
+                      placeholder="Agrupación Residencial El Parque de las Flores PH"
                     />
                   </div>
-                  <input
-                    type="text" value={colorAcento} disabled={role === 'contador'}
-                    onChange={(e) => setColorAcento(e.target.value)}
-                    onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
-                    className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
-                  />
-                </div>
-              </div>
-              {/* Vista previa */}
-              <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-lg p-3 flex flex-col gap-1.5 h-fit">
-                <div className="flex items-center gap-2 px-2 py-1.5">
-                  <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
-                    <Sparkles size={12} className="text-black" />
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">NIT</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.nit}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
+                      placeholder="832.011.421-3"
+                    />
                   </div>
-                  <span className="text-white text-[10px] font-black">ADMIN</span>
-                </div>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-black"
-                  style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
-                >
-                  <LayoutGrid size={13} /> Resumen
-                </div>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-semibold text-zinc-500">
-                  <Building2 size={13} /> Ingresos
-                </div>
-              </div>
-            </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Ciudad</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.ciudad}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
+                      placeholder="Soacha, Cundinamarca"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Dirección</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.direccion}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
+                      placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Teléfono</label>
+                    <input
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.telefono}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
+                      placeholder="3XX XXX XXXX"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Correo de contacto</label>
+                    <input
+                      type="email"
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1"
+                      value={datosConjunto.email}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
+                      placeholder="administracion@conjunto.com"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Texto al pie de recibos (cuenta bancaria, indicaciones de pago, etc.)</label>
+                    <textarea
+                      rows={2}
+                      className="w-full bg-slate-50 border border-slate-100 p-3 rounded-xl outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-medium text-sm mt-1 resize-none"
+                      value={datosConjunto.texto_pie_recibo}
+                      onChange={(e) => setDatosConjunto({ ...datosConjunto, texto_pie_recibo: e.target.value })}
+                      placeholder="Favor realizar el pago mediante transferencia a la cuenta..."
+                    />
+                  </div>
 
-            {/* ── Ícono del panel (favicon) ───────────────────────── */}
-            <div className="border-t border-slate-100 p-4 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2">
-                <AppWindow size={15} style={{ color: colorAcento }} />
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>
-                  Ícono del panel (favicon)
-                </span>
-                {guardandoIcono && <Loader2 size={12} className="animate-spin text-slate-400" />}
-              </div>
-              <p className="text-slate-500 text-xs leading-relaxed">
-                Es el ícono que se ve en la pestaña del navegador (y en el acceso directo si alguien lo agrega
-                a la pantalla de inicio del celular). El fondo se colorea con tu color de acento y el símbolo
-                siempre se mantiene en un tono oscuro, sin importar qué acento elijas. El cambio se aplica de
-                inmediato a todos los que tengan el panel abierto.
-              </p>
-
-              <div className="grid grid-cols-4 min-[380px]:grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-2 sm:gap-2.5">
-                {FAVICON_ICONS.map((def) => {
-                  const activo = iconoFavicon === def.id;
-                  const glifo = colorGlifoParaFondo(colorAcento);
-                  return (
+                  <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                     <button
-                      key={def.id} type="button" disabled={role === 'contador'}
-                      onClick={() => actualizarIconoFavicon(def.id)}
-                      title={def.label}
-                      className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center"
-                      style={{
-                        backgroundColor: colorAcento,
-                        boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
-                      }}
+                      type="submit" disabled={guardandoDatos || role === 'contador'}
+                      className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                      style={{ backgroundColor: colorAcento }}
                     >
-                      <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke={glifo} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
-                        {def.paths.map((d, i) => <path key={i} d={d} />)}
-                        {(def.circles || []).map((c, i) => <circle key={i} cx={c.cx} cy={c.cy} r={c.r} />)}
-                      </svg>
-                      {activo && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
-                          <CheckCircle2 size={13} style={{ color: colorAcento }} />
-                        </span>
-                      )}
+                      {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                      Guardar Datos
                     </button>
-                  );
-                })}
-
-                {/* Opción especial: usar el logo del conjunto tal cual */}
-                <button
-                  type="button" disabled={role === 'contador'}
-                  onClick={() => actualizarIconoFavicon(FAVICON_LOGO_ID)}
-                  title="Usar el logo del conjunto"
-                  className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center bg-slate-100 overflow-hidden"
-                  style={{
-                    boxShadow: iconoFavicon === FAVICON_LOGO_ID ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
-                  }}
-                >
-                  <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-1.5" />
-                  {iconoFavicon === FAVICON_LOGO_ID && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
-                      <CheckCircle2 size={13} style={{ color: colorAcento }} />
-                    </span>
-                  )}
-                </button>
-              </div>
-              <p className="text-[10px] text-slate-400">
-                La última opción (con el logo) usa tal cual la imagen que subiste arriba en "Datos del Conjunto" — sin recolorear.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {/* ══════════════════════════════════════════════ TORRES Y UNIDADES ══ */}
-        {tab === "estructura" && (
-          <>
-            {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
-            <section className="bg-white p-5 sm:p-6 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
-              <div className="flex-1 space-y-1">
-                <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
-                  <span className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                    <Hash size={13} />
-                  </span>
-                  Formato de Unidad
-                </h3>
-                <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
-                  Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
-                </p>
-              </div>
-              <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 w-full sm:w-auto">
-                {(["guion", "junto"] as FormatoUnidad[]).map(f => (
-                  <button
-                    key={f} type="button" disabled={role === 'contador'}
-                    onClick={() => actualizarFormatoUnidad(f)}
-                    className="flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center"
-                    style={formatoUnidad === f ? { backgroundColor: colorAcento } : undefined}
-                  >
-                    <p className={`text-[9px] font-black uppercase tracking-widest ${formatoUnidad === f ? "text-white/80" : "text-slate-400"}`}>
-                      {f === "guion" ? "Con separador" : "Sin separador"}
-                    </p>
-                    <p className={`font-black text-sm tabular-nums ${formatoUnidad === f ? "text-white" : "text-slate-400"}`}>
-                      {formatearUnidad("Torre 5", "101", f)}
-                    </p>
-                  </button>
-                ))}
+                    {guardadoOk && (
+                      <span className="flex items-center gap-1.5 text-[var(--accent)] text-[10px] font-black uppercase">
+                        <CheckCircle2 size={14} /> Guardado
+                      </span>
+                    )}
+                  </div>
+                </form>
               </div>
             </section>
+          )}
 
-            {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
-            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 sm:p-5 bg-[#111114] flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <LayoutGrid size={15} style={{ color: colorAcento }} />
-                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Torres, Bloques y Apartamentos</span>
-                  {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
+          {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
+          {tab === "apariencia" && (
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <Palette size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Apariencia</span>
+                {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
+              </div>
+              <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
+                <div className="flex-1 space-y-4 min-w-0">
+                  <p className="text-slate-500 text-xs leading-relaxed">
+                    Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
+                  </p>
+
+                  {/* Paleta ampliada — grid responsivo */}
+                  <div className="grid grid-cols-8 min-[420px]:grid-cols-9 sm:grid-cols-11 md:grid-cols-12 gap-1.5 sm:gap-2">
+                    {COLORES_SUGERIDOS.map(c => {
+                      const activo = colorAcento.toLowerCase() === c.toLowerCase();
+                      return (
+                        <button
+                          key={c} type="button" disabled={role === 'contador'}
+                          onClick={() => actualizarColor(c)}
+                          title={c}
+                          className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-110"
+                          style={{
+                            backgroundColor: c,
+                            boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${c}` : "0 0 0 1px rgba(0,0,0,0.05)",
+                          }}
+                        >
+                          {activo && (
+                            <CheckCircle2
+                              size={13}
+                              className="absolute inset-0 m-auto drop-shadow"
+                              style={{ color: esColorClaro(c) ? "#111114" : "#ffffff" }}
+                              strokeWidth={3}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Color personalizado */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-1">Personalizado</p>
+                    <div className="relative w-8 h-8 flex-shrink-0">
+                      <input
+                        type="color" value={colorAcento} disabled={role === 'contador'}
+                        onChange={(e) => actualizarColor(e.target.value)}
+                        className="absolute inset-0 w-8 h-8 rounded-xl cursor-pointer border-2 border-dashed border-slate-300 bg-white disabled:opacity-40"
+                      />
+                    </div>
+                    <input
+                      type="text" value={colorAcento} disabled={role === 'contador'}
+                      onChange={(e) => setColorAcento(e.target.value)}
+                      onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
+                      className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
+                    />
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-slate-300">{Object.keys(torres).length} configuradas</span>
+                {/* Vista previa */}
+                <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-lg p-3 flex flex-col gap-1.5 h-fit">
+                  <div className="flex items-center gap-2 px-2 py-1.5">
+                    <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
+                      <Sparkles size={12} className="text-black" />
+                    </div>
+                    <span className="text-white text-[10px] font-black">ADMIN</span>
+                  </div>
+                  <div
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-black"
+                    style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                  >
+                    <LayoutGrid size={13} /> Resumen
+                  </div>
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-semibold text-zinc-500">
+                    <Building2 size={13} /> Ingresos
+                  </div>
+                </div>
               </div>
 
-              <div className="p-4 sm:p-5 space-y-3">
-                {/* Agregar nueva torre/bloque */}
-                <div className="flex gap-2">
-                  <input
-                    value={nuevaTorre} disabled={role === 'contador'}
-                    onChange={(e) => setNuevaTorre(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
-                    placeholder="Ej: Torre 9, Bloque A, Casa..."
-                    className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-lg text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
-                  />
-                  <button
-                    type="button" disabled={role === 'contador'}
-                    onClick={agregarTorre}
-                    className="flex items-center gap-1.5 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
-                    style={{ backgroundColor: colorAcento }}
-                  >
-                    <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
-                  </button>
+              {/* ── Ícono del panel (favicon) ───────────────────────── */}
+              <div className="border-t border-slate-100 p-4 sm:p-6 space-y-3">
+                <div className="flex items-center gap-2">
+                  <AppWindow size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>
+                    Ícono del panel (favicon)
+                  </span>
+                  {guardandoIcono && <Loader2 size={12} className="animate-spin text-slate-400" />}
                 </div>
+                <p className="text-slate-500 text-xs leading-relaxed">
+                  Es el ícono que se ve en la pestaña del navegador (y en el acceso directo si alguien lo agrega
+                  a la pantalla de inicio del celular). El fondo se colorea con tu color de acento y el símbolo
+                  siempre se mantiene en un tono oscuro, sin importar qué acento elijas. El cambio se aplica de
+                  inmediato a todos los que tengan el panel abierto.
+                </p>
 
-                {/* Lista de torres */}
-                <div className="space-y-2">
-                  {Object.keys(torres).map(torre => {
-                    const expandida = torreExpandida === torre;
+                <div className="grid grid-cols-4 min-[380px]:grid-cols-5 sm:grid-cols-8 md:grid-cols-11 gap-2 sm:gap-2.5">
+                  {FAVICON_ICONS.map((def) => {
+                    const activo = iconoFavicon === def.id;
+                    const glifo = colorGlifoParaFondo(colorAcento);
                     return (
-                      <div key={torre} className="border border-slate-100 rounded-xl overflow-hidden">
-                        <div className="flex items-center gap-2 p-3 bg-slate-50/60">
-                          <button
-                            type="button"
-                            onClick={() => setTorreExpandida(expandida ? null : torre)}
-                            className="p-1 text-slate-400 hover:text-slate-700"
-                          >
-                            {expandida ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                          </button>
-
-                          {editandoNombreTorre === torre ? (
-                            <input
-                              autoFocus
-                              value={nombreTorreTmp}
-                              onChange={(e) => setNombreTorreTmp(e.target.value)}
-                              onBlur={() => confirmarRenombrarTorre(torre)}
-                              onKeyDown={(e) => e.key === "Enter" && confirmarRenombrarTorre(torre)}
-                              className="flex-1 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg font-black text-sm outline-none"
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={role === 'contador'}
-                              onClick={() => { setEditandoNombreTorre(torre); setNombreTorreTmp(torre); }}
-                              className="flex-1 text-left font-black text-sm text-slate-800 hover:text-[var(--accent)] transition-colors flex items-center gap-1.5"
-                            >
-                              {torre} <Edit size={11} className="text-slate-300" />
-                            </button>
-                          )}
-
-                          <span className="text-[10px] font-bold text-slate-400 tabular-nums flex-shrink-0">
-                            {(torres[torre] || []).length} aptos
+                      <button
+                        key={def.id} type="button" disabled={role === 'contador'}
+                        onClick={() => actualizarIconoFavicon(def.id)}
+                        title={def.label}
+                        className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center"
+                        style={{
+                          backgroundColor: colorAcento,
+                          boxShadow: activo ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" width="58%" height="58%" fill="none" stroke={glifo} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
+                          {def.paths.map((d, i) => <path key={i} d={d} />)}
+                          {(def.circles || []).map((c, i) => <circle key={i} cx={c.cx} cy={c.cy} r={c.r} />)}
+                        </svg>
+                        {activo && (
+                          <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
+                            <CheckCircle2 size={13} style={{ color: colorAcento }} />
                           </span>
-
-                          <button
-                            type="button" disabled={role === 'contador'}
-                            onClick={() => eliminarTorre(torre)}
-                            className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors disabled:opacity-40 flex-shrink-0"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-
-                        {expandida && (
-                          <div className="p-3 sm:p-4 space-y-3 border-t border-slate-100">
-                            {/* Chips de apartamentos */}
-                            <div className="flex flex-wrap gap-1.5">
-                              {(torres[torre] || []).length === 0 && (
-                                <p className="text-slate-300 text-[11px] font-bold uppercase italic">Sin apartamentos aún</p>
-                              )}
-                              {(torres[torre] || []).map(apto => (
-                                <span
-                                  key={apto}
-                                  className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-lg tabular-nums"
-                                >
-                                  {apto}
-                                  <button
-                                    type="button" disabled={role === 'contador'}
-                                    onClick={() => eliminarApto(torre, apto)}
-                                    className="text-slate-400 hover:text-rose-500 disabled:opacity-40"
-                                  >
-                                    <X size={11} />
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-
-                            {/* Agregar apto manual + generador masivo */}
-                            <div className="flex flex-wrap gap-2 items-center">
-                              <input
-                                value={nuevoApto[torre] || ""} disabled={role === 'contador'}
-                                onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
-                                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
-                                placeholder="N° apto (ej: 101)"
-                                className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
-                              />
-                              <button
-                                type="button" disabled={role === 'contador'}
-                                onClick={() => agregarApto(torre)}
-                                className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-40"
-                              >
-                                <Plus size={12} /> Añadir
-                              </button>
-                              <button
-                                type="button" disabled={role === 'contador'}
-                                onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
-                                className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
-                              >
-                                <Sparkles size={12} /> Generar en bloque
-                              </button>
-                            </div>
-
-                            {showGenerador === torre && (
-                              <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
-                                <div>
-                                  <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
-                                  <input
-                                    type="number" min={1} max={60} value={genPisos}
-                                    onChange={(e) => setGenPisos(e.target.value)}
-                                    className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">Aptos por piso</label>
-                                  <input
-                                    type="number" min={1} max={30} value={genPorPiso}
-                                    onChange={(e) => setGenPorPiso(e.target.value)}
-                                    className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
-                                  />
-                                </div>
-                                <p className="text-[10px] text-slate-500 font-medium flex-1 min-w-[140px]">
-                                  Genera códigos tipo <b className="tabular-nums">101, 102… 601, 602…</b> sin duplicar los que ya existen.
-                                </p>
-                                <button
-                                  type="button" onClick={() => generarAptosMasivo(torre)}
-                                  className="text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
-                                  style={{ backgroundColor: colorAcento }}
-                                >
-                                  Generar
-                                </button>
-                              </div>
-                            )}
-                          </div>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
-                </div>
 
-                <div className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 text-slate-400">
-                  <Info size={13} className="flex-shrink-0 mt-0.5" />
-                  <p className="text-[10px] leading-relaxed">
-                    Estos son los mismos nombres y apartamentos que aparecen en los formularios de Residentes, Documentos y
-                    Recibos. Al eliminar un apartamento aquí no se elimina el residente que ya vive ahí; solo deja de
-                    ofrecerse al registrar residentes nuevos.
-                  </p>
+                  {/* Opción especial: usar el logo del conjunto tal cual */}
+                  <button
+                    type="button" disabled={role === 'contador'}
+                    onClick={() => actualizarIconoFavicon(FAVICON_LOGO_ID)}
+                    title="Usar el logo del conjunto"
+                    className="relative aspect-square rounded-xl transition-all disabled:opacity-40 active:scale-90 hover:scale-105 flex items-center justify-center bg-slate-100 overflow-hidden"
+                    style={{
+                      boxShadow: iconoFavicon === FAVICON_LOGO_ID ? `0 0 0 2px #fff, 0 0 0 4px ${colorAcento}` : "0 0 0 1px rgba(0,0,0,0.06)",
+                    }}
+                  >
+                    <img src={logoUrl} alt="Logo del conjunto" className="w-full h-full object-contain p-1.5" />
+                    {iconoFavicon === FAVICON_LOGO_ID && (
+                      <span className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-[1px] shadow">
+                        <CheckCircle2 size={13} style={{ color: colorAcento }} />
+                      </span>
+                    )}
+                  </button>
                 </div>
+                <p className="text-[10px] text-slate-400">
+                  La última opción (con el logo) usa tal cual la imagen que subiste arriba en "Datos del Conjunto" — sin recolorear.
+                </p>
               </div>
             </section>
-          </>
-        )}
+          )}
 
-        {/* ══════════════════════════════════════════════ SERVICIOS Y COBRANZA ══ */}
-        {tab === "cobranza" && (
-          <>
-            {/* ── CATÁLOGO ─────────────────────────────────────────── */}
-            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
-              <div className="p-3 sm:p-5 flex justify-between items-center bg-[#111114] gap-2 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <Wallet size={15} style={{ color: colorAcento }} />
-                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Servicios y Cobranza</span>
-                  <span className="text-[10px] font-bold text-slate-400">· {conceptos.length} items</span>
+          {/* ══════════════════════════════════════════════ TORRES Y UNIDADES ══ */}
+          {tab === "estructura" && (
+            <>
+              {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
+              <section className="bg-white p-5 sm:p-6 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
+                <div className="flex-1 space-y-1">
+                  <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
+                    <span className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
+                      <Hash size={13} />
+                    </span>
+                    Formato de Unidad
+                  </h3>
+                  <p className="text-slate-400 text-[10px] sm:text-[11px] leading-relaxed uppercase tracking-wider font-medium">
+                    Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
+                  </p>
                 </div>
-                <button
-                  onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
-                  disabled={role === 'contador'}
-                  className="flex-shrink-0 text-slate-900 rounded-lg font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
-                      px-3 py-2 text-[9px]"
-                  style={{ backgroundColor: colorAcento }}
-                >
-                  <Plus size={13} />
-                  <span className="hidden sm:inline">NUEVO CONCEPTO</span>
-                  <span className="sm:hidden">Nuevo</span>
-                </button>
-              </div>
-
-              {/* ── MÓVIL: cards apiladas ── */}
-              <div className="sm:hidden divide-y divide-slate-100">
-                {conceptos.map(c => (
-                  <div key={c.id} className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
-                    <div className="min-w-0 flex-1">
-                      {/* Nombre + badge */}
-                      <div className="flex items-center gap-2 mb-2 flex-wrap">
-                        <h4 className="font-black text-sm text-slate-800 uppercase leading-tight">{c.nombre}</h4>
-                        <span className={`text-[8px] px-1.5 py-0.5 rounded-lg font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
-                          {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
-                        </span>
-                      </div>
-
-                      {/* Tramos en fila */}
-                      <div className="flex gap-3">
-                        <div className="text-center">
-                          <p className="text-[7px] font-black uppercase mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
-                          <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-[7px] font-black text-rose-500 uppercase mb-0.5">Sin descuento · 11-31</p>
-                          <p className="text-sm font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Botón editar */}
+                <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 w-full sm:w-auto">
+                  {(["guion", "junto"] as FormatoUnidad[]).map(f => (
                     <button
-                      onClick={() => abrirEditar(c)}
-                      className="p-2 text-slate-300 hover:text-[var(--accent)] rounded-lg transition-colors flex-shrink-0"
+                      key={f} type="button" disabled={role === 'contador'}
+                      onClick={() => actualizarFormatoUnidad(f)}
+                      className="flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center"
+                      style={formatoUnidad === f ? { backgroundColor: colorAcento } : undefined}
                     >
-                      <Edit size={15} />
+                      <p className={`text-[9px] font-black uppercase tracking-widest ${formatoUnidad === f ? "text-white/80" : "text-slate-400"}`}>
+                        {f === "guion" ? "Con separador" : "Sin separador"}
+                      </p>
+                      <p className={`font-black text-sm tabular-nums ${formatoUnidad === f ? "text-white" : "text-slate-400"}`}>
+                        {formatearUnidad("Torre 5", "101", f)}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid size={15} style={{ color: colorAcento }} />
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Torres, Bloques y Apartamentos</span>
+                    {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-300">{Object.keys(torres).length} configuradas</span>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-3">
+                  {/* Agregar nueva torre/bloque */}
+                  <div className="flex gap-2">
+                    <input
+                      value={nuevaTorre} disabled={role === 'contador'}
+                      onChange={(e) => setNuevaTorre(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
+                      placeholder="Ej: Torre 9, Bloque A, Casa..."
+                      className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-lg text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                    />
+                    <button
+                      type="button" disabled={role === 'contador'}
+                      onClick={agregarTorre}
+                      className="flex items-center gap-1.5 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
+                      style={{ backgroundColor: colorAcento }}
+                    >
+                      <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
                     </button>
                   </div>
-                ))}
-              </div>
 
-              {/* ── DESKTOP: tabla original ── */}
-              <div className="hidden sm:block overflow-x-auto border-t border-slate-100">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="text-slate-400 text-[10px] font-bold uppercase border-b border-slate-100 bg-slate-50/20">
-                      <th className="px-6 py-4">Concepto</th>
-                      <th className="px-6 py-4">Modo Cobro</th>
-                      <th className="px-6 py-4 text-center">Con Descuento (1-10)</th>
-                      <th className="px-6 py-4 text-center">Sin Descuento (11-31)</th>
-                      <th className="px-6 py-4 text-right">Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
-                    {conceptos.map(c => (
-                      <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
-                        <td className="px-6 py-4">
-                          <span className={`text-[9px] px-2 py-1 rounded-lg font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
-                            {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-center font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</td>
-                        <td className="px-6 py-4 text-center font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</td>
-                        <td className="px-6 py-4 text-right">
-                          <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-[var(--accent)] transition-colors">
-                            <Edit size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  {/* Lista de torres */}
+                  <div className="space-y-2">
+                    {Object.keys(torres).map(torre => {
+                      const expandida = torreExpandida === torre;
+                      return (
+                        <div key={torre} className="border border-slate-100 rounded-xl overflow-hidden">
+                          <div className="flex items-center gap-2 p-3 bg-slate-50/60">
+                            <button
+                              type="button"
+                              onClick={() => setTorreExpandida(expandida ? null : torre)}
+                              className="p-1 text-slate-400 hover:text-slate-700"
+                            >
+                              {expandida ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                            </button>
 
-            {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
-            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              {/* Encabezado tipo "hero": icono, descripción legal y el switch de activación */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-rose-50 via-white to-white p-5 sm:p-7 border-b border-slate-100">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                  <div className="flex items-start gap-4 flex-1 min-w-0">
-                    <div className="w-12 h-12 rounded-lg bg-rose-100 flex items-center justify-center shrink-0">
-                      <Percent size={22} className="text-rose-600" />
-                    </div>
-                    <div className="space-y-1.5 min-w-0">
-                      <h3 className="text-slate-900 font-black text-sm sm:text-base leading-tight">
-                        Cobro de Intereses de Mora
-                      </h3>
-                      <p className="text-slate-500 text-[11px] sm:text-xs leading-relaxed font-medium max-w-xl">
-                        Interés simple por mes de atraso, según la tasa E.A. vigente cada mes (Art. 30, Ley 675 de 2001).
-                        Con esto activo, el botón <span className="font-bold text-rose-600">&quot;Intereses&quot;</span> aparece
-                        en Ingresos para liquidar la mora de cada residente.
-                      </p>
-                    </div>
+                            {editandoNombreTorre === torre ? (
+                              <input
+                                autoFocus
+                                value={nombreTorreTmp}
+                                onChange={(e) => setNombreTorreTmp(e.target.value)}
+                                onBlur={() => confirmarRenombrarTorre(torre)}
+                                onKeyDown={(e) => e.key === "Enter" && confirmarRenombrarTorre(torre)}
+                                className="flex-1 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg font-black text-sm outline-none"
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={role === 'contador'}
+                                onClick={() => { setEditandoNombreTorre(torre); setNombreTorreTmp(torre); }}
+                                className="flex-1 text-left font-black text-sm text-slate-800 hover:text-[var(--accent)] transition-colors flex items-center gap-1.5"
+                              >
+                                {torre} <Edit size={11} className="text-slate-300" />
+                              </button>
+                            )}
+
+                            <span className="text-[10px] font-bold text-slate-400 tabular-nums flex-shrink-0">
+                              {(torres[torre] || []).length} aptos
+                            </span>
+
+                            <button
+                              type="button" disabled={role === 'contador'}
+                              onClick={() => eliminarTorre(torre)}
+                              className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors disabled:opacity-40 flex-shrink-0"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+
+                          {expandida && (
+                            <div className="p-3 sm:p-4 space-y-3 border-t border-slate-100">
+                              {/* Chips de apartamentos */}
+                              <div className="flex flex-wrap gap-1.5">
+                                {(torres[torre] || []).length === 0 && (
+                                  <p className="text-slate-300 text-[11px] font-bold uppercase italic">Sin apartamentos aún</p>
+                                )}
+                                {(torres[torre] || []).map(apto => (
+                                  <span
+                                    key={apto}
+                                    className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-lg tabular-nums"
+                                  >
+                                    {apto}
+                                    <button
+                                      type="button" disabled={role === 'contador'}
+                                      onClick={() => eliminarApto(torre, apto)}
+                                      className="text-slate-400 hover:text-rose-500 disabled:opacity-40"
+                                    >
+                                      <X size={11} />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+
+                              {/* Agregar apto manual + generador masivo */}
+                              <div className="flex flex-wrap gap-2 items-center">
+                                <input
+                                  value={nuevoApto[torre] || ""} disabled={role === 'contador'}
+                                  onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
+                                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
+                                  placeholder="N° apto (ej: 101)"
+                                  className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                                />
+                                <button
+                                  type="button" disabled={role === 'contador'}
+                                  onClick={() => agregarApto(torre)}
+                                  className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-40"
+                                >
+                                  <Plus size={12} /> Añadir
+                                </button>
+                                <button
+                                  type="button" disabled={role === 'contador'}
+                                  onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
+                                  className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                                >
+                                  <Sparkles size={12} /> Generar en bloque
+                                </button>
+                              </div>
+
+                              {showGenerador === torre && (
+                                <div className="flex flex-wrap items-end gap-3 rounded-xl p-3" style={{ backgroundColor: hexToRgba(colorAcento, 0.06), border: `1px solid ${hexToRgba(colorAcento, 0.15)}` }}>
+                                  <div>
+                                    <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">N° de pisos</label>
+                                    <input
+                                      type="number" min={1} max={60} value={genPisos}
+                                      onChange={(e) => setGenPisos(e.target.value)}
+                                      className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="text-[9px] font-black uppercase text-slate-400 block mb-1">Aptos por piso</label>
+                                    <input
+                                      type="number" min={1} max={30} value={genPorPiso}
+                                      onChange={(e) => setGenPorPiso(e.target.value)}
+                                      className="w-24 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg text-sm font-bold tabular-nums outline-none"
+                                    />
+                                  </div>
+                                  <p className="text-[10px] text-slate-500 font-medium flex-1 min-w-[140px]">
+                                    Genera códigos tipo <b className="tabular-nums">101, 102… 601, 602…</b> sin duplicar los que ya existen.
+                                  </p>
+                                  <button
+                                    type="button" onClick={() => generarAptosMasivo(torre)}
+                                    className="text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
+                                    style={{ backgroundColor: colorAcento }}
+                                  >
+                                    Generar
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 text-slate-400">
+                    <Info size={13} className="flex-shrink-0 mt-0.5" />
+                    <p className="text-[10px] leading-relaxed">
+                      Estos son los mismos nombres y apartamentos que aparecen en los formularios de Residentes, Documentos y
+                      Recibos. Al eliminar un apartamento aquí no se elimina el residente que ya vive ahí; solo deja de
+                      ofrecerse al registrar residentes nuevos.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* ══════════════════════════════════════════════ SERVICIOS Y COBRANZA ══ */}
+          {tab === "cobranza" && (
+            <>
+              {/* ── CATÁLOGO ─────────────────────────────────────────── */}
+              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
+                <div className="p-3 sm:p-5 flex justify-between items-center bg-[#111114] gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Wallet size={15} style={{ color: colorAcento }} />
+                    <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Servicios y Cobranza</span>
+                    <span className="text-[10px] font-bold text-slate-400">· {conceptos.length} items</span>
                   </div>
                   <button
-                    type="button"
-                    disabled={role === 'contador' || guardandoToggleIntereses}
-                    onClick={() => actualizarCobroInteresesActivo(!cobroInteresesActivo)}
-                    className={`relative shrink-0 self-start sm:self-center w-16 h-9 rounded-full transition-colors duration-200 disabled:opacity-50 ${cobroInteresesActivo ? "bg-rose-500" : "bg-slate-200"}`}
-                    aria-pressed={cobroInteresesActivo}
+                    onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
+                    disabled={role === 'contador'}
+                    className="flex-shrink-0 text-slate-900 rounded-lg font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
+                      px-3 py-2 text-[9px]"
+                    style={{ backgroundColor: colorAcento }}
                   >
-                    <span
-                      className={`absolute top-1 left-1 w-7 h-7 bg-white rounded-full shadow-md transition-transform duration-200 flex items-center justify-center text-[8px] font-black ${cobroInteresesActivo ? "translate-x-7 text-rose-500" : "text-slate-400"}`}
-                    >
-                      {guardandoToggleIntereses ? <Loader2 size={11} className="animate-spin" /> : (cobroInteresesActivo ? "SI" : "NO")}
-                    </span>
+                    <Plus size={13} />
+                    <span className="hidden sm:inline">NUEVO CONCEPTO</span>
+                    <span className="sm:hidden">Nuevo</span>
                   </button>
                 </div>
 
-                {/* Mini-resumen: cuántas tasas hay y cuál es la más reciente */}
-                {cobroInteresesActivo && tasasHistorico.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 mt-5">
-                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
-                      <CalendarClock size={12} className="text-slate-400" /> {tasasHistorico.length} tasa{tasasHistorico.length !== 1 ? "s" : ""} registrada{tasasHistorico.length !== 1 ? "s" : ""}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
-                      Última: {mesLabelLargo(tasasHistorico[0].mes)} · {Number(tasasHistorico[0].tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.
-                    </span>
-                  </div>
-                )}
-              </div>
+                {/* ── MÓVIL: cards apiladas ── */}
+                <div className="sm:hidden divide-y divide-slate-100">
+                  {conceptos.map(c => (
+                    <div key={c.id} className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
+                      <div className="min-w-0 flex-1">
+                        {/* Nombre + badge */}
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <h4 className="font-black text-sm text-slate-800 uppercase leading-tight">{c.nombre}</h4>
+                          <span className={`text-[8px] px-1.5 py-0.5 rounded-lg font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                            {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
+                          </span>
+                        </div>
 
-              {!cobroInteresesActivo ? (
-                <div className="p-6 sm:p-8 flex flex-col items-center text-center gap-2">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
-                    <Percent size={18} className="text-slate-300" />
-                  </div>
-                  <p className="text-slate-400 text-[11px] font-bold uppercase tracking-widest max-w-xs">
-                    El cobro de intereses está desactivado. Actívalo arriba para empezar a registrar tasas mensuales.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Banner: avisa si falta registrar la tasa del mes en curso */}
-                  {!tasasHistorico.some(t => t.mes === mesColStr()) && (
-                    <div className="mx-4 sm:mx-6 mt-4 sm:mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5">
-                      <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                      <div className="min-w-0">
-                        <p className="text-amber-800 text-[11px] sm:text-xs font-black uppercase tracking-tight leading-snug">
-                          Falta registrar la tasa de {mesLabelLargo(mesColStr())}
-                        </p>
-                        <p className="text-amber-700/80 text-[10px] sm:text-[11px] font-medium leading-relaxed mt-0.5">
-                          Sin la tasa de este mes, el interés de los residentes con mora en curso no se calculará hasta que la agregues abajo.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Formulario: agregar/editar tasa de un mes */}
-                  <form onSubmit={guardarTasaMes} className="p-4 sm:p-6">
-                    <div className="bg-slate-50/70 border border-slate-100 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
-                      <div className="flex-1 space-y-1">
-                        <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Mes</label>
-                        <div className="relative">
-                          <CalendarClock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={14} />
-                          <input
-                            type="month" value={nuevaTasaMes} disabled={role === 'contador'}
-                            onChange={e => setNuevaTasaMes(e.target.value)}
-                            className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:border-rose-300 transition-all"
-                          />
+                        {/* Tramos en fila */}
+                        <div className="flex gap-3">
+                          <div className="text-center">
+                            <p className="text-[7px] font-black uppercase mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
+                            <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-[7px] font-black text-rose-500 uppercase mb-0.5">Sin descuento · 11-31</p>
+                            <p className="text-sm font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</p>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Tasa E.A. (%)</label>
-                        <div className="relative">
-                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 font-bold text-sm">%</span>
-                          <input
-                            type="number" step="0.01" min={0} disabled={role === 'contador'}
-                            placeholder="Ej: 28.79"
-                            value={nuevaTasaValor}
-                            onChange={e => setNuevaTasaValor(e.target.value)}
-                            className="w-full bg-white border border-slate-200 p-3 pl-8 rounded-xl outline-none font-black text-slate-800 text-sm focus:border-rose-300 transition-all tabular-nums"
-                          />
-                        </div>
-                      </div>
+
+                      {/* Botón editar */}
                       <button
-                        type="submit"
-                        disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
-                        className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-lg text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
+                        onClick={() => abrirEditar(c)}
+                        className="p-2 text-slate-300 hover:text-[var(--accent)] rounded-lg transition-colors flex-shrink-0"
                       >
-                        {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
+                        <Edit size={15} />
                       </button>
                     </div>
-                  </form>
+                  ))}
+                </div>
 
-                  {/* Histórico de tasas registradas */}
-                  <div className="border-t border-slate-100">
-                    <div className="px-4 sm:px-6 pt-4 pb-1">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Histórico de tasas</span>
+                {/* ── DESKTOP: tabla original ── */}
+                <div className="hidden sm:block overflow-x-auto border-t border-slate-100">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="text-slate-400 text-[10px] font-bold uppercase border-b border-slate-100 bg-slate-50/20">
+                        <th className="px-6 py-4">Concepto</th>
+                        <th className="px-6 py-4">Modo Cobro</th>
+                        <th className="px-6 py-4 text-center">Con Descuento (1-10)</th>
+                        <th className="px-6 py-4 text-center">Sin Descuento (11-31)</th>
+                        <th className="px-6 py-4 text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {conceptos.map(c => (
+                        <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
+                          <td className="px-6 py-4">
+                            <span className={`text-[9px] px-2 py-1 rounded-lg font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                              {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-center font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</td>
+                          <td className="px-6 py-4 text-center font-black text-rose-500 tabular-nums">${Number(c.monto_11_20).toLocaleString()}</td>
+                          <td className="px-6 py-4 text-right">
+                            <button onClick={() => abrirEditar(c)} className="p-2 text-slate-300 hover:text-[var(--accent)] transition-colors">
+                              <Edit size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                {/* Encabezado tipo barra oscura: icono, descripción legal y el switch de activación */}
+                <div className="bg-[#111114] p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <div
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: hexToRgba(colorAcento, 0.12), borderColor: hexToRgba(colorAcento, 0.3) }}
+                      >
+                        <Percent size={17} style={{ color: colorAcento }} />
+                      </div>
+                      <div className="space-y-1 min-w-0">
+                        <h3 className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>
+                          Cobro de Intereses de Mora
+                        </h3>
+                        <p className="text-slate-400 text-[11px] sm:text-xs leading-relaxed font-medium max-w-xl">
+                          Interés simple por mes de atraso, según la tasa E.A. vigente cada mes (Art. 30, Ley 675 de 2001).
+                          Con esto activo, el botón <span className="font-bold" style={{ color: colorAcento }}>&quot;Intereses&quot;</span> aparece
+                          en Ingresos para liquidar la mora de cada residente.
+                        </p>
+                      </div>
                     </div>
-                    {tasasHistorico.length === 0 ? (
-                      <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-6">
-                        Aún no hay tasas registradas.
-                      </p>
-                    ) : (
-                      <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto px-4 sm:px-6 pb-2">
-                        {tasasHistorico.map(t => (
-                          <div key={t.id} className="py-3 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className={`w-2 h-2 rounded-full shrink-0 ${t.mes === mesColStr() ? "bg-rose-500" : "bg-slate-200"}`} />
-                              <div className="min-w-0">
-                                <p className="text-slate-800 font-black text-xs uppercase tracking-tight truncate">{mesLabelLargo(t.mes)}</p>
-                                {t.mes === mesColStr() && (
-                                  <p className="text-rose-500 text-[9px] font-black uppercase tracking-wide">Mes en curso</p>
+                    <button
+                      type="button"
+                      disabled={role === 'contador' || guardandoToggleIntereses}
+                      onClick={() => actualizarCobroInteresesActivo(!cobroInteresesActivo)}
+                      className="relative shrink-0 self-start sm:self-center w-16 h-9 rounded-full transition-colors duration-200 disabled:opacity-50"
+                      style={{ backgroundColor: cobroInteresesActivo ? colorAcento : "#334155" }}
+                      aria-pressed={cobroInteresesActivo}
+                    >
+                      <span
+                        className="absolute top-1 left-1 w-7 h-7 bg-white rounded-full shadow-md transition-transform duration-200 flex items-center justify-center text-[8px] font-black"
+                        style={{ transform: cobroInteresesActivo ? "translateX(28px)" : "translateX(0)", color: cobroInteresesActivo ? colorAcento : "#94a3b8" }}
+                      >
+                        {guardandoToggleIntereses ? <Loader2 size={11} className="animate-spin" /> : (cobroInteresesActivo ? "SI" : "NO")}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Mini-resumen: cuántas tasas hay y cuál es la más reciente */}
+                  {cobroInteresesActivo && tasasHistorico.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 mt-4">
+                      <span className="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-300 uppercase tracking-wide">
+                        <CalendarClock size={12} className="text-slate-500" /> {tasasHistorico.length} tasa{tasasHistorico.length !== 1 ? "s" : ""} registrada{tasasHistorico.length !== 1 ? "s" : ""}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-300 uppercase tracking-wide">
+                        Última: {mesLabelLargo(tasasHistorico[0].mes)} · {Number(tasasHistorico[0].tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {!cobroInteresesActivo ? (
+                  <div className="p-6 sm:p-8 flex flex-col items-center text-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                      <Percent size={18} className="text-slate-300" />
+                    </div>
+                    <p className="text-slate-400 text-[11px] font-bold uppercase tracking-widest max-w-xs">
+                      El cobro de intereses está desactivado. Actívalo arriba para empezar a registrar tasas mensuales.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Banner: avisa si falta registrar la tasa del mes en curso */}
+                    {!tasasHistorico.some(t => t.mes === mesColStr()) && (
+                      <div className="mx-4 sm:mx-6 mt-4 sm:mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5">
+                        <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <p className="text-amber-800 text-[11px] sm:text-xs font-black uppercase tracking-tight leading-snug">
+                            Falta registrar la tasa de {mesLabelLargo(mesColStr())}
+                          </p>
+                          <p className="text-amber-700/80 text-[10px] sm:text-[11px] font-medium leading-relaxed mt-0.5">
+                            Sin la tasa de este mes, el interés de los residentes con mora en curso no se calculará hasta que la agregues abajo.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Formulario: agregar/editar tasa de un mes */}
+                    <form onSubmit={guardarTasaMes} ref={formTasaRef} className="p-4 sm:p-6">
+                      <div className="bg-slate-50/70 border border-slate-100 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Mes</label>
+                          <div className="relative">
+                            <CalendarClock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={14} />
+                            <input
+                              type="month" value={nuevaTasaMes} disabled={role === 'contador'}
+                              onChange={e => setNuevaTasaMes(e.target.value)}
+                              className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl outline-none font-bold text-slate-800 text-sm focus:border-rose-300 transition-all"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Tasa E.A. (%)</label>
+                          <div className="relative">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 font-bold text-sm">%</span>
+                            <input
+                              type="number" step="0.01" min={0} disabled={role === 'contador'}
+                              placeholder="Ej: 28.79"
+                              value={nuevaTasaValor}
+                              onChange={e => setNuevaTasaValor(e.target.value)}
+                              className="w-full bg-white border border-slate-200 p-3 pl-8 rounded-xl outline-none font-black text-slate-800 text-sm focus:border-rose-300 transition-all tabular-nums"
+                            />
+                          </div>
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
+                          className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-lg text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
+                        >
+                          {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
+                        </button>
+                      </div>
+                      {tasasHistorico.some(t => t.mes === nuevaTasaMes) && (
+                        <p className="flex items-center gap-1.5 mt-2 text-amber-600 text-[10px] font-black uppercase tracking-wide">
+                          <Edit size={11} /> Editando la tasa ya registrada de {mesLabelLargo(nuevaTasaMes)} — al guardar se reemplaza.
+                        </p>
+                      )}
+                    </form>
+
+                    {/* Histórico de tasas registradas — con filtros */}
+                    <div className="border-t border-slate-100">
+                      <div className="px-4 sm:px-6 pt-4 pb-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                            <SlidersHorizontal size={11} /> Histórico de tasas
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-300">
+                            {tasasFiltradas.length} de {tasasHistorico.length}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          {/* Buscador */}
+                          <div className="relative flex-1">
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                            <input
+                              value={busquedaTasa}
+                              onChange={(e) => setBusquedaTasa(e.target.value)}
+                              placeholder="Buscar por mes, año o tasa..."
+                              className="w-full bg-slate-50 border border-slate-100 pl-8 pr-7 py-2 rounded-lg text-[11px] font-semibold text-slate-700 outline-none focus:border-rose-300 transition-all"
+                            />
+                            {busquedaTasa && (
+                              <button type="button" onClick={() => setBusquedaTasa("")}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors">
+                                <X size={12} />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Filtro por año */}
+                          <select
+                            value={filtroAnioTasa}
+                            onChange={(e) => setFiltroAnioTasa(e.target.value)}
+                            className="bg-slate-50 border border-slate-100 px-2.5 py-2 rounded-lg text-[11px] font-black text-slate-600 outline-none focus:border-rose-300 transition-all"
+                          >
+                            <option value="todos">Todos los años</option>
+                            {aniosTasasDisponibles.map((a) => (
+                              <option key={a} value={a}>{a}</option>
+                            ))}
+                          </select>
+
+                          {/* Orden */}
+                          <button
+                            type="button"
+                            onClick={() => setOrdenTasa(o => o === "recientes" ? "antiguas" : "recientes")}
+                            className="flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-[10px] font-black text-slate-600 uppercase tracking-wide hover:bg-slate-100 transition-colors flex-shrink-0"
+                            title="Cambiar orden"
+                          >
+                            {ordenTasa === "recientes" ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+                            {ordenTasa === "recientes" ? "Recientes" : "Antiguas"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {tasasHistorico.length === 0 ? (
+                        <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-6">
+                          Aún no hay tasas registradas.
+                        </p>
+                      ) : tasasFiltradas.length === 0 ? (
+                        <div className="text-center py-8 px-4">
+                          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+                            Sin resultados para tu búsqueda.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => { setBusquedaTasa(""); setFiltroAnioTasa("todos"); }}
+                            className="mt-2 text-[10px] font-black uppercase tracking-wide" style={{ color: colorAcento }}
+                          >
+                            Limpiar filtros
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto px-4 sm:px-6 pb-2">
+                          {tasasFiltradas.map(t => (
+                            <div key={t.id} className="py-3 flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className={`w-2 h-2 rounded-full shrink-0 ${t.mes === mesColStr() ? "bg-rose-500" : "bg-slate-200"}`} />
+                                <div className="min-w-0">
+                                  <p className="text-slate-800 font-black text-xs uppercase tracking-tight truncate">{mesLabelLargo(t.mes)}</p>
+                                  {t.mes === mesColStr() && (
+                                    <p className="text-rose-500 text-[9px] font-black uppercase tracking-wide">Mes en curso</p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="font-black tabular-nums text-sm text-slate-900 mr-1">{Number(t.tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.</span>
+                                {role !== 'contador' && (
+                                  <>
+                                    <button
+                                      onClick={() => {
+                                        setNuevaTasaMes(t.mes);
+                                        setNuevaTasaValor(String(t.tasa_ea));
+                                        formTasaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                                      }}
+                                      className="p-1.5 text-slate-300 hover:text-[var(--accent)] transition-colors"
+                                      title="Editar esta tasa"
+                                    >
+                                      <Edit size={14} />
+                                    </button>
+                                    <button onClick={() => eliminarTasaMes(t)} className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors" title="Eliminar">
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </>
                                 )}
                               </div>
                             </div>
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className="font-black tabular-nums text-sm text-slate-900">{Number(t.tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.</span>
-                              {role !== 'contador' && (
-                                <button onClick={() => eliminarTasaMes(t)} className="p-1.5 text-slate-300 hover:text-rose-500 transition-colors">
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </section>
+            </>
+          )}
+
+          {/* ══════════════════════════════════════════ COPIAS DE SEGURIDAD ══ */}
+          {tab === "respaldo" && (
+            <>
+              {/* ── EXPORTAR ─────────────────────────────────────────── */}
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <Download size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Exportar Configuración</span>
+                </div>
+                <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                  <div className="flex-1 space-y-2">
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
+                      los datos del conjunto, el texto de pie de recibo, la tasa de mora, el color de acento, el
+                      formato de unidad, la estructura de torres/apartamentos y el catálogo completo de conceptos
+                      de cobro. Guárdalo en un lugar seguro (correo, Drive, etc.) antes de hacer cambios grandes.
+                    </p>
+                    {ultimaExportacion && (
+                      <p className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                        <CalendarClock size={12} />
+                        Última exportación desde este dispositivo: {new Date(ultimaExportacion).toLocaleString("es-CO", {
+                          dateStyle: "medium", timeStyle: "short",
+                        })}
+                      </p>
                     )}
                   </div>
-                </>
-              )}
-            </section>
-          </>
-        )}
+                  <button
+                    type="button"
+                    onClick={exportarConfiguracion}
+                    disabled={exportando}
+                    className="flex-shrink-0 flex items-center justify-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                    style={{ backgroundColor: colorAcento }}
+                  >
+                    {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                    {exportando ? "Generando…" : "Descargar copia"}
+                  </button>
+                </div>
+              </section>
 
-        {/* ══════════════════════════════════════════ COPIAS DE SEGURIDAD ══ */}
-        {tab === "respaldo" && (
-          <>
-            {/* ── EXPORTAR ─────────────────────────────────────────── */}
-            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-                <Download size={15} style={{ color: colorAcento }} />
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Exportar Configuración</span>
-              </div>
-              <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-                <div className="flex-1 space-y-2">
-                  <p className="text-slate-500 text-xs leading-relaxed">
-                    Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
-                    los datos del conjunto, el texto de pie de recibo, la tasa de mora, el color de acento, el
-                    formato de unidad, la estructura de torres/apartamentos y el catálogo completo de conceptos
-                    de cobro. Guárdalo en un lugar seguro (correo, Drive, etc.) antes de hacer cambios grandes.
-                  </p>
-                  {ultimaExportacion && (
-                    <p className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wide">
-                      <CalendarClock size={12} />
-                      Última exportación desde este dispositivo: {new Date(ultimaExportacion).toLocaleString("es-CO", {
-                        dateStyle: "medium", timeStyle: "short",
-                      })}
+              {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                  <RotateCcw size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Restaurar desde una Copia</span>
+                </div>
+
+                <div className="p-4 sm:p-6 space-y-5">
+                  {role === 'contador' ? (
+                    <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
+                      <ShieldAlert size={16} className="flex-shrink-0" />
+                      Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
+                    </p>
+                  ) : (
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Selecciona un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> generado
+                      con el botón &quot;Descargar copia&quot; (de este conjunto o de un respaldo anterior). Antes de aplicar
+                      cualquier cambio, podrás revisar exactamente qué contiene.
                     </p>
                   )}
-                </div>
-                <button
-                  type="button"
-                  onClick={exportarConfiguracion}
-                  disabled={exportando}
-                  className="flex-shrink-0 flex items-center justify-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
-                  style={{ backgroundColor: colorAcento }}
-                >
-                  {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                  {exportando ? "Generando…" : "Descargar copia"}
-                </button>
-              </div>
-            </section>
 
-            {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
-            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
-                <RotateCcw size={15} style={{ color: colorAcento }} />
-                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Restaurar desde una Copia</span>
-              </div>
-
-              <div className="p-4 sm:p-6 space-y-5">
-                {role === 'contador' ? (
-                  <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
-                    <ShieldAlert size={16} className="flex-shrink-0" />
-                    Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
-                  </p>
-                ) : (
-                  <p className="text-slate-500 text-xs leading-relaxed">
-                    Selecciona un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> generado
-                    con el botón &quot;Descargar copia&quot; (de este conjunto o de un respaldo anterior). Antes de aplicar
-                    cualquier cambio, podrás revisar exactamente qué contiene.
-                  </p>
-                )}
-
-                {!respaldoPreview && (
-                  <div>
-                    <input
-                      ref={backupFileInputRef}
-                      type="file"
-                      accept="application/json,.json"
-                      className="hidden"
-                      disabled={role === 'contador'}
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) seleccionarArchivoRespaldo(f); }}
-                    />
-                    <button
-                      type="button"
-                      disabled={role === 'contador'}
-                      onClick={() => backupFileInputRef.current?.click()}
-                      className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
-                    >
-                      <Upload size={14} /> Elegir archivo de respaldo (.json)
-                    </button>
-                  </div>
-                )}
-
-                {errorRespaldo && (
-                  <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
-                    <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
-                  </p>
-                )}
-
-                {restauroOk && !respaldoPreview && (
-                  <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
-                    <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
-                  </p>
-                )}
-
-                {/* ── VISTA PREVIA DEL RESPALDO ── */}
-                {respaldoPreview && (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
-                      <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-slate-800 text-xs font-black truncate">{respaldoPreview.nombre_conjunto}</p>
-                        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
-                          Generado el {new Date(respaldoPreview.generado_en).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
-                        </p>
-                      </div>
+                  {!respaldoPreview && (
+                    <div>
+                      <input
+                        ref={backupFileInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        className="hidden"
+                        disabled={role === 'contador'}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) seleccionarArchivoRespaldo(f); }}
+                      />
+                      <button
+                        type="button"
+                        disabled={role === 'contador'}
+                        onClick={() => backupFileInputRef.current?.click()}
+                        className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                      >
+                        <Upload size={14} /> Elegir archivo de respaldo (.json)
+                      </button>
                     </div>
+                  )}
 
-                    <div className="p-3 sm:p-4 space-y-4">
-                      {/* Resumen de lo que trae el archivo */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {[
-                          { label: "NIT", valor: respaldoPreview.configuracion_global.nit || "—" },
-                          { label: "Ciudad", valor: respaldoPreview.configuracion_global.ciudad || "—" },
-                          { label: "Tasa de mora", valor: `${respaldoPreview.configuracion_global.tasa_mora ?? 0}%` },
-                          { label: "Conceptos de cobro", valor: `${respaldoPreview.conceptos_pago.length} items` },
-                        ].map((item) => (
-                          <div key={item.label} className="bg-slate-50 rounded-xl p-2.5">
-                            <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest">{item.label}</p>
-                            <p className="text-slate-700 text-xs font-bold truncate mt-0.5">{item.valor}</p>
+                  {errorRespaldo && (
+                    <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
+                      <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
+                    </p>
+                  )}
+
+                  {restauroOk && !respaldoPreview && (
+                    <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
+                      <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
+                    </p>
+                  )}
+
+                  {/* ── VISTA PREVIA DEL RESPALDO ── */}
+                  {respaldoPreview && (
+                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                        <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-slate-800 text-xs font-black truncate">{respaldoPreview.nombre_conjunto}</p>
+                          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                            Generado el {new Date(respaldoPreview.generado_en).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-3 sm:p-4 space-y-4">
+                        {/* Resumen de lo que trae el archivo */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {[
+                            { label: "NIT", valor: respaldoPreview.configuracion_global.nit || "—" },
+                            { label: "Ciudad", valor: respaldoPreview.configuracion_global.ciudad || "—" },
+                            { label: "Tasa de mora", valor: `${respaldoPreview.configuracion_global.tasa_mora ?? 0}%` },
+                            { label: "Conceptos de cobro", valor: `${respaldoPreview.conceptos_pago.length} items` },
+                          ].map((item) => (
+                            <div key={item.label} className="bg-slate-50 rounded-xl p-2.5">
+                              <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest">{item.label}</p>
+                              <p className="text-slate-700 text-xs font-bold truncate mt-0.5">{item.valor}</p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {respaldoPreview.nombre_conjunto !== datosConjunto.nombre_conjunto && (
+                          <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-2.5 text-[11px] font-semibold">
+                            <AlertTriangle size={13} className="flex-shrink-0" />
+                            El nombre del conjunto en este archivo (&quot;{respaldoPreview.nombre_conjunto}&quot;) no coincide
+                            con el actual (&quot;{datosConjunto.nombre_conjunto}&quot;). Verifica que sea el respaldo correcto.
+                          </p>
+                        )}
+
+                        {/* Opciones de restauración */}
+                        <div className="space-y-2 pt-1">
+                          <label className="flex items-start gap-2.5 cursor-pointer group">
+                            <input
+                              type="checkbox" checked={restaurarLogo}
+                              onChange={(e) => setRestaurarLogo(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
+                            />
+                            <span className="text-slate-600 text-xs leading-snug">
+                              Restaurar también el <strong>logo</strong> guardado en el respaldo.
+                              <span className="block text-slate-400 text-[10px]">Déjalo sin marcar si prefieres conservar el logo actual.</span>
+                            </span>
+                          </label>
+                          <label className="flex items-start gap-2.5 cursor-pointer group">
+                            <input
+                              type="checkbox" checked={reemplazarConceptos}
+                              onChange={(e) => setReemplazarConceptos(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
+                            />
+                            <span className="text-slate-600 text-xs leading-snug">
+                              Reemplazar por completo los <strong>conceptos de cobro</strong>, eliminando los que
+                              existan hoy y no estén en el respaldo.
+                              <span className="block text-slate-400 text-[10px]">Si lo dejas sin marcar, los conceptos del respaldo se combinan con los actuales sin borrar nada.</span>
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-3 space-y-3">
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <input
+                              type="checkbox" checked={confirmoRiesgoRestaurar}
+                              onChange={(e) => setConfirmoRiesgoRestaurar(e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded accent-rose-600 flex-shrink-0"
+                            />
+                            <span className="text-rose-600 text-xs font-semibold leading-snug">
+                              Entiendo que esto sobrescribirá la configuración actual del conjunto y no se puede deshacer.
+                            </span>
+                          </label>
+
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                              type="button"
+                              onClick={confirmarRestauracion}
+                              disabled={!confirmoRiesgoRestaurar || restaurando}
+                              className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+                              {restaurando ? "Restaurando…" : "Restaurar esta copia"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelarRestauracion}
+                              disabled={restaurando}
+                              className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
+                            >
+                              Cancelar
+                            </button>
                           </div>
-                        ))}
-                      </div>
-
-                      {respaldoPreview.nombre_conjunto !== datosConjunto.nombre_conjunto && (
-                        <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-2.5 text-[11px] font-semibold">
-                          <AlertTriangle size={13} className="flex-shrink-0" />
-                          El nombre del conjunto en este archivo (&quot;{respaldoPreview.nombre_conjunto}&quot;) no coincide
-                          con el actual (&quot;{datosConjunto.nombre_conjunto}&quot;). Verifica que sea el respaldo correcto.
-                        </p>
-                      )}
-
-                      {/* Opciones de restauración */}
-                      <div className="space-y-2 pt-1">
-                        <label className="flex items-start gap-2.5 cursor-pointer group">
-                          <input
-                            type="checkbox" checked={restaurarLogo}
-                            onChange={(e) => setRestaurarLogo(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
-                          />
-                          <span className="text-slate-600 text-xs leading-snug">
-                            Restaurar también el <strong>logo</strong> guardado en el respaldo.
-                            <span className="block text-slate-400 text-[10px]">Déjalo sin marcar si prefieres conservar el logo actual.</span>
-                          </span>
-                        </label>
-                        <label className="flex items-start gap-2.5 cursor-pointer group">
-                          <input
-                            type="checkbox" checked={reemplazarConceptos}
-                            onChange={(e) => setReemplazarConceptos(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-slate-900 flex-shrink-0"
-                          />
-                          <span className="text-slate-600 text-xs leading-snug">
-                            Reemplazar por completo los <strong>conceptos de cobro</strong>, eliminando los que
-                            existan hoy y no estén en el respaldo.
-                            <span className="block text-slate-400 text-[10px]">Si lo dejas sin marcar, los conceptos del respaldo se combinan con los actuales sin borrar nada.</span>
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="border-t border-slate-100 pt-3 space-y-3">
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="checkbox" checked={confirmoRiesgoRestaurar}
-                            onChange={(e) => setConfirmoRiesgoRestaurar(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-rose-600 flex-shrink-0"
-                          />
-                          <span className="text-rose-600 text-xs font-semibold leading-snug">
-                            Entiendo que esto sobrescribirá la configuración actual del conjunto y no se puede deshacer.
-                          </span>
-                        </label>
-
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <button
-                            type="button"
-                            onClick={confirmarRestauracion}
-                            disabled={!confirmoRiesgoRestaurar || restaurando}
-                            className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
-                            {restaurando ? "Restaurando…" : "Restaurar esta copia"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelarRestauracion}
-                            disabled={restaurando}
-                            className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
-                          >
-                            Cancelar
-                          </button>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          </>
-        )}
+                  )}
+                </div>
+              </section>
+            </>
+          )}
 
-      </div>
+        </div>
 
       {/* ── MODAL ────────────────────────────────────────────── */}
       {showModal && (
