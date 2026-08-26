@@ -795,39 +795,32 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   return (
     <div className="max-w-6xl mx-auto space-y-5 sm:space-y-7 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
 
-      {/* ── HERO ────────────────────────────────────────────── */}
-      <div
-        className="relative overflow-hidden rounded-2xl p-5 sm:p-8"
-        style={{ background: `linear-gradient(135deg, ${hexToRgba(colorAcento, 0.16)}, #ffffff 60%)`, border: `1px solid ${hexToRgba(colorAcento, 0.18)}` }}
-      >
-        <div
-          className="absolute -top-20 -right-16 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-70"
-          style={{ backgroundColor: hexToRgba(colorAcento, 0.25) }}
-        />
-        <div className="relative flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3.5 min-w-0">
+      {/* ── HEADER ──────────────────────────────────────────── */}
+      <div className="bg-[#111114] p-4 sm:p-6 rounded-lg border border-slate-800">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg"
-              style={{ backgroundColor: colorAcento, boxShadow: `0 12px 24px -10px ${hexToRgba(colorAcento, 0.6)}` }}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: hexToRgba(colorAcento, 0.12), borderColor: hexToRgba(colorAcento, 0.3) }}
             >
-              <Settings size={22} className="text-white" />
+              <Settings size={17} style={{ color: colorAcento }} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-slate-900 font-black text-lg sm:text-2xl tracking-tight leading-tight truncate">Configuración</h1>
-              <p className="text-slate-500 text-[11px] sm:text-xs font-semibold mt-0.5">
-                Cuenta, apariencia, unidades y parámetros financieros del conjunto
+              <h1 className="text-white font-bold text-base sm:text-xl truncate">CONFIGURACIÓN</h1>
+              <p className="text-slate-400 text-[9px] sm:text-xs mt-0.5 uppercase tracking-widest font-medium">
+                Cuenta, apariencia, unidades y parámetros financieros
               </p>
             </div>
           </div>
           {role === 'contador' && (
-            <span className="flex-shrink-0 flex items-center gap-1.5 bg-white border border-amber-200 text-amber-600 rounded-full px-3.5 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide shadow-sm">
+            <span className="flex-shrink-0 flex items-center gap-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-lg px-3 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide">
               <AlertTriangle size={12} /> <span className="hidden sm:inline">Acceso de solo lectura</span><span className="sm:hidden">Solo lectura</span>
             </span>
           )}
         </div>
 
-        {/* NAV — píldoras horizontales */}
-        <div className="relative mt-5 sm:mt-7 flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {/* NAV */}
+        <div className="mt-4 sm:mt-5 flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {TABS.map(t => {
             const activo = tab === t.id;
             return (
@@ -835,12 +828,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-full text-left flex-shrink-0 transition-all text-[11px] font-black uppercase tracking-wide whitespace-nowrap"
+                className="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-lg text-left flex-shrink-0 transition-all text-[11px] font-black uppercase tracking-wide whitespace-nowrap border"
                 style={activo
-                  ? { backgroundColor: colorAcento, color: "#fff", boxShadow: `0 8px 16px -8px ${hexToRgba(colorAcento, 0.6)}` }
-                  : { backgroundColor: "#fff", color: "#64748b", border: "1px solid #e2e8f0" }}
+                  ? { backgroundColor: hexToRgba(colorAcento, 0.15), borderColor: hexToRgba(colorAcento, 0.3), color: colorAcento }
+                  : { color: "#94a3b8", borderColor: "transparent" }}
               >
-                <span className="flex-shrink-0">{t.icon}</span>
+                <span className="flex-shrink-0" style={activo ? { color: colorAcento } : { color: "#64748b" }}>{t.icon}</span>
                 <span className="hidden min-[420px]:inline">{t.label}</span>
                 <span className="min-[420px]:hidden">{t.labelCorto}</span>
               </button>
@@ -855,19 +848,17 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
         {tab === "cuenta" && (
           <>
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-6 flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                  <User size={15} />
-                </span>
-                <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Información de la cuenta</span>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <User size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Información de la cuenta</span>
                 {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
               </div>
 
-              <div className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-5">
                 <div className="flex items-center gap-4">
                   <div
-                    className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
+                    className="w-14 h-14 rounded-lg flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
                     style={{ backgroundColor: colorAcento, boxShadow: `0 10px 20px -8px ${hexToRgba(colorAcento, 0.5)}` }}
                   >
                     {(nombrePerfil || "?").trim().charAt(0).toUpperCase()}
@@ -878,7 +869,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       <Mail size={11} className="flex-shrink-0" /> {correoUsuario || "—"}
                     </p>
                     <span
-                      className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full"
+                      className="inline-block mt-1.5 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg"
                       style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
                     >
                       {role === 'contador' ? 'Contador' : 'Administrador'}
@@ -900,7 +891,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="flex items-center gap-3 flex-wrap">
                     <button
                       type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
-                      className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
                       style={{ backgroundColor: colorAcento }}
                     >
                       {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -921,15 +912,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             </section>
 
             {/* ── SEGURIDAD: CAMBIAR CONTRASEÑA ── */}
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-6 flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                  <KeyRound size={15} />
-                </span>
-                <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Seguridad · Cambiar contraseña</span>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <KeyRound size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Seguridad · Cambiar contraseña</span>
               </div>
 
-              <form onSubmit={actualizarPassword} className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-4 max-w-md">
+              <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
                 <div>
                   <label className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">Nueva contraseña</label>
                   <div className="relative mt-1">
@@ -987,7 +976,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="flex items-center gap-3 flex-wrap pt-1">
                   <button
                     type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
-                    className="flex items-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                    className="flex items-center gap-2 bg-[#111114] text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
                   >
                     {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                     Actualizar contraseña
@@ -1003,7 +992,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
             {/* ── CERRAR SESIÓN ── */}
             {onLogout && (
-              <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
@@ -1013,7 +1002,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   </div>
                   <button
                     onClick={onLogout}
-                    className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-full text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
+                    className="flex items-center gap-2 bg-rose-50 text-rose-500 font-black py-2.5 px-4 rounded-lg text-[11px] uppercase tracking-wide hover:bg-rose-100 active:scale-95 transition-all flex-shrink-0"
                   >
                     <LogOut size={13} /> Cerrar Sesión
                   </button>
@@ -1025,18 +1014,16 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
         {/* ══════════════════════════════════════════════ DATOS DEL CONJUNTO ══ */}
         {tab === "general" && (
-          <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="p-4 sm:p-6 flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                <Building2 size={15} />
-              </span>
-              <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Datos del Conjunto</span>
+          <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+              <Building2 size={15} style={{ color: colorAcento }} />
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Datos del Conjunto</span>
             </div>
 
-            <div className="px-4 sm:px-6 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-6">
+            <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
               {/* Logo */}
               <div className="flex flex-col items-center gap-3 flex-shrink-0">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-2 border-dashed flex items-center justify-center overflow-hidden relative" style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}>
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-lg border-2 border-dashed flex items-center justify-center overflow-hidden relative" style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}>
                   {subiendoLogo ? (
                     <Loader2 className="animate-spin text-slate-300" size={24} />
                   ) : (
@@ -1051,7 +1038,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <button
                     type="button" disabled={subiendoLogo || role === 'contador'}
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-3 py-2 rounded-full hover:opacity-90 transition-colors disabled:opacity-40"
+                    className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40"
                     style={{ backgroundColor: colorAcento }}
                   >
                     <Upload size={12} /> {logoUrl === LOGO_GENERICO ? "Subir logo" : "Cambiar"}
@@ -1060,7 +1047,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     <button
                       type="button" disabled={subiendoLogo || role === 'contador'}
                       onClick={eliminarLogo}
-                      className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-full hover:bg-rose-100 transition-colors disabled:opacity-40"
+                      className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -1140,7 +1127,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                   <button
                     type="submit" disabled={guardandoDatos || role === 'contador'}
-                    className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                    className="flex items-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
                     style={{ backgroundColor: colorAcento }}
                   >
                     {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -1159,15 +1146,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
         {/* ══════════════════════════════════════════════════ APARIENCIA ══ */}
         {tab === "apariencia" && (
-          <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
-            <div className="p-4 sm:p-6 flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                <Palette size={15} />
-              </span>
-              <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Apariencia</span>
+          <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden" style={{ ["--accent" as any]: colorAcento }}>
+            <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+              <Palette size={15} style={{ color: colorAcento }} />
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Apariencia</span>
               {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
             </div>
-            <div className="px-4 sm:px-6 pb-5 sm:pb-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
+            <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
               <div className="flex-1 space-y-4 min-w-0">
                 <p className="text-slate-500 text-xs leading-relaxed">
                   Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
@@ -1215,12 +1200,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     type="text" value={colorAcento} disabled={role === 'contador'}
                     onChange={(e) => setColorAcento(e.target.value)}
                     onBlur={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && actualizarColor(e.target.value)}
-                    className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-full font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
+                    className="w-24 bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg font-bold text-xs uppercase tabular-nums outline-none focus:border-[var(--accent)] transition-colors"
                   />
                 </div>
               </div>
               {/* Vista previa */}
-              <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-2xl p-3 flex flex-col gap-1.5 h-fit">
+              <div className="w-full lg:w-56 flex-shrink-0 bg-[#09090b] rounded-lg p-3 flex flex-col gap-1.5 h-fit">
                 <div className="flex items-center gap-2 px-2 py-1.5">
                   <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: colorAcento }}>
                     <Sparkles size={12} className="text-black" />
@@ -1312,7 +1297,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         {tab === "estructura" && (
           <>
             {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
-            <section className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
+            <section className="bg-white p-5 sm:p-6 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8">
               <div className="flex-1 space-y-1">
                 <h3 className="text-slate-900 font-bold flex items-center gap-2 text-sm sm:text-base">
                   <span className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
@@ -1324,12 +1309,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
                 </p>
               </div>
-              <div className="flex bg-slate-50 p-1.5 rounded-full border border-slate-100 w-full sm:w-auto">
+              <div className="flex bg-slate-50 p-1.5 rounded-lg border border-slate-100 w-full sm:w-auto">
                 {(["guion", "junto"] as FormatoUnidad[]).map(f => (
                   <button
                     key={f} type="button" disabled={role === 'contador'}
                     onClick={() => actualizarFormatoUnidad(f)}
-                    className="flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-full transition-all text-center"
+                    className="flex-1 sm:flex-none sm:w-40 py-3 px-3 rounded-lg transition-all text-center"
                     style={formatoUnidad === f ? { backgroundColor: colorAcento } : undefined}
                   >
                     <p className={`text-[9px] font-black uppercase tracking-widest ${formatoUnidad === f ? "text-white/80" : "text-slate-400"}`}>
@@ -1344,19 +1329,17 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             </section>
 
             {/* ── TORRES / BLOQUES Y APARTAMENTOS ──────────────────── */}
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-6 flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                    <LayoutGrid size={15} />
-                  </span>
-                  <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Torres, Bloques y Apartamentos</span>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <LayoutGrid size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Torres, Bloques y Apartamentos</span>
                   {guardandoTorres && <Loader2 size={12} className="animate-spin text-slate-400" />}
                 </div>
                 <span className="text-[10px] font-bold text-slate-300">{Object.keys(torres).length} configuradas</span>
               </div>
 
-              <div className="px-4 sm:px-6 pb-4 sm:pb-5 space-y-3">
+              <div className="p-4 sm:p-5 space-y-3">
                 {/* Agregar nueva torre/bloque */}
                 <div className="flex gap-2">
                   <input
@@ -1364,12 +1347,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     onChange={(e) => setNuevaTorre(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
                     placeholder="Ej: Torre 9, Bloque A, Casa..."
-                    className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-full text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                    className="flex-1 bg-slate-50 border border-slate-100 px-4 py-2.5 rounded-lg text-sm font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
                   />
                   <button
                     type="button" disabled={role === 'contador'}
                     onClick={agregarTorre}
-                    className="flex items-center gap-1.5 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-full hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
+                    className="flex items-center gap-1.5 text-white text-[11px] font-black uppercase px-4 py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
                     style={{ backgroundColor: colorAcento }}
                   >
                     <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
@@ -1434,7 +1417,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                               {(torres[torre] || []).map(apto => (
                                 <span
                                   key={apto}
-                                  className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-full tabular-nums"
+                                  className="inline-flex items-center gap-1 bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-1 rounded-lg tabular-nums"
                                 >
                                   {apto}
                                   <button
@@ -1455,19 +1438,19 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                                 onChange={(e) => setNuevoApto({ ...nuevoApto, [torre]: e.target.value })}
                                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarApto(torre))}
                                 placeholder="N° apto (ej: 101)"
-                                className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-full text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
+                                className="w-36 bg-slate-50 border border-slate-100 px-3 py-2 rounded-lg text-xs font-bold outline-none focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)]"
                               />
                               <button
                                 type="button" disabled={role === 'contador'}
                                 onClick={() => agregarApto(torre)}
-                                className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-full hover:bg-slate-200 transition-colors disabled:opacity-40"
+                                className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-40"
                               >
                                 <Plus size={12} /> Añadir
                               </button>
                               <button
                                 type="button" disabled={role === 'contador'}
                                 onClick={() => setShowGenerador(showGenerador === torre ? null : torre)}
-                                className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-full transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
+                                className="flex items-center gap-1 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors disabled:opacity-40" style={{ backgroundColor: hexToRgba(colorAcento, 0.1), color: colorAcento }}
                               >
                                 <Sparkles size={12} /> Generar en bloque
                               </button>
@@ -1496,7 +1479,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                                 </p>
                                 <button
                                   type="button" onClick={() => generarAptosMasivo(torre)}
-                                  className="text-white text-[10px] font-black uppercase px-4 py-2 rounded-full hover:opacity-90 transition-colors"
+                                  className="text-white text-[10px] font-black uppercase px-4 py-2 rounded-lg hover:opacity-90 transition-colors"
                                   style={{ backgroundColor: colorAcento }}
                                 >
                                   Generar
@@ -1527,20 +1510,18 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         {tab === "cobranza" && (
           <>
             {/* ── CATÁLOGO ─────────────────────────────────────────── */}
-            <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-              <div className="p-4 sm:p-6 flex justify-between items-center gap-2 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                    <Wallet size={15} />
-                  </span>
-                  <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Servicios y Cobranza</span>
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
+              <div className="p-3 sm:p-5 flex justify-between items-center bg-[#111114] gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <Wallet size={15} style={{ color: colorAcento }} />
+                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Servicios y Cobranza</span>
                   <span className="text-[10px] font-bold text-slate-400">· {conceptos.length} items</span>
                 </div>
                 <button
                   onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
                   disabled={role === 'contador'}
-                  className="flex-shrink-0 text-white rounded-full font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
-                      px-3.5 py-2.5 text-[9px]"
+                  className="flex-shrink-0 text-slate-900 rounded-lg font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
+                      px-3 py-2 text-[9px]"
                   style={{ backgroundColor: colorAcento }}
                 >
                   <Plus size={13} />
@@ -1550,14 +1531,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </div>
 
               {/* ── MÓVIL: cards apiladas ── */}
-              <div className="sm:hidden divide-y divide-slate-100 border-t border-slate-100">
+              <div className="sm:hidden divide-y divide-slate-100">
                 {conceptos.map(c => (
                   <div key={c.id} className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
                     <div className="min-w-0 flex-1">
                       {/* Nombre + badge */}
                       <div className="flex items-center gap-2 mb-2 flex-wrap">
                         <h4 className="font-black text-sm text-slate-800 uppercase leading-tight">{c.nombre}</h4>
-                        <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                        <span className={`text-[8px] px-1.5 py-0.5 rounded-lg font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
                           {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
                         </span>
                       </div>
@@ -1603,7 +1584,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
                         <td className="px-6 py-4">
-                          <span className={`text-[9px] px-2 py-1 rounded-full font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                          <span className={`text-[9px] px-2 py-1 rounded-lg font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
                             {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
                           </span>
                         </td>
@@ -1622,12 +1603,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             </div>
 
             {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
               {/* Encabezado tipo "hero": icono, descripción legal y el switch de activación */}
               <div className="relative overflow-hidden bg-gradient-to-br from-rose-50 via-white to-white p-5 sm:p-7 border-b border-slate-100">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                   <div className="flex items-start gap-4 flex-1 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-lg bg-rose-100 flex items-center justify-center shrink-0">
                       <Percent size={22} className="text-rose-600" />
                     </div>
                     <div className="space-y-1.5 min-w-0">
@@ -1659,10 +1640,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 {/* Mini-resumen: cuántas tasas hay y cuál es la más reciente */}
                 {cobroInteresesActivo && tasasHistorico.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 mt-5">
-                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
                       <CalendarClock size={12} className="text-slate-400" /> {tasasHistorico.length} tasa{tasasHistorico.length !== 1 ? "s" : ""} registrada{tasasHistorico.length !== 1 ? "s" : ""}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[10px] font-black text-slate-600 uppercase tracking-wide">
                       Última: {mesLabelLargo(tasasHistorico[0].mes)} · {Number(tasasHistorico[0].tasa_ea).toLocaleString("es-CO", { maximumFractionDigits: 2 })}% E.A.
                     </span>
                   </div>
@@ -1725,7 +1706,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                       <button
                         type="submit"
                         disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
-                        className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-full text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
+                        className="w-full sm:w-auto bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 rounded-lg text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 shadow-sm"
                       >
                         {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
                       </button>
@@ -1777,14 +1758,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         {tab === "respaldo" && (
           <>
             {/* ── EXPORTAR ─────────────────────────────────────────── */}
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-6 flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                  <Download size={15} />
-                </span>
-                <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Exportar Configuración</span>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <Download size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Exportar Configuración</span>
               </div>
-              <div className="px-4 sm:px-6 pb-5 sm:pb-6 flex flex-col sm:flex-row sm:items-center gap-5">
+              <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
                 <div className="flex-1 space-y-2">
                   <p className="text-slate-500 text-xs leading-relaxed">
                     Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
@@ -1805,7 +1784,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   type="button"
                   onClick={exportarConfiguracion}
                   disabled={exportando}
-                  className="flex-shrink-0 flex items-center justify-center gap-2 text-white font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
+                  className="flex-shrink-0 flex items-center justify-center gap-2 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:opacity-90 active:scale-95 shadow-lg transition-all disabled:opacity-50"
                   style={{ backgroundColor: colorAcento }}
                 >
                   {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
@@ -1815,15 +1794,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             </section>
 
             {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
-            <section className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-6 flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(colorAcento, 0.12), color: colorAcento }}>
-                  <RotateCcw size={15} />
-                </span>
-                <span className="text-slate-800 text-xs font-black uppercase tracking-widest">Restaurar desde una Copia</span>
+            <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+                <RotateCcw size={15} style={{ color: colorAcento }} />
+                <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Restaurar desde una Copia</span>
               </div>
 
-              <div className="px-4 sm:px-6 pb-5 sm:pb-6 space-y-5">
+              <div className="p-4 sm:p-6 space-y-5">
                 {role === 'contador' ? (
                   <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
                     <ShieldAlert size={16} className="flex-shrink-0" />
@@ -1951,7 +1928,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             type="button"
                             onClick={confirmarRestauracion}
                             disabled={!confirmoRiesgoRestaurar || restaurando}
-                            className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                             {restaurando ? "Restaurando…" : "Restaurar esta copia"}
@@ -1960,7 +1937,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             type="button"
                             onClick={cancelarRestauracion}
                             disabled={restaurando}
-                            className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-full text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
+                            className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black py-3 px-5 rounded-lg text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
                           >
                             Cancelar
                           </button>
