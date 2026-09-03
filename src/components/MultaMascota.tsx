@@ -129,7 +129,7 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
                             <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
                         </div>
                         <div style={{ flex: 1, textAlign: "center" }}>
-                            <p style={{ fontWeight: 900, fontSize: "12.5pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
+                            <p style={{ fontWeight: 900, fontSize: "10pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
                                 {config.nombreConjunto.toUpperCase()}
                             </p>
                             <p style={{ fontSize: "9pt", fontWeight: 700, color: "#444", margin: "0 0 1px" }}>
