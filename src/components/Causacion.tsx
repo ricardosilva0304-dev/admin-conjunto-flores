@@ -680,9 +680,16 @@ export default function Causacion({ role }: { role?: string }) {
                                   <History size={13} className="text-slate-400" />
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="font-black text-[11px] sm:text-xs text-slate-800 uppercase leading-tight truncate">
-                                    {h.concepto_nombre}
-                                  </p>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="font-black text-[11px] sm:text-xs text-slate-800 uppercase leading-tight truncate">
+                                      {h.concepto_nombre}
+                                    </p>
+                                    {h.generado_automatico && (
+                                      <span className="text-[8px] px-1.5 py-0.5 rounded-lg font-black bg-emerald-50 text-emerald-600 flex-shrink-0">
+                                        AUTO
+                                      </span>
+                                    )}
+                                  </div>
                                   <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
                                     {h.total_residentes} unidades
                                   </p>

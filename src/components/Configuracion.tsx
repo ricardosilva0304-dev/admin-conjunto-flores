@@ -57,6 +57,9 @@ interface RespaldoConceptoPago {
   monto_1_10: number;
   monto_11_20: number;
   monto_21_adelante: number;
+  auto_cobro?: boolean;
+  aplica_a?: string;
+  residentes_personalizados?: number[] | null;
 }
 interface RespaldoConfigGlobal {
   nombre_conjunto?: string;
@@ -114,6 +117,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const [showModal, setShowModal] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [nuevo, setNuevo] = useState({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" });
+
+  // ── Cobro automático por concepto (el 1 de cada mes) ──
+  const [autoCobro, setAutoCobro] = useState(false);
+  const [aplicaA, setAplicaA] = useState<"TODOS" | "PERSONALIZADO">("TODOS");
+  const [residentesAuto, setResidentesAuto] = useState<Set<number>>(new Set());
+  const [busquedaResidenteAuto, setBusquedaResidenteAuto] = useState("");
+  const [residentesLista, setResidentesLista] = useState<any[]>([]);
 
   // ── Datos del conjunto (logo, nombre, NIT, etc.) ──
   const [datosConjunto, setDatosConjunto] = useState({
@@ -191,6 +201,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     try {
       const { data: cData } = await supabase.from("conceptos_pago").select("*").order('id', { ascending: true });
       if (cData) setConceptos(cData);
+      const { data: rData } = await supabase.from("residentes").select("id, nombre, torre, apartamento").order("torre", { ascending: true });
+      if (rData) setResidentesLista(rData);
       const { data: gData } = await supabase.from("configuracion_global").select("*").eq("id", 1).maybeSingle();
       if (gData) {
         setCobroInteresesActivo(!!gData.cobro_intereses_activo);
@@ -610,6 +622,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           monto_1_10: Number(c.monto_1_10) || 0,
           monto_11_20: Number(c.monto_11_20) || 0,
           monto_21_adelante: Number(c.monto_21_adelante) || 0,
+          auto_cobro: !!c.auto_cobro,
+          aplica_a: c.aplica_a === "PERSONALIZADO" ? "PERSONALIZADO" : "TODOS",
+          residentes_personalizados: Array.isArray(c.residentes_personalizados) ? c.residentes_personalizados : null,
         })),
       };
 
@@ -731,6 +746,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           monto_1_10: Number(c.monto_1_10) || 0,
           monto_11_20: Number(c.monto_11_20) || 0,
           monto_21_adelante: Number(c.monto_21_adelante) || 0,
+          auto_cobro: !!c.auto_cobro,
+          aplica_a: c.aplica_a === "PERSONALIZADO" ? "PERSONALIZADO" : "TODOS",
+          residentes_personalizados: Array.isArray(c.residentes_personalizados) ? c.residentes_personalizados : null,
         };
         if (c.id != null && idsActuales.has(c.id)) {
           const { error } = await supabase.from("conceptos_pago").update(datos).eq("id", c.id);
@@ -777,6 +795,24 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     }
   }
 
+  const residentesFiltradosAuto = useMemo(() => {
+    const q = busquedaResidenteAuto.toLowerCase().replace(/[-\s]/g, "");
+    return residentesLista.filter(r => {
+      if (!q) return true;
+      const torreNum = r.torre?.replace(/\D/g, "") || "";
+      const codigoUnido = `${torreNum}${r.apartamento || ""}`;
+      return codigoUnido.includes(q) || r.nombre?.toLowerCase().includes(q) || r.torre?.toLowerCase().includes(q);
+    });
+  }, [residentesLista, busquedaResidenteAuto]);
+
+  function toggleResidenteAuto(id: number) {
+    setResidentesAuto(prev => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
   async function guardarConcepto(e: React.FormEvent) {
     e.preventDefault();
     if (role === 'contador') return alert("No tienes permiso para modificar conceptos de pago.");
@@ -786,7 +822,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       cobro_por_vehiculo: nuevo.porVehiculo === "Si",
       monto_1_10: parseFloat(nuevo.m1),
       monto_11_20: parseFloat(nuevo.m2 || nuevo.m1),
-      monto_21_adelante: parseFloat(nuevo.m2 || nuevo.m1) // igual a m2 — un solo tramo tardío
+      monto_21_adelante: parseFloat(nuevo.m2 || nuevo.m1), // igual a m2 — un solo tramo tardío
+      auto_cobro: autoCobro,
+      aplica_a: aplicaA,
+      residentes_personalizados: aplicaA === "PERSONALIZADO" ? Array.from(residentesAuto) : null,
     };
     if (editandoId) await supabase.from("conceptos_pago").update(datos).eq("id", editandoId);
     else await supabase.from("conceptos_pago").insert([datos]);
@@ -797,6 +836,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const abrirEditar = (c: any) => {
     setEditandoId(c.id);
     setNuevo({ nombre: c.nombre, porVehiculo: c.cobro_por_vehiculo ? "Si" : "No", m1: c.monto_1_10.toString(), m2: c.monto_11_20.toString(), m3: c.monto_21_adelante.toString() });
+    setAutoCobro(!!c.auto_cobro);
+    setAplicaA(c.aplica_a === "PERSONALIZADO" ? "PERSONALIZADO" : "TODOS");
+    setResidentesAuto(new Set(Array.isArray(c.residentes_personalizados) ? c.residentes_personalizados : []));
+    setBusquedaResidenteAuto("");
     setShowModal(true);
   };
 
@@ -1541,7 +1584,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <span className="text-[10px] font-bold text-slate-400">· {conceptos.length} items</span>
                 </div>
                 <button
-                  onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setShowModal(true); }}
+                  onClick={() => { setEditandoId(null); setNuevo({ nombre: "", porVehiculo: "No", m1: "", m2: "", m3: "" }); setAutoCobro(false); setAplicaA("TODOS"); setResidentesAuto(new Set()); setBusquedaResidenteAuto(""); setShowModal(true); }}
                   disabled={role === 'contador'}
                   className="flex-shrink-0 text-slate-900 rounded-lg font-black tracking-widest hover:opacity-90 transition-all flex items-center gap-1.5 active:scale-95 shadow-lg disabled:opacity-40
                       px-3 py-2 text-[9px]"
@@ -1564,6 +1607,11 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         <span className={`text-[8px] px-1.5 py-0.5 rounded-lg font-black flex-shrink-0 ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
                           {c.cobro_por_vehiculo ? "X VEH." : "FIJO"}
                         </span>
+                        {c.auto_cobro && (
+                          <span className="text-[8px] px-1.5 py-0.5 rounded-lg font-black flex-shrink-0 bg-emerald-50 text-emerald-600">
+                            AUTO
+                          </span>
+                        )}
                       </div>
 
                       {/* Tramos en fila */}
@@ -1605,7 +1653,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {conceptos.map(c => (
                       <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-4 font-bold text-slate-700">{c.nombre}</td>
+                        <td className="px-6 py-4 font-bold text-slate-700">
+                          <div className="flex items-center gap-2">
+                            <span>{c.nombre}</span>
+                            {c.auto_cobro && (
+                              <span className="text-[8px] px-1.5 py-0.5 rounded-lg font-black bg-emerald-50 text-emerald-600">AUTO</span>
+                            )}
+                          </div>
+                        </td>
                         <td className="px-6 py-4">
                           <span className={`text-[9px] px-2 py-1 rounded-lg font-black ${c.cobro_por_vehiculo ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
                             {c.cobro_por_vehiculo ? "POR VEHÍCULO" : "VALOR FIJO"}
@@ -2127,6 +2182,87 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 </div>
                 {/* Campo m3 oculto — se guarda igual a m2 para compatibilidad */}
                 <input type="hidden" value={nuevo.m2} />
+
+                {/* ── COBRO AUTOMÁTICO ─────────────────────────────────── */}
+                <div className="bg-slate-50 border border-slate-100 rounded-lg p-3.5 sm:p-4 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => setAutoCobro(!autoCobro)}
+                    className="w-full flex items-center justify-between gap-2"
+                  >
+                    <div className="text-left">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-700">Cobro automático</p>
+                      <p className="text-[9px] text-slate-400 font-medium mt-0.5">Se causa solo, el día 1 de cada mes.</p>
+                    </div>
+                    <span
+                      className="relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors"
+                      style={{ backgroundColor: autoCobro ? colorAcento : "#e2e8f0" }}
+                    >
+                      <span
+                        className="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
+                        style={{ transform: autoCobro ? "translateX(22px)" : "translateX(4px)" }}
+                      />
+                    </span>
+                  </button>
+
+                  {autoCobro && (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label className="text-slate-400 text-[8px] font-black uppercase ml-1">¿A quién aplicar?</label>
+                        <div className="flex bg-white p-1.5 rounded-lg border border-slate-100 mt-1">
+                          {(["TODOS", "PERSONALIZADO"] as const).map(opt => (
+                            <button
+                              key={opt} type="button"
+                              onClick={() => setAplicaA(opt)}
+                              className={`flex-1 py-2 text-[9px] font-black rounded-lg transition-all ${aplicaA === opt ? "bg-slate-900 text-white shadow-sm" : "text-slate-400"}`}
+                            >
+                              {opt === "TODOS" ? "TODOS (MENOS TORRE 1)" : "ELEGIR RESIDENTES"}
+                            </button>
+                          ))}
+                        </div>
+                        {aplicaA === "TODOS" && nuevo.porVehiculo === "Si" && (
+                          <p className="text-[9px] text-slate-400 font-medium mt-1.5 ml-1 leading-relaxed">
+                            Al ser cobro por vehículo, solo se le cobrará automáticamente a quien tenga
+                            registrado ese vehículo (carro, moto o bici) — el resto se salta solo.
+                          </p>
+                        )}
+                      </div>
+
+                      {aplicaA === "PERSONALIZADO" && (
+                        <div className="space-y-2">
+                          <div className="relative">
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                            <input
+                              value={busquedaResidenteAuto}
+                              onChange={(e) => setBusquedaResidenteAuto(e.target.value)}
+                              placeholder="Buscar por nombre, torre o apto..."
+                              className="w-full bg-white border border-slate-100 pl-8 pr-3 py-2.5 rounded-lg outline-none text-[11px] font-semibold"
+                            />
+                          </div>
+                          <div className="max-h-40 overflow-y-auto border border-slate-100 rounded-lg bg-white divide-y divide-slate-50">
+                            {residentesFiltradosAuto.length === 0 && (
+                              <p className="text-[10px] text-slate-400 text-center py-4">Sin resultados.</p>
+                            )}
+                            {residentesFiltradosAuto.map(r => (
+                              <label key={r.id} className="flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-slate-50">
+                                <input
+                                  type="checkbox"
+                                  checked={residentesAuto.has(r.id)}
+                                  onChange={() => toggleResidenteAuto(r.id)}
+                                  className="rounded"
+                                />
+                                <span className="text-[10px] font-bold text-slate-600 truncate">
+                                  {r.torre} - {r.apartamento} · {r.nombre}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          <p className="text-[9px] text-slate-400 font-medium ml-1">{residentesAuto.size} residente(s) seleccionado(s)</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 {editandoId && (
                   <button
