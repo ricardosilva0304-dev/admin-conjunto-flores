@@ -156,21 +156,22 @@ export default function PortalEstadoCuenta() {
           <div className="divide-y divide-[var(--portal-border)]">
             {deudas.map((d) => {
               const valorHoy = calcularValorDeudaHoy(d);
-              const descuento = dia <= 10 && valorHoy < Number(d.monto_original);
               return (
-                <div key={d.id} className="px-4 py-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-rose-500/10 flex items-center justify-center flex-shrink-0">
-                    <Receipt size={17} className="text-rose-400" />
+                <div key={d.id} className="px-4 py-4 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-lg bg-rose-500/10 flex items-center justify-center flex-shrink-0">
+                      <Receipt size={18} className="text-rose-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-bold text-[var(--portal-text-secondary)] leading-snug break-words">{d.concepto_nombre}</p>
+                      <p className="text-sm text-[var(--portal-text-faint)] mt-1 flex items-center gap-1.5">
+                        <Calendar size={13} className="flex-shrink-0" />{formatPeriodo(d)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-bold text-[var(--portal-text-secondary)] leading-tight truncate">{d.concepto_nombre}</p>
-                    <p className="text-sm text-[var(--portal-text-faint)] mt-1 flex items-center gap-1.5">
-                      <Calendar size={12} />{formatPeriodo(d)}
-                    </p>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="text-base font-black text-rose-400 tabular-nums">${valorHoy.toLocaleString("es-CO")}</p>
-                    {descuento && <p className="text-xs text-emerald-400 font-bold mt-0.5">Con descuento ✓</p>}
+                  <div className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 bg-rose-500/10">
+                    <span className="text-xs font-black text-rose-400/80 uppercase tracking-widest">Valor a pagar</span>
+                    <span className="text-lg font-black text-rose-400 tabular-nums">${valorHoy.toLocaleString("es-CO")}</span>
                   </div>
                 </div>
               );
@@ -218,16 +219,21 @@ export default function PortalEstadoCuenta() {
               const fecha = new Date(p.fecha_pago + "T12:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
               return (
                 <button key={p.id} onClick={() => setPagoSeleccionado(p)}
-                  className="w-full px-4 py-4 flex items-center gap-3 text-left hover:bg-[var(--portal-card-soft)] active:bg-[var(--portal-surface)] transition-colors">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
-                    <Receipt size={17} style={{ color: acento }} />
+                  className="w-full px-4 py-4 space-y-3 text-left hover:bg-[var(--portal-card-soft)] active:bg-[var(--portal-surface)] transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
+                      <Receipt size={18} style={{ color: acento }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-black text-[var(--portal-text-secondary)]">Recibo #{p.numero_recibo}</p>
+                      <p className="text-sm text-[var(--portal-text-faint)] font-medium mt-0.5">{fecha} · {p.metodo_pago}</p>
+                    </div>
+                    <ChevronRight size={20} className="text-[var(--portal-text-dim)] flex-shrink-0" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-black text-[var(--portal-text-secondary)]">Recibo #{p.numero_recibo}</p>
-                    <p className="text-sm text-[var(--portal-text-faint)] font-medium mt-0.5">{fecha} · {p.metodo_pago}</p>
+                  <div className="flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                    <span className="text-xs font-black uppercase tracking-widest" style={{ color: acento }}>Valor pagado</span>
+                    <span className="text-lg font-black tabular-nums" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</span>
                   </div>
-                  <p className="text-base font-black tabular-nums flex-shrink-0" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</p>
-                  <ChevronRight size={18} className="text-[var(--portal-text-dim)] flex-shrink-0" />
                 </button>
               );
             })}
