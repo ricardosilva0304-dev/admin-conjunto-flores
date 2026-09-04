@@ -29,10 +29,18 @@ const TEXTO_KEY = "portal_tamano_texto";
 // perfil: las preferencias se guardan en este dispositivo bajo una llave que
 // incluye su id de residente, así que si varias personas usan el mismo
 // computador/tablet para entrar al portal, cada una conserva lo suyo.
+//
+// Además se guarda una copia "del dispositivo" (sin id), que es la que se usa
+// para pintar la pantalla de login ANTES de identificar al residente (ahí
+// todavía no sabemos quién va a entrar). En la práctica, cada residente suele
+// entrar siempre desde su propio celular, así que el login ya se ve con su
+// tema y color desde el primer momento.
 export type TemaPortal = "oscuro" | "claro";
 export const COLOR_ACENTO_PORTAL_DEFAULT = "#10b981";
 const TEMA_KEY_PREFIJO = "portal_tema_";
 const ACENTO_KEY_PREFIJO = "portal_color_acento_";
+const TEMA_KEY_DISPOSITIVO = "portal_tema_dispositivo";
+const ACENTO_KEY_DISPOSITIVO = "portal_color_acento_dispositivo";
 
 function leerPreferencia(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -75,6 +83,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
 
   // Restaurar sesión desde sessionStorage al montar
   useEffect(() => {
+    // Primero, el tema/color "del dispositivo" (para que el login ya se vea bien
+    // desde antes de saber quién va a entrar).
+    const tDispositivo = leerPreferencia(TEMA_KEY_DISPOSITIVO);
+    if (tDispositivo === "oscuro" || tDispositivo === "claro") setTemaState(tDispositivo);
+    const cDispositivo = leerPreferencia(ACENTO_KEY_DISPOSITIVO);
+    if (cDispositivo && /^#[0-9A-Fa-f]{6}$/.test(cDispositivo)) setColorAcentoState(cDispositivo);
+
     let residenteRestaurado: ResidentePortal | null = null;
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -90,7 +105,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       if (savedTexto && ESCALA_TEXTO[savedTexto]) setTamanoTextoState(savedTexto);
     } catch { /* localStorage no disponible */ }
 
-    // Cargar tema/color propios de este residente (si ya había uno restaurado)
+    // Si había sesión activa, usar el tema/color propio de ESE residente (si tiene uno guardado)
     if (residenteRestaurado) {
       const t = leerPreferencia(TEMA_KEY_PREFIJO + residenteRestaurado.id);
       if (t === "oscuro" || t === "claro") setTemaState(t);
@@ -111,9 +126,10 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     if (r) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(r));
       // Al iniciar sesión, cargar el tema y color guardados para ESTE residente
-      const t = leerPreferencia(TEMA_KEY_PREFIJO + r.id);
+      // (si no tiene uno propio todavía, usar el último usado en este dispositivo)
+      const t = leerPreferencia(TEMA_KEY_PREFIJO + r.id) || leerPreferencia(TEMA_KEY_DISPOSITIVO);
       setTemaState(t === "oscuro" || t === "claro" ? t : "oscuro");
-      const c = leerPreferencia(ACENTO_KEY_PREFIJO + r.id);
+      const c = leerPreferencia(ACENTO_KEY_PREFIJO + r.id) || leerPreferencia(ACENTO_KEY_DISPOSITIVO);
       setColorAcentoState(c && /^#[0-9A-Fa-f]{6}$/.test(c) ? c : COLOR_ACENTO_PORTAL_DEFAULT);
     } else {
       sessionStorage.removeItem(STORAGE_KEY);
@@ -128,11 +144,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const setTema = (t: TemaPortal) => {
     setTemaState(t);
     if (residente) guardarPreferencia(TEMA_KEY_PREFIJO + residente.id, t);
+    guardarPreferencia(TEMA_KEY_DISPOSITIVO, t);
   };
 
   const setColorAcento = (c: string) => {
     setColorAcentoState(c);
     if (residente) guardarPreferencia(ACENTO_KEY_PREFIJO + residente.id, c);
+    guardarPreferencia(ACENTO_KEY_DISPOSITIVO, c);
   };
 
   const logout = () => setResidente(null);
