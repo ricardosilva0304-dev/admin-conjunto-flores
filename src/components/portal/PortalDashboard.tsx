@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, cloneElement } from "react";
 import { usePortal } from "./PortalContext";
 import PortalEstadoCuenta from "./PortalEstadoCuenta";
 import PortalReservas from "./PortalReservas";
@@ -14,7 +14,7 @@ import {
 
 type Tab = "cuenta" | "reservas" | "pqrs" | "comunicados" | "configuracion";
 
-const NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
+const NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: React.ReactElement<{ size?: number }> }[] = [
   { id: "cuenta", label: "Mi cuenta", shortLabel: "Cuenta", icon: <FileText size={22} /> },
   { id: "reservas", label: "Reservas", shortLabel: "Reservas", icon: <CalendarCheck size={22} /> },
   { id: "pqrs", label: "PQRS", shortLabel: "PQRS", icon: <MessageSquarePlus size={22} /> },
@@ -30,7 +30,6 @@ export default function PortalDashboard() {
 
   const unidad = `T${residente.torre.slice(-1)}-${residente.apartamento}`;
   const activeItem = NAV_ITEMS.find(n => n.id === activeTab)!;
-  const iniciales = residente.nombre.split(" ").slice(0, 2).map(n => n[0]).join("").toUpperCase();
   const acento = colorAcento;
 
   const handleLogout = () => { if (confirm("¿Cerrar sesión del portal?")) logout(); };
@@ -41,77 +40,63 @@ export default function PortalDashboard() {
       style={{ ["--portal-accent" as any]: acento }}
       className="flex flex-col h-[100dvh] bg-[var(--portal-bg)] overflow-hidden"
     >
-      {/* ── HEADER ── */}
+      {/* ── HEADER — compacto, en una sola fila principal ── */}
       <header className="sticky top-0 bg-[var(--portal-bg)]/95 backdrop-blur-md border-b border-[var(--portal-border)] z-50 flex-shrink-0">
-        {/* Fila superior: marca + perfil + salir */}
-        <div className="px-4 md:px-6 py-3.5 flex items-center gap-3">
+        <div className="px-4 md:px-6 h-14 flex items-center gap-2.5">
           <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg"
-            style={{ backgroundColor: acento, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+            style={{ backgroundColor: hexToRgba(acento, 0.15) }}
           >
-            <Flower2 className="text-white" size={19} strokeWidth={2.5} />
+            <Flower2 size={16} strokeWidth={2.5} style={{ color: acento }} />
           </div>
 
-          <div className="min-w-0 flex-1">
-            <p className="text-[var(--portal-text)] text-[15px] font-black tracking-tight leading-none truncate">Parque de las Flores</p>
-            <p className="text-[var(--portal-text-faint)] text-xs font-semibold mt-1">Portal Residentes</p>
-          </div>
+          <p className="text-[13px] font-bold text-[var(--portal-text)] tracking-tight leading-none truncate min-w-0 flex-1">
+            Parque de las Flores
+          </p>
 
-          {/* Badge unidad */}
-          <div className="hidden sm:flex flex-shrink-0 bg-[var(--portal-surface)] border border-[var(--portal-border-strong)] text-[var(--portal-text)] px-3.5 py-2 rounded-lg text-sm font-black items-center gap-2">
-            <Home size={13} style={{ color: acento }} />
+          <div
+            className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold"
+            style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
+          >
+            <Home size={12} />
             <span>{unidad}</span>
           </div>
-
-          {/* Perfil (avatar) — atajo a Mi perfil / Configuración */}
-          <button
-            onClick={() => setActiveTab("configuracion")}
-            title="Mi perfil y configuración"
-            className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center font-black text-sm text-white transition-transform active:scale-95"
-            style={{ backgroundColor: acento }}
-          >
-            {iniciales}
-          </button>
 
           <button
             onClick={handleLogout}
             title="Cerrar sesión"
-            className="flex-shrink-0 p-2.5 rounded-lg text-[var(--portal-text-faint)] hover:text-rose-400 hover:bg-rose-500/10 transition-all"
+            className="flex-shrink-0 p-2 rounded-lg text-[var(--portal-text-faint)] hover:text-rose-400 hover:bg-rose-500/10 transition-all"
           >
-            <LogOut size={19} />
+            <LogOut size={17} />
           </button>
         </div>
 
         {/* Fila de navegación — visible siempre en escritorio (reemplaza el menú lateral);
             en móvil se usan los botones de abajo, así que aquí no se repite. */}
-        <nav className="hidden md:flex px-4 md:px-6 gap-1 overflow-x-auto no-scrollbar">
+        <nav className="hidden md:flex px-4 md:px-6 gap-1 overflow-x-auto no-scrollbar border-t border-[var(--portal-border)]">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className="relative flex items-center gap-2 px-4 py-3 text-sm font-black transition-colors whitespace-nowrap"
+                className="relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-bold transition-colors whitespace-nowrap"
                 style={{ color: isActive ? acento : "var(--portal-text-faint)" }}
               >
-                {item.icon}
+                {cloneElement(item.icon, { size: 17 })}
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-0 right-0 -bottom-px h-[3px] rounded-t-full" style={{ backgroundColor: acento }} />
+                  <span className="absolute left-0 right-0 -bottom-px h-[2.5px] rounded-t-full" style={{ backgroundColor: acento }} />
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Título de la sección activa — visible solo en móvil, a modo de encabezado simple */}
-        <div className="md:hidden px-4 pb-3 flex items-center gap-2">
-          <span style={{ color: acento }}>{activeItem.icon}</span>
-          <h1 className="text-base font-black text-[var(--portal-text)] leading-tight">{activeItem.label}</h1>
-          <div className="ml-auto flex-shrink-0 bg-[var(--portal-surface)] border border-[var(--portal-border-strong)] text-[var(--portal-text)] px-3 py-1.5 rounded-lg text-sm font-black flex items-center gap-1.5">
-            <Home size={12} style={{ color: acento }} />
-            <span>{unidad}</span>
-          </div>
+        {/* Título de la sección activa — visible solo en móvil, muy compacto */}
+        <div className="md:hidden px-4 h-9 flex items-center gap-2 border-t border-[var(--portal-border)]">
+          <span className="flex-shrink-0" style={{ color: acento }}>{cloneElement(activeItem.icon, { size: 15 })}</span>
+          <h1 className="text-[13px] font-bold text-[var(--portal-text)] leading-none">{activeItem.label}</h1>
         </div>
       </header>
 
