@@ -5,7 +5,7 @@ import { usePortal } from "./PortalContext";
 import { fechaColStr, hoyCol, hexToRgba } from "@/lib/utils";
 import {
   CalendarCheck, ChevronLeft, ChevronRight, Loader2,
-  Sun, Moon, Flame, X, CheckCircle2,
+  Sun, Moon, X, CheckCircle2,
 } from "lucide-react";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, addDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -19,7 +19,6 @@ const ZONAS: { id: string; label: string }[] = [
 const JORNADAS = [
   { id: "Día", label: "Mañana", icon: <Sun size={16} /> },
   { id: "Noche", label: "Tarde/Noche", icon: <Moon size={16} /> },
-  { id: "Día Completo", label: "Día completo", icon: <Flame size={16} /> },
 ];
 
 export default function PortalReservas() {

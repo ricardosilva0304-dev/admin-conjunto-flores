@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
+import { hexToRgba } from "@/lib/utils";
 import {
   MessageSquarePlus, Plus, ChevronDown, ChevronUp,
   Loader2, CheckCircle2, Clock, Send, X, Paperclip,
@@ -116,7 +117,7 @@ function useArchivosPortal() {
 }
 
 // ── Componente adjuntar archivos ───────────────────────────────────────────────
-function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }) {
+function ArchivosUpload({ hook, acento }: { hook: ReturnType<typeof useArchivosPortal>; acento: string }) {
   return (
     <div className="space-y-2.5">
       <p className="text-sm font-black text-[var(--portal-text-muted)] uppercase tracking-widest">
@@ -149,9 +150,11 @@ function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }
 
       {hook.archivos.length < MAX_FILES && (
         <button type="button" onClick={() => hook.inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-[var(--portal-input-border)] rounded-lg py-5 flex flex-col items-center gap-1.5 hover:border-violet-500 hover:bg-violet-500/5 transition-all group">
-          <Paperclip size={20} className="text-[var(--portal-text-faint)] group-hover:text-violet-400 transition-colors" />
-          <span className="text-sm font-bold text-[var(--portal-text-muted)] group-hover:text-violet-300">
+          onMouseEnter={(e) => { e.currentTarget.style.borderColor = acento; e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.05); }}
+          onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--portal-input-border)"; e.currentTarget.style.backgroundColor = "transparent"; }}
+          className="w-full border-2 border-dashed border-[var(--portal-input-border)] rounded-lg py-5 flex flex-col items-center gap-1.5 transition-all group">
+          <Paperclip size={20} className="text-[var(--portal-text-faint)] transition-colors" />
+          <span className="text-sm font-bold text-[var(--portal-text-muted)]">
             {hook.archivos.length === 0 ? "Toca para adjuntar archivos" : "Agregar más archivos"}
           </span>
           <span className="text-xs text-[var(--portal-text-dim)]">Imágenes, PDF, Word, Excel, videos y más</span>
@@ -193,15 +196,15 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
         <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-3 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] hover:border-violet-500/50 hover:bg-violet-500/5 rounded-lg px-3.5 py-3 transition-all group">
+              className="flex items-center gap-3 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] hover:border-[var(--portal-border-strong)] hover:bg-[var(--portal-surface-hover)] rounded-lg px-3.5 py-3 transition-all group">
               <div className="w-9 h-9 rounded-lg bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[var(--portal-text-secondary)] truncate group-hover:text-violet-300">{a.nombre || getFileName(a.url)}</p>
+                <p className="text-sm font-semibold text-[var(--portal-text-secondary)] truncate">{a.nombre || getFileName(a.url)}</p>
                 {a.tamanio && <p className="text-xs text-[var(--portal-text-faint)]">{formatBytes(a.tamanio)}</p>}
               </div>
-              <Download size={15} className="text-[var(--portal-text-faint)] group-hover:text-violet-400 flex-shrink-0 transition-colors" />
+              <Download size={15} className="text-[var(--portal-text-faint)] flex-shrink-0 transition-colors" />
             </a>
           ))}
         </div>
@@ -237,7 +240,8 @@ interface PQRS {
 
 // ── Componente principal ───────────────────────────────────────────────────────
 export default function PortalPQRS() {
-  const { residente } = usePortal();
+  const { residente, colorAcento } = usePortal();
+  const acento = colorAcento;
   const [pqrsList, setPqrsList] = useState<PQRS[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -289,7 +293,7 @@ export default function PortalPQRS() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin text-violet-500" size={30} />
+      <Loader2 className="animate-spin" style={{ color: acento }} size={30} />
     </div>
   );
 
@@ -299,7 +303,8 @@ export default function PortalPQRS() {
       {/* Acción principal */}
       {!showForm && (
         <button onClick={() => setShowForm(true)}
-          className="w-full flex items-center justify-center gap-2.5 bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-[var(--portal-text)] font-black py-4.5 rounded-lg text-base uppercase tracking-widest transition-all shadow-lg shadow-violet-500/25">
+          className="w-full flex items-center justify-center gap-2.5 active:scale-[0.98] text-white font-black py-4.5 rounded-lg text-base uppercase tracking-widest transition-all shadow-lg"
+          style={{ backgroundColor: acento, boxShadow: `0 14px 24px -10px ${hexToRgba(acento, 0.4)}` }}>
           <Plus size={19} /> Nueva solicitud
         </button>
       )}
@@ -313,10 +318,10 @@ export default function PortalPQRS() {
 
       {/* ── FORMULARIO ── */}
       {showForm && (
-        <div className="bg-[var(--portal-card)] rounded-lg border border-violet-500/20 overflow-hidden">
-          <div className="px-4 py-4 bg-violet-500/10 border-b border-violet-500/20 flex items-center justify-between">
+        <div className="bg-[var(--portal-card)] rounded-lg border overflow-hidden" style={{ borderColor: hexToRgba(acento, 0.25) }}>
+          <div className="px-4 py-4 flex items-center justify-between border-b" style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.2) }}>
             <div className="flex items-center gap-2.5">
-              <MessageSquarePlus size={18} className="text-violet-400" />
+              <MessageSquarePlus size={18} style={{ color: acento }} />
               <h3 className="text-base font-black text-[var(--portal-text)]">Nueva solicitud</h3>
             </div>
             <button onClick={() => setShowForm(false)} className="p-2 text-[var(--portal-text-muted)] hover:text-[var(--portal-text-secondary)] rounded-lg transition-colors">
@@ -348,7 +353,9 @@ export default function PortalPQRS() {
               <label className="text-sm font-black text-[var(--portal-text-muted)] uppercase tracking-widest">Asunto</label>
               <input value={form.asunto} onChange={e => setForm({ ...form, asunto: e.target.value })} maxLength={120}
                 placeholder="Describe brevemente tu solicitud"
-                className="w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] font-medium text-base p-3.5 rounded-lg outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 transition-all placeholder:text-[var(--portal-text-dim)]"
+                onFocus={(e) => { e.currentTarget.style.borderColor = acento; e.currentTarget.style.boxShadow = `0 0 0 4px ${hexToRgba(acento, 0.15)}`; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = "var(--portal-input-border)"; e.currentTarget.style.boxShadow = "none"; }}
+                className="w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] font-medium text-base p-3.5 rounded-lg outline-none transition-all placeholder:text-[var(--portal-text-dim)]"
                 required />
             </div>
 
@@ -357,16 +364,19 @@ export default function PortalPQRS() {
               <label className="text-sm font-black text-[var(--portal-text-muted)] uppercase tracking-widest">Descripción</label>
               <textarea value={form.descripcion} onChange={e => setForm({ ...form, descripcion: e.target.value })} rows={4}
                 placeholder="Explica con detalle tu solicitud, queja o sugerencia..."
-                className="w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] font-medium text-base p-3.5 rounded-lg outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 transition-all placeholder:text-[var(--portal-text-dim)] resize-none"
+                onFocus={(e) => { e.currentTarget.style.borderColor = acento; e.currentTarget.style.boxShadow = `0 0 0 4px ${hexToRgba(acento, 0.15)}`; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = "var(--portal-input-border)"; e.currentTarget.style.boxShadow = "none"; }}
+                className="w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] font-medium text-base p-3.5 rounded-lg outline-none transition-all placeholder:text-[var(--portal-text-dim)] resize-none"
                 required />
             </div>
 
             {/* Adjuntar archivos */}
-            <ArchivosUpload hook={archivosHook} />
+            <ArchivosUpload hook={archivosHook} acento={acento} />
 
             <div className="flex gap-3">
               <button type="submit" disabled={guardando}
-                className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-[var(--portal-text)] font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-md shadow-violet-500/20 disabled:opacity-40 active:scale-[0.98]">
+                className="flex-1 flex items-center justify-center gap-2 text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all disabled:opacity-40 active:scale-[0.98]"
+                style={{ backgroundColor: acento, boxShadow: `0 10px 18px -8px ${hexToRgba(acento, 0.35)}` }}>
                 {guardando
                   ? <><Loader2 size={17} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Enviando..."}</>
                   : <><Send size={16} /> Enviar</>
