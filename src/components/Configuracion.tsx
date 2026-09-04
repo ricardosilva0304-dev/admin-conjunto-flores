@@ -7,6 +7,7 @@ import {
   Hash, Sparkles, Info, User, KeyRound, Eye, EyeOff, ShieldCheck,
   LogOut, Mail, AlertTriangle, Wallet, Download, Database, RotateCcw,
   ShieldAlert, FileCheck2, CalendarClock, AppWindow, Search, SlidersHorizontal,
+  Users, Car, Zap, Bike, UserCheck,
 } from "lucide-react";
 import {
   LOGO_GENERICO, ESTRUCTURA_TORRES_DEFAULT, COLOR_ACENTO_DEFAULT, FormatoUnidad, ConfigGlobal,
@@ -201,7 +202,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
     try {
       const { data: cData } = await supabase.from("conceptos_pago").select("*").order('id', { ascending: true });
       if (cData) setConceptos(cData);
-      const { data: rData } = await supabase.from("residentes").select("id, nombre, torre, apartamento").order("torre", { ascending: true });
+      const { data: rData } = await supabase.from("residentes").select("id, nombre, torre, apartamento, carros, motos, bicis").order("torre", { ascending: true });
       if (rData) setResidentesLista(rData);
       const { data: gData } = await supabase.from("configuracion_global").select("*").eq("id", 1).maybeSingle();
       if (gData) {
@@ -812,6 +813,31 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       return n;
     });
   }
+
+  // Candidatos que recibirían el cobro en modo "General" (todos menos Torre 1,
+  // y si es por vehículo, solo quienes tengan ese vehículo — igual que el backend)
+  const candidatosGeneral = useMemo(() => {
+    const nombreC = nuevo.nombre.trim().toUpperCase();
+    return residentesLista.filter(r => {
+      if (r.torre === "Torre 1") return false;
+      if (nuevo.porVehiculo === "Si") {
+        if (nombreC.includes("CARRO")) return (r.carros || 0) > 0;
+        if (nombreC.includes("MOTO")) return (r.motos || 0) > 0;
+        if (nombreC.includes("BICI")) return (r.bicis || 0) > 0;
+      }
+      return true;
+    });
+  }, [residentesLista, nuevo.nombre, nuevo.porVehiculo]);
+
+  const iconoAplicaA = useMemo(() => {
+    const nombreC = nuevo.nombre.trim().toUpperCase();
+    if (nuevo.porVehiculo === "Si") {
+      if (nombreC.includes("CARRO")) return <Car size={14} />;
+      if (nombreC.includes("MOTO")) return <Zap size={14} />;
+      if (nombreC.includes("BICI")) return <Bike size={14} />;
+    }
+    return <Users size={14} />;
+  }, [nuevo.nombre, nuevo.porVehiculo]);
 
   async function guardarConcepto(e: React.FormEvent) {
     e.preventDefault();
@@ -2207,57 +2233,109 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
                   {autoCobro && (
                     <div className="space-y-3 pt-1">
+                      {/* Aplicar a — pills estilo Causación */}
                       <div>
-                        <label className="text-slate-400 text-[8px] font-black uppercase ml-1">¿A quién aplicar?</label>
-                        <div className="flex bg-white p-1.5 rounded-lg border border-slate-100 mt-1">
-                          {(["TODOS", "PERSONALIZADO"] as const).map(opt => (
-                            <button
-                              key={opt} type="button"
-                              onClick={() => setAplicaA(opt)}
-                              className={`flex-1 py-2 text-[9px] font-black rounded-lg transition-all ${aplicaA === opt ? "bg-slate-900 text-white shadow-sm" : "text-slate-400"}`}
+                        <label className="text-slate-400 text-[8px] font-black uppercase ml-1">Aplicar a</label>
+                        <div className="flex gap-2 mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setAplicaA("TODOS")}
+                            className="flex items-center gap-2 pl-3 pr-2.5 py-2.5 rounded-lg font-black text-[11px] border transition-all"
+                            style={aplicaA === "TODOS"
+                              ? { backgroundColor: colorAcento, borderColor: colorAcento, color: "#fff" }
+                              : { backgroundColor: "#fff", borderColor: "#e2e8f0", color: "#475569" }}
+                          >
+                            {iconoAplicaA}
+                            <span className="uppercase tracking-wide">General</span>
+                            <span
+                              className="text-[9px] font-black tabular-nums px-1.5 py-0.5 rounded-lg leading-none"
+                              style={aplicaA === "TODOS" ? { backgroundColor: "rgba(255,255,255,0.25)" } : { backgroundColor: "#f1f5f9", color: "#64748b" }}
                             >
-                              {opt === "TODOS" ? "TODOS (MENOS TORRE 1)" : "ELEGIR RESIDENTES"}
-                            </button>
-                          ))}
+                              {candidatosGeneral.length}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAplicaA("PERSONALIZADO")}
+                            className="flex items-center gap-2 pl-3 pr-2.5 py-2.5 rounded-lg font-black text-[11px] border transition-all"
+                            style={aplicaA === "PERSONALIZADO"
+                              ? { backgroundColor: colorAcento, borderColor: colorAcento, color: "#fff" }
+                              : { backgroundColor: "#fff", borderColor: "#e2e8f0", color: "#475569" }}
+                          >
+                            <UserCheck size={14} />
+                            <span className="uppercase tracking-wide">Específicos</span>
+                            <span
+                              className="text-[9px] font-black tabular-nums px-1.5 py-0.5 rounded-lg leading-none"
+                              style={aplicaA === "PERSONALIZADO" ? { backgroundColor: "rgba(255,255,255,0.25)" } : { backgroundColor: "#f1f5f9", color: "#64748b" }}
+                            >
+                              {residentesAuto.size}
+                            </span>
+                          </button>
                         </div>
                         {aplicaA === "TODOS" && nuevo.porVehiculo === "Si" && (
                           <p className="text-[9px] text-slate-400 font-medium mt-1.5 ml-1 leading-relaxed">
                             Al ser cobro por vehículo, solo se le cobrará automáticamente a quien tenga
-                            registrado ese vehículo (carro, moto o bici) — el resto se salta solo.
+                            registrado ese vehículo — el resto se salta solo.
                           </p>
                         )}
                       </div>
 
                       {aplicaA === "PERSONALIZADO" && (
-                        <div className="space-y-2">
-                          <div className="relative">
-                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
-                            <input
-                              value={busquedaResidenteAuto}
-                              onChange={(e) => setBusquedaResidenteAuto(e.target.value)}
-                              placeholder="Buscar por nombre, torre o apto..."
-                              className="w-full bg-white border border-slate-100 pl-8 pr-3 py-2.5 rounded-lg outline-none text-[11px] font-semibold"
-                            />
+                        <div className="border border-violet-200 bg-violet-50/40 rounded-lg overflow-hidden">
+                          <div className="flex items-center justify-between px-3.5 py-2 bg-violet-50 border-b border-violet-100">
+                            <p className="text-[9px] font-black uppercase tracking-widest text-violet-700">
+                              {residentesAuto.size === 0 ? "Ninguno seleccionado" : `${residentesAuto.size} seleccionado${residentesAuto.size !== 1 ? "s" : ""}`}
+                            </p>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setResidentesAuto(new Set(residentesFiltradosAuto.map(r => r.id)))}
+                                className="text-[8px] font-black uppercase tracking-widest text-violet-600 hover:text-violet-800 px-1.5 py-1 hover:bg-violet-100 rounded-lg transition-colors"
+                              >
+                                Todos
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setResidentesAuto(new Set())}
+                                className="text-[8px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 px-1.5 py-1 hover:bg-slate-100 rounded-lg transition-colors"
+                              >
+                                Limpiar
+                              </button>
+                            </div>
                           </div>
-                          <div className="max-h-40 overflow-y-auto border border-slate-100 rounded-lg bg-white divide-y divide-slate-50">
+                          <div className="px-3 py-2.5 border-b border-violet-100">
+                            <div className="relative">
+                              <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                              <input
+                                value={busquedaResidenteAuto}
+                                onChange={(e) => setBusquedaResidenteAuto(e.target.value)}
+                                placeholder="Buscar por nombre, torre o apto..."
+                                className="w-full bg-white border border-slate-200 pl-8 pr-3 py-2 rounded-lg outline-none text-[11px] font-semibold focus:border-violet-400 transition"
+                              />
+                            </div>
+                          </div>
+                          <div className="max-h-40 overflow-y-auto divide-y divide-violet-50">
                             {residentesFiltradosAuto.length === 0 && (
                               <p className="text-[10px] text-slate-400 text-center py-4">Sin resultados.</p>
                             )}
-                            {residentesFiltradosAuto.map(r => (
-                              <label key={r.id} className="flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-slate-50">
-                                <input
-                                  type="checkbox"
-                                  checked={residentesAuto.has(r.id)}
-                                  onChange={() => toggleResidenteAuto(r.id)}
-                                  className="rounded"
-                                />
-                                <span className="text-[10px] font-bold text-slate-600 truncate">
-                                  {r.torre} - {r.apartamento} · {r.nombre}
-                                </span>
-                              </label>
-                            ))}
+                            {residentesFiltradosAuto.map(r => {
+                              const sel = residentesAuto.has(r.id);
+                              return (
+                                <button
+                                  key={r.id} type="button" onClick={() => toggleResidenteAuto(r.id)}
+                                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${sel ? "bg-violet-100/60" : "hover:bg-white/60"}`}
+                                >
+                                  <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all ${sel ? "bg-violet-600 border-violet-600" : "border-slate-300 bg-white"}`}>
+                                    {sel && <CheckCircle2 size={10} className="text-white" strokeWidth={3} />}
+                                  </div>
+                                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-lg flex-shrink-0 ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
+                                    {r.torre} - {r.apartamento}
+                                  </span>
+                                  <span className="text-[10px] font-bold text-slate-600 truncate">{r.nombre}</span>
+                                </button>
+                              );
+                            })}
                           </div>
-                          <p className="text-[9px] text-slate-400 font-medium ml-1">{residentesAuto.size} residente(s) seleccionado(s)</p>
                         </div>
                       )}
                     </div>

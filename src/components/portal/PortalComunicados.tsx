@@ -39,7 +39,7 @@ function getFileIcon(name: string) {
   if (["mp3", "wav", "ogg", "m4a"].includes(ext))
     return <FileAudio size={15} className="text-pink-400" />;
   if (ext === "pdf") return <FileText size={15} className="text-red-400" />;
-  return <File size={15} className="text-slate-400" />;
+  return <File size={15} className="text-[var(--portal-text-muted)]" />;
 }
 
 interface Adjunto { url: string; nombre?: string; tipo?: string; tamanio?: number; }
@@ -57,10 +57,10 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
       {imagenes.length > 0 && (
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-lg overflow-hidden border border-slate-800 bg-[#0a0e14] block">
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-lg overflow-hidden border border-[var(--portal-input-border)] bg-[var(--portal-input-bg)] block">
               <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                <Eye size={20} className="text-white" />
+                <Eye size={20} className="text-[var(--portal-text)]" />
               </div>
             </a>
           ))}
@@ -70,15 +70,15 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
         <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-3 bg-[#0a0e14] border border-slate-800 hover:border-slate-700 hover:bg-white/5 rounded-lg px-3.5 py-3 transition-all group">
-              <div className="w-9 h-9 rounded-lg bg-white/5 border border-slate-800 flex items-center justify-center flex-shrink-0">
+              className="flex items-center gap-3 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] hover:border-[var(--portal-input-border)] hover:bg-[var(--portal-surface)] rounded-lg px-3.5 py-3 transition-all group">
+              <div className="w-9 h-9 rounded-lg bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-200 truncate group-hover:text-white">{a.nombre || getFileName(a.url)}</p>
-                {a.tamanio && <p className="text-xs text-slate-500">{formatBytes(a.tamanio)}</p>}
+                <p className="text-sm font-semibold text-[var(--portal-text-secondary)] truncate group-hover:text-[var(--portal-text)]">{a.nombre || getFileName(a.url)}</p>
+                {a.tamanio && <p className="text-xs text-[var(--portal-text-faint)]">{formatBytes(a.tamanio)}</p>}
               </div>
-              <Download size={15} className="text-slate-500 group-hover:text-slate-300 flex-shrink-0 transition-colors" />
+              <Download size={15} className="text-[var(--portal-text-faint)] group-hover:text-[var(--portal-text-secondary)] flex-shrink-0 transition-colors" />
             </a>
           ))}
         </div>
@@ -166,7 +166,7 @@ function ReaccionesBar({
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
             ${miReaccion === emoji
               ? "bg-amber-500/15 border-amber-500/40 text-amber-300 scale-105"
-              : "bg-white/5 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-white/10"}`}>
+              : "bg-[var(--portal-surface)] border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] hover:border-[var(--portal-input-border)] hover:bg-[var(--portal-surface-hover)]"}`}>
           <span className="text-base leading-none">{emoji}</span>
           <span className="text-sm tabular-nums">{count}</span>
         </button>
@@ -176,16 +176,16 @@ function ReaccionesBar({
         <button onClick={() => setShowPicker(p => !p)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
             ${showPicker
-              ? "bg-white/10 border-slate-600 text-slate-200"
-              : "bg-white/5 border-slate-800 text-slate-500 hover:border-slate-700 hover:text-slate-300"}`}>
+              ? "bg-[var(--portal-surface-hover)] border-slate-600 text-[var(--portal-text-secondary)]"
+              : "bg-[var(--portal-surface)] border-[var(--portal-input-border)] text-[var(--portal-text-faint)] hover:border-[var(--portal-input-border)] hover:text-[var(--portal-text-secondary)]"}`}>
           <Smile size={15} />
           <span>{miReaccion ? "Cambiar" : "Reaccionar"}</span>
         </button>
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 bg-[#1a2230] border border-white/10 rounded-lg shadow-2xl p-2 flex gap-1.5 z-50">
+          <div className="absolute bottom-full left-0 mb-2 bg-[var(--portal-popover)] border border-[var(--portal-border-strong)] rounded-lg shadow-2xl p-2 flex gap-1.5 z-50">
             {EMOJIS.map(({ key, label }) => (
               <button key={key} onClick={() => reaccionar(key)} title={label}
-                className={`w-11 h-11 flex items-center justify-center rounded-lg text-2xl transition-all hover:bg-white/10 hover:scale-110
+                className={`w-11 h-11 flex items-center justify-center rounded-lg text-2xl transition-all hover:bg-[var(--portal-surface-hover)] hover:scale-110
                   ${miReaccion === key ? "bg-amber-500/15 scale-105" : ""}`}>
                 {key}
               </button>
@@ -260,9 +260,9 @@ function RespuestasSection({
   }
 
   return (
-    <div className="mt-3 border-t border-white/5 pt-3 space-y-3">
+    <div className="mt-3 border-t border-[var(--portal-border)] pt-3 space-y-3">
       <button onClick={toggleMostrar}
-        className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-300 transition-colors">
+        className="flex items-center gap-2 text-sm font-bold text-[var(--portal-text-faint)] hover:text-[var(--portal-text-secondary)] transition-colors">
         <MessageCircle size={15} />
         <span>{mostrar ? "Ocultar comentarios" : `Ver comentarios${respuestas.length > 0 ? ` (${respuestas.length})` : ""}`}</span>
         {mostrar ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -271,9 +271,9 @@ function RespuestasSection({
       {mostrar && (
         <div className="space-y-3">
           {loading ? (
-            <div className="flex justify-center py-4"><Loader2 size={18} className="animate-spin text-slate-600" /></div>
+            <div className="flex justify-center py-4"><Loader2 size={18} className="animate-spin text-[var(--portal-text-dim)]" /></div>
           ) : respuestas.length === 0 ? (
-            <p className="text-sm text-slate-600 font-medium text-center py-2">Sé el primero en comentar.</p>
+            <p className="text-sm text-[var(--portal-text-dim)] font-medium text-center py-2">Sé el primero en comentar.</p>
           ) : (
             <div className="space-y-3">
               {respuestas.map(r => {
@@ -284,20 +284,20 @@ function RespuestasSection({
                 return (
                   <div key={r.id} className={`flex gap-2.5 ${esMio ? "flex-row-reverse" : ""}`}>
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black mt-0.5
-                      ${esMio ? "bg-violet-600 text-white" : "bg-white/10 text-slate-300"}`}>
+                      ${esMio ? "bg-violet-600 text-[var(--portal-text)]" : "bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)]"}`}>
                       {unidad.slice(0, 3)}
                     </div>
                     <div className={`max-w-[75%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
                       <div className={`px-3.5 py-2.5 rounded-lg text-sm leading-relaxed
                         ${esMio
-                          ? "bg-violet-600 text-white rounded-tr-sm"
-                          : "bg-white/10 text-slate-200 rounded-tl-sm"}`}>
+                          ? "bg-violet-600 text-[var(--portal-text)] rounded-tr-sm"
+                          : "bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] rounded-tl-sm"}`}>
                         {!esMio && (
                           <p className="text-xs font-black mb-1 opacity-60 uppercase tracking-wide">{unidad}</p>
                         )}
                         {r.contenido}
                       </div>
-                      <p className="text-xs text-slate-600 px-1">{fecha}</p>
+                      <p className="text-xs text-[var(--portal-text-dim)] px-1">{fecha}</p>
                     </div>
                   </div>
                 );
@@ -313,10 +313,10 @@ function RespuestasSection({
               onKeyDown={handleKeyDown}
               placeholder="Escribe un comentario... (Enter para enviar)"
               rows={1}
-              className="flex-1 bg-[#0a0e14] border border-slate-800 rounded-lg px-3.5 py-3 text-sm text-slate-200 font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-slate-600 focus:ring-4 focus:ring-violet-500/15"
+              className="flex-1 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] rounded-lg px-3.5 py-3 text-sm text-[var(--portal-text-secondary)] font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-[var(--portal-text-dim)] focus:ring-4 focus:ring-violet-500/15"
             />
             <button onClick={enviar} disabled={enviando || !texto.trim()}
-              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-white rounded-lg flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
+              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-[var(--portal-text)] rounded-lg flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
               {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
             </button>
           </div>
@@ -369,12 +369,12 @@ export default function PortalComunicados() {
   const normales = comunicados.filter(c => !c.importante);
 
   if (comunicados.length === 0) return (
-    <div className="bg-[#111823] rounded-lg border border-white/10 py-16 text-center">
-      <div className="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center mx-auto mb-3">
-        <Megaphone size={26} className="text-slate-600" />
+    <div className="bg-[var(--portal-card)] rounded-lg border border-[var(--portal-border-strong)] py-16 text-center">
+      <div className="w-16 h-16 bg-[var(--portal-surface)] rounded-lg flex items-center justify-center mx-auto mb-3">
+        <Megaphone size={26} className="text-[var(--portal-text-dim)]" />
       </div>
-      <p className="text-base font-black text-slate-500">Sin comunicados activos</p>
-      <p className="text-sm text-slate-600 mt-1">La administración publicará avisos aquí.</p>
+      <p className="text-base font-black text-[var(--portal-text-faint)]">Sin comunicados activos</p>
+      <p className="text-sm text-[var(--portal-text-dim)] mt-1">La administración publicará avisos aquí.</p>
     </div>
   );
 
@@ -387,17 +387,17 @@ export default function PortalComunicados() {
     const tieneAdjuntos = adjuntos && adjuntos.length > 0;
 
     return (
-      <div className={`bg-[#111823] rounded-lg border overflow-hidden transition-all
-        ${c.importante ? "border-amber-500/25" : "border-white/10"}`}>
+      <div className={`bg-[var(--portal-card)] rounded-lg border overflow-hidden transition-all
+        ${c.importante ? "border-amber-500/25" : "border-[var(--portal-border-strong)]"}`}>
 
         <button onClick={() => setAbierto(isOpen ? null : c.id)}
           className={`w-full text-left px-4 py-4 flex items-start gap-3.5 transition-colors
-            ${isOpen ? (c.importante ? "bg-amber-500/[0.07]" : "bg-white/[0.03]") : "hover:bg-white/[0.03]"}`}>
+            ${isOpen ? (c.importante ? "bg-amber-500/[0.07]" : "bg-[var(--portal-card-soft)]") : "hover:bg-[var(--portal-card-soft)]"}`}>
           <div className={`w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5
-            ${c.importante ? "bg-amber-500/15" : "bg-white/5"}`}>
+            ${c.importante ? "bg-amber-500/15" : "bg-[var(--portal-surface)]"}`}>
             {c.importante
               ? <Bell size={19} className="text-amber-400" />
-              : <Megaphone size={19} className="text-slate-400" />
+              : <Megaphone size={19} className="text-[var(--portal-text-muted)]" />
             }
           </div>
 
@@ -408,34 +408,34 @@ export default function PortalComunicados() {
                   <Pin size={9} /> Importante
                 </span>
               )}
-              <span className="text-sm text-slate-500 font-medium">{fecha}</span>
+              <span className="text-sm text-[var(--portal-text-faint)] font-medium">{fecha}</span>
               {tieneAdjuntos && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--portal-text-faint)]">
                   <Paperclip size={11} /> {adjuntos!.length}
                 </span>
               )}
             </div>
-            <p className={`text-base font-black leading-snug ${c.importante ? "text-white" : "text-slate-100"}`}>
+            <p className={`text-base font-black leading-snug ${c.importante ? "text-[var(--portal-text)]" : "text-[var(--portal-text-secondary)]"}`}>
               {c.titulo}
             </p>
             {!isOpen && (
-              <p className="text-sm text-slate-500 mt-1 truncate">{c.cuerpo.slice(0, 80)}...</p>
+              <p className="text-sm text-[var(--portal-text-faint)] mt-1 truncate">{c.cuerpo.slice(0, 80)}...</p>
             )}
           </div>
 
-          <div className="flex-shrink-0 text-slate-500 mt-1">
+          <div className="flex-shrink-0 text-[var(--portal-text-faint)] mt-1">
             {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </div>
         </button>
 
         {isOpen && (
-          <div className={`px-4 pb-4 pt-1 border-t ${c.importante ? "border-amber-500/15" : "border-white/5"}`}>
+          <div className={`px-4 pb-4 pt-1 border-t ${c.importante ? "border-amber-500/15" : "border-[var(--portal-border)]"}`}>
 
             <AdjuntosVer adjuntos={adjuntos} />
 
-            <div className={`rounded-lg p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-white/[0.03]"}`}>
+            <div className={`rounded-lg p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-[var(--portal-card-soft)]"}`}>
               {c.cuerpo.split("\n").map((parrafo, i) => (
-                <p key={i} className={`text-base text-slate-300 leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
+                <p key={i} className={`text-base text-[var(--portal-text-secondary)] leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
                   {parrafo}
                 </p>
               ))}
@@ -473,8 +473,8 @@ export default function PortalComunicados() {
         <div className="space-y-3">
           {importantes.length > 0 && (
             <div className="flex items-center gap-2 px-1">
-              <Megaphone size={15} className="text-slate-500" />
-              <p className="text-sm font-black text-slate-500 uppercase tracking-widest">Comunicados generales</p>
+              <Megaphone size={15} className="text-[var(--portal-text-faint)]" />
+              <p className="text-sm font-black text-[var(--portal-text-faint)] uppercase tracking-widest">Comunicados generales</p>
             </div>
           )}
           {normales.map(c => <ComunicadoCard key={c.id} c={c} />)}

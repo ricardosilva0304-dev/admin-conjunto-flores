@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
-import { fechaColStr, hoyCol } from "@/lib/utils";
+import { fechaColStr, hoyCol, hexToRgba } from "@/lib/utils";
 import {
   CalendarCheck, ChevronLeft, ChevronRight, Loader2,
   Sun, Moon, Flame, X, CheckCircle2,
@@ -10,7 +10,12 @@ import {
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, addDays } from "date-fns";
 import { es } from "date-fns/locale";
 
-const ZONAS = ["Salón Comunal", "Zona BBQ", "Cancha"];
+// Mismos espacios reservables que en el panel de administración
+// (ver src/components/ZonasComunes.tsx): Salón Comunal y BBQ.
+const ZONAS: { id: string; label: string }[] = [
+  { id: "Salón Comunal", label: "Salón Comunal" },
+  { id: "BBQ", label: "Zona BBQ" },
+];
 const JORNADAS = [
   { id: "Día", label: "Mañana", icon: <Sun size={16} /> },
   { id: "Noche", label: "Tarde/Noche", icon: <Moon size={16} /> },
@@ -18,7 +23,8 @@ const JORNADAS = [
 ];
 
 export default function PortalReservas() {
-  const { residente } = usePortal();
+  const { residente, colorAcento } = usePortal();
+  const acento = colorAcento;
   const [currentMonth, setCurrentMonth] = useState(hoyCol());
   const [reservas, setReservas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,16 +89,16 @@ export default function PortalReservas() {
             className={`relative aspect-square flex flex-col items-center justify-center rounded-lg transition-all text-sm select-none
               ${!isCurrentMonth ? "opacity-20 pointer-events-none" : ""}
               ${isPast ? "opacity-25 cursor-not-allowed" : "cursor-pointer"}
-              ${isSel ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30 scale-105" : ""}
               ${esMia && !isSel ? "bg-blue-500/20 text-blue-300 ring-2 ring-blue-500/40" : ""}
               ${ocupado && !isSel ? "bg-rose-500/10 text-rose-400" : ""}
-              ${!isSel && !esMia && !ocupado && !isPast && isCurrentMonth ? "text-slate-300 hover:bg-white/10 active:scale-95" : ""}
+              ${!isSel && !esMia && !ocupado && !isPast && isCurrentMonth ? "text-[var(--portal-text-secondary)] hover:bg-[var(--portal-surface-hover)] active:scale-95" : ""}
             `}
+            style={isSel ? { backgroundColor: acento, color: "#fff", boxShadow: `0 4px 10px -2px ${hexToRgba(acento, 0.4)}`, transform: "scale(1.05)" } : undefined}
           >
-            <span className={`font-bold text-base ${isToday && !isSel ? "text-emerald-400 font-black" : ""}`}>
+            <span className="font-bold text-base" style={isToday && !isSel ? { color: acento, fontWeight: 900 } : undefined}>
               {format(d, "d")}
             </span>
-            {isToday && !isSel && <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full mt-0.5" />}
+            {isToday && !isSel && <div className="w-1.5 h-1.5 rounded-full mt-0.5" style={{ backgroundColor: acento }} />}
             {resEnDia.length > 0 && !isSel && (
               <div className="flex gap-0.5 mt-0.5">
                 {resEnDia.slice(0, 2).map((_, i) => (
@@ -117,58 +123,68 @@ export default function PortalReservas() {
     <div className="space-y-4">
 
       {/* ── FORMULARIO ── */}
-      <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
-        <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
+      <div className="bg-[var(--portal-card)] rounded-lg border border-[var(--portal-border-strong)] overflow-hidden">
+        <div className="px-4 py-4 border-b border-[var(--portal-border)] flex items-center gap-2.5">
           <CalendarCheck size={18} className="text-blue-400" />
-          <h3 className="text-base font-black text-white">Nueva reserva</h3>
+          <h3 className="text-base font-black text-[var(--portal-text)]">Nueva reserva</h3>
         </div>
 
         <div className="p-4 space-y-4">
           {/* Zona */}
           <div className="space-y-2.5">
-            <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Espacio</p>
-            <div className="grid grid-cols-3 gap-2">
-              {ZONAS.map(z => (
-                <button key={z} type="button" onClick={() => setZona(z)}
-                  className={`py-3.5 px-2 rounded-lg text-sm font-bold transition-all border text-center
-                    ${zona === z ? "bg-emerald-500 text-white border-emerald-500 shadow-sm" : "bg-[#0a0e14] text-slate-400 border-slate-800 hover:border-slate-700"}`}>
-                  {z}
-                </button>
-              ))}
+            <p className="text-sm font-black text-[var(--portal-text-muted)] uppercase tracking-widest">Espacio</p>
+            <div className="grid grid-cols-2 gap-2">
+              {ZONAS.map(z => {
+                const activo = zona === z.id;
+                return (
+                  <button key={z.id} type="button" onClick={() => setZona(z.id)}
+                    className="py-3.5 px-2 rounded-lg text-sm font-bold transition-all border text-center"
+                    style={activo
+                      ? { backgroundColor: acento, color: "#fff", borderColor: acento }
+                      : { backgroundColor: "var(--portal-input-bg)", color: "var(--portal-text-muted)", borderColor: "var(--portal-input-border)" }}>
+                    {z.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Jornada (solo salón) */}
           {zona === "Salón Comunal" && (
             <div className="space-y-2.5">
-              <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Jornada</p>
+              <p className="text-sm font-black text-[var(--portal-text-muted)] uppercase tracking-widest">Jornada</p>
               <div className="flex gap-2">
-                {JORNADAS.map(j => (
-                  <button key={j.id} type="button" onClick={() => setJornada(j.id)}
-                    className={`flex-1 flex flex-col items-center gap-1.5 py-3.5 rounded-lg text-sm font-bold transition-all border
-                      ${jornada === j.id ? "bg-emerald-500 text-white border-emerald-500" : "bg-[#0a0e14] text-slate-400 border-slate-800 hover:border-slate-700"}`}>
-                    {j.icon}
-                    <span>{j.label}</span>
-                  </button>
-                ))}
+                {JORNADAS.map(j => {
+                  const activo = jornada === j.id;
+                  return (
+                    <button key={j.id} type="button" onClick={() => setJornada(j.id)}
+                      className="flex-1 flex flex-col items-center gap-1.5 py-3.5 rounded-lg text-sm font-bold transition-all border"
+                      style={activo
+                        ? { backgroundColor: acento, color: "#fff", borderColor: acento }
+                        : { backgroundColor: "var(--portal-input-bg)", color: "var(--portal-text-muted)", borderColor: "var(--portal-input-border)" }}>
+                      {j.icon}
+                      <span>{j.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* Fecha seleccionada */}
           {fecha ? (
-            <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-4 py-3.5">
-              <CheckCircle2 size={18} className="text-emerald-400 flex-shrink-0" />
-              <p className="text-base font-bold text-emerald-300 flex-1">
+            <div className="flex items-center gap-3 rounded-lg px-4 py-3.5 border" style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.3) }}>
+              <CheckCircle2 size={18} className="flex-shrink-0" style={{ color: acento }} />
+              <p className="text-base font-bold flex-1" style={{ color: acento }}>
                 {new Date(fecha + "T12:00:00").toLocaleDateString("es-CO", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
               </p>
-              <button type="button" onClick={() => setFecha("")} className="text-emerald-400 hover:text-emerald-200 p-1.5">
+              <button type="button" onClick={() => setFecha("")} className="p-1.5" style={{ color: acento }}>
                 <X size={16} />
               </button>
             </div>
           ) : (
-            <div className="bg-white/5 border border-dashed border-slate-700 rounded-lg py-3.5 text-center">
-              <p className="text-sm text-slate-500">Selecciona una fecha en el calendario</p>
+            <div className="bg-[var(--portal-surface)] border border-dashed border-[var(--portal-input-border)] rounded-lg py-3.5 text-center">
+              <p className="text-sm text-[var(--portal-text-faint)]">Selecciona una fecha en el calendario</p>
             </div>
           )}
 
@@ -180,23 +196,24 @@ export default function PortalReservas() {
           )}
 
           <button type="button" onClick={handleReservar as any} disabled={!fecha || guardando}
-            className="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg shadow-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            className="w-full active:scale-[0.98] text-white font-black py-4 rounded-lg text-sm uppercase tracking-widest transition-all shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            style={{ backgroundColor: acento, boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.4)}` }}>
             {guardando ? <><Loader2 className="animate-spin" size={17} /> Reservando...</> : <><CalendarCheck size={17} /> Confirmar reserva</>}
           </button>
         </div>
       </div>
 
       {/* ── CALENDARIO ── */}
-      <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
-        <div className="px-4 py-4 border-b border-white/5 flex items-center justify-between">
-          <h3 className="text-base font-black text-white capitalize">
+      <div className="bg-[var(--portal-card)] rounded-lg border border-[var(--portal-border-strong)] overflow-hidden">
+        <div className="px-4 py-4 border-b border-[var(--portal-border)] flex items-center justify-between">
+          <h3 className="text-base font-black text-[var(--portal-text)] capitalize">
             {format(currentMonth, "MMMM yyyy", { locale: es })}
           </h3>
           <div className="flex items-center gap-1">
-            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2.5 hover:bg-white/10 rounded-lg transition-colors text-slate-400 active:scale-95">
+            <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2.5 hover:bg-[var(--portal-surface-hover)] rounded-lg transition-colors text-[var(--portal-text-muted)] active:scale-95">
               <ChevronLeft size={18} />
             </button>
-            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2.5 hover:bg-white/10 rounded-lg transition-colors text-slate-400 active:scale-95">
+            <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2.5 hover:bg-[var(--portal-surface-hover)] rounded-lg transition-colors text-[var(--portal-text-muted)] active:scale-95">
               <ChevronRight size={18} />
             </button>
           </div>
@@ -205,49 +222,52 @@ export default function PortalReservas() {
         <div className="p-3">
           <div className="grid grid-cols-7 gap-1.5 mb-2">
             {["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"].map(d => (
-              <div key={d} className="text-center text-xs font-black text-slate-500 uppercase py-1">{d}</div>
+              <div key={d} className="text-center text-xs font-black text-[var(--portal-text-faint)] uppercase py-1">{d}</div>
             ))}
           </div>
           {loading
-            ? <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin text-slate-600" size={24} /></div>
+            ? <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin text-[var(--portal-text-dim)]" size={24} /></div>
             : <div className="space-y-1.5">{renderCells()}</div>
           }
         </div>
 
         {/* Leyenda */}
-        <div className="px-4 py-3.5 border-t border-white/5 flex flex-wrap gap-3">
-          {[
-            { cls: "bg-emerald-500", label: "Seleccionado" },
-            { cls: "bg-blue-500/30 ring-2 ring-blue-500/50", label: "Mi reserva" },
-            { cls: "bg-rose-500/20", label: "Ocupado" },
-          ].map(item => (
-            <div key={item.label} className="flex items-center gap-1.5">
-              <div className={`w-4 h-4 rounded-lg ${item.cls}`} />
-              <span className="text-sm font-medium text-slate-400">{item.label}</span>
-            </div>
-          ))}
+        <div className="px-4 py-3.5 border-t border-[var(--portal-border)] flex flex-wrap gap-3">
+          <div className="flex items-center gap-1.5">
+            <div className="w-4 h-4 rounded-lg" style={{ backgroundColor: acento }} />
+            <span className="text-sm font-medium text-[var(--portal-text-muted)]">Seleccionado</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-4 h-4 rounded-lg bg-blue-500/30 ring-2 ring-blue-500/50" />
+            <span className="text-sm font-medium text-[var(--portal-text-muted)]">Mi reserva</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-4 h-4 rounded-lg bg-rose-500/20" />
+            <span className="text-sm font-medium text-[var(--portal-text-muted)]">Ocupado</span>
+          </div>
         </div>
       </div>
 
       {/* ── MIS RESERVAS ── */}
       {misReservas.length > 0 && (
-        <div className="bg-[#111823] rounded-lg border border-white/10 overflow-hidden">
-          <div className="px-4 py-4 border-b border-white/5 flex items-center gap-2.5">
+        <div className="bg-[var(--portal-card)] rounded-lg border border-[var(--portal-border-strong)] overflow-hidden">
+          <div className="px-4 py-4 border-b border-[var(--portal-border)] flex items-center gap-2.5">
             <CalendarCheck size={17} className="text-blue-400" />
-            <h3 className="text-base font-black text-white">Mis próximas reservas</h3>
+            <h3 className="text-base font-black text-[var(--portal-text)]">Mis próximas reservas</h3>
             <span className="ml-auto text-sm font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg">{misReservas.length}</span>
           </div>
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-[var(--portal-border)]">
             {misReservas.map(r => {
               const fechaStr = new Date(r.fecha + "T12:00:00").toLocaleDateString("es-CO", { weekday: "short", day: "2-digit", month: "short" }).toUpperCase();
+              const zonaLabel = ZONAS.find(z => z.id === r.zona)?.label || r.zona;
               return (
                 <div key={r.id} className="px-4 py-4 flex items-center gap-3">
                   <div className="w-11 h-11 rounded-lg bg-blue-500/10 flex flex-col items-center justify-center flex-shrink-0">
                     <CalendarCheck size={18} className="text-blue-400" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-base font-black text-slate-100">{r.zona}</p>
-                    <p className="text-sm text-slate-500 font-medium mt-0.5">{fechaStr} · {r.jornada}</p>
+                    <p className="text-base font-black text-[var(--portal-text-secondary)]">{zonaLabel}</p>
+                    <p className="text-sm text-[var(--portal-text-faint)] font-medium mt-0.5">{fechaStr} · {r.jornada}</p>
                   </div>
                   <span className="text-sm font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg">Confirmada ✓</span>
                 </div>
