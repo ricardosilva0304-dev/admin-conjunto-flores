@@ -112,27 +112,34 @@ export default function PortalEstadoCuenta() {
 
       {/* ── INFO PAGO ── */}
       {!esPazYSalvo && (
-        <div className="bg-blue-500/10 border border-blue-500/25 rounded-lg p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Banknote size={18} className="text-blue-400 flex-shrink-0" />
-            <p className="text-base font-black text-blue-200">¿Cómo pagar?</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-blue-200">
-            <div className="bg-[var(--portal-bg)] rounded-lg p-3.5 border border-blue-500/20">
-              <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Banco</p>
-              <p className="font-bold">Banco Caja Social</p>
-              <p className="font-bold">Cta. Ahorros <span className="font-black">24511819298</span></p>
+        <div className="rounded-lg border p-4 space-y-3.5 shadow-sm"
+          style={{ backgroundColor: "var(--portal-info-bg)", borderColor: "var(--portal-info-border)" }}>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: "var(--portal-info-border)" }}>
+              <Banknote size={16} style={{ color: "var(--portal-info-label)" }} />
             </div>
-            <div className="bg-[var(--portal-bg)] rounded-lg p-3.5 border border-blue-500/20">
-              <p className="font-black text-blue-400 text-xs uppercase tracking-widest mb-1">Referencia</p>
-              <p className="font-bold">Convenio <span className="font-black">15939402</span></p>
-              <p className="font-bold">Ref: Tu torre + apartamento</p>
+            <p className="text-base font-black" style={{ color: "var(--portal-info-text)" }}>¿Cómo pagar?</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <div className="rounded-lg p-3.5 border shadow-sm"
+              style={{ backgroundColor: "var(--portal-info-card-bg)", borderColor: "var(--portal-info-card-border)" }}>
+              <p className="font-black text-xs uppercase tracking-widest mb-1.5" style={{ color: "var(--portal-info-label)" }}>Banco</p>
+              <p className="font-bold" style={{ color: "var(--portal-info-text)" }}>Banco Caja Social</p>
+              <p className="font-bold" style={{ color: "var(--portal-info-text)" }}>Cta. Ahorros <span className="font-black">24511819298</span></p>
+            </div>
+            <div className="rounded-lg p-3.5 border shadow-sm"
+              style={{ backgroundColor: "var(--portal-info-card-bg)", borderColor: "var(--portal-info-card-border)" }}>
+              <p className="font-black text-xs uppercase tracking-widest mb-1.5" style={{ color: "var(--portal-info-label)" }}>Referencia</p>
+              <p className="font-bold" style={{ color: "var(--portal-info-text)" }}>Convenio <span className="font-black">15939402</span></p>
+              <p className="font-bold" style={{ color: "var(--portal-info-text)" }}>Ref: Tu torre + apartamento</p>
             </div>
           </div>
           {dia <= 10 && (
-            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3.5 py-2.5">
-              <CreditCard size={15} className="text-emerald-400" />
-              <p className="text-sm font-bold text-emerald-300">Estás en período de descuento (días 1–10) ✓</p>
+            <div className="flex items-center gap-2.5 rounded-lg px-3.5 py-3 border shadow-sm"
+              style={{ backgroundColor: "var(--portal-success-bg)", borderColor: "var(--portal-success-border)" }}>
+              <CreditCard size={16} className="flex-shrink-0" style={{ color: "var(--portal-success-text)" }} />
+              <p className="text-sm font-bold" style={{ color: "var(--portal-success-text)" }}>Estás en período de descuento (días 1–10) ✓</p>
             </div>
           )}
         </div>

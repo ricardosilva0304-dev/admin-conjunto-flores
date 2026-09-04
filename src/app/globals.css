@@ -47,6 +47,15 @@ body {
   --portal-text-dim: #475569;
   --portal-overlay: rgba(0, 0, 0, 0.6);
   --portal-popover: #1a2230;
+  --portal-info-bg: rgba(59, 130, 246, 0.08);
+  --portal-info-border: rgba(59, 130, 246, 0.22);
+  --portal-info-label: #7dabfb;
+  --portal-info-text: #e2e8f0;
+  --portal-info-card-bg: rgba(255, 255, 255, 0.04);
+  --portal-info-card-border: rgba(59, 130, 246, 0.16);
+  --portal-success-bg: rgba(16, 185, 129, 0.1);
+  --portal-success-border: rgba(16, 185, 129, 0.25);
+  --portal-success-text: #6ee7b7;
   color-scheme: dark;
 }
 
@@ -67,6 +76,15 @@ body {
   --portal-text-dim: #94a3b8;
   --portal-overlay: rgba(15, 23, 42, 0.5);
   --portal-popover: #ffffff;
+  --portal-info-bg: #eef4ff;
+  --portal-info-border: #cfe0fc;
+  --portal-info-label: #1d4ed8;
+  --portal-info-text: #1e293b;
+  --portal-info-card-bg: #ffffff;
+  --portal-info-card-border: #dbe7fd;
+  --portal-success-bg: #ecfdf5;
+  --portal-success-border: #a7e8cd;
+  --portal-success-text: #047857;
   color-scheme: light;
 }
 
