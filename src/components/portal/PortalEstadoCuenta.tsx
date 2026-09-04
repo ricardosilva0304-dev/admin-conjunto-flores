@@ -79,33 +79,33 @@ export default function PortalEstadoCuenta() {
 
       {/* ── BANNER ESTADO ── */}
       {esPazYSalvo ? (
-        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-900/30">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
-              <BadgeCheck size={30} className="text-white" />
+        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-900/30">
+          <div className="p-5 flex items-center gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+              <BadgeCheck size={26} className="text-white" />
             </div>
-            <div>
-              <p className="text-white/70 text-sm font-bold uppercase tracking-widest">Estado de cuenta</p>
-              <h2 className="text-2xl font-black leading-tight">¡Paz y salvo! ✓</h2>
-              <p className="text-white/80 text-base mt-0.5">Tu unidad está al día con todas las obligaciones.</p>
+            <div className="min-w-0">
+              <p className="text-white/70 text-xs sm:text-sm font-bold uppercase tracking-widest">Estado de cuenta</p>
+              <h2 className="text-xl sm:text-2xl font-black leading-tight mt-0.5">¡Paz y salvo! ✓</h2>
+              <p className="text-white/80 text-sm sm:text-base mt-1">Tu unidad está al día con todas las obligaciones.</p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-rose-500 to-rose-700 p-5 text-white shadow-lg shadow-rose-900/30">
-          <div className="flex items-start gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
-              <AlertTriangle size={28} className="text-white" />
+        <div className="rounded-lg overflow-hidden bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-lg shadow-rose-900/30">
+          <div className="p-5 flex items-center gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0 backdrop-blur-sm">
+              <AlertTriangle size={24} className="text-white" />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-white/70 text-sm font-bold uppercase tracking-widest">Saldo pendiente</p>
-              <h2 className="text-2xl font-black leading-tight">Tienes deudas activas</h2>
-              <p className="text-white/80 text-base mt-0.5">Revisa las obligaciones abajo para ponerte al día.</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-white/70 text-xs sm:text-sm font-bold uppercase tracking-widest">Saldo pendiente</p>
+              <h2 className="text-xl sm:text-2xl font-black leading-tight mt-0.5">Tienes deudas activas</h2>
+              <p className="text-white/80 text-sm sm:text-base mt-1">Revisa las obligaciones abajo para ponerte al día.</p>
             </div>
-            <div className="flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-lg px-4 py-3 text-center">
-              <p className="text-white/70 text-xs font-bold uppercase tracking-wider">Total</p>
-              <p className="text-2xl font-black tabular-nums">${totalDeuda.toLocaleString("es-CO")}</p>
-            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-black/15 border-t border-white/15">
+            <span className="text-white/75 text-xs sm:text-sm font-bold uppercase tracking-widest">Total a pagar</span>
+            <span className="text-2xl sm:text-3xl font-black tabular-nums">${totalDeuda.toLocaleString("es-CO")}</span>
           </div>
         </div>
       )}
