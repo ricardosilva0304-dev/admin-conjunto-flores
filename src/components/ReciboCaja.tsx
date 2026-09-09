@@ -172,6 +172,167 @@ const ReciboParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) 
   );
 };
 
+// ── Versión con estilos INLINE agrandados, exclusiva para IMPRESIÓN ─────────
+// Mismo ancho de "lienzo" (900px) que la versión de PDF, para que el navegador
+// aplique el mismo factor de reducción al ajustar a la hoja; pero con textos,
+// íconos y espaciados más grandes, así el resultado final impreso ocupa más
+// alto de la hoja y se lee más grande, sin desfigurar el diseño (todo escala
+// de forma proporcional, manteniendo las mismas columnas y alineaciones).
+const ReciboParaImprimir = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+
+  const saldoAnterior = Number(datos.saldoAnterior) || 0;
+  const abonoRealizado = Number(datos.valor) || 0;
+  const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
+  const esSaldoAFavor = nuevoSaldoRaw < 0;
+  const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
+
+  const s = {
+    wrap: { width: "900px", background: "#fff", fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#1e293b", padding: "56px", boxSizing: "border-box" as const, lineHeight: "1.35" },
+    header: { display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "3px solid #111114", paddingBottom: "22px", marginBottom: "32px", gap: "16px" },
+    logo: { width: "220px", flexShrink: 0 as const },
+    infoCenter: { flex: 1, textAlign: "center" as const, padding: "0 20px" },
+    badge: { width: "170px", flexShrink: 0 as const, border: "3px solid #111114", padding: "12px", textAlign: "center" as const, borderRadius: "3px", background: "#f8fafc" },
+    table: { border: "2px solid #111114", borderRadius: "3px", marginBottom: "6px" },
+    row: { display: "flex", borderBottom: "2px solid #111114" },
+    cell: { padding: "12px 16px", flex: 1, borderRight: "2px solid #111114" },
+    cellRight: { padding: "12px 16px", width: "230px", flexShrink: 0 as const },
+    label: { fontSize: "11px", fontWeight: 900, color: "#111114", textTransform: "uppercase" as const, marginRight: "6px" },
+    bold: { fontWeight: 700, textTransform: "uppercase" as const },
+    green: { color: "#059669", fontWeight: 900 },
+    red: { color: "#dc2626" },
+    rose: { color: "#e11d48", fontWeight: 900 },
+    gray: { color: "#64748b" },
+  };
+
+  return (
+    <div style={s.wrap}>
+      {/* HEADER */}
+      <div style={s.header}>
+        <div style={s.logo}>
+          <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto" }} />
+        </div>
+        <div style={s.infoCenter}>
+          <div style={{ fontWeight: 900, fontSize: "17px", textTransform: "uppercase", marginBottom: "4px" }}>{config.nombreConjunto}</div>
+          <div style={{ fontWeight: 900, fontSize: "15px", textTransform: "uppercase", marginBottom: "8px" }}>NIT. {config.nit}</div>
+          <div style={{ ...s.gray, fontSize: "13px", fontWeight: 700 }}>{config.direccion}</div>
+          {config.telefono && <div style={{ ...s.gray, fontSize: "13px", fontWeight: 700 }}>Celular: {config.telefono}</div>}
+          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
+            <div key={i} style={{ ...s.gray, fontSize: "13px", fontWeight: 700 }}>{linea}</div>
+          ))}
+          {config.email && <div style={{ ...s.gray, fontSize: "13px", fontWeight: 700 }}>E-MAIL: {config.email}</div>}
+        </div>
+        <div style={s.badge}>
+          <div style={{ fontSize: "11px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "6px", letterSpacing: "1px" }}>Recibo de Caja</div>
+          <div style={{ fontSize: "30px", fontWeight: 900, color: "#111114" }}>Nº {datos.numero}</div>
+        </div>
+      </div>
+
+      {/* TABLA PRINCIPAL */}
+      <div style={s.table}>
+        {/* Fecha + Valor */}
+        <div style={s.row}>
+          <div style={{ ...s.cell, background: "#f8fafc", display: "flex", alignItems: "center", gap: "8px" }}>
+            <span style={s.label}>Ciudad y Fecha:</span>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", fontSize: "16px" }}>SOACHA, {datos.fecha}</span>
+          </div>
+          <div style={{ ...s.cellRight, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", borderRight: "none" }}>
+            <span style={s.label}>VALOR:</span>
+            <span style={{ ...s.green, fontSize: "24px" }}>${datos.valor.toLocaleString("es-CO")}</span>
+          </div>
+        </div>
+
+        {/* Nombre + Unidad */}
+        <div style={s.row}>
+          <div style={s.cell}>
+            <span style={s.label}>Recibido de:</span>
+            <span style={s.bold}>{datos.nombre}</span>
+          </div>
+          <div style={{ ...s.cellRight, borderRight: "none" }}>
+            <span style={s.label}>Unidad:</span>
+            <span style={s.bold}>{datos.unidad}</span>
+          </div>
+        </div>
+
+        {/* La suma de */}
+        <div style={{ ...s.cell, borderBottom: "2px solid #111114", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
+          <span style={{ ...s.label, fontStyle: "normal" }}>La suma de:</span>
+          <span style={{ textTransform: "uppercase", fontSize: "14px" }}>{numeroALetras(datos.valor)}</span>
+        </div>
+
+        {/* Conceptos */}
+        <div style={{ background: "#fff" }}>
+          <div style={{ padding: "8px 16px", borderBottom: "1px solid #f1f5f9", fontSize: "11px", fontWeight: 900, color: "#111114", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
+            Detalle de conceptos pagados
+          </div>
+          <div style={{ padding: "14px 26px" }}>
+            {cargos.map((cargo: string, idx: number) => {
+              const parts = cargo.split("|");
+              return (
+                <div key={idx} style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px dotted #e2e8f0", paddingBottom: "6px", marginBottom: "8px", textTransform: "uppercase", fontWeight: 700 }}>
+                  <span style={{ color: "#334155", flex: 1 }}>{parts[0] || "Pago"}</span>
+                  <span style={{ color: "#111114", fontWeight: 900 }}>{parts[1] || ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* MÉTODO DE PAGO */}
+      <div style={{ border: "2px solid #111114", padding: "12px 30px", marginBottom: "22px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "50px", fontSize: "13px", fontWeight: 900 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "16px", height: "16px", border: "2px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            {datos.metodo === "Efectivo" ? "X" : ""}
+          </div>
+          <span>EFECTIVO</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "16px", height: "16px", border: "2px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            {datos.metodo !== "Efectivo" ? "X" : ""}
+          </div>
+          <span>TRANSFERENCIA</span>
+        </div>
+        <div style={{ flex: 1, textAlign: "right", fontSize: "11px", color: "#94a3b8", fontStyle: "italic", fontWeight: 700 }}>
+          Ref: {datos.comprobante || "N/A"}
+          {datos.fechaTransaccion && <span style={{ color: "#475569", marginLeft: "10px" }}> • Fecha Trx: {datos.fechaTransaccion}</span>}
+        </div>
+      </div>
+
+      {/* SALDOS */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "22px 50px", borderTop: "2px solid #e2e8f0", borderBottom: "2px solid #e2e8f0", background: "#fafafa", marginBottom: "50px" }}>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "10px", fontWeight: 900, color: "#111114", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px" }}>Saldo Anterior</div>
+          <div style={{ fontWeight: 900, fontSize: "18px", color: "#111114" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
+        </div>
+        <div style={{ color: "#cbd5e1", fontSize: "20px" }}>−</div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "10px", fontWeight: 900, color: "#059669", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px" }}>Abono Realizado</div>
+          <div style={{ fontWeight: 900, fontSize: "18px", color: "#059669" }}>${abonoRealizado.toLocaleString("es-CO")}</div>
+        </div>
+        <div style={{ color: "#cbd5e1", fontSize: "20px" }}>=</div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "10px", fontWeight: 900, color: esSaldoAFavor ? "#059669" : "#e11d48", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px" }}>
+            {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
+          </div>
+          <div style={{ fontWeight: 900, fontSize: "20px", color: esSaldoAFavor ? "#059669" : "#e11d48", fontStyle: "italic" }}>
+            ${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}
+          </div>
+        </div>
+      </div>
+
+      {/* FIRMAS */}
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "100px", padding: "0 20px" }}>
+        <div style={{ flex: 1, borderTop: "2px solid #111114", paddingTop: "6px", fontSize: "11px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
+          Firma Administración
+        </div>
+        <div style={{ flex: 1, borderTop: "2px solid #111114", paddingTop: "6px", fontSize: "11px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
+          Firma Contador
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
 const ReciboContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
 
@@ -341,31 +502,63 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   const alejar = () => setZoom(z => Math.max(ZOOM_MIN, Math.round((z - 0.15) * 100) / 100));
   const restablecer = () => setZoom(zoomAjuste);
 
-  const getStyles = () =>
-    Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
-      .map(s => s.outerHTML).join("");
-
   const baseStyles = `
-    @page { size: letter; margin: 15mm; }
-    body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
-    .print-wrap { width: 100%; height: auto; }
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    @page { margin: 12mm; }
+    body { background: white !important; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    .print-wrap { width: 100%; height: auto; display: flex; justify-content: center; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
   `;
 
-  const handlePrint = () => {
-    const content = printRef.current;
-    if (!content) return;
+  // Genera el recibo agrandado (ReciboParaImprimir) en un contenedor invisible
+  // y lo manda a un iframe propio para imprimir. Al usar estilos 100% inline
+  // (igual que la versión de PDF) no hace falta copiar el CSS de todo el
+  // sitio al iframe, lo que hacía más lento el proceso antes de que se
+  // abriera el cuadro de diálogo de impresión.
+  const handlePrint = async () => {
+    const off = document.createElement("div");
+    off.style.cssText = "position:fixed;left:-9999px;top:0;";
+    document.body.appendChild(off);
+
+    const { createRoot } = await import("react-dom/client");
+    const { flushSync } = await import("react-dom");
+    const root = createRoot(off);
+    flushSync(() => { root.render(<ReciboParaImprimir datos={datos} config={config} />); });
+    const html = off.innerHTML;
+    root.unmount();
+    document.body.removeChild(off);
+
     const iframe = document.createElement("iframe");
     iframe.style.cssText = "position:fixed;bottom:0;right:0;width:0;height:0;border:0;";
     document.body.appendChild(iframe);
     const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-    doc.write(`<html><head><title>RC-${datos.numero}</title>${getStyles()}
+    if (!doc) { document.body.removeChild(iframe); return; }
+
+    let limpiado = false;
+    const limpiar = () => {
+      if (limpiado) return;
+      limpiado = true;
+      iframe.remove();
+    };
+
+    doc.open();
+    doc.write(`<html><head><title>RC-${datos.numero}</title>
       <style>${baseStyles}</style>
-    </head><body><div class="print-wrap">${content.innerHTML}</div>
-    <script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement?.remove(),500);};<\/script>
-    </body></html>`);
+    </head><body><div class="print-wrap">${html}</div></body></html>`);
     doc.close();
+
+    iframe.onload = () => {
+      const win = iframe.contentWindow;
+      if (!win) { limpiar(); return; }
+      // "afterprint" se dispara justo al cerrar el cuadro de diálogo del
+      // sistema, ya sea que el usuario imprima o cancele; así el recibo se
+      // libera para poder cerrarlo apenas eso ocurra, sin espera adicional.
+      win.onafterprint = limpiar;
+      win.focus();
+      win.print();
+      // Respaldo por si el navegador no dispara "afterprint" (algunos casos
+      // en Safari/Firefox); no interfiere si ya se limpió antes.
+      setTimeout(limpiar, 60000);
+    };
   };
 
   const handleGuardarPDF = async () => {
