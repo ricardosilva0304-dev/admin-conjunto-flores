@@ -200,7 +200,6 @@ const ComprobanteParaPDF = ({ datos, config }: { datos: any; config: ConfigGloba
   );
 };
 
-// ── Versión con estilos INLINE agrandados, exclusiva para IMPRESIÓN ─────────
 // ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
 const ComprobanteContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
   const cargos =
@@ -369,78 +368,32 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
   const alejar = () => setZoom(z => Math.max(ZOOM_MIN, Math.round((z - 0.15) * 100) / 100));
   const restablecer = () => setZoom(zoomAjuste);
 
-  // Imprime el comprobante como IMAGEN, capturada del mismo diseño que usa
-  // "Guardar PDF" (ComprobanteParaPDF), a 900px y renderizada aparte, sin
-  // depender del zoom en pantalla. Al imprimir una imagen (no HTML con texto
-  // que pueda re-acomodarse) el diseño queda garantizado idéntico al del
-  // programa: no hay reflow de texto ni cambios de proporciones posibles.
-  // La imagen se ubica en la hoja con un ancho fijo en milímetros (no en
-  // píxeles), así ocupa el ancho real disponible de la hoja —sea carta u
-  // oficio, ambas miden lo mismo de ancho— en vez de quedar reducida.
-  const handlePrint = async () => {
-    try {
-      const container = document.createElement("div");
-      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
-      document.body.appendChild(container);
+  const getStyles = () =>
+    Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
+      .map(s => s.outerHTML)
+      .join("");
 
-      const { createRoot } = await import("react-dom/client");
-      const { flushSync } = await import("react-dom");
-      const root = createRoot(container);
-      flushSync(() => { root.render(<ComprobanteParaPDF datos={datos} config={config} />); });
+  const baseStyles = `
+    @page { size: letter; margin: 15mm; }
+    body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
+    .print-wrap { width: 100%; height: auto; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  `;
 
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(container, {
-        scale: 3, useCORS: true, backgroundColor: "#ffffff",
-        logging: false, allowTaint: false, windowWidth: 900,
-      });
-
-      root.unmount();
-      document.body.removeChild(container);
-
-      const dataUrl = canvas.toDataURL("image/png");
-
-      const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:fixed;bottom:0;right:0;width:0;height:0;border:0;";
-      document.body.appendChild(iframe);
-      const doc = iframe.contentWindow?.document;
-      if (!doc) { document.body.removeChild(iframe); return; }
-
-      let limpiado = false;
-      const limpiar = () => {
-        if (limpiado) return;
-        limpiado = true;
-        iframe.remove();
-      };
-
-      doc.open();
-      doc.write(`<html><head><title>CE-${datos.numero}</title>
-        <style>
-          @page { margin: 8mm; }
-          html, body { margin: 0; padding: 0; background: #fff; }
-          .hoja { width: 194mm; margin: 0 auto; }
-          .hoja img { width: 100%; height: auto; display: block; }
-        </style>
-      </head><body>
-        <div class="hoja"><img src="${dataUrl}" alt="Comprobante de Egreso CE-${datos.numero}" /></div>
-      </body></html>`);
-      doc.close();
-
-      iframe.onload = () => {
-        const win = iframe.contentWindow;
-        if (!win) { limpiar(); return; }
-        // "afterprint" se dispara justo al cerrar el cuadro de diálogo del
-        // sistema, ya sea que el usuario imprima o cancele; así el
-        // comprobante se libera para poder cerrarlo apenas eso ocurra.
-        win.onafterprint = limpiar;
-        win.focus();
-        win.print();
-        // Respaldo por si el navegador no dispara "afterprint" (algunos
-        // casos en Safari/Firefox); no interfiere si ya se limpió antes.
-        setTimeout(limpiar, 60000);
-      };
-    } catch (err) {
-      console.error("Error al preparar la impresión:", err);
-    }
+  const handlePrint = () => {
+    const content = printRef.current;
+    if (!content) return;
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;bottom:0;right:0;width:0;height:0;border:0;";
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return;
+    doc.write(`<html><head><title>CE-${datos.numero}</title>${getStyles()}
+      <style>${baseStyles}</style>
+    </head><body><div class="print-wrap">${content.innerHTML}</div>
+    <script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement?.remove(),500);};<\/script>
+    </body></html>`);
+    doc.close();
   };
 
   const handleGuardarPDF = async () => {
