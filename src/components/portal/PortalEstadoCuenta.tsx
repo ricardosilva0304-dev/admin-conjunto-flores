@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
-import { calcularValorDeudaHoy, formatPeriodo, hoyCol, periodoOrdenDeuda, limpiarNombreInteresDuplicado, hexToRgba } from "@/lib/utils";
+import { calcularValorDeudaHoy, esVisibleEnConsulta, formatPeriodo, hoyCol, periodoOrdenDeuda, limpiarNombreInteresDuplicado, hexToRgba } from "@/lib/utils";
 import ReciboCaja from "../ReciboCaja";
 import HistorialPagosAnual from "../HistorialPagosAnual";
 import {
@@ -51,6 +51,7 @@ export default function PortalEstadoCuenta() {
     ]);
     if (dRes.data) {
       const ordenadas = [...dRes.data]
+        .filter(esVisibleEnConsulta)
         .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
         .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
       setDeudas(ordenadas);

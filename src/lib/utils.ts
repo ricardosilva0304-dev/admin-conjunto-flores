@@ -41,6 +41,27 @@ export function mesColStr(): string {
   return fechaColStr().slice(0, 7);
 }
 
+/**
+ * SOLO VISUAL — no modifica saldo_pendiente, total_abonado ni ninguna tabla.
+ *
+ * Decide si una deuda debe MOSTRARSE en las pantallas de consulta (listado
+ * de Deudores, Estado de Cuenta, Portal del residente). Una deuda de un mes
+ * FUTURO respecto a hoy (típicamente un anticipo, tenga o no abonos) se
+ * oculta en esas pantallas hasta el día 1 del mes al que corresponde; a
+ * partir de esa fecha se muestra normalmente, con o sin abonos.
+ *
+ * Las deudas del mes actual o de meses ya vencidos siempre son visibles.
+ *
+ * Esta función NO se usa en Cuenta de Cobro ni en Ingresos: ahí se sigue
+ * viendo y cobrando el anticipo igual que hoy, para poder terminarlo de
+ * pagar antes de que llegue su mes.
+ */
+export function esVisibleEnConsulta(deuda: any): boolean {
+  if (!deuda?.fecha_vencimiento) return true;
+  const mesDeuda = String(deuda.fecha_vencimiento).substring(0, 7);
+  return mesDeuda <= mesColStr();
+}
+
 export function numeroALetras(num: number): string {
   const unidades = (n: number): string =>
     ['CERO', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'][n];

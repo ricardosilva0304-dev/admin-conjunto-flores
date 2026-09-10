@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
+import { calcularValorDeudaHoy, esVisibleEnConsulta, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { mesColStr } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
@@ -123,7 +123,7 @@ export default function Deudores({ role }: { role?: string }) {
 
   const lista = useMemo(() => {
     return residentes.map(r => {
-      const deudasUnidad = deudas.filter(d => d.residente_id === r.id);
+      const deudasUnidad = deudas.filter(d => d.residente_id === r.id && esVisibleEnConsulta(d));
       const saldoReal = deudasUnidad.reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0);
       return { ...r, saldoReal };
     }).filter(r => {
@@ -175,7 +175,7 @@ export default function Deudores({ role }: { role?: string }) {
   const totalCartera = lista.reduce((acc, r) => acc + (r.saldoReal > 0 ? r.saldoReal : 0), 0);
   const totalAnticipos = lista.reduce((acc, r) => acc + (r.saldoReal < 0 ? Math.abs(r.saldoReal) : 0), 0);
   const ctMorosos = residentes.filter(r => {
-    const s = deudas.filter(d => d.residente_id === r.id).reduce((a, d) => a + calcularValorDeudaHoy(d), 0);
+    const s = deudas.filter(d => d.residente_id === r.id && esVisibleEnConsulta(d)).reduce((a, d) => a + calcularValorDeudaHoy(d), 0);
     return s > 0;
   }).length;
 
