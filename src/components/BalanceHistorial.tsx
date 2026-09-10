@@ -114,18 +114,10 @@ export default function BalanceHistorial() {
     const content = printRef.current;
     if (!content) return;
 
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.bottom = "0";
-    iframe.style.right = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
-    doc.write(`<!DOCTYPE html>
+    // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
+    // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
+    // que el modal se congele mientras el equipo procesa la impresión.
+    const html = `<!DOCTYPE html>
 <html>
 <head>
 <title>Cierre de Caja - ${periodoLabel}</title>
@@ -217,14 +209,18 @@ export default function BalanceHistorial() {
   window.onload = function() {
     window.focus();
     window.print();
-    setTimeout(function() {
-      window.frameElement && window.frameElement.remove();
-    }, 300);
+  };
+  window.onafterprint = function() {
+    window.close();
   };
 </script>
 </body>
-</html>`);
-    doc.close();
+</html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const ventana = window.open(url, "_blank");
+    if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   const [guardandoPDF, setGuardandoPDF] = useState(false);

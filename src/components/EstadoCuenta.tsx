@@ -74,14 +74,11 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
   const handlePrint = () => {
     const content = printRef.current;
     if (!content) return;
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed"; iframe.style.bottom = "0"; iframe.style.right = "0";
-    iframe.style.width = "0"; iframe.style.height = "0"; iframe.style.border = "0";
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
+    // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
+    // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
+    // que el modal se congele mientras el equipo procesa la impresión.
     const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']")).map(s => s.outerHTML).join("");
-    doc.write(`<html><head><title>Estado de Cuenta - ${residente.apartamento}</title>${styles}<style>
+    const html = `<html><head><title>Estado de Cuenta - ${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 14mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
       body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; }
@@ -104,8 +101,17 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       .tot-row td { border-top: 1.5px solid #111114; border-bottom: none; padding-top: 7px; font-weight: 700; font-size: 10.5px; }
       .concepto-line { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: #475569; padding: 1px 0; }
       .no-print { display: none !important; }
-    </style></head><body><div class="doc">${content.innerHTML}</div><script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement.remove(),200);};<\/script></body></html>`);
-    doc.close();
+    </style></head><body><div class="doc">${content.innerHTML}</div>
+    <script>
+      window.onload = () => { window.focus(); window.print(); };
+      window.onafterprint = () => { window.close(); };
+    <\/script>
+    </body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const ventana = window.open(url, "_blank");
+    if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const handleGuardarPDF = async () => {

@@ -383,17 +383,22 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
   const handlePrint = () => {
     const content = printRef.current;
     if (!content) return;
-    const iframe = document.createElement("iframe");
-    iframe.style.cssText = "position:fixed;bottom:0;right:0;width:0;height:0;border:0;";
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-    doc.write(`<html><head><title>CE-${datos.numero}</title>${getStyles()}
+    // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
+    // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
+    // que el modal se congele mientras el equipo procesa la impresión.
+    const html = `<html><head><title>CE-${datos.numero}</title>${getStyles()}
       <style>${baseStyles}</style>
     </head><body><div class="print-wrap">${content.innerHTML}</div>
-    <script>window.onload=()=>{window.print();setTimeout(()=>window.frameElement?.remove(),500);};<\/script>
-    </body></html>`);
-    doc.close();
+    <script>
+      window.onload = () => { window.focus(); window.print(); };
+      window.onafterprint = () => { window.close(); };
+    <\/script>
+    </body></html>`;
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const ventana = window.open(url, "_blank");
+    if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const handleGuardarPDF = async () => {

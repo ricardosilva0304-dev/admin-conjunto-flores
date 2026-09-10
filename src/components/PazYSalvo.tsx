@@ -31,26 +31,30 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
         acercar, alejar, restablecer, ZOOM_MIN, ZOOM_MAX,
     } = useDocZoom(ANCHO_DOC);
 
-    // Impresión vía iframe oculto (igual que ReciboCaja): así el zoom en
-    // pantalla (transform: scale) nunca afecta el resultado impreso.
+    // Impresión en pestaña nueva (en vez de iframe oculto): así el zoom en
+    // pantalla (transform: scale) nunca afecta el resultado impreso, y
+    // window.print() no congela el modal mientras el equipo procesa la
+    // impresión, porque corre en el hilo de JS de otra pestaña.
     const handlePrint = () => {
         const content = printRef.current;
         if (!content) return;
-        const iframe = document.createElement("iframe");
-        iframe.style.cssText = "position:fixed;bottom:0;right:0;width:0;height:0;border:0;";
-        document.body.appendChild(iframe);
-        const doc = iframe.contentWindow?.document;
-        if (!doc) return;
-        doc.write(`<html><head><title>Paz y Salvo Nº ${datos.numero}</title>
+        const html = `<html><head><title>Paz y Salvo Nº ${datos.numero}</title>
       <style>
         @page { size: letter; margin: 0; }
         html, body { margin: 0; padding: 0; background: #fff; }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
       </style>
     </head><body>${content.outerHTML}
-    <script>window.onload=()=>{window.focus();window.print();setTimeout(()=>window.frameElement?.remove(),500);};<\/script>
-    </body></html>`);
-        doc.close();
+    <script>
+      window.onload = () => { window.focus(); window.print(); };
+      window.onafterprint = () => { window.close(); };
+    <\/script>
+    </body></html>`;
+        const blob = new Blob([html], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const ventana = window.open(url, "_blank");
+        if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
     };
 
     const handleGuardarPDF = async () => {

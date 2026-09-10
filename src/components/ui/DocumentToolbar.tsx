@@ -1,8 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import { X, Printer, FileDown, Share2, Mail, Loader2, Check } from "lucide-react";
+import { X, Printer, FileDown, Loader2, Check } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
-import { compartirDocumento, enviarPorCorreo, type DatosCompartir } from "@/lib/documentActions";
+import type { DatosCompartir } from "@/lib/documentActions";
 
 interface DocumentToolbarProps {
   acento: string;
@@ -18,17 +18,14 @@ interface DocumentToolbarProps {
 /**
  * Barra de acciones oscura + color de acento, reutilizada en todos los
  * documentos imprimibles (Recibo de Caja, Comprobante de Egreso, Estado de
- * Cuenta, Cuenta de Cobro, Paz y Salvo, Multa, etc). Además de Imprimir y
- * Guardar PDF, agrega Compartir (nativo/WhatsApp) y Correo — funcionalidades
- * reales que se ejecutan al instante, no solo visuales.
+ * Cuenta, Cuenta de Cobro, Paz y Salvo, Multa, etc). Solo expone Imprimir y
+ * Guardar PDF.
  */
 export default function DocumentToolbar({
-  acento, icon, titulo, subtitulo, onPrint, onGuardarPDF, onClose, compartirDatos,
+  acento, icon, titulo, subtitulo, onPrint, onGuardarPDF, onClose,
 }: DocumentToolbarProps) {
   const [guardando, setGuardando] = useState(false);
-  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [compartiendo, setCompartiendo] = useState(false);
 
   const mostrarAviso = (texto: string) => {
     setAviso(texto);
@@ -38,8 +35,7 @@ export default function DocumentToolbar({
   const handleGuardarPDF = async () => {
     setGuardando(true);
     try {
-      const resultado = await onGuardarPDF();
-      if (resultado instanceof File) setUltimoPDF(resultado);
+      await onGuardarPDF();
       mostrarAviso("PDF guardado ✓");
     } catch (err) {
       console.error("Error al guardar PDF:", err);
@@ -47,21 +43,6 @@ export default function DocumentToolbar({
     } finally {
       setGuardando(false);
     }
-  };
-
-  const handleCompartir = async () => {
-    setCompartiendo(true);
-    try {
-      const resultado = await compartirDocumento(compartirDatos, ultimoPDF);
-      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
-    } finally {
-      setCompartiendo(false);
-    }
-  };
-
-  const handleCorreo = () => {
-    enviarPorCorreo(compartirDatos);
-    mostrarAviso("Abriendo tu correo…");
   };
 
   return (
@@ -99,25 +80,6 @@ export default function DocumentToolbar({
         >
           {guardando ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
           <span className="hidden sm:inline">Guardar PDF</span>
-        </button>
-
-        <button
-          onClick={handleCompartir}
-          disabled={compartiendo}
-          title="Compartir por WhatsApp o de forma nativa"
-          className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
-        >
-          <Share2 size={13} />
-          <span className="hidden sm:inline">Compartir</span>
-        </button>
-
-        <button
-          onClick={handleCorreo}
-          title="Enviar por correo"
-          className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95"
-        >
-          <Mail size={13} />
-          <span className="hidden sm:inline">Correo</span>
         </button>
 
         <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all">
