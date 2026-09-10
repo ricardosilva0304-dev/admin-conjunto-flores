@@ -31,6 +31,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
     const html = `
       <html>
         <head>
+          <meta charset="utf-8" />
           <title>CuentaCobro-${residente.apartamento}</title>
           <style>
             @page { size: letter; margin: 16mm; }

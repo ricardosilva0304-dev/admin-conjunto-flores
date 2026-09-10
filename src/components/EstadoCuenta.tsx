@@ -78,7 +78,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
     const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']")).map(s => s.outerHTML).join("");
-    const html = `<html><head><title>Estado de Cuenta - ${residente.apartamento}</title>${styles}<style>
+    const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>Estado de Cuenta - ${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 14mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
       body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; }

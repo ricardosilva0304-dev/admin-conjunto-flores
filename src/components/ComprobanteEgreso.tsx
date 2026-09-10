@@ -386,7 +386,7 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
     // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
-    const html = `<html><head><title>CE-${datos.numero}</title>${getStyles()}
+    const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>CE-${datos.numero}</title>${getStyles()}
       <style>${baseStyles}</style>
     </head><body><div class="print-wrap">${content.innerHTML}</div>
     <script>

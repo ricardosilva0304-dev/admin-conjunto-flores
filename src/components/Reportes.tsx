@@ -301,7 +301,7 @@ export default function Reportes() {
     // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
-    const html = `<!DOCTYPE html><html><head><title>Reporte Administrativo</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Reporte Administrativo</title>
       <style>${ESTILOS_IMPRESION}</style>
     </head><body>${content.innerHTML}
     <script>

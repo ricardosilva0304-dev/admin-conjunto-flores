@@ -36,7 +36,7 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
     const handlePrint = () => {
         const content = printRef.current;
         if (!content) return;
-        const html = `<html><head><title>Multa Mascota Nº ${datos.numero}</title>
+        const html = `<html><head><meta charset="utf-8" /><title>Multa Mascota Nº ${datos.numero}</title>
       <style>
         @page { size: letter; margin: 0; }
         html, body { margin: 0; padding: 0; background: #fff; }

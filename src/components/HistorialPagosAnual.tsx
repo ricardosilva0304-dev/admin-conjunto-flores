@@ -95,7 +95,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
     const styles = Array.from(document.querySelectorAll("style, link[rel='stylesheet']")).map(s => s.outerHTML).join("");
-    const html = `<html><head><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title>${styles}<style>
+    const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 12mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
       body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 8.5pt; }

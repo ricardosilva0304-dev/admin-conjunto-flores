@@ -360,7 +360,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
     // hilo de JS de la app. Así el modal del recibo sigue respondiendo al
     // instante (botón de cerrar, etc.) aunque el equipo tarde en procesar
     // la impresión.
-    const html = `<html><head><title>RC-${datos.numero}</title>${getStyles()}
+    const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>RC-${datos.numero}</title>${getStyles()}
       <style>${baseStyles}</style>
     </head><body><div class="print-wrap">${content.innerHTML}</div>
     <script>
