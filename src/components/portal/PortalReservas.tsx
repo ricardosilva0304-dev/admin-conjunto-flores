@@ -22,7 +22,7 @@ const JORNADAS = [
 ];
 
 export default function PortalReservas() {
-  const { residente, colorAcento } = usePortal();
+  const { residente, token, colorAcento } = usePortal();
   const acento = colorAcento;
   const [currentMonth, setCurrentMonth] = useState(hoyCol());
   const [reservas, setReservas] = useState<any[]>([]);
@@ -49,16 +49,19 @@ export default function PortalReservas() {
 
   async function handleReservar(e: React.FormEvent) {
     e.preventDefault();
-    if (!fecha || !residente) return;
+    if (!fecha || !residente || !token) return;
     const jornadaFinal = zona === "Salón Comunal" ? jornada : "Día Completo";
     if (estaOcupado(fecha, jornadaFinal)) { alert("⚠️ Esa fecha y jornada ya están reservadas. Elige otro día."); return; }
     if (fecha < fechaColStr()) { alert("No puedes reservar en fechas pasadas."); return; }
     setGuardando(true);
-    const unidad = `T${residente.torre.slice(-1)}-${residente.apartamento}`;
-    const { error } = await supabase.from("reservas").insert([{ residente_nombre: residente.nombre.toUpperCase(), residente_unidad: unidad, zona, fecha, jornada: jornadaFinal, costo: 0 }]);
+    // El nombre y la unidad los toma el servidor de la sesión validada, no
+    // de lo que mande el navegador (evita reservar a nombre de otra unidad).
+    const { data, error } = await supabase.rpc("portal_crear_reserva", {
+      p_token: token, p_zona: zona, p_fecha: fecha, p_jornada: jornadaFinal,
+    });
     setGuardando(false);
-    if (!error) { setExito(true); setFecha(""); cargarReservas(); setTimeout(() => setExito(false), 5000); }
-    else alert("Error al guardar la reserva. Inténtalo de nuevo.");
+    if (!error && data?.ok) { setExito(true); setFecha(""); cargarReservas(); setTimeout(() => setExito(false), 5000); }
+    else alert(data?.mensaje || "Error al guardar la reserva. Inténtalo de nuevo.");
   }
 
   function renderCells() {

@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { supabase } from "@/lib/supabase";
 
 export interface ResidentePortal {
   id: number;
@@ -51,6 +52,9 @@ function guardarPreferencia(key: string, valor: string) {
 
 interface PortalContextValue {
   residente: ResidentePortal | null;
+  token: string | null;
+  verificandoSesion: boolean;
+  iniciarSesion: (token: string, r: ResidentePortal) => void;
   setResidente: (r: ResidentePortal | null) => void;
   logout: () => void;
   tamanoTexto: TamanoTexto;
@@ -63,6 +67,9 @@ interface PortalContextValue {
 
 const PortalContext = createContext<PortalContextValue>({
   residente: null,
+  token: null,
+  verificandoSesion: true,
+  iniciarSesion: () => { },
   setResidente: () => { },
   logout: () => { },
   tamanoTexto: "normal",
@@ -73,15 +80,23 @@ const PortalContext = createContext<PortalContextValue>({
   setColorAcento: () => { },
 });
 
-const STORAGE_KEY = "portal_residente";
+// Solo guardamos el token de sesión (opaco, emitido por portal_login) en
+// sessionStorage. Los datos del residente que se muestran en pantalla se
+// vuelven a pedir al servidor con ese token (portal_sesion_actual) cada
+// vez que se abre el portal, en lugar de confiar en un objeto que el propio
+// navegador podría alterar.
+const TOKEN_KEY = "portal_token";
 
 export function PortalProvider({ children }: { children: ReactNode }) {
   const [residente, setResidenteState] = useState<ResidentePortal | null>(null);
+  const [token, setTokenState] = useState<string | null>(null);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
   const [tamanoTexto, setTamanoTextoState] = useState<TamanoTexto>("normal");
   const [tema, setTemaState] = useState<TemaPortal>("oscuro");
   const [colorAcento, setColorAcentoState] = useState<string>(COLOR_ACENTO_PORTAL_DEFAULT);
 
-  // Restaurar sesión desde sessionStorage al montar
+  // Restaurar sesión: se valida el token contra la base de datos (no se
+  // confía en nada que ya estuviera guardado en el navegador).
   useEffect(() => {
     // Primero, el tema/color "del dispositivo" (para que el login ya se vea bien
     // desde antes de saber quién va a entrar).
@@ -90,28 +105,34 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     const cDispositivo = leerPreferencia(ACENTO_KEY_DISPOSITIVO);
     if (cDispositivo && /^#[0-9A-Fa-f]{6}$/.test(cDispositivo)) setColorAcentoState(cDispositivo);
 
-    let residenteRestaurado: ResidentePortal | null = null;
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        residenteRestaurado = JSON.parse(raw);
-        setResidenteState(residenteRestaurado);
-      }
-    } catch {
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
     try {
       const savedTexto = localStorage.getItem(TEXTO_KEY) as TamanoTexto | null;
       if (savedTexto && ESCALA_TEXTO[savedTexto]) setTamanoTextoState(savedTexto);
     } catch { /* localStorage no disponible */ }
 
-    // Si había sesión activa, usar el tema/color propio de ESE residente (si tiene uno guardado)
-    if (residenteRestaurado) {
-      const t = leerPreferencia(TEMA_KEY_PREFIJO + residenteRestaurado.id);
+    (async () => {
+      let tokenGuardado: string | null = null;
+      try { tokenGuardado = sessionStorage.getItem(TOKEN_KEY); } catch { /* ignore */ }
+
+      if (!tokenGuardado) { setVerificandoSesion(false); return; }
+
+      const { data, error } = await supabase.rpc("portal_sesion_actual", { p_token: tokenGuardado });
+      if (error || !data) {
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+        setVerificandoSesion(false);
+        return;
+      }
+
+      setTokenState(tokenGuardado);
+      setResidenteState(data as ResidentePortal);
+
+      const t = leerPreferencia(TEMA_KEY_PREFIJO + data.id);
       if (t === "oscuro" || t === "claro") setTemaState(t);
-      const c = leerPreferencia(ACENTO_KEY_PREFIJO + residenteRestaurado.id);
+      const c = leerPreferencia(ACENTO_KEY_PREFIJO + data.id);
       if (c && /^#[0-9A-Fa-f]{6}$/.test(c)) setColorAcentoState(c);
-    }
+
+      setVerificandoSesion(false);
+    })();
   }, []);
 
   // Aplica el tamaño de letra a todo el documento (portal completo, incluida
@@ -121,18 +142,26 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     return () => { document.documentElement.style.fontSize = ""; };
   }, [tamanoTexto]);
 
+  // Se llama justo después de un login exitoso (portal_login ya devolvió
+  // el token y los datos del residente verificados por el servidor).
+  const iniciarSesion = (nuevoToken: string, r: ResidentePortal) => {
+    setTokenState(nuevoToken);
+    setResidenteState(r);
+    try { sessionStorage.setItem(TOKEN_KEY, nuevoToken); } catch { /* ignore */ }
+    const t = leerPreferencia(TEMA_KEY_PREFIJO + r.id) || leerPreferencia(TEMA_KEY_DISPOSITIVO);
+    setTemaState(t === "oscuro" || t === "claro" ? t : "oscuro");
+    const c = leerPreferencia(ACENTO_KEY_PREFIJO + r.id) || leerPreferencia(ACENTO_KEY_DISPOSITIVO);
+    setColorAcentoState(c && /^#[0-9A-Fa-f]{6}$/.test(c) ? c : COLOR_ACENTO_PORTAL_DEFAULT);
+  };
+
+  // Actualiza solo la copia en memoria del residente (por ejemplo, después
+  // de guardar cambios de perfil/vehículos con las funciones RPC). No crea
+  // sesión ni toca el token.
   const setResidente = (r: ResidentePortal | null) => {
     setResidenteState(r);
-    if (r) {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(r));
-      // Al iniciar sesión, cargar el tema y color guardados para ESTE residente
-      // (si no tiene uno propio todavía, usar el último usado en este dispositivo)
-      const t = leerPreferencia(TEMA_KEY_PREFIJO + r.id) || leerPreferencia(TEMA_KEY_DISPOSITIVO);
-      setTemaState(t === "oscuro" || t === "claro" ? t : "oscuro");
-      const c = leerPreferencia(ACENTO_KEY_PREFIJO + r.id) || leerPreferencia(ACENTO_KEY_DISPOSITIVO);
-      setColorAcentoState(c && /^#[0-9A-Fa-f]{6}$/.test(c) ? c : COLOR_ACENTO_PORTAL_DEFAULT);
-    } else {
-      sessionStorage.removeItem(STORAGE_KEY);
+    if (!r) {
+      setTokenState(null);
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
     }
   };
 
@@ -153,11 +182,16 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     guardarPreferencia(ACENTO_KEY_DISPOSITIVO, c);
   };
 
-  const logout = () => setResidente(null);
+  const logout = () => {
+    // Best-effort: revoca el token en el servidor (si falla igual se cierra
+    // la sesión localmente, así que la experiencia no cambia para el residente).
+    if (token) supabase.rpc("portal_cerrar_sesion", { p_token: token }).then(() => { }, () => { });
+    setResidente(null);
+  };
 
   return (
     <PortalContext.Provider value={{
-      residente, setResidente, logout,
+      residente, token, verificandoSesion, iniciarSesion, setResidente, logout,
       tamanoTexto, setTamanoTexto,
       tema, setTema,
       colorAcento, setColorAcento,

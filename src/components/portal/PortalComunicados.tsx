@@ -100,8 +100,8 @@ const EMOJIS = [
 interface Reaccion { emoji: string; residente_id: number; comunicado_id: number; }
 
 function ReaccionesBar({
-  comunicadoId, residenteId,
-}: { comunicadoId: number; residenteId: number }) {
+  comunicadoId, residenteId, token,
+}: { comunicadoId: number; residenteId: number; token: string | null }) {
   const [reacciones, setReacciones] = useState<Reaccion[]>([]);
   const [miReaccion, setMiReaccion] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
@@ -132,25 +132,22 @@ function ReaccionesBar({
 
   async function reaccionar(emoji: string) {
     setShowPicker(false);
+    if (!token) return;
     if (miReaccion === emoji) {
-      await supabase.from("comunicados_reacciones")
-        .delete()
-        .eq("comunicado_id", comunicadoId)
-        .eq("residente_id", residenteId);
+      await supabase.rpc("portal_quitar_reaccion", { p_token: token, p_comunicado_id: comunicadoId });
       setMiReaccion(null);
       setReacciones(prev => prev.filter(r => !(r.residente_id === residenteId)));
     } else {
-      if (miReaccion) {
-        await supabase.from("comunicados_reacciones")
-          .update({ emoji })
-          .eq("comunicado_id", comunicadoId)
-          .eq("residente_id", residenteId);
-        setReacciones(prev => prev.map(r => r.residente_id === residenteId ? { ...r, emoji } : r));
-      } else {
-        await supabase.from("comunicados_reacciones")
-          .insert([{ comunicado_id: comunicadoId, residente_id: residenteId, emoji }]);
-        setReacciones(prev => [...prev, { comunicado_id: comunicadoId, residente_id: residenteId, emoji }]);
-      }
+      // portal_reaccionar decide internamente si es un cambio o una nueva
+      // reacción, y siempre a nombre del residente dueño del token (nunca
+      // de otro residente_id que mande el navegador).
+      await supabase.rpc("portal_reaccionar", { p_token: token, p_comunicado_id: comunicadoId, p_emoji: emoji });
+      setReacciones(prev => {
+        const yaExiste = prev.some(r => r.residente_id === residenteId);
+        return yaExiste
+          ? prev.map(r => r.residente_id === residenteId ? { ...r, emoji } : r)
+          : [...prev, { comunicado_id: comunicadoId, residente_id: residenteId, emoji }];
+      });
       setMiReaccion(emoji);
     }
   }
@@ -208,8 +205,8 @@ interface Respuesta {
 }
 
 function RespuestasSection({
-  comunicadoId, residenteId,
-}: { comunicadoId: number; residenteId: number }) {
+  comunicadoId, residenteId, token,
+}: { comunicadoId: number; residenteId: number; token: string | null }) {
   const [respuestas, setRespuestas] = useState<Respuesta[]>([]);
   const [loading, setLoading] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -221,11 +218,10 @@ function RespuestasSection({
   async function cargar() {
     if (cargadas) return;
     setLoading(true);
-    const { data } = await supabase
-      .from("comunicados_respuestas")
-      .select("*, residentes(nombre, torre, apartamento)")
-      .eq("comunicado_id", comunicadoId)
-      .order("created_at", { ascending: true });
+    // La lectura de comentarios sigue siendo pública (no requiere sesión),
+    // pero ahora pasa por una función que solo devuelve nombre/torre/apto
+    // del autor, nunca su email, celular ni otros datos.
+    const { data } = await supabase.rpc("comunicados_respuestas_de", { p_comunicado_id: comunicadoId });
     if (data) setRespuestas(data);
     setLoading(false);
     setCargadas(true);
@@ -238,13 +234,11 @@ function RespuestasSection({
   }
 
   async function enviar() {
-    if (!texto.trim()) return;
+    if (!texto.trim() || !token) return;
     setEnviando(true);
-    const { data, error } = await supabase
-      .from("comunicados_respuestas")
-      .insert([{ comunicado_id: comunicadoId, residente_id: residenteId, contenido: texto.trim() }])
-      .select("*, residentes(nombre, torre, apartamento)")
-      .single();
+    const { data, error } = await supabase.rpc("portal_responder_comunicado", {
+      p_token: token, p_comunicado_id: comunicadoId, p_contenido: texto.trim(),
+    });
     if (!error && data) {
       setRespuestas(prev => [...prev, data]);
       setTexto("");
@@ -339,7 +333,7 @@ interface Comunicado {
 
 // ── Componente principal ───────────────────────────────────────────────────────
 export default function PortalComunicados() {
-  const { residente } = usePortal();
+  const { residente, token } = usePortal();
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
   const [abierto, setAbierto] = useState<number | null>(null);
@@ -443,12 +437,12 @@ export default function PortalComunicados() {
 
             {residente && (
               <div className="mt-3.5">
-                <ReaccionesBar comunicadoId={c.id} residenteId={residente.id} />
+                <ReaccionesBar comunicadoId={c.id} residenteId={residente.id} token={token} />
               </div>
             )}
 
             {residente && (
-              <RespuestasSection comunicadoId={c.id} residenteId={residente.id} />
+              <RespuestasSection comunicadoId={c.id} residenteId={residente.id} token={token} />
             )}
           </div>
         )}

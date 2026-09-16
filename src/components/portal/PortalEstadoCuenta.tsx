@@ -32,7 +32,7 @@ interface Pago {
 }
 
 export default function PortalEstadoCuenta() {
-  const { residente, colorAcento } = usePortal();
+  const { residente, token, colorAcento } = usePortal();
   const [deudas, setDeudas] = useState<Deuda[]>([]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,23 +40,22 @@ export default function PortalEstadoCuenta() {
   const [pagoSeleccionado, setPagoSeleccionado] = useState<Pago | null>(null);
   const [mostrarHistorialAnual, setMostrarHistorialAnual] = useState(false);
 
-  useEffect(() => { if (residente) cargarDatos(); }, [residente]);
+  useEffect(() => { if (residente && token) cargarDatos(); }, [residente, token]);
 
   async function cargarDatos() {
-    if (!residente) return;
+    if (!residente || !token) return;
     setLoading(true);
-    const [dRes, pRes] = await Promise.all([
-      supabase.from("deudas_residentes").select("*, causaciones_globales(mes_causado, tipo_cobro)").eq("residente_id", residente.id).gt("saldo_pendiente", 0),
-      supabase.from("pagos").select("id, numero_recibo, fecha_pago, monto_total, metodo_pago, concepto_texto, comprobante, saldo_anterior, fecha_transaccion").eq("residente_id", residente.id).order("id", { ascending: false }).limit(30),
-    ]);
-    if (dRes.data) {
-      const ordenadas = [...dRes.data]
+    // Una sola función segura en el servidor: valida la sesión y devuelve
+    // solo las deudas y pagos de ESTE residente (nunca de otros).
+    const { data } = await supabase.rpc("portal_estado_cuenta", { p_token: token });
+    if (data?.deudas) {
+      const ordenadas = [...data.deudas]
         .filter(esVisibleEnConsulta)
-        .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
+        .map((d: Deuda & { es_interes?: boolean }) => (d as any).es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
         .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
       setDeudas(ordenadas);
     }
-    if (pRes.data) setPagos(pRes.data);
+    if (data?.pagos) setPagos(data.pagos);
     setLoading(false);
   }
 

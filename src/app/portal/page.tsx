@@ -7,13 +7,24 @@ import { hexToRgba } from "@/lib/utils";
 import { Flower2, Lock, Loader2, AlertCircle } from "lucide-react";
 
 export default function PortalPage() {
-  const { residente, setResidente, tema, colorAcento } = usePortal();
+  const { residente, iniciarSesion, verificandoSesion, tema, colorAcento } = usePortal();
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  if (residente) return <PortalDashboard />;
   const acento = colorAcento;
+
+  // Mientras se valida un token guardado contra el servidor, no mostrar
+  // el formulario de login (evita el parpadeo de "pide PIN" -> dashboard).
+  if (verificandoSesion) {
+    return (
+      <main data-portal-theme={tema} className="min-h-[100dvh] bg-[var(--portal-bg)] flex items-center justify-center">
+        <Loader2 className="animate-spin" size={28} style={{ color: acento }} />
+      </main>
+    );
+  }
+
+  if (residente) return <PortalDashboard />;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,31 +34,16 @@ export default function PortalPage() {
     try {
       const pinHash = await hashPin(pin.toUpperCase());
 
-      // Buscar directamente por pin_hash en sesiones_portal
-      const { data: sesData, error: sesErr } = await supabase
-        .from("sesiones_portal")
-        .select("id, pin_hash, activo, residente_id")
-        .eq("pin_hash", pinHash)
-        .single();
+      // La validación del PIN, la búsqueda del residente y el registro del
+      // último acceso ahora ocurren dentro de una sola función en el
+      // servidor (portal_login), que nunca expone el pin_hash guardado y
+      // devuelve un token de sesión de un solo uso por dispositivo.
+      const { data, error: rpcErr } = await supabase.rpc("portal_login", { p_pin_hash: pinHash });
 
-      if (sesErr || !sesData) { setError("PIN incorrecto. Inténtalo de nuevo."); return; }
-      if (!sesData.activo) { setError("El acceso está desactivado. Contacta a la administración."); return; }
+      if (rpcErr || !data) { setError("PIN incorrecto. Inténtalo de nuevo."); return; }
+      if (data.error === "inactivo") { setError("El acceso está desactivado. Contacta a la administración."); return; }
 
-      // Obtener datos del residente
-      const { data: resData, error: resErr } = await supabase
-        .from("residentes")
-        .select("id, nombre, torre, apartamento, email, celular, carros, motos, bicis")
-        .eq("id", sesData.residente_id)
-        .single();
-
-      if (resErr || !resData) { setError("No se encontró el residente. Contacta a la administración."); return; }
-
-      await supabase
-        .from("sesiones_portal")
-        .update({ ultimo_acceso: new Date().toISOString() })
-        .eq("id", sesData.id);
-
-      setResidente(resData as ResidentePortal);
+      iniciarSesion(data.token as string, data.residente as ResidentePortal);
     } catch {
       setError("Error de conexión. Inténtalo de nuevo.");
     } finally {

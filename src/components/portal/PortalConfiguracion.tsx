@@ -97,7 +97,7 @@ function Switch({ activo, onChange, disabled, acento }: { activo: boolean; onCha
 const inputClsBase = "w-full bg-[var(--portal-input-bg)] border-2 text-[var(--portal-text)] font-semibold text-base p-3.5 rounded-lg outline-none transition-all";
 
 export default function PortalConfiguracion() {
-  const { residente, setResidente, logout, tamanoTexto, setTamanoTexto, tema, setTema, colorAcento, setColorAcento } = usePortal();
+  const { residente, token, setResidente, logout, tamanoTexto, setTamanoTexto, tema, setTema, colorAcento, setColorAcento } = usePortal();
   const acento = colorAcento;
   const inputCls = `${inputClsBase} border-[var(--portal-input-border)] placeholder:text-[var(--portal-text-dim)]`;
   const focusStyle: React.CSSProperties = { ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) };
@@ -110,14 +110,14 @@ export default function PortalConfiguracion() {
 
   async function guardarPerfil(e: React.FormEvent) {
     e.preventDefault();
-    if (!residente) return;
+    if (!residente || !token) return;
     setGuardandoPerfil(true);
     setMsgPerfil(null);
-    const { error } = await supabase.from("residentes")
-      .update({ email: email.trim(), celular: celular.trim() })
-      .eq("id", residente.id);
+    const { data: ok, error } = await supabase.rpc("portal_actualizar_perfil", {
+      p_token: token, p_email: email.trim(), p_celular: celular.trim(),
+    });
     setGuardandoPerfil(false);
-    if (error) {
+    if (error || !ok) {
       setMsgPerfil({ tipo: "error", texto: "No se pudo guardar. Inténtalo de nuevo." });
     } else {
       setResidente({ ...residente, email: email.trim(), celular: celular.trim() });
@@ -136,16 +136,16 @@ export default function PortalConfiguracion() {
   async function cambiarPin(e: React.FormEvent) {
     e.preventDefault();
     setMsgPin(null);
-    if (!residente) return;
+    if (!residente || !token) return;
     if (nuevoPin.length < 4) { setMsgPin({ tipo: "error", texto: "El PIN debe tener al menos 4 caracteres." }); return; }
     if (nuevoPin !== confirmarPin) { setMsgPin({ tipo: "error", texto: "Los dos PIN que escribiste no coinciden." }); return; }
     setGuardandoPin(true);
     try {
       const pinHash = await hashPin(nuevoPin.toUpperCase());
-      const { error } = await supabase.from("sesiones_portal")
-        .update({ pin_hash: pinHash })
-        .eq("residente_id", residente.id);
-      if (error) throw error;
+      const { data: ok, error } = await supabase.rpc("portal_cambiar_pin", {
+        p_token: token, p_pin_hash_nuevo: pinHash,
+      });
+      if (error || !ok) throw error || new Error("no_ok");
       setMsgPin({ tipo: "exito", texto: "Tu PIN se actualizó correctamente. Úsalo la próxima vez que ingreses." });
       setNuevoPin(""); setConfirmarPin("");
       setTimeout(() => setMsgPin(null), 5000);
@@ -164,14 +164,14 @@ export default function PortalConfiguracion() {
   const [msgVehiculos, setMsgVehiculos] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
 
   async function guardarVehiculos() {
-    if (!residente) return;
+    if (!residente || !token) return;
     setGuardandoVehiculos(true);
     setMsgVehiculos(null);
-    const { error } = await supabase.from("residentes")
-      .update({ carros, motos, bicis })
-      .eq("id", residente.id);
+    const { data: ok, error } = await supabase.rpc("portal_actualizar_vehiculos", {
+      p_token: token, p_carros: carros, p_motos: motos, p_bicis: bicis,
+    });
     setGuardandoVehiculos(false);
-    if (error) {
+    if (error || !ok) {
       setMsgVehiculos({ tipo: "error", texto: "No se pudo guardar. Inténtalo de nuevo." });
     } else {
       setResidente({ ...residente, carros, motos, bicis });
@@ -214,10 +214,8 @@ export default function PortalConfiguracion() {
 
   useEffect(() => {
     async function cargar() {
-      if (!residente) return;
-      const { data, error } = await supabase.from("residentes")
-        .select("notif_comunicados, notif_pagos, notif_pqrs")
-        .eq("id", residente.id).maybeSingle();
+      if (!residente || !token) return;
+      const { data, error } = await supabase.rpc("portal_obtener_notificaciones", { p_token: token });
       if (error || !data) {
         setNotifDisponibles(false);
       } else {
@@ -232,14 +230,14 @@ export default function PortalConfiguracion() {
   }, []);
 
   async function guardarNotificaciones() {
-    if (!residente) return;
+    if (!residente || !token) return;
     setGuardandoNotif(true);
     setMsgNotif(null);
-    const { error } = await supabase.from("residentes")
-      .update({ notif_comunicados: notifComunicados, notif_pagos: notifPagos, notif_pqrs: notifPqrs })
-      .eq("id", residente.id);
+    const { data: ok, error } = await supabase.rpc("portal_actualizar_notificaciones", {
+      p_token: token, p_comunicados: notifComunicados, p_pagos: notifPagos, p_pqrs: notifPqrs,
+    });
     setGuardandoNotif(false);
-    if (error) {
+    if (error || !ok) {
       setMsgNotif({ tipo: "error", texto: "No se pudo guardar tu preferencia." });
     } else {
       setMsgNotif({ tipo: "exito", texto: "Preferencias de notificación guardadas." });

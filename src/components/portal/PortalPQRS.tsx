@@ -240,7 +240,7 @@ interface PQRS {
 
 // ── Componente principal ───────────────────────────────────────────────────────
 export default function PortalPQRS() {
-  const { residente, colorAcento } = usePortal();
+  const { residente, token, colorAcento } = usePortal();
   const acento = colorAcento;
   const [pqrsList, setPqrsList] = useState<PQRS[]>([]);
   const [loading, setLoading] = useState(true);
@@ -253,34 +253,31 @@ export default function PortalPQRS() {
   });
   const archivosHook = useArchivosPortal();
 
-  useEffect(() => { if (residente) cargarPQRS(); }, [residente]);
+  useEffect(() => { if (residente && token) cargarPQRS(); }, [residente, token]);
 
   async function cargarPQRS() {
-    if (!residente) return;
+    if (!residente || !token) return;
     setLoading(true);
-    const { data } = await supabase
-      .from("pqrs").select("*")
-      .eq("residente_id", residente.id)
-      .order("created_at", { ascending: false });
+    const { data } = await supabase.rpc("portal_mis_pqrs", { p_token: token });
     if (data) setPqrsList(data);
     setLoading(false);
   }
 
   async function handleEnviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!residente || !form.asunto.trim() || !form.descripcion.trim()) return;
+    if (!residente || !token || !form.asunto.trim() || !form.descripcion.trim()) return;
     setGuardando(true);
     const subidos = await archivosHook.subirTodos("pqrs/solicitudes");
-    const { error } = await supabase.from("pqrs").insert([{
-      residente_id: residente.id,
-      tipo: form.tipo,
-      asunto: form.asunto.trim(),
-      descripcion: form.descripcion.trim(),
-      adjuntos: subidos.length > 0 ? subidos : null,
-      imagenes_urls: subidos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
-    }]);
+    const { data: ok, error } = await supabase.rpc("portal_crear_pqrs", {
+      p_token: token,
+      p_tipo: form.tipo,
+      p_asunto: form.asunto.trim(),
+      p_descripcion: form.descripcion.trim(),
+      p_adjuntos: subidos.length > 0 ? subidos : null,
+      p_imagenes: subidos.filter(a => isImage(a.nombre || a.url)).map(a => a.url),
+    });
     setGuardando(false);
-    if (!error) {
+    if (!error && ok) {
       setExito(true); setShowForm(false);
       setForm({ tipo: "Petición", asunto: "", descripcion: "" });
       archivosHook.reset();
