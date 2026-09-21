@@ -780,15 +780,15 @@ export default function Causacion({ role }: { role?: string }) {
                     className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-violet-600 text-white rounded-lg text-[10px] sm:text-xs font-black hover:bg-violet-500 transition-all active:scale-95"
                   >
                     <UserPlus size={13} />
-                    <span className="hidden sm:inline">Agregar</span>
+                    <span>Agregar</span>
                   </button>
                 )}
                 <button
                   onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95"
+                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
                 >
                   <Printer size={13} />
-                  <span className="hidden sm:inline">Imprimir</span>
+                  <span>Imprimir</span>
                 </button>
                 <button onClick={() => setShowDetalles(false)}
                   className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-all">

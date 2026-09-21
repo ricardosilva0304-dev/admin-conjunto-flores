@@ -47,42 +47,55 @@ export default function DocumentToolbar({
 
   return (
     <div
-      className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-lg shadow-2xl sticky top-0 z-10 relative"
+      className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-xl shadow-2xl sticky top-0 z-10 relative border border-white/5"
       style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
     >
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
-          style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+      <div className="flex items-center justify-between gap-3 sm:justify-start min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+          >
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xs sm:text-sm font-black uppercase text-white truncate leading-tight">{titulo}</h2>
+            {subtitulo && <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 truncate">{subtitulo}</p>}
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="sm:hidden flex-shrink-0 p-2 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all"
         >
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-xs sm:text-sm font-black uppercase text-white truncate leading-tight">{titulo}</h2>
-          {subtitulo && <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 truncate">{subtitulo}</p>}
-        </div>
+          <X size={18} />
+        </button>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <div className="flex items-center gap-2">
         <button
           onClick={onPrint}
-          className="flex items-center gap-1.5 text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95"
+          className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all shadow-lg px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95"
           style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
         >
-          <Printer size={13} />
-          <span className="hidden sm:inline">Imprimir</span>
+          <Printer size={13} className="flex-shrink-0" />
+          <span>Imprimir</span>
         </button>
 
         <button
           onClick={handleGuardarPDF}
           disabled={guardando}
-          className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
+          className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95 disabled:opacity-50"
         >
-          {guardando ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
-          <span className="hidden sm:inline">Guardar PDF</span>
+          {guardando ? <Loader2 size={13} className="animate-spin flex-shrink-0" /> : <FileDown size={13} className="flex-shrink-0" />}
+          <span>Guardar PDF</span>
         </button>
 
-        <button onClick={onClose} className="p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all">
+        <button
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="hidden sm:flex flex-shrink-0 p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all"
+        >
           <X size={18} />
         </button>
       </div>

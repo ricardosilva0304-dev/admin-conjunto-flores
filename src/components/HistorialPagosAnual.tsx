@@ -2,9 +2,8 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
-import { Printer, Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon, FileDown, Share2, Mail, Check, X } from "lucide-react";
+import { Printer, Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon, FileDown, Check, X } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
 import jsPDF from "jspdf";
 
 interface Props { residente: any; onClose: () => void; }
@@ -140,9 +139,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
   };
 
   const [guardandoPDF, setGuardandoPDF] = useState(false);
-  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [compartiendo, setCompartiendo] = useState(false);
 
   const mostrarAviso = (texto: string) => {
     setAviso(texto);
@@ -166,8 +163,6 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
       const imgH = (canvas.height * usableW) / canvas.width;
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
       pdf.save(`${nombreArchivo}.pdf`);
-      const blob = pdf.output("blob");
-      setUltimoPDF(new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" }));
       mostrarAviso("PDF guardado ✓");
     } catch (err) {
       console.error("Error generando PDF:", err);
@@ -175,23 +170,6 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     } finally {
       setGuardandoPDF(false);
     }
-  };
-
-  const resumenCompartir = `Unidad: ${formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}\nAño: ${anio}\nTotal pagado: $${totalAnio.toLocaleString()}`;
-
-  const handleCompartir = async () => {
-    setCompartiendo(true);
-    try {
-      const resultado = await compartirDocumento({ titulo: `Historial de Pagos ${anio}`, resumen: resumenCompartir, email: residente.email, telefono: residente.celular || residente.telefono }, ultimoPDF);
-      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
-    } finally {
-      setCompartiendo(false);
-    }
-  };
-
-  const handleCorreo = () => {
-    enviarPorCorreo({ titulo: `Historial de Pagos ${anio}`, resumen: resumenCompartir, email: residente.email });
-    mostrarAviso("Abriendo tu correo…");
   };
 
   return (
@@ -222,9 +200,9 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2 sm:flex-wrap">
           {/* Selector de año */}
-          <div className="flex items-center gap-1 bg-white/10 border border-white/10 rounded-lg px-1 py-1">
+          <div className="flex items-center justify-center gap-1 bg-white/10 border border-white/10 rounded-lg px-1 py-1 self-center sm:self-auto">
             <button
               type="button"
               onClick={() => {
@@ -260,38 +238,25 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
             </button>
           </div>
 
-          <button
-            onClick={handlePrint}
-            className="text-white rounded-lg font-black uppercase tracking-widest transition-all shadow-lg flex items-center gap-1.5 px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] flex-shrink-0"
-            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-          >
-            <Printer size={13} />
-            <span className="hidden sm:inline">Imprimir</span>
-          </button>
-          <button
-            onClick={handleGuardarPDF}
-            disabled={guardandoPDF}
-            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
-          >
-            {guardandoPDF ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
-            <span className="hidden sm:inline">Guardar PDF</span>
-          </button>
-          <button
-            onClick={handleCompartir}
-            disabled={compartiendo}
-            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95 disabled:opacity-50"
-          >
-            <Share2 size={13} />
-            <span className="hidden sm:inline">Compartir</span>
-          </button>
-          <button
-            onClick={handleCorreo}
-            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-widest transition-all px-3 py-2.5 text-[9px] sm:px-4 sm:py-2.5 sm:text-[10px] active:scale-95"
-          >
-            <Mail size={13} />
-            <span className="hidden sm:inline">Correo</span>
-          </button>
-          <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="flex-1 sm:flex-none text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all shadow-lg flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95"
+              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+            >
+              <Printer size={13} className="flex-shrink-0" />
+              <span>Imprimir</span>
+            </button>
+            <button
+              onClick={handleGuardarPDF}
+              disabled={guardandoPDF}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95 disabled:opacity-50"
+            >
+              {guardandoPDF ? <Loader2 size={13} className="animate-spin flex-shrink-0" /> : <FileDown size={13} className="flex-shrink-0" />}
+              <span>Guardar PDF</span>
+            </button>
+          </div>
+          <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all flex-shrink-0">
             <X size={20} />
           </button>
         </div>

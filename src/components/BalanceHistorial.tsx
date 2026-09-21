@@ -3,11 +3,10 @@ import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Landmark, Banknote, Calendar, Loader2, Wallet,
-  ArrowDownLeft, Printer, FileDown, Share2, Mail, Check
+  ArrowDownLeft, Printer, FileDown, Check
 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad } from "@/lib/utils";
-import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
 import jsPDF from "jspdf";
 
 export default function BalanceHistorial() {
@@ -224,8 +223,6 @@ export default function BalanceHistorial() {
   }
 
   const [guardandoPDF, setGuardandoPDF] = useState(false);
-  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
-  const [compartiendo, setCompartiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const acento = config.colorAcento;
 
@@ -251,8 +248,6 @@ export default function BalanceHistorial() {
       const imgH = (canvas.height * usableW) / canvas.width;
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
       pdf.save(`${nombreArchivo}.pdf`);
-      const blob = pdf.output("blob");
-      setUltimoPDF(new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" }));
       mostrarAviso("PDF guardado ✓");
     } catch (err) {
       console.error("Error generando PDF:", err);
@@ -260,23 +255,6 @@ export default function BalanceHistorial() {
     } finally {
       setGuardandoPDF(false);
     }
-  };
-
-  const resumenTexto = `Cierre de Caja ${periodoLabel}\nSaldo efectivo: $${Number(resumen?.efectivo ?? 0).toLocaleString()}`;
-
-  const handleCompartir = async () => {
-    setCompartiendo(true);
-    try {
-      const resultado = await compartirDocumento({ titulo: `Cierre de Caja ${periodoLabel}`, resumen: resumenTexto }, ultimoPDF);
-      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
-    } finally {
-      setCompartiendo(false);
-    }
-  };
-
-  const handleCorreo = () => {
-    enviarPorCorreo({ titulo: `Cierre de Caja ${periodoLabel}`, resumen: resumenTexto });
-    mostrarAviso("Abriendo tu correo…");
   };
 
   return (
@@ -293,57 +271,43 @@ export default function BalanceHistorial() {
           </div>
 
           {/* Selector + acciones */}
-          <div className="flex items-center gap-2 flex-wrap relative">
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" size={15} />
-              <input
-                type="month"
-                className="pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-slate-900/15 transition-all shadow-sm"
-                onChange={(e) => { setPeriodo(e.target.value); setResumen(null); }}
-              />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap relative">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 sm:flex-none">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" size={15} />
+                <input
+                  type="month"
+                  className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-slate-900/15 transition-all shadow-sm"
+                  onChange={(e) => { setPeriodo(e.target.value); setResumen(null); }}
+                />
+              </div>
+              <button
+                onClick={cargarBalance}
+                disabled={loading || !periodo}
+                className="bg-[#111114] text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0"
+              >
+                {loading ? <Loader2 className="animate-spin" size={14} /> : "Consultar"}
+              </button>
             </div>
-            <button
-              onClick={cargarBalance}
-              disabled={loading || !periodo}
-              className="bg-[#111114] text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-800 active:scale-95 disabled:opacity-30 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
-            >
-              {loading ? <Loader2 className="animate-spin" size={14} /> : "Consultar"}
-            </button>
             {resumen && (
-              <>
+              <div className="flex items-center gap-2">
                 <button
                   onClick={handlePrint}
-                  className="text-white px-5 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap hover:opacity-90"
+                  className="flex-1 sm:flex-none text-white px-4 sm:px-5 py-2.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-widest active:scale-95 transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap hover:opacity-90"
                   style={{ backgroundColor: acento }}
                 >
-                  <Printer size={14} />
-                  <span className="hidden sm:inline">Imprimir Reporte</span>
-                  <span className="sm:hidden">Imprimir</span>
+                  <Printer size={14} className="flex-shrink-0" />
+                  <span>Imprimir</span>
                 </button>
                 <button
                   onClick={handleGuardarPDF}
                   disabled={guardandoPDF}
-                  className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
+                  className="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-widest active:scale-95 transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap disabled:opacity-50"
                 >
-                  {guardandoPDF ? <Loader2 className="animate-spin" size={14} /> : <FileDown size={14} />}
-                  <span className="hidden sm:inline">Guardar PDF</span>
+                  {guardandoPDF ? <Loader2 className="animate-spin flex-shrink-0" size={14} /> : <FileDown size={14} className="flex-shrink-0" />}
+                  <span>Guardar PDF</span>
                 </button>
-                <button
-                  onClick={handleCompartir}
-                  disabled={compartiendo}
-                  className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
-                >
-                  <Share2 size={14} />
-                  <span className="hidden sm:inline">Compartir</span>
-                </button>
-                <button
-                  onClick={handleCorreo}
-                  className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Mail size={14} />
-                  <span className="hidden sm:inline">Correo</span>
-                </button>
-              </>
+              </div>
             )}
             {aviso && (
               <div className="absolute -bottom-2 right-0 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
