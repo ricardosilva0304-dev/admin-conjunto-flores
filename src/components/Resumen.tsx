@@ -5,9 +5,9 @@ import { calcularValorDeudaHoy, hoyCol, fechaColStr, formatearUnidad, hexToRgba 
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
     TrendingUp, TrendingDown, Wallet, AlertTriangle,
-    LayoutGrid, Calendar, ChevronRight, Loader2,
+    LayoutGrid, Calendar, ChevronRight, ChevronDown, Loader2,
     CheckCircle2, Trophy, Medal, Landmark, Banknote,
-    Receipt, Users, ArrowUpRight, ArrowDownRight, ShieldCheck,
+    ArrowUpRight, ArrowDownRight, RefreshCcw,
 } from "lucide-react";
 
 interface ResumenProps {
@@ -22,6 +22,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
         ingresosMes: 0, egresosMes: 0, balanceMes: 0,
         carteraPendiente: 0, banco: 0, efectivo: 0,
         numPagos: 0, numEgresos: 0, totalResidentes: 0, deudoresUnicos: 0,
+        ingresosMesAnterior: 0, egresosMesAnterior: 0,
     });
     const [morosos, setMorosos] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -40,19 +41,25 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
         setLoading(true);
         const hoy = hoyCol();
         const primerDiaMes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-01`;
+        const fechaMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+        const primerDiaMesAnterior = `${fechaMesAnterior.getFullYear()}-${String(fechaMesAnterior.getMonth() + 1).padStart(2, "0")}-01`;
 
         try {
-            const [pagosRes, egresosRes, deudasRes, residentesRes] = await Promise.all([
+            const [pagosRes, egresosRes, deudasRes, residentesRes, pagosAntRes, egresosAntRes] = await Promise.all([
                 supabase.from("pagos").select("monto_total, metodo_pago").gte("fecha_pago", primerDiaMes),
                 supabase.from("egresos").select("monto").gte("fecha", primerDiaMes),
                 supabase.from("deudas_residentes")
                     .select(`*, residentes(id, nombre, torre, apartamento), causaciones_globales(mes_causado, tipo_cobro)`)
                     .gt("saldo_pendiente", 0),
                 supabase.from("residentes").select("id", { count: "exact", head: true }),
+                supabase.from("pagos").select("monto_total").gte("fecha_pago", primerDiaMesAnterior).lt("fecha_pago", primerDiaMes),
+                supabase.from("egresos").select("monto").gte("fecha", primerDiaMesAnterior).lt("fecha", primerDiaMes),
             ]);
 
             const ingTotal = pagosRes.data?.reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
             const egrTotal = egresosRes.data?.reduce((acc, e) => acc + Number(e.monto), 0) || 0;
+            const ingAnteriorTotal = pagosAntRes.data?.reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
+            const egrAnteriorTotal = egresosAntRes.data?.reduce((acc, e) => acc + Number(e.monto), 0) || 0;
             const porBanco = pagosRes.data?.filter(p => p.metodo_pago === 'Transferencia').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
             const porEfectivo = pagosRes.data?.filter(p => p.metodo_pago === 'Efectivo').reduce((acc, p) => acc + Number(p.monto_total), 0) || 0;
 
@@ -85,6 +92,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                 carteraPendiente: sumaCarteraReal, banco: porBanco, efectivo: porEfectivo,
                 numPagos: pagosRes.data?.length || 0, numEgresos: egresosRes.data?.length || 0,
                 totalResidentes: residentesRes.count || 0, deudoresUnicos: Object.keys(deudaPorResidente).length,
+                ingresosMesAnterior: ingAnteriorTotal, egresosMesAnterior: egrAnteriorTotal,
             });
             setMorosos(topMorosos);
         } catch (e) {
@@ -119,112 +127,122 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
         ? Math.round((stats.ingresosMes / (stats.ingresosMes + stats.carteraPendiente)) * 100)
         : 0;
     const eficienciaClamp = Math.max(0, Math.min(100, eficiencia));
-    const ticketPromedio = stats.numPagos > 0 ? Math.round(stats.ingresosMes / stats.numPagos) : 0;
     const alDia = Math.max(0, stats.totalResidentes - stats.deudoresUnicos);
     const pctAlDia = stats.totalResidentes > 0 ? Math.round((alDia / stats.totalResidentes) * 100) : 0;
     const maxFlujo = Math.max(stats.ingresosMes, stats.egresosMes, 1);
     const pctBanco = (stats.banco + stats.efectivo) > 0 ? Math.round((stats.banco / (stats.banco + stats.efectivo)) * 100) : 0;
 
+    // Variación real vs. mes anterior
+    const pctCambio = (actual: number, anterior: number) => {
+        if (anterior === 0) return actual === 0 ? 0 : 100;
+        return Math.round(((actual - anterior) / Math.abs(anterior)) * 100);
+    };
+    const pctIngresos = pctCambio(stats.ingresosMes, stats.ingresosMesAnterior);
+    const pctEgresos = pctCambio(stats.egresosMes, stats.egresosMesAnterior);
+    const balanceMesAnterior = stats.ingresosMesAnterior - stats.egresosMesAnterior;
+    const pctBalance = pctCambio(stats.balanceMes, balanceMesAnterior);
+
+    const nombreMesActual = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(new Date());
+    const fechaHoyLarga = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(hoyCol());
+
+    const kpis = [
+        {
+            label: 'Ingresos Netos', labelShort: 'Ingresos', val: stats.ingresosMes,
+            icon: <TrendingUp size={16} />, iconBg: '#dcfce7', iconColor: '#16a34a',
+            pct: pctIngresos, goodWhenUp: true,
+        },
+        {
+            label: 'Gastos Mes', labelShort: 'Gastos', val: stats.egresosMes,
+            icon: <TrendingDown size={16} />, iconBg: '#ffe4e6', iconColor: '#e11d48',
+            pct: pctEgresos, goodWhenUp: false,
+        },
+        {
+            label: 'Balance Caja', labelShort: 'Balance', val: stats.balanceMes,
+            icon: <Wallet size={16} />, iconBg: '#e0e7ff', iconColor: '#4f46e5',
+            pct: pctBalance, goodWhenUp: true,
+        },
+        {
+            label: 'Cartera Total', labelShort: 'Cartera', val: stats.carteraPendiente,
+            icon: <AlertTriangle size={16} />, iconBg: '#ffe4e6', iconColor: '#e11d48',
+            badgeText: `${stats.deudoresUnicos} en mora`, valueRose: true,
+        },
+    ];
+
     return (
         <div className="max-w-6xl mx-auto space-y-4 sm:space-y-5 pb-24 font-sans animate-in fade-in duration-700" style={{ ["--accent" as any]: acento }}>
 
             {/* SALUDO + FECHA */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="min-w-0">
-                    <h1 className="text-slate-900 font-black tracking-tighter italic leading-tight sm:leading-none text-[1.65rem] sm:text-3xl md:text-4xl break-words">
-                        {getSaludo()},{' '}
-                        <span style={{ color: acento }}>{adminName.split(' ')[0] || 'Admin'}</span>
-                    </h1>
-                    <div className="text-slate-400 font-bold text-[9px] uppercase tracking-[0.2em] flex items-center gap-2 mt-1.5">
-                        <div className="w-5 h-[1.5px] flex-shrink-0" style={{ backgroundColor: acento }}></div>
-                        <span className="truncate">Panel de control administrativo</span>
-                    </div>
-                </div>
+            <div className="relative bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden px-5 sm:px-7 py-5 sm:py-6">
+                <div className="absolute top-0 right-0 w-72 h-72 rounded-full pointer-events-none -translate-y-1/3 translate-x-1/4"
+                    style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+                <div className="absolute top-8 right-28 w-20 h-20 rounded-full pointer-events-none hidden sm:block"
+                    style={{ backgroundColor: hexToRgba(acento, 0.22) }} />
 
-                <div className="bg-[#111114] text-white px-3.5 sm:px-5 py-2 sm:py-3 rounded-lg flex items-center gap-2 shadow-sm flex-shrink-0 self-start sm:self-auto">
-                    <Calendar size={13} className="flex-shrink-0" style={{ color: acento }} />
-                    <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest whitespace-nowrap">
-                        <span className="sm:hidden">
-                            {new Intl.DateTimeFormat('es-CO', { month: 'short', year: 'numeric' }).format(new Date())}
+                <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-slate-500 font-bold text-sm sm:text-base">{getSaludo()},</p>
+                        <h1 className="text-slate-900 font-black text-2xl sm:text-3xl md:text-4xl leading-tight tracking-tight truncate">
+                            {adminName.split(' ')[0] || 'Admin'}
+                        </h1>
+                        <p className="text-slate-400 font-semibold text-[10px] sm:text-xs mt-1.5 capitalize truncate">{fechaHoyLarga}</p>
+                    </div>
+
+                    <div className="bg-[#111114] text-white pl-3.5 pr-3 sm:pl-4 sm:pr-3.5 py-2 sm:py-2.5 rounded-xl flex items-center gap-2 shadow-sm flex-shrink-0 self-start sm:self-auto">
+                        <Calendar size={13} className="flex-shrink-0" style={{ color: acento }} />
+                        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest whitespace-nowrap capitalize">
+                            {nombreMesActual}
                         </span>
-                        <span className="hidden sm:inline">
-                            {new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(new Date())}
-                        </span>
-                    </p>
+                        <ChevronDown size={14} className="text-slate-400 flex-shrink-0" />
+                    </div>
                 </div>
             </div>
 
             {/* KPI PRINCIPALES */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                    { label: 'Ingresos Mes', labelShort: 'Ingresos', val: stats.ingresosMes, icon: <TrendingUp size={16} />, mode: 'acento' as const },
-                    { label: 'Gastos Mes', labelShort: 'Gastos', val: stats.egresosMes, icon: <TrendingDown size={16} />, mode: 'rose' as const },
-                    { label: 'Balance Caja', labelShort: 'Balance', val: stats.balanceMes, icon: <Wallet size={16} />, mode: 'blue' as const },
-                    { label: 'Cartera Total', labelShort: 'Cartera', val: stats.carteraPendiente, icon: <AlertTriangle size={16} />, mode: 'rose' as const },
-                ].map((item, i) => {
-                    const isRose = item.mode === 'rose';
-                    const isBlue = item.mode === 'blue';
-                    const iconBg = isRose ? '#fff1f2' : isBlue ? '#eff6ff' : hexToRgba(acento, 0.12);
-                    const iconColor = isRose ? '#e11d48' : isBlue ? '#2563eb' : acento;
-                    const isCartera = item.label === 'Cartera Total';
+                {kpis.map((item, i) => {
+                    const esPositivo = (item.pct ?? 0) >= 0;
+                    const esBueno = item.goodWhenUp !== undefined ? (item.goodWhenUp ? esPositivo : !esPositivo) : true;
+                    const badgeColor = esBueno ? '#16a34a' : '#e11d48';
                     return (
-                        <div key={i} className="@container relative bg-white p-3.5 sm:p-5 rounded-lg border border-slate-100 shadow-sm min-w-0 overflow-hidden">
-                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center mb-2.5 sm:mb-3"
-                                style={{ backgroundColor: iconBg, color: iconColor }}>
+                        <div key={i} className="@container relative bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-100 shadow-sm min-w-0 overflow-hidden">
+                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center mb-2.5 sm:mb-3"
+                                style={{ backgroundColor: item.iconBg, color: item.iconColor }}>
                                 {item.icon}
                             </div>
                             <p className="text-slate-400 text-[8px] sm:text-[9px] font-black uppercase tracking-widest mb-1 leading-tight">
                                 <span className="sm:hidden">{item.labelShort}</span>
                                 <span className="hidden sm:inline">{item.label}</span>
                             </p>
-                            <h3 className={`font-black tabular-nums leading-tight truncate
+                            <h3 className={`font-black tabular-nums leading-tight truncate mb-1.5
                                 text-[clamp(0.8rem,7.5cqw,1.4rem)]
-                                ${isCartera ? 'text-rose-600' : 'text-slate-800'}`}>
+                                ${item.valueRose ? 'text-rose-600' : 'text-slate-900'}`}>
                                 ${item.val.toLocaleString('es-CO')}
                             </h3>
+                            {item.pct !== undefined ? (
+                                <p className="text-[9px] sm:text-[10px] font-black flex items-center gap-1 flex-wrap" style={{ color: badgeColor }}>
+                                    {esPositivo ? '↑' : '↓'} {Math.abs(item.pct)}%
+                                    <span className="text-slate-400 font-semibold normal-case">vs. mes anterior</span>
+                                </p>
+                            ) : (
+                                <p className="text-[9px] sm:text-[10px] font-black flex items-center gap-1" style={{ color: badgeColor }}>
+                                    <AlertTriangle size={10} className="flex-shrink-0" /> {item.badgeText}
+                                </p>
+                            )}
                         </div>
                     );
                 })}
-            </div>
-
-            {/* MINI-INDICADORES SECUNDARIOS */}
-            <div className="grid grid-cols-3 gap-3">
-                <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
-                        <Receipt size={14} />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Recibos</p>
-                        <p className="text-sm sm:text-base font-black text-slate-800 tabular-nums truncate">{stats.numPagos}</p>
-                    </div>
-                </div>
-                <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
-                        <Banknote size={14} />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Ticket prom.</p>
-                        <p className="text-sm sm:text-base font-black text-slate-800 tabular-nums truncate">${ticketPromedio.toLocaleString('es-CO')}</p>
-                    </div>
-                </div>
-                <div className="bg-white border border-slate-100 rounded-lg p-3 sm:p-3.5 shadow-sm flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center flex-shrink-0">
-                        <Users size={14} />
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">Deudores</p>
-                        <p className="text-sm sm:text-base font-black text-slate-800 tabular-nums truncate">{stats.deudoresUnicos}<span className="text-slate-300"> / {stats.totalResidentes}</span></p>
-                    </div>
-                </div>
             </div>
 
             {/* FILA MEDIA — Arqueo + Flujo + Salud de cartera */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
 
                 {/* Arqueo de Caja */}
-                <div className="@container lg:col-span-4 bg-white border border-slate-100 rounded-lg p-4 sm:p-6 flex flex-col gap-4 shadow-sm min-w-0">
+                <div className="@container lg:col-span-4 bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 flex flex-col gap-4 shadow-sm min-w-0">
                     <h3 className="text-slate-800 font-bold text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-2">
-                        <LayoutGrid size={13} className="text-slate-400" /> Arqueo de Caja
+                        <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
+                            <LayoutGrid size={12} style={{ color: acento }} />
+                        </span>
+                        Arqueo de Caja
                     </h3>
 
                     <div className="flex flex-col items-center py-1">
@@ -238,7 +256,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                     {eficienciaClamp}%
                                 </span>
                                 <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                                    Recaudo
+                                    Recaudado
                                 </span>
                             </div>
                         </div>
@@ -257,13 +275,13 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
-                        <div className="bg-slate-50 p-2.5 rounded-lg min-w-0">
+                        <div className="bg-slate-50 p-2.5 rounded-xl min-w-0">
                             <span className="flex items-center gap-1.5 text-[8px] sm:text-[10px] font-bold text-slate-500 uppercase mb-1">
                                 <Landmark size={11} className="text-slate-400 flex-shrink-0" /> Transf.
                             </span>
                             <span className="font-black text-slate-900 tabular-nums text-xs sm:text-sm truncate block">${stats.banco.toLocaleString('es-CO')}</span>
                         </div>
-                        <div className="bg-slate-50 p-2.5 rounded-lg min-w-0">
+                        <div className="bg-slate-50 p-2.5 rounded-xl min-w-0">
                             <span className="flex items-center gap-1.5 text-[8px] sm:text-[10px] font-bold text-slate-500 uppercase mb-1">
                                 <Banknote size={11} className="text-slate-400 flex-shrink-0" /> Efectivo
                             </span>
@@ -276,18 +294,21 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                 <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
 
                     {/* Flujo del mes */}
-                    <div className="bg-white border border-slate-100 rounded-lg p-4 sm:p-6 shadow-sm flex flex-col gap-4 min-w-0">
+                    <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col gap-4 min-w-0">
                         <h3 className="text-slate-800 font-bold text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-2">
-                            <TrendingUp size={13} className="text-slate-400" /> Flujo del Mes
+                            <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
+                                <TrendingUp size={12} style={{ color: acento }} />
+                            </span>
+                            Flujo del Mes
                         </h3>
                         <div className="space-y-3 flex-1">
                             <div>
                                 <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wide mb-1">
-                                    <span className="flex items-center gap-1 text-slate-500"><ArrowUpRight size={11} style={{ color: acento }} /> Ingresos</span>
-                                    <span className="tabular-nums" style={{ color: acento }}>${stats.ingresosMes.toLocaleString('es-CO')}</span>
+                                    <span className="flex items-center gap-1 text-slate-500"><ArrowUpRight size={11} className="text-emerald-500" /> Ingresos</span>
+                                    <span className="tabular-nums text-emerald-600">${stats.ingresosMes.toLocaleString('es-CO')}</span>
                                 </div>
                                 <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(stats.ingresosMes / maxFlujo) * 100}%`, backgroundColor: acento }} />
+                                    <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${(stats.ingresosMes / maxFlujo) * 100}%` }} />
                                 </div>
                             </div>
                             <div>
@@ -300,36 +321,53 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
                                 </div>
                             </div>
                         </div>
-                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Balance neto</span>
-                            <span className="text-sm font-black tabular-nums" style={{ color: stats.balanceMes >= 0 ? acento : '#e11d48' }}>
-                                ${stats.balanceMes.toLocaleString('es-CO')}
-                            </span>
+                        <div className={`rounded-xl px-4 py-3 flex items-center gap-2.5 ${stats.balanceMes >= 0 ? 'bg-emerald-50' : 'bg-rose-50'}`}>
+                            {stats.balanceMes >= 0
+                                ? <ArrowUpRight size={15} className="text-emerald-500 flex-shrink-0" />
+                                : <ArrowDownRight size={15} className="text-rose-500 flex-shrink-0" />}
+                            <div className="min-w-0">
+                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Balance neto</p>
+                                <p className={`text-sm sm:text-base font-black tabular-nums truncate ${stats.balanceMes >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    ${stats.balanceMes.toLocaleString('es-CO')}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
                     {/* Salud de cartera */}
-                    <div className="bg-white border border-slate-100 rounded-lg p-4 sm:p-6 shadow-sm flex flex-col gap-4 min-w-0">
+                    <div className="@container bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col gap-4 min-w-0">
                         <h3 className="text-slate-800 font-bold text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-2">
-                            <ShieldCheck size={13} className="text-slate-400" /> Salud de Cartera
+                            <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
+                                <RefreshCcw size={12} style={{ color: acento }} />
+                            </span>
+                            Salud de Cartera
                         </h3>
-                        <div className="flex-1 flex flex-col justify-center gap-2">
-                            <div className="flex items-baseline gap-1.5">
-                                <span className="text-2xl sm:text-3xl font-black tabular-nums" style={{ color: acento }}>{pctAlDia}%</span>
-                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide">de unidades al día</span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-rose-100 overflow-hidden">
-                                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pctAlDia}%`, backgroundColor: acento }} />
+
+                        <div className="flex flex-col items-center py-1">
+                            <div className="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0">
+                                <div
+                                    className="absolute inset-0 rounded-full transition-all duration-700"
+                                    style={{ background: `conic-gradient(${acento} ${pctAlDia * 3.6}deg, #fde3e8 0deg)` }}
+                                />
+                                <div className="absolute inset-[6px] sm:inset-2 bg-white rounded-full flex flex-col items-center justify-center text-center px-2">
+                                    <span className="text-xl sm:text-2xl font-black tabular-nums leading-none" style={{ color: acento }}>
+                                        {pctAlDia}%
+                                    </span>
+                                    <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest mt-1 leading-tight">
+                                        de unidades al día
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                        <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-center">
-                            <div>
-                                <p className="text-sm font-black text-slate-800 tabular-nums">{alDia}</p>
-                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide">Al día</p>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                            <div className="bg-slate-50 p-2.5 rounded-xl min-w-0 text-center">
+                                <p className="text-sm sm:text-base font-black text-slate-900 tabular-nums">{alDia}</p>
+                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide mt-0.5">Al día</p>
                             </div>
-                            <div>
-                                <p className="text-sm font-black text-rose-600 tabular-nums">{stats.deudoresUnicos}</p>
-                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide">En mora</p>
+                            <div className="bg-rose-50 p-2.5 rounded-xl min-w-0 text-center">
+                                <p className="text-sm sm:text-base font-black text-rose-600 tabular-nums">{stats.deudoresUnicos}</p>
+                                <p className="text-[8px] font-black text-rose-400 uppercase tracking-wide mt-0.5">En mora</p>
                             </div>
                         </div>
                     </div>
@@ -337,7 +375,7 @@ export default function Resumen({ adminName, goToDeudores }: ResumenProps) {
             </div>
 
             {/* Ranking Deudores */}
-            <div className="bg-white border border-slate-100 rounded-lg p-4 sm:p-6 shadow-sm min-w-0">
+            <div className="bg-white border border-slate-100 rounded-2xl p-4 sm:p-6 shadow-sm min-w-0">
                 <div className="flex items-center justify-between mb-4 sm:mb-5">
                     <h3 className="text-slate-800 font-bold text-[10px] sm:text-xs uppercase tracking-widest flex items-center gap-2">
                         <div className="w-1.5 h-5 bg-rose-600 rounded-full flex-shrink-0"></div>
