@@ -557,58 +557,58 @@ export default function Deudores({ role }: { role?: string }) {
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => setResidenteDetalle(res)}
-                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
+                      className="flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <FileText size={14} className="shrink-0" />
-                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
-                          Estado de Cuenta
+                      <span className="flex flex-col items-start gap-2.5 min-w-0">
+                        <FileText size={19} className="shrink-0" strokeWidth={2} />
+                        <span className="text-[11.5px] sm:text-xs font-bold uppercase leading-[1.25] text-left">
+                          Estado de<br />Cuenta
                         </span>
                       </span>
-                      <ChevronRight size={14} className="shrink-0 opacity-60" />
+                      <ChevronRight size={17} className="shrink-0 opacity-70 self-center" />
                     </button>
 
                     <button
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
-                      className={`flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl transition-all active:scale-95 ${esMora
+                      className={`flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl transition-all active:scale-95 ${esMora
                         ? "bg-[#0f1420] text-white shadow-sm hover:bg-[var(--accent)]"
                         : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <DollarSign size={14} className="shrink-0" />
-                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
-                          Cuenta de Cobro
+                      <span className="flex flex-col items-start gap-2.5 min-w-0">
+                        <DollarSign size={19} className="shrink-0" strokeWidth={2} />
+                        <span className="text-[11.5px] sm:text-xs font-bold uppercase leading-[1.25] text-left">
+                          Cuenta de<br />Cobro
                         </span>
                       </span>
-                      <ChevronRight size={14} className="shrink-0 opacity-60" />
+                      <ChevronRight size={17} className="shrink-0 opacity-70 self-center" />
                     </button>
 
                     <button
                       onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }}
-                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
+                      className="flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Receipt size={14} className="shrink-0" />
-                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
-                          Historial Recibos
+                      <span className="flex flex-col items-start gap-2.5 min-w-0">
+                        <Receipt size={19} className="shrink-0" strokeWidth={2} />
+                        <span className="text-[11.5px] sm:text-xs font-bold uppercase leading-[1.25] text-left">
+                          Historial<br />Recibos
                         </span>
                       </span>
-                      <ChevronRight size={14} className="shrink-0 opacity-60" />
+                      <ChevronRight size={17} className="shrink-0 opacity-70 self-center" />
                     </button>
 
                     <button
                       onClick={() => setHistorialResidente(res)}
-                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
+                      className="flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <History size={14} className="shrink-0" />
-                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
-                          Historial de Pagos
+                      <span className="flex flex-col items-start gap-2.5 min-w-0">
+                        <History size={19} className="shrink-0" strokeWidth={2} />
+                        <span className="text-[11.5px] sm:text-xs font-bold uppercase leading-[1.25] text-left">
+                          Historial de<br />Pagos
                         </span>
                       </span>
-                      <ChevronRight size={14} className="shrink-0 opacity-60" />
+                      <ChevronRight size={17} className="shrink-0 opacity-70 self-center" />
                     </button>
                   </div>
                 </div>
