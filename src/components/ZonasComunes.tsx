@@ -8,7 +8,7 @@ import {
   X, Loader2, Sun, Moon, Flame, Search,
   Trash2, DollarSign, BarChart3, Building2, UserRound,
   CheckCircle2, SlidersHorizontal, MapPin, ChevronDown,
-  FileText, AlertCircle, CalendarClock
+  FileText, AlertCircle, CalendarClock, Home, Clock
 } from "lucide-react";
 import {
   format, addMonths, subMonths, startOfMonth, endOfMonth,
@@ -25,6 +25,21 @@ function soloDigitos(s: string) {
 
 function capitalizar(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Caja de campo del formulario "Agendar Reserva": ícono + etiqueta arriba, control abajo.
+function CampoBox({
+  icon: Icon, label, children, className = "",
+}: { icon: any; label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-sm ${className}`}>
+      <div className="flex items-center gap-1.5 mb-2 sm:mb-2.5">
+        <Icon size={12.5} className="text-slate-400 shrink-0" />
+        <span className="text-[9px] sm:text-[9.5px] font-black text-slate-500 uppercase tracking-widest truncate">{label}</span>
+      </div>
+      {children}
+    </div>
+  );
 }
 
 export default function ZonasComunes() {
@@ -233,35 +248,45 @@ export default function ZonasComunes() {
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── FORMULARIO DE AGENDAMIENTO ── */}
-      <section className="bg-[#111114] rounded-lg border border-slate-200 overflow-hidden">
+      <section className="bg-[#111114] rounded-2xl border border-slate-200 overflow-hidden">
 
-        {/* Header */}
-        <div className="flex items-center gap-3 px-4 sm:px-6 pt-5 sm:pt-6 pb-4">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
-            <CalendarDays size={17} style={{ color: acento }} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Agendar Reserva</h2>
-            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Salón comunal y zona BBQ de la propiedad horizontal</p>
+        {/* Header con blobs decorativos */}
+        <div className="relative overflow-hidden px-4 sm:px-7 pt-6 sm:pt-7 pb-5 sm:pb-6">
+          <div className="absolute top-0 right-0 w-56 h-56 rounded-full pointer-events-none -translate-y-1/3 translate-x-1/4"
+            style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+          <div className="absolute top-0 right-0 w-32 h-32 rounded-full pointer-events-none -translate-y-1/4 translate-x-1/3"
+            style={{ background: hexToRgba(acento, 0.5) }} />
+
+          <div className="relative flex items-center gap-3 sm:gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: acento }}>
+              <CalendarDays size={22} className="text-[#111114]" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <span className="w-4 sm:w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                <h2 className="text-white font-black text-xl sm:text-2xl tracking-tight uppercase leading-none truncate">
+                  Agendar <span style={{ color: acento }}>Reserva</span>
+                </h2>
+              </div>
+              <p className="text-slate-400 text-[10.5px] sm:text-[12px] font-semibold mt-2 ml-[22px] sm:ml-[26px] truncate">Salón comunal y zona BBQ de la propiedad horizontal</p>
+            </div>
           </div>
         </div>
 
-        <div className="px-4 sm:px-6 pb-5 sm:pb-6 pt-5 space-y-4 bg-white">
-          {/* Selector Residente / Externo */}
-          <div className="flex items-center gap-2">
-            <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-200 w-full sm:w-auto">
-              <button type="button" onClick={() => { setModoReserva("residente"); setExternoNombre(""); setExternoDetalle(""); }}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all"
-                style={modoReserva === "residente" ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
-                <Building2 size={13} /> Residente
-              </button>
-              <button type="button" onClick={() => { setModoReserva("externo"); setResSeleccionado(null); setSearchRes(""); }}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all"
-                style={modoReserva === "externo" ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
-                <UserRound size={13} /> Persona externa
-              </button>
-            </div>
+        <div className="px-4 sm:px-6 pb-5 sm:pb-6 pt-5 sm:pt-6 space-y-4 bg-slate-50/70">
+          {/* Selector Residente / Externo — tarjetas independientes */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={() => { setModoReserva("residente"); setExternoNombre(""); setExternoDetalle(""); }}
+              className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border font-black text-[11px] sm:text-xs uppercase tracking-wide transition-all shadow-sm active:scale-95"
+              style={modoReserva === "residente" ? { backgroundColor: hexToRgba(acento, 0.16), borderColor: hexToRgba(acento, 0.4), color: acento } : { backgroundColor: '#fff', borderColor: '#e2e8f0', color: '#94a3b8' }}>
+              <Home size={14} /> Residente
+            </button>
+            <button type="button" onClick={() => { setModoReserva("externo"); setResSeleccionado(null); setSearchRes(""); }}
+              className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border font-black text-[11px] sm:text-xs uppercase tracking-wide transition-all shadow-sm active:scale-95"
+              style={modoReserva === "externo" ? { backgroundColor: hexToRgba(acento, 0.16), borderColor: hexToRgba(acento, 0.4), color: acento } : { backgroundColor: '#fff', borderColor: '#e2e8f0', color: '#94a3b8' }}>
+              <UserRound size={14} /> Persona externa
+            </button>
             {modoReserva === "externo" && (
               <span className="hidden sm:inline text-[11px] font-semibold text-slate-400">
                 Para invitados, contratistas o eventos de terceros
@@ -269,26 +294,25 @@ export default function ZonasComunes() {
             )}
           </div>
 
-          <form onSubmit={manejarReserva} className="space-y-4">
-            <div className="flex flex-col xl:flex-row items-start xl:items-end gap-4">
+          <form onSubmit={manejarReserva} className="space-y-3">
+            <div className="flex flex-col xl:flex-row items-stretch gap-3">
 
               {modoReserva === "residente" ? (
-                <div className="flex-1 w-full relative">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Responsable de Unidad</label>
+                <CampoBox icon={UserRound} label="Responsable de Unidad" className="flex-1 w-full relative">
                   <div className="relative">
-                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       placeholder="Buscar por nombre, T5-101 o 5101..."
-                      className="w-full h-[46px] bg-white border border-slate-200 shadow-sm pl-10 pr-4 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                      className="w-full h-[40px] bg-slate-50 border border-slate-100 pl-9 pr-4 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
                       style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                       value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
                       onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
                     />
-                    {resSeleccionado && <button type="button" onClick={() => { setResSeleccionado(null); setSearchRes(""); }} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X size={16} /></button>}
+                    {resSeleccionado && <button type="button" onClick={() => { setResSeleccionado(null); setSearchRes(""); }} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500"><X size={15} /></button>}
                   </div>
 
                   {sugerencias.length > 0 && (
-                    <div className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-xl z-[150] overflow-hidden">
+                    <div className="absolute top-[102%] left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-xl z-[150] overflow-hidden">
                       {sugerencias.map(r => (
                         <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }} className="w-full p-3.5 text-left hover:bg-slate-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-0 font-bold text-xs">
                           <span className="uppercase truncate text-slate-800">{r.nombre}</span>
@@ -298,116 +322,106 @@ export default function ZonasComunes() {
                     </div>
                   )}
                   {searchRes.trim().length >= 2 && sugerencias.length === 0 && !resSeleccionado && (
-                    <div className="absolute top-[105%] left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-xl z-[150] p-3 flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+                    <div className="absolute top-[102%] left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-xl z-[150] p-3 flex items-center gap-2 text-[11px] font-semibold text-slate-400">
                       <AlertCircle size={13} /> Sin coincidencias para "{searchRes.trim()}"
                     </div>
                   )}
-                </div>
+                </CampoBox>
               ) : (
                 <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Nombre completo</label>
+                  <CampoBox icon={UserRound} label="Nombre completo">
                     <input
                       placeholder="Nombre del visitante o contratista"
-                      className="w-full h-[46px] bg-white border border-slate-200 shadow-sm px-4 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                      className="w-full h-[40px] bg-slate-50 border border-slate-100 px-3.5 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
                       style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                       value={externoNombre}
                       onChange={(e) => setExternoNombre(e.target.value)}
                     />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Referencia (opcional)</label>
+                  </CampoBox>
+                  <CampoBox icon={FileText} label="Referencia (opcional)">
                     <input
                       placeholder="Ej: Evento familiar, teléfono..."
-                      className="w-full h-[46px] bg-white border border-slate-200 shadow-sm px-4 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                      className="w-full h-[40px] bg-slate-50 border border-slate-100 px-3.5 rounded-lg outline-none font-bold text-slate-800 text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all"
                       style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                       value={externoDetalle}
                       onChange={(e) => setExternoDetalle(e.target.value)}
                     />
-                  </div>
+                  </CampoBox>
                 </div>
               )}
 
-              <div className="w-full xl:w-48">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Zona</label>
-                <div className="flex h-[46px] bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
+              <CampoBox icon={MapPin} label="Zona" className="w-full xl:w-40">
+                <div className="flex h-[40px] bg-slate-50 p-1 rounded-lg border border-slate-100">
                   {['Salón Comunal', 'BBQ'].map(z => (
-                    <button key={z} type="button" onClick={() => setZona(z)} className="flex-1 h-full rounded-lg text-[9px] font-black transition-all uppercase"
-                      style={zona === z ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                    <button key={z} type="button" onClick={() => setZona(z)} className="flex-1 h-full rounded-lg text-[10px] font-black transition-all uppercase"
+                      style={zona === z ? { backgroundColor: hexToRgba(acento, 0.14), color: acento, border: `1px solid ${hexToRgba(acento, 0.35)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
                       {z === 'Salón Comunal' ? 'SALÓN' : 'BBQ'}
                     </button>
                   ))}
                 </div>
-              </div>
+              </CampoBox>
 
               {zona === "Salón Comunal" && (
-                <div className="w-full xl:w-32">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Horario</label>
-                  <div className="flex h-[46px] bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
+                <CampoBox icon={Clock} label="Horario" className="w-full xl:w-32">
+                  <div className="flex h-[40px] bg-slate-50 p-1 rounded-lg border border-slate-100">
                     {['Día', 'Noche'].map(j => (
-                      <button key={j} type="button" onClick={() => setJornada(j)} className="flex-1 h-full rounded-lg text-[9px] font-black transition-all uppercase"
-                        style={jornada === j ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, border: `1px solid ${hexToRgba(acento, 0.3)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
+                      <button key={j} type="button" onClick={() => setJornada(j)} className="flex-1 h-full rounded-lg text-[10px] font-black transition-all uppercase"
+                        style={jornada === j ? { backgroundColor: hexToRgba(acento, 0.14), color: acento, border: `1px solid ${hexToRgba(acento, 0.35)}` } : { color: '#94a3b8', border: '1px solid transparent' }}>
                         {j}
                       </button>
                     ))}
                   </div>
-                </div>
+                </CampoBox>
               )}
 
-              <div className="w-full xl:w-44">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 block">Fecha Reserva</label>
-                <input type="date" className="w-full h-[46px] bg-white border border-slate-200 shadow-sm px-3 rounded-lg font-bold text-slate-800 text-sm outline-none focus:border-[var(--accent)] focus:ring-2 transition-all" style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-              </div>
+              <CampoBox icon={CalendarDays} label="Fecha Reserva" className="w-full xl:w-44">
+                <input type="date" className="w-full h-[40px] bg-slate-50 border border-slate-100 px-3 rounded-lg font-bold text-slate-800 text-sm outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all" style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+              </CampoBox>
 
-              <div className="w-full xl:w-36 relative">
-                <label className="text-[10px] font-black uppercase tracking-widest ml-1 mb-1.5 block" style={{ color: acento }}>Costo de Uso</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold" style={{ color: acento }}>$</span>
-                  <input type="number" placeholder="0" className="w-full h-[46px] pl-7 pr-3 rounded-lg font-black outline-none shadow-sm" style={{ backgroundColor: hexToRgba(acento, 0.08), border: `1px solid ${hexToRgba(acento, 0.3)}`, color: acento }} value={costo} onChange={(e) => setCosto(e.target.value)} />
+              <CampoBox icon={DollarSign} label="Costo de Uso" className="w-full xl:flex-1 xl:min-w-[240px]">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-sm" style={{ color: acento }}>$</span>
+                    <input type="number" placeholder="0" className="w-full h-[40px] pl-6 pr-3 rounded-lg font-black text-sm outline-none" style={{ backgroundColor: hexToRgba(acento, 0.1), border: `1px solid ${hexToRgba(acento, 0.3)}`, color: acento }} value={costo} onChange={(e) => setCosto(e.target.value)} />
+                  </div>
+                  <button type="submit" disabled={guardando} className="h-[40px] px-4 sm:px-5 text-white rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 flex items-center justify-center gap-1.5 transition-all hover:opacity-90 shrink-0"
+                    style={{ backgroundColor: acento }}>
+                    {guardando ? <Loader2 className="animate-spin" size={14} /> : <><CalendarDays size={13} /> Agendar</>}
+                  </button>
                 </div>
-              </div>
-
-              <button type="submit" disabled={guardando} className="w-full xl:w-auto h-[46px] px-8 text-white rounded-lg font-black text-[10px] tracking-widest uppercase active:scale-95 shadow-sm flex items-center justify-center gap-2 transition-all hover:opacity-90"
-                style={{ backgroundColor: acento }}>
-                {guardando ? <Loader2 className="animate-spin" size={14} /> : "AGENDAR"}
-              </button>
+              </CampoBox>
             </div>
 
             {/* Nota opcional + resumen / disponibilidad en vivo */}
             <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 flex items-center gap-1.5">
-                  <FileText size={11} /> Notas u observaciones (opcional)
-                </label>
-                <input
+              <CampoBox icon={FileText} label="Notas u observaciones (opcional)" className="flex-1">
+                <textarea
                   placeholder="Ej: Requiere sonido, sillas adicionales..."
-                  className="w-full h-[46px] bg-white border border-slate-200 shadow-sm px-3.5 rounded-lg outline-none font-semibold text-slate-800 text-[12.5px] placeholder:text-slate-400 focus:border-[var(--accent)] focus:ring-2 transition-all"
+                  rows={2}
+                  className="w-full bg-slate-50 border border-slate-100 px-3.5 py-2.5 rounded-lg outline-none font-semibold text-slate-800 text-[12.5px] placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-2 transition-all resize-none"
                   style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                   value={notas}
                   onChange={(e) => setNotas(e.target.value)}
                 />
-              </div>
+              </CampoBox>
 
-              <div className="sm:w-72 shrink-0">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 mb-1.5 flex items-center gap-1.5">
-                  <CalendarClock size={11} /> Disponibilidad
-                </label>
+              <CampoBox icon={CalendarClock} label="Disponibilidad" className="sm:w-72 shrink-0">
                 {!fecha ? (
-                  <div className="h-[46px] rounded-lg border border-dashed border-slate-200 bg-white shadow-sm flex items-center justify-center text-[11px] font-semibold text-slate-400">
-                    Selecciona una fecha
+                  <div className="h-[40px] rounded-lg border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                    <CalendarDays size={13} className="shrink-0" /> Selecciona una fecha
                   </div>
                 ) : conflictoFormulario ? (
-                  <div className="h-[46px] rounded-lg border shadow-sm flex items-center gap-2 px-3 bg-rose-50 border-rose-200 text-rose-600">
+                  <div className="h-[40px] rounded-lg border flex items-center gap-2 px-3 bg-rose-50 border-rose-200 text-rose-600">
                     <AlertCircle size={14} className="shrink-0" />
                     <span className="text-[11px] font-black uppercase tracking-wide truncate">Ocupado · {conflictoFormulario.residente_nombre}</span>
                   </div>
                 ) : (
-                  <div className="h-[46px] rounded-lg border shadow-sm flex items-center gap-2 px-3" style={{ backgroundColor: hexToRgba(acento, 0.08), borderColor: hexToRgba(acento, 0.25), color: acento }}>
+                  <div className="h-[40px] rounded-lg border flex items-center gap-2 px-3" style={{ backgroundColor: hexToRgba(acento, 0.08), borderColor: hexToRgba(acento, 0.25), color: acento }}>
                     <CheckCircle2 size={14} className="shrink-0" />
                     <span className="text-[11px] font-black uppercase tracking-wide">Espacio disponible</span>
                   </div>
                 )}
-              </div>
+              </CampoBox>
             </div>
           </form>
         </div>
