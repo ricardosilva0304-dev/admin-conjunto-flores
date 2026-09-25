@@ -270,12 +270,12 @@ export default function Documentos({ role }: { role?: string }) {
         <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-10" style={{ ["--accent" as any]: acento }}>
 
             {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
-            <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
+            <section className="relative bg-[#111114] rounded-2xl overflow-hidden">
                 <div className="p-4 xs:p-5 sm:p-6">
                     <div className="flex items-center gap-3 min-w-0 mb-5 sm:mb-6">
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
-                            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
-                            <FileText size={17} style={{ color: acento }} />
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: acento }}>
+                            <FileText size={22} className="text-[#111114]" />
                         </div>
                         <div className="min-w-0">
                             <h1 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Documentos oficiales</h1>
@@ -284,15 +284,15 @@ export default function Documentos({ role }: { role?: string }) {
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Total</p>
                             <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalDocs}</p>
                         </div>
-                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Multas</p>
                             <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
                         </div>
-                        <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
                             <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Paz y Salvo</p>
                             <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalPaz}</p>
                         </div>

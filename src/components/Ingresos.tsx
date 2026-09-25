@@ -838,20 +838,20 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="bg-[#111114] rounded-lg border border-slate-800 shadow-sm">
+      <section className="relative bg-[#111114] rounded-2xl overflow-hidden">
         <div className="p-4 xs:p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-5 sm:mb-6">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
-                <Banknote size={17} style={{ color: acento }} />
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+                style={{ backgroundColor: acento }}>
+                <Banknote size={22} className="text-[#111114]" />
               </div>
               <div className="min-w-0">
                 <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Recaudo</h2>
                 <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Ingresos y cartera de la propiedad horizontal</p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 border px-3 py-1.5 rounded-lg flex-shrink-0"
+            <div className="flex items-center gap-1.5 border px-3 py-1.5 rounded-xl flex-shrink-0"
               style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25) }}>
               <span className="relative flex h-1.5 w-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: acento }} />
@@ -862,7 +862,7 @@ export default function Ingresos({ role }: { role?: string }) {
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <TrendingUp size={11} className="flex-shrink-0" style={{ color: acento }} />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recaudado hoy</p>
@@ -872,7 +872,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <Receipt size={11} className="text-sky-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recibos hoy</p>
@@ -882,7 +882,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <AlertCircle size={11} className="text-amber-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Cartera pendiente</p>
@@ -892,7 +892,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-lg p-3.5 sm:p-4 min-w-0">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
               <div className="flex items-center gap-1.5 mb-2">
                 <Hash size={11} className="text-slate-400 flex-shrink-0" />
                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último recibo</p>

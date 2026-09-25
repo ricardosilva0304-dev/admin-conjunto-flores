@@ -335,19 +335,19 @@ function GestionPines() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black text-slate-900 tabular-nums truncate">{residentes.length}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <Users size={9} className="hidden sm:block" /> Unidades
           </p>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black tabular-nums truncate" style={{ color: config.colorAcento }}>{totalActivos}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <ShieldCheck size={9} className="hidden sm:block" /> Con acceso
           </p>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-3 sm:p-4 text-center min-w-0">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 text-center min-w-0">
           <p className="text-xl sm:text-2xl font-black text-slate-300 tabular-nums truncate">{totalSinAcceso}</p>
           <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center justify-center gap-1">
             <ShieldOff size={9} className="hidden sm:block" /> Sin PIN
@@ -957,23 +957,23 @@ export default function AdminPortal() {
     <div className="max-w-5xl mx-auto space-y-5 pb-8">
 
       {/* ── CABECERA ── */}
-      <div className="bg-[#111114] rounded-lg px-4 sm:px-6 py-5 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0">
-          <KeyRound size={18} style={{ color: acento }} />
+      <div className="relative bg-[#111114] rounded-2xl overflow-hidden px-4 sm:px-6 py-5 flex items-center gap-3">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: acento }}>
+          <KeyRound size={22} className="text-[#111114]" />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-white font-black text-sm sm:text-base tracking-tight leading-none truncate">Portal de Residentes</h2>
-          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Administración del portal público</p>
+          <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Portal de Residentes</h2>
+          <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Administración del portal público</p>
         </div>
         <a href="/portal" target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[10px] sm:text-xs font-black uppercase tracking-wide flex-shrink-0 transition-all active:scale-95">
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[10px] sm:text-xs font-black uppercase tracking-wide flex-shrink-0 transition-all active:scale-95">
           <ExternalLink size={12} />
           <span className="hidden xs:inline">Ver portal</span>
         </a>
       </div>
 
       {/* ── NAVEGACIÓN — control segmentado, un solo indicador ── */}
-      <div className="flex bg-slate-100 p-1 sm:p-1.5 rounded-lg gap-1">
+      <div className="flex bg-slate-100 p-1 sm:p-1.5 rounded-xl gap-1">
         {TABS.map(t => {
           const activo = tab === t.id;
           return (
