@@ -9,7 +9,8 @@ import {
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight, ChevronDown,
   BadgeCheck, AlertTriangle, History, Receipt,
-  UserPlus, Edit, Trash2, Phone, AtSign, SlidersHorizontal, ArrowUpDown, Car
+  UserPlus, Edit, Trash2, Phone, AtSign, ArrowUpDown, Car,
+  Home, Clock, Layers, ShieldCheck, Building2
 } from "lucide-react";
 
 import EstadoCuenta from "./EstadoCuenta";
@@ -213,48 +214,59 @@ export default function Deudores({ role }: { role?: string }) {
   return (
     <div className="max-w-6xl mx-auto space-y-4 pb-20 px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
-      {/* ── KPI CARDS ───────────────────────────────────────────────── */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        {/* Cartera */}
-        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Cartera en Calle</p>
-            <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
-              ${totalCartera.toLocaleString("es-CO")}
-            </h3>
+      {/* ── HEADER + KPI ────────────────────────────────────────────── */}
+      <div className="relative bg-[#111114] rounded-2xl overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4 px-4 sm:px-6 py-4 sm:py-5">
+          {/* Título */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+              <Building2 size={24} className="text-[#111114]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-white font-black text-base sm:text-lg uppercase tracking-tight leading-none whitespace-nowrap">
+                Cartera en <span style={{ color: acento }}>Calle</span>
+              </h2>
+              <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5 whitespace-nowrap">Resumen de la cartera y estado de unidades</p>
+            </div>
           </div>
-          <Wallet className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
-        </div>
-        {/* Saldos a favor */}
-        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none mb-1 truncate">Saldos a Favor</p>
-            <h3 className="text-sm sm:text-2xl font-black tabular-nums leading-tight truncate" style={{ color: acento }}>
-              ${totalAnticipos.toLocaleString("es-CO")}
-            </h3>
+
+          {/* Métricas */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 flex-1 lg:pl-5 lg:ml-1 lg:border-l lg:border-white/10 min-w-0">
+            <div className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-0">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Wallet size={12} className="shrink-0" style={{ color: acento }} />
+                <span className="text-[7px] sm:text-[8.5px] font-black text-slate-400 uppercase tracking-widest truncate">Cartera en Calle</span>
+              </div>
+              <p className="text-sm sm:text-xl font-black tabular-nums truncate" style={{ color: acento }}>${totalCartera.toLocaleString("es-CO")}</p>
+            </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-0">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Layers size={12} className="shrink-0" style={{ color: acento }} />
+                <span className="text-[7px] sm:text-[8.5px] font-black text-slate-400 uppercase tracking-widest truncate">Saldos a Favor</span>
+              </div>
+              <p className="text-sm sm:text-xl font-black tabular-nums truncate text-white">${totalAnticipos.toLocaleString("es-CO")}</p>
+            </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-0">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Home size={12} className="shrink-0" style={{ color: acento }} />
+                <span className="text-[7px] sm:text-[8.5px] font-black text-slate-400 uppercase tracking-widest truncate">Unidades Morosas</span>
+              </div>
+              <p className="text-sm sm:text-xl font-black tabular-nums truncate" style={{ color: acento }}>
+                {ctMorosos}<span className="text-[10px] sm:text-xs text-slate-400 font-bold"> / {residentes.length}</span>
+              </p>
+            </div>
           </div>
-          <CheckCircle2 className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
-        </div>
-        {/* Morosos */}
-        <div className="bg-[#111114] p-3 sm:p-5 rounded-lg shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
-          <div className="min-w-0">
-            <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1 truncate">Unidades Morosas</p>
-            <h3 className="text-sm sm:text-2xl font-black leading-tight truncate" style={{ color: acento }}>
-              {ctMorosos}
-              <span className="text-xs sm:text-sm text-slate-400 font-bold"> / {residentes.length}</span>
-            </h3>
-          </div>
-          <LayoutGrid className="hidden sm:block opacity-15 flex-shrink-0" size={30} />
         </div>
       </div>
 
       {/* ── FILTROS ─────────────────────────────────────────────────── */}
-      <div className="bg-white p-3.5 sm:p-5 rounded-lg border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
 
         {/* Encabezado */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-black text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
-            <SlidersHorizontal size={12} style={{ color: acento }} /> Filtros
+          <span className="text-[13px] font-black text-slate-800 uppercase tracking-widest flex items-center gap-2">
+            <span className="w-4 h-[3px] rounded-full" style={{ backgroundColor: acento }} />
+            Filtros
           </span>
           {hayFiltrosActivos && (
             <button
@@ -274,7 +286,7 @@ export default function Deudores({ role }: { role?: string }) {
             <input
               placeholder="Nombre, unidad (5-101) o N° de recibo…"
               value={busqueda}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-lg text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] transition-all"
+              className="w-full pl-10 pr-4 py-2.5 sm:py-3 font-semibold text-slate-800 outline-none bg-slate-50 border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] transition-all"
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
@@ -282,7 +294,7 @@ export default function Deudores({ role }: { role?: string }) {
             <div className="flex gap-2">
               <button
                 onClick={abrirNuevoResidente}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg font-black uppercase tracking-wide transition-all shadow-sm active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl font-black uppercase tracking-wide transition-all shadow-sm active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px]"
               >
                 <UserPlus size={13} />
                 <span className="hidden sm:inline">Nuevo Residente</span>
@@ -290,7 +302,7 @@ export default function Deudores({ role }: { role?: string }) {
               </button>
               <button
                 onClick={() => setShowManualModal(true)}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-lg font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-white rounded-xl font-black uppercase tracking-wide transition-all shadow-md active:scale-95 px-3 py-2.5 text-[9px] sm:px-5 sm:text-[10px] hover:opacity-90"
                 style={{ backgroundColor: acento }}
               >
                 <Plus size={13} />
@@ -301,24 +313,25 @@ export default function Deudores({ role }: { role?: string }) {
           )}
         </div>
 
-        {/* Estado — chips de acceso rápido */}
+        {/* Estado — barra continua de acceso rápido */}
         <div>
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Estado</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 bg-slate-50 rounded-lg p-1.5 sm:p-1 border border-slate-200">
+          <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
             {[
-              { key: "TODOS", label: "Todos" },
-              { key: "MORA", label: "En mora" },
-              { key: "FAVOR", label: "Saldo a favor" },
-              { key: "ALDIA", label: "Paz y salvo" },
-            ].map(({ key, label }) => {
+              { key: "TODOS", label: "Todos", Icon: LayoutGrid },
+              { key: "MORA", label: "En mora", Icon: Clock },
+              { key: "FAVOR", label: "Saldo a favor", Icon: Layers },
+              { key: "ALDIA", label: "Paz y salvo", Icon: ShieldCheck },
+            ].map(({ key, label, Icon }) => {
               const activo = filtroEstado === key;
               return (
                 <button
                   key={key}
                   onClick={() => setFiltroEstado(key)}
-                  className="py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-[10px] font-black tracking-wide transition-all leading-tight"
-                  style={activo ? { backgroundColor: acento, color: "#fff" } : { color: "#64748b" }}
+                  className="flex-1 flex items-center justify-center sm:justify-start gap-2 px-4 py-3 text-[11px] sm:text-[12px] font-black tracking-wide transition-all"
+                  style={activo ? { backgroundColor: hexToRgba(acento, 0.16), color: acento } : { color: "#475569" }}
                 >
+                  <Icon size={15} style={activo ? { color: acento } : { color: "#94a3b8" }} />
                   {label}
                 </button>
               );
@@ -333,10 +346,11 @@ export default function Deudores({ role }: { role?: string }) {
 
             {/* Torre */}
             <div className="relative">
+              <Building2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
               <select
                 value={filtroTorre}
                 onChange={(e) => setFiltroTorre(e.target.value)}
-                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-8 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
               >
                 <option value="TODAS">Todas las torres</option>
                 <option value="Torre 5">Torre 5</option>
@@ -350,45 +364,45 @@ export default function Deudores({ role }: { role?: string }) {
 
             {/* Ordenar por */}
             <div className="relative">
+              <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
               <select
                 value={ordenarPor}
                 onChange={(e) => setOrdenarPor(e.target.value)}
-                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
               >
                 <option value="torre">Torre / Apto</option>
                 <option value="nombre">Nombre A-Z</option>
                 <option value="monto_desc">Mayor deuda</option>
                 <option value="monto_asc">Menor deuda</option>
               </select>
-              <ArrowUpDown className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
             </div>
 
             {/* Vehículos */}
             <div className="relative">
+              <Car className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
               <select
                 value={filtroVehiculo}
                 onChange={(e) => setFiltroVehiculo(e.target.value)}
-                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
+                className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-7 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all cursor-pointer truncate"
               >
                 <option value="TODOS">Con o sin vehículo</option>
                 <option value="CON">Con vehículo</option>
                 <option value="SIN">Sin vehículo</option>
               </select>
-              <Car className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={12} />
               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
             </div>
 
             {/* Saldo mínimo */}
             <div className="relative">
-              <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+              <DollarSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
               <input
                 type="number"
                 inputMode="numeric"
                 placeholder="Saldo mínimo"
                 value={montoMinimo}
                 onChange={(e) => setMontoMinimo(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-3 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all placeholder:text-slate-400 placeholder:font-normal"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all placeholder:text-slate-400 placeholder:font-normal"
               />
             </div>
           </div>
