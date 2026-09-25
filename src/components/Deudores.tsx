@@ -8,7 +8,7 @@ import {
   Search, Loader2, X, CheckCircle2,
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight, ChevronDown,
-  TrendingDown, BadgeCheck, AlertTriangle, History, Receipt,
+  BadgeCheck, AlertTriangle, History, Receipt,
   UserPlus, Edit, Trash2, Phone, AtSign, SlidersHorizontal, ArrowUpDown, Car
 } from "lucide-react";
 
@@ -419,41 +419,41 @@ export default function Deudores({ role }: { role?: string }) {
             return (
               <div
                 key={res.id}
-                className={`bg-white rounded-lg border overflow-hidden transition-all duration-200 hover:shadow-lg group ${esMora ? "border-slate-200 hover:border-slate-300" : "border-slate-100 hover:border-slate-200"
-                  }`}
-                style={esFavor ? { ["--hover-border" as any]: hexToRgba(acento, 0.4) } : undefined}
-                onMouseEnter={esFavor ? (e => (e.currentTarget.style.borderColor = hexToRgba(acento, 0.4))) : undefined}
-                onMouseLeave={esFavor ? (e => (e.currentTarget.style.borderColor = '')) : undefined}
+                className="relative bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300"
               >
+                {/* Esquina decorativa de acento */}
+                <div
+                  className="absolute -top-px -right-px w-14 h-14 sm:w-16 sm:h-16 rounded-bl-[26px] sm:rounded-bl-[30px] pointer-events-none"
+                  style={{ backgroundColor: hexToRgba(acento, esAlDia ? 0.18 : esMora ? 0.9 : 0.4) }}
+                />
+
                 {/* Franja superior — unidad + estado + acciones de residente */}
-                <div className="px-5 pt-5 pb-0 flex items-center justify-between gap-2">
+                <div className="relative px-5 pt-5 pb-0 flex items-start justify-between gap-2">
                   <div className="flex items-center flex-wrap gap-1.5 min-w-0">
                     {/* Badge unidad */}
-                    <span className={`shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] border whitespace-nowrap ${esMora ? "bg-[#111114] text-white border-[#111114]"
-                      : esFavor ? "bg-slate-50 text-slate-700 border-slate-200"
-                        : "bg-slate-50 text-slate-500 border-slate-200"
-                      }`}>
+                    <span className="shrink-0 px-3 py-1.5 rounded-xl font-black text-[11px] sm:text-xs bg-[#0f1420] text-white whitespace-nowrap">
                       {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
                     </span>
                     {/* Estado pill */}
                     <span
-                      className={`shrink-0 text-[8px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border whitespace-nowrap bg-white ${esMora ? "" : esFavor ? "" : "text-slate-400 border-slate-200"
-                        }`}
-                      style={esMora ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : esFavor ? { color: acento, borderColor: hexToRgba(acento, 0.35) } : undefined}
+                      className="shrink-0 flex items-center gap-1.5 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wide px-3 py-1.5 rounded-xl whitespace-nowrap"
+                      style={
+                        esAlDia
+                          ? { backgroundColor: "#f1f5f9", color: "#94a3b8" }
+                          : { backgroundColor: hexToRgba(acento, 0.12), color: acento }
+                      }
                     >
+                      {!esAlDia && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />}
                       {esMora ? "En mora" : esFavor ? "Saldo a favor" : "Paz y salvo"}
                     </span>
                   </div>
                   {/* Editar / Eliminar residente */}
                   {role !== "contador" && (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0 relative z-10">
                       <button
                         title="Editar residente"
                         onClick={() => abrirEditarResidente(res)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--accent)] transition-colors"
-                        style={{ backgroundColor: 'transparent' }}
-                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
-                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--accent)] hover:bg-slate-100 transition-colors"
                       >
                         <Edit size={14} />
                       </button>
@@ -469,78 +469,68 @@ export default function Deudores({ role }: { role?: string }) {
                 </div>
 
                 {/* Cuerpo principal — nombre grande + monto */}
-                <div className="px-5 pt-4 pb-5">
+                <div className="relative px-5 pt-4 pb-5">
                   {/* Nombre grande */}
-                  <h3 className={`font-black text-base sm:text-lg uppercase leading-snug tracking-tight mb-1.5 break-words ${esAlDia ? "text-slate-400" : "text-slate-900"
+                  <h3 className={`font-black text-lg sm:text-xl uppercase leading-snug tracking-tight mb-4 break-words ${esAlDia ? "text-slate-400" : "text-slate-900"
                     }`}>
                     {res.nombre}
                   </h3>
 
-                  {/* Monto sin signo negativo */}
-                  <div className="flex items-baseline gap-1.5 mb-4">
-                    {!esAlDia && (
-                      esMora
-                        ? <TrendingDown size={16} className="mb-0.5 flex-shrink-0" style={{ color: acento }} />
-                        : <CheckCircle2 size={16} className="mb-0.5 flex-shrink-0" style={{ color: acento }} />
-                    )}
-                    <span
-                      className={`font-black tabular-nums text-2xl leading-none ${esAlDia ? "text-slate-300" : ""}`}
-                      style={!esAlDia ? { color: acento } : undefined}
+                  {/* Monto destacado con ícono */}
+                  <div className="flex items-center gap-3 mb-4">
+                    <div
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: esAlDia ? "#f1f5f9" : hexToRgba(acento, 0.14) }}
                     >
-                      ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
-                    </span>
-                    {esMora && (
-                      <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: acento }}>deuda</span>
-                    )}
-                    {esFavor && (
-                      <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: acento }}>a favor</span>
-                    )}
-                    {esAlDia && (
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">paz y salvo</span>
-                    )}
+                      <Wallet size={20} style={{ color: esAlDia ? "#94a3b8" : acento }} />
+                    </div>
+                    <div className="min-w-0">
+                      <span
+                        className={`block font-black tabular-nums text-2xl sm:text-3xl leading-none ${esAlDia ? "text-slate-300" : ""}`}
+                        style={!esAlDia ? { color: acento } : undefined}
+                      >
+                        ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
+                      </span>
+                      <span className={`text-[9px] font-black uppercase tracking-widest ${esAlDia ? "text-slate-400" : "text-slate-500"}`}>
+                        {esMora ? "Deuda" : esFavor ? "A favor" : "Paz y salvo"}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Contacto — siempre visible */}
-                  {(res.celular || res.email) && (
-                    <div className="bg-slate-50 border border-slate-100 rounded-lg px-3.5 py-2.5 mb-3 min-w-0">
-                      <div className="flex flex-col gap-1 min-w-0">
-                        {res.celular && (
-                          <span className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600 truncate">
-                            <Phone size={11} className="text-slate-400 shrink-0" />
-                            <span className="truncate">{res.celular}</span>
-                          </span>
-                        )}
-                        {res.email && (
-                          <span className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 min-w-0">
-                            <AtSign size={11} className="text-slate-400 shrink-0" />
-                            <span className="truncate">{res.email}</span>
-                          </span>
-                        )}
+                  {(res.celular || res.email) ? (
+                    <div className="flex items-stretch divide-x divide-slate-200 bg-slate-50 border border-slate-100 rounded-xl mb-4 overflow-hidden">
+                      <div className="flex-1 flex items-center gap-1.5 px-3 py-2.5 min-w-0">
+                        <Phone size={12} className="text-slate-400 shrink-0" />
+                        <span className="text-[10.5px] font-bold text-slate-600 truncate">{res.celular || "—"}</span>
+                      </div>
+                      <div className="flex-1 flex items-center gap-1.5 px-3 py-2.5 min-w-0">
+                        <AtSign size={12} className="text-slate-400 shrink-0" />
+                        <span className="text-[10.5px] font-semibold text-slate-500 truncate">{res.email || "—"}</span>
                       </div>
                     </div>
-                  )}
-                  {!res.celular && !res.email && (
-                    <div className="bg-slate-50 border border-slate-100 rounded-lg px-3.5 py-2.5 mb-3">
+                  ) : (
+                    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-2.5 mb-4">
                       <span className="text-[10px] font-semibold text-slate-300 italic">Sin datos de contacto</span>
                     </div>
                   )}
 
                   {/* Vehículos — icono, tipo y cantidad grande, usa todo el ancho */}
                   {res.torre !== "Torre 1" && (
-                    <div className="grid grid-cols-3 divide-x divide-slate-100 bg-slate-50 border border-slate-100 rounded-lg mb-4 overflow-hidden">
+                    <div className="grid grid-cols-3 divide-x divide-slate-100 bg-slate-50 border border-slate-100 rounded-xl mb-4 overflow-hidden">
                       {[
-                        { Icon: CarIcon, count: res.carros || 0, label: "Carro", colorClass: "text-emerald-600" },
-                        { Icon: MotoIcon, count: res.motos || 0, label: "Moto", colorClass: "text-amber-600" },
-                        { Icon: BikeIcon, count: res.bicis || 0, label: "Bicicleta", colorClass: "text-blue-600" },
+                        { Icon: CarIcon, count: res.carros || 0, label: "Carro" },
+                        { Icon: MotoIcon, count: res.motos || 0, label: "Moto" },
+                        { Icon: BikeIcon, count: res.bicis || 0, label: "Bicicleta" },
                       ].map((v, i) => {
                         const activo = v.count > 0;
                         return (
                           <div key={i} className="flex flex-col items-center justify-center gap-1 py-3.5 px-1">
-                            <v.Icon size={18} className={activo ? v.colorClass : "text-slate-300"} />
+                            <v.Icon size={18} className={activo ? "text-slate-500" : "text-slate-300"} />
                             <span className={`text-[8.5px] font-black uppercase tracking-wide leading-none mt-0.5 ${activo ? "text-slate-500" : "text-slate-300"}`}>
                               {v.label}{v.count === 1 ? "" : "s"}
                             </span>
-                            <span className={`text-xl font-black tabular-nums leading-none mt-0.5 ${activo ? v.colorClass : "text-slate-300"}`}>
+                            <span className={`text-lg sm:text-xl font-black tabular-nums leading-none mt-0.5 ${activo ? "text-slate-700" : "text-slate-300"}`}>
                               {v.count}
                             </span>
                           </div>
@@ -549,51 +539,62 @@ export default function Deudores({ role }: { role?: string }) {
                     </div>
                   )}
 
-                  {/* Botones de acción — grid 2x2: blanco/negro alternado */}
-                  <div className="grid grid-cols-2 gap-2.5 items-stretch">
+                  {/* Botones de acción — el mismo color de acento al pasar el cursor en cualquiera */}
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => setResidenteDetalle(res)}
-                      className="flex flex-col items-center justify-center gap-1.5 min-h-[62px] px-2 py-3 border border-slate-200 bg-slate-50 rounded-lg text-slate-700 transition-all active:scale-95"
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
+                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <FileText size={14} className="shrink-0" />
-                      <span className="text-[9px] xl:text-[10px] font-black uppercase leading-[1.2] text-center break-words">
-                        Estado de Cuenta
+                      <span className="flex items-center gap-2 min-w-0">
+                        <FileText size={14} className="shrink-0" />
+                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
+                          Estado de Cuenta
+                        </span>
                       </span>
+                      <ChevronRight size={14} className="shrink-0 opacity-60" />
                     </button>
+
                     <button
                       onClick={() => setCobroResidente(res)}
                       disabled={!esMora}
-                      className={`flex flex-col items-center justify-center gap-1.5 min-h-[62px] px-2 py-3 rounded-lg transition-all active:scale-95 ${esMora
-                        ? "bg-[#111114] text-white hover:bg-slate-800 shadow-sm"
+                      className={`flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl transition-all active:scale-95 ${esMora
+                        ? "bg-[#0f1420] text-white shadow-sm hover:bg-[var(--accent)]"
                         : "bg-slate-50 text-slate-300 cursor-not-allowed border border-slate-100"
                         }`}
                     >
-                      <DollarSign size={14} className="shrink-0" />
-                      <span className="text-[9px] xl:text-[10px] font-black uppercase leading-[1.2] text-center break-words">
-                        Cuenta de Cobro
+                      <span className="flex items-center gap-2 min-w-0">
+                        <DollarSign size={14} className="shrink-0" />
+                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
+                          Cuenta de Cobro
+                        </span>
                       </span>
+                      <ChevronRight size={14} className="shrink-0 opacity-60" />
                     </button>
+
                     <button
                       onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }}
-                      className="flex flex-col items-center justify-center gap-1.5 min-h-[62px] px-2 py-3 rounded-lg bg-[#111114] text-white hover:bg-slate-800 shadow-sm transition-all active:scale-95"
+                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <Receipt size={14} className="shrink-0" />
-                      <span className="text-[9px] xl:text-[10px] font-black uppercase leading-[1.2] text-center break-words">
-                        Historial Recibos
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Receipt size={14} className="shrink-0" />
+                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
+                          Historial Recibos
+                        </span>
                       </span>
+                      <ChevronRight size={14} className="shrink-0 opacity-60" />
                     </button>
+
                     <button
                       onClick={() => setHistorialResidente(res)}
-                      className="flex flex-col items-center justify-center gap-1.5 min-h-[62px] px-2 py-3 border border-slate-200 bg-slate-50 rounded-lg text-slate-700 transition-all active:scale-95"
-                      onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = acento; }}
-                      onMouseLeave={e => { e.currentTarget.style.backgroundColor = ''; e.currentTarget.style.color = ''; e.currentTarget.style.borderColor = ''; }}
+                      className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-all active:scale-95 hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)]"
                     >
-                      <History size={14} className="shrink-0" />
-                      <span className="text-[9px] xl:text-[10px] font-black uppercase leading-[1.2] text-center break-words">
-                        Historial de Pagos
+                      <span className="flex items-center gap-2 min-w-0">
+                        <History size={14} className="shrink-0" />
+                        <span className="text-[9.5px] sm:text-[10px] font-black uppercase leading-[1.15] text-left break-words">
+                          Historial de Pagos
+                        </span>
                       </span>
+                      <ChevronRight size={14} className="shrink-0 opacity-60" />
                     </button>
                   </div>
                 </div>
