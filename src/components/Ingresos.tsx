@@ -14,7 +14,8 @@ import {
   Trash2, AlertCircle, Pencil,
   ShieldCheck, Banknote, TrendingUp, Lock,
   AlertTriangle, Percent, XCircle,
-  ScrollText, FileText, History, ChevronDown
+  ScrollText, FileText, History, ChevronDown,
+  Users, Home, Layers
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -911,20 +912,29 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           BUSCADOR DE UNIDAD
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="bg-white p-4 sm:p-6 rounded-lg border border-slate-200 shadow-sm relative z-[40]">
-        <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] block mb-2">
-          Unidad responsable del pago
-        </label>
-        <div className="relative group">
-          <div
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-            style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
-          >
-            <Search size={15} />
+      <section className="relative bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
+        <div className="absolute top-0 right-0 w-40 h-40 rounded-full pointer-events-none -translate-y-1/3 translate-x-1/4"
+          style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+
+        <div className="relative flex items-start gap-3 sm:gap-4 mb-5">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+            <Users size={22} style={{ color: acento }} />
           </div>
+          <div className="min-w-0">
+            <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Unidad responsable del pago</p>
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5 truncate">Buscar unidad o responsable</h3>
+            <div className="flex items-center gap-2 mt-1.5">
+              <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[11px] sm:text-xs text-slate-400 font-semibold truncate">Escribe el número de unidad o el nombre del responsable para continuar</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative group">
+          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="w-full bg-slate-50 border-2 border-slate-200 pl-14 pr-12 py-3.5 sm:py-4 rounded-lg outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400"
-            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18), boxShadow: busqueda || resSeleccionado ? `0 0 0 1px ${hexToRgba(acento, 0.15)}` : undefined }}
+            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal"
+            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
               ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
@@ -934,57 +944,57 @@ export default function Ingresos({ role }: { role?: string }) {
           {(busqueda || resSeleccionado) && (
             <button
               onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1.5 hover:bg-slate-100 rounded-full transition-all"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-500 border border-slate-200 hover:border-rose-200 bg-white rounded-full transition-all"
             >
-              <X size={17} />
+              <X size={15} />
             </button>
           )}
         </div>
 
         {filteredRes.length > 0 && (
-          <div className="absolute top-[calc(100%-6px)] left-3 right-3 sm:left-6 sm:right-6 bg-white border border-slate-100 rounded-lg shadow-2xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="p-2 space-y-0.5 max-h-72 overflow-y-auto">
-              {filteredRes.map(r => {
-                const deudaTotal = deudasPorResidente[r.id];
-                const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
-                const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
-                return (
-                  <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                    className="w-full px-2.5 py-2.5 text-left rounded-lg hover:bg-slate-50 flex items-center gap-2.5 sm:gap-3 group transition-all active:scale-[0.99]"
-                  >
+          <div className="relative mt-3 max-h-[420px] overflow-y-auto space-y-2 sm:space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200 pr-0.5">
+            {filteredRes.map(r => {
+              const deudaTotal = deudasPorResidente[r.id];
+              const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
+              const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
+              return (
+                <button key={r.id} onClick={() => cargarDeudasResidente(r)}
+                  className="w-full bg-white border border-slate-200 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4 text-left hover:border-slate-300 hover:shadow-sm flex items-center gap-3 sm:gap-4 group transition-all active:scale-[0.99]"
+                >
+                  <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+                    <Home size={20} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <span
-                      className="flex-shrink-0 font-black text-[11px] tracking-wide px-3 py-1.5 rounded-lg whitespace-nowrap"
-                      style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
+                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-full whitespace-nowrap mb-1"
+                      style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
                     >
                       {unidad}
                     </span>
-                    <span className="flex-1 min-w-0 font-black text-[13px] text-slate-900 uppercase truncate group-hover:text-[var(--accent)] transition-colors">
+                    <p className="font-black text-[12.5px] sm:text-sm text-slate-900 uppercase truncate group-hover:text-[var(--accent)] transition-colors">
                       {r.nombre}
-                    </span>
-                    <div className="flex-shrink-0 text-right">
-                      {deudaTotal === undefined ? (
-                        <div className="w-14 h-5 bg-slate-100 rounded-full animate-pulse" />
-                      ) : tieneDeuda ? (
-                        <span className="bg-rose-50 text-rose-600 px-2.5 py-1 rounded-lg text-[10px] font-black tabular-nums whitespace-nowrap">
-                          ${deudaTotal.toLocaleString("es-CO")}
-                        </span>
-                      ) : (
-                        <span
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-black whitespace-nowrap"
-                          style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
-                        >
-                          Al día ✓
-                        </span>
-                      )}
-                    </div>
-                    <ChevronRight size={13} className="text-slate-300 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="bg-slate-50 px-4 py-2 text-center border-t border-slate-100">
-              <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.25em]">Selecciona una unidad</p>
-            </div>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    {deudaTotal === undefined ? (
+                      <div className="w-20 h-7 bg-slate-100 rounded-full animate-pulse" />
+                    ) : tieneDeuda ? (
+                      <span className="flex items-center gap-1.5 bg-rose-50 text-rose-600 px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-black tabular-nums whitespace-nowrap">
+                        <Layers size={11} /> ${deudaTotal.toLocaleString("es-CO")}
+                      </span>
+                    ) : (
+                      <span
+                        className="px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-black whitespace-nowrap"
+                        style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
+                      >
+                        Al día ✓
+                      </span>
+                    )}
+                    <ChevronRight size={16} className="text-slate-300 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
@@ -1173,84 +1183,91 @@ export default function Ingresos({ role }: { role?: string }) {
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-lg border p-4 transition-all flex flex-col gap-3 ${enTope
+                        className={`rounded-2xl border p-4 sm:p-5 transition-all flex flex-col gap-3.5 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
-                            : "border-slate-200 bg-slate-50/40 hover:bg-white hover:border-slate-300"
+                            : "border-slate-200 bg-white hover:border-slate-300"
                           }`}
                         style={tienePago && !enTope ? {
                           borderColor: hexToRgba(acento, 0.35),
                           backgroundColor: hexToRgba(acento, 0.05),
                         } : undefined}
                       >
-                        {/* Periodo + acciones */}
+                        {/* Periodo (con ícono) + acciones */}
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full"
-                            style={
-                              tienePago && !enTope
-                                ? { color: acento, backgroundColor: hexToRgba(acento, 0.14) }
-                                : { color: "#64748b", backgroundColor: "#f1f5f9" }
-                            }>
-                            {formatPeriodo(d)}
-                          </span>
-                          <div className="flex items-center gap-0.5 shrink-0">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: acento }}>
+                              <Calendar size={14} />
+                            </span>
+                            <span className="w-px h-5 bg-slate-200 shrink-0" />
+                            <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-500 truncate">
+                              {formatPeriodo(d)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               onClick={() => abrirEditarObligacion(d)}
                               title="Editar mes o valor"
-                              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                              className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-all"
                             >
-                              <Pencil size={11} />
+                              <Pencil size={13} />
                             </button>
                             <button
                               onClick={() => eliminarObligacion(d)}
                               disabled={eliminandoId === d.id}
                               title="Eliminar obligación"
-                              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                              className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
                             >
                               {eliminandoId === d.id
-                                ? <Loader2 size={11} className="animate-spin" />
-                                : <Trash2 size={11} />}
+                                ? <Loader2 size={13} className="animate-spin" />
+                                : <Trash2 size={13} />}
                             </button>
                           </div>
                         </div>
 
-                        {/* Nombre del concepto — a todo el ancho, sin estorbos */}
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <h4 className="text-sm font-black text-slate-900 uppercase leading-snug break-words">
-                            {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                          </h4>
-                          {d.es_interes && (
-                            <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
-                              <Percent size={8} /> Mora
-                            </span>
-                          )}
+                        {/* Título — guion de acento + concepto (periodo) */}
+                        <div>
+                          <span className="block w-5 h-[3px] rounded-full mb-2" style={{ backgroundColor: acento }} />
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-base sm:text-lg font-black text-slate-900 uppercase leading-snug break-words">
+                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
+                              <span className="text-slate-400"> ({formatPeriodo(d)})</span>
+                            </h4>
+                            {d.es_interes && (
+                              <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
+                                <Percent size={8} /> Mora
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="h-px bg-slate-100" />
-
-                        {/* Saldo + valor a pagar, lado a lado */}
-                        <div className="flex items-end justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Saldo</p>
-                            <p className="text-xl sm:text-2xl font-black tabular-nums leading-none truncate"
-                              style={{ color: tienePago ? acento : '#111114' }}>
+                        {/* Saldo + A pagar — cajas independientes */}
+                        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
+                          <div className="relative rounded-xl p-3.5 overflow-hidden" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                            <div className="absolute bottom-0 right-0 w-16 h-16 rounded-full pointer-events-none translate-y-1/3 translate-x-1/4"
+                              style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+                            <div className="relative flex items-center gap-1.5 mb-2">
+                              <span className="w-6 h-6 rounded-full flex items-center justify-center bg-white shrink-0" style={{ color: acento }}>
+                                <Layers size={12} />
+                              </span>
+                              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Saldo</span>
+                            </div>
+                            <p className="relative text-xl sm:text-2xl font-black tabular-nums leading-none truncate text-slate-900">
                               ${sHoy.toLocaleString("es-CO")}
                             </p>
                           </div>
-                          <div className="w-[104px] sm:w-28 shrink-0">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1 text-right">A pagar</p>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs pointer-events-none" style={{ color: enTope ? '#f43f5e' : acento }}>$</span>
+
+                          <div className={`rounded-xl p-3.5 border ${enTope ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"}`}>
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">A pagar</span>
+                            <div className="relative flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-black text-[11px]" style={{ backgroundColor: enTope ? '#fda4af' : acento, color: '#111114' }}>$</span>
                               <input
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
                                 max={max}
-                                className={`w-full border p-2 pl-6 rounded-lg text-right font-black text-xs sm:text-sm tabular-nums outline-none transition-all bg-white ${enTope ? "border-rose-400 focus:border-rose-500" : "focus:border-[var(--accent)]"
-                                  }`}
-                                style={!enTope ? { borderColor: tienePago ? hexToRgba(acento, 0.5) : '#e2e8f0' } : undefined}
+                                className="w-full min-w-0 font-black text-sm sm:text-base tabular-nums outline-none bg-transparent text-slate-900"
                                 value={abonos[d.id] || ""}
                                 onChange={e => handleAbonoChange(d, e.target.value)}
                                 placeholder="0"
@@ -1259,7 +1276,7 @@ export default function Ingresos({ role }: { role?: string }) {
                           </div>
                         </div>
                         {enTope && (
-                          <p className="text-[8px] font-black text-rose-500 uppercase -mt-1 flex items-center justify-end gap-0.5">
+                          <p className="text-[8px] font-black text-rose-500 uppercase -mt-1.5 flex items-center justify-end gap-0.5">
                             <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
                           </p>
                         )}
