@@ -71,7 +71,7 @@ export default function Sidebar({
               <h1 className="text-white text-base font-black uppercase tracking-tight leading-none truncate">
                 Admin<span style={{ color: colorAcento }}>.</span>
               </h1>
-              <p className="text-zinc-500 font-bold uppercase text-[9px] tracking-[0.14em] leading-relaxed mt-1.5 truncate">
+              <p className="text-zinc-500 font-bold uppercase text-[9px] tracking-[0.14em] leading-relaxed mt-1.5 break-words">
                 {nombreConjunto || "Panel Administrativo"}
               </p>
             </div>

@@ -1226,13 +1226,12 @@ export default function Ingresos({ role }: { role?: string }) {
                           </div>
                         </div>
 
-                        {/* Título — guion de acento + concepto (periodo) */}
+                        {/* Título — guion de acento + concepto */}
                         <div>
                           <span className="block w-5 h-[3px] rounded-full mb-2" style={{ backgroundColor: acento }} />
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <h4 className="text-base sm:text-lg font-black text-slate-900 uppercase leading-snug break-words">
                               {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                              <span className="text-slate-400"> ({formatPeriodo(d)})</span>
                             </h4>
                             {d.es_interes && (
                               <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
