@@ -438,7 +438,7 @@ export default function Causacion({ role }: { role?: string }) {
   const listoParaGenerar = !!conceptoId && !!mesDeuda && !!fechaLimite && (!modoSeleccion || residentesSeleccionados.size > 0);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
+    <div className="w-full max-w-none space-y-5 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ══════════════════════════════════════════════════════════════
           GENERADOR — panel oscuro tipo "consola", flujo en 3 pasos

@@ -948,7 +948,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 sm:space-y-7 pb-20 font-sans px-0" style={{ ["--accent" as any]: colorAcento }}>
+    <div className="w-full max-w-none space-y-5 sm:space-y-7 pb-20 font-sans" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── HEADER ──────────────────────────────────────────── */}
       <div className="bg-[#111114] p-4 sm:p-6 rounded-lg border border-slate-800">

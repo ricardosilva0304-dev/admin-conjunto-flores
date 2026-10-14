@@ -298,7 +298,7 @@ export default function Egresos({ role }: { role?: string }) {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-24 px-0 font-sans" style={{ ["--accent" as any]: acento }}>
+    <div className="w-full max-w-none space-y-5 pb-24 font-sans" style={{ ["--accent" as any]: acento }}>
 
       <datalist id="lista-proveedores">
         {proveedoresUnicos.map(p => <option key={p} value={p} />)}

@@ -245,7 +245,7 @@ export default function ZonasComunes() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-2 md:px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
+    <div className="w-full max-w-none space-y-6 pb-20 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── FORMULARIO DE AGENDAMIENTO ── */}
       <section className="bg-[#111114] rounded-2xl border border-slate-200 overflow-hidden">

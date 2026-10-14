@@ -267,7 +267,7 @@ export default function Documentos({ role }: { role?: string }) {
 
     // ── RENDER ──────────────────────────────────────────────────────────────────
     return (
-        <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-10" style={{ ["--accent" as any]: acento }}>
+        <div className="w-full max-w-none space-y-5 sm:space-y-6 pb-10" style={{ ["--accent" as any]: acento }}>
 
             {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
             <section className="relative bg-[#111114] rounded-2xl overflow-hidden">

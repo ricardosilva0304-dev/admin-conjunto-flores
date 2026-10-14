@@ -35,8 +35,8 @@ function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = 
       onClick={onClick}
       disabled={disabled}
       className={`group relative overflow-hidden flex items-center gap-3 h-[46px] px-3.5 rounded-xl border text-left transition-all active:scale-[0.98] ${disabled
-          ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
-          : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
+        ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
+        : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
         }`}
       style={!disabled ? ({ "--tinta-fondo": hexToRgba(acento, 0.09), "--tinta-borde": hexToRgba(acento, 0.28) } as CSSProperties) : undefined}
     >
@@ -245,7 +245,7 @@ export default function Deudores({ role }: { role?: string }) {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 pb-20 px-0 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
+    <div className="w-full max-w-none space-y-4 pb-20 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── HEADER + KPI ────────────────────────────────────────────── */}
       <div className="relative bg-[#111114] rounded-2xl overflow-hidden">

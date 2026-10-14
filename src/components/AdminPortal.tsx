@@ -954,7 +954,7 @@ export default function AdminPortal() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 pb-8">
+    <div className="w-full max-w-none space-y-5 pb-8">
 
       {/* ── CABECERA ── */}
       <div className="relative bg-[#111114] rounded-2xl overflow-hidden px-4 sm:px-6 py-5 flex items-center gap-3">
