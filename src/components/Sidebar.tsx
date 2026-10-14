@@ -58,17 +58,17 @@ export default function Sidebar({
           fixed inset-y-0 left-0 z-[210] w-[288px] max-w-[85vw]
           md:relative md:inset-auto md:shrink-0
           flex flex-col overflow-hidden
-          border-r border-white/[0.06]
-          shadow-[0_0_40px_-10px_rgba(2,6,23,0.6)]
+          border-r border-white/[0.06] md:border-r-0
+          shadow-[0_0_40px_-10px_rgba(2,6,23,0.6)] md:shadow-none
           transition-transform duration-300 ease-out
           ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
         style={{ background: "linear-gradient(180deg, #0e141c 0%, #0b1017 100%)" }}
       >
         {/* ── ENCABEZADO ─────────────────────────────────────────── */}
-        <div className="relative shrink-0 px-5 py-5 border-b border-white/[0.07] overflow-hidden">
+        <div className="relative shrink-0 px-5 py-5 md:py-0 md:h-[72px] md:flex md:items-center border-b border-white/[0.07] overflow-hidden">
           <SidebarTopLeaves color={colorAcento} className="absolute top-0 right-0 w-36 h-auto opacity-80" />
-          <div className="relative flex items-center gap-3.5 min-w-0">
+          <div className="relative flex items-center gap-3.5 min-w-0 md:w-full">
             <div
               className="w-[52px] h-[52px] rounded-2xl flex items-center justify-center shrink-0"
               style={{
