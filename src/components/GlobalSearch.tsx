@@ -21,12 +21,12 @@ interface SearchResult {
 }
 
 const TYPE_CONFIG: Record<ResultType, { icon: React.ReactNode; color: string; bg: string; label: string }> = {
-  residente:  { icon: <User size={13} />,          color: "text-blue-600",    bg: "bg-blue-50",    label: "Residente"   },
-  pago:       { icon: <Receipt size={13} />,        color: "text-emerald-600", bg: "bg-emerald-50", label: "Recibo"      },
-  deuda:      { icon: <AlertTriangle size={13} />,  color: "text-rose-600",    bg: "bg-rose-50",    label: "Deuda"       },
-  reserva:    { icon: <CalendarCheck size={13} />,  color: "text-violet-600",  bg: "bg-violet-50",  label: "Reserva"     },
-  egreso:     { icon: <TrendingDown size={13} />,   color: "text-amber-600",   bg: "bg-amber-50",   label: "Egreso"      },
-  comunicado: { icon: <Megaphone size={13} />,      color: "text-indigo-600",  bg: "bg-indigo-50",  label: "Comunicado"  },
+  residente: { icon: <User size={13} />, color: "text-blue-600", bg: "bg-blue-50", label: "Residente" },
+  pago: { icon: <Receipt size={13} />, color: "text-emerald-600", bg: "bg-emerald-50", label: "Recibo" },
+  deuda: { icon: <AlertTriangle size={13} />, color: "text-rose-600", bg: "bg-rose-50", label: "Deuda" },
+  reserva: { icon: <CalendarCheck size={13} />, color: "text-violet-600", bg: "bg-violet-50", label: "Reserva" },
+  egreso: { icon: <TrendingDown size={13} />, color: "text-amber-600", bg: "bg-amber-50", label: "Egreso" },
+  comunicado: { icon: <Megaphone size={13} />, color: "text-indigo-600", bg: "bg-indigo-50", label: "Comunicado" },
 };
 
 const ORDER: ResultType[] = ["residente", "pago", "deuda", "reserva", "egreso", "comunicado"];
@@ -86,12 +86,12 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   const torresValidas = Object.keys(config.estructuraTorres)
     .map(t => t.replace(/[^0-9]/g, ""))
     .filter(Boolean);
-  const [open, setOpen]       = useState(false);
-  const [query, setQuery]     = useState("");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(0);
-  const inputRef   = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Cmd+K / Ctrl+K
@@ -115,9 +115,9 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     if (!q.trim() || q.length < 2) { setResults([]); return; }
     setLoading(true);
 
-    const raw   = q.trim();
-    const term  = raw.toLowerCase();
-    const norm  = normalizarUnidad(raw);   // sin guiones/T, minúsculas
+    const raw = q.trim();
+    const term = raw.toLowerCase();
+    const norm = normalizarUnidad(raw);   // sin guiones/T, minúsculas
     const isNum = /^\d+$/.test(norm);      // sólo dígitos tras normalizar
     const found: SearchResult[] = [];
 
@@ -163,10 +163,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
         const torreNum = r.torre?.replace(/[^0-9]/g, "") || "";
         found.push({
           id: `r-${r.id}`, type: "residente",
-          title:    r.nombre,
+          title: r.nombre,
           subtitle: formatearUnidad(r.torre, r.apartamento, config.formatoUnidad),
-          meta:     formatearUnidad(`T${torreNum}`, r.apartamento, config.formatoUnidad),
-          tab:      "residentes",
+          meta: formatearUnidad(`T${torreNum}`, r.apartamento, config.formatoUnidad),
+          tab: "residentes",
         });
       });
 
@@ -195,10 +195,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res?.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `p-${p.id}`, type: "pago",
-              title:    `Recibo #${p.numero_recibo}`,
+              title: `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
-              meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab:      "deudores",
+              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab: "deudores",
             });
           });
         }
@@ -231,10 +231,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res?.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `p-${p.id}`, type: "pago",
-              title:    `Recibo #${p.numero_recibo}`,
+              title: `Recibo #${p.numero_recibo}`,
               subtitle: res ? `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}` : "—",
-              meta:     `$${Number(p.monto_total).toLocaleString("es-CO")}`,
-              tab:      "deudores",
+              meta: `$${Number(p.monto_total).toLocaleString("es-CO")}`,
+              tab: "deudores",
             });
           });
         }
@@ -274,10 +274,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `d-${d.id}`, type: "deuda",
-              title:    d.concepto_nombre,
+              title: d.concepto_nombre,
               subtitle: `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}`,
-              meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
-              tab:      "deudores",
+              meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
+              tab: "deudores",
             });
           });
         }
@@ -316,10 +316,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
             const torNum = res.torre?.replace(/[^0-9]/g, "") || "";
             found.push({
               id: `d-${d.id}`, type: "deuda",
-              title:    d.concepto_nombre,
+              title: d.concepto_nombre,
               subtitle: `${res.nombre} · ${formatearUnidad(`T${torNum}`, res.apartamento, config.formatoUnidad)}`,
-              meta:     `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
-              tab:      "deudores",
+              meta: `$${Number(d.saldo_pendiente).toLocaleString("es-CO")}`,
+              tab: "deudores",
             });
           });
         }
@@ -354,13 +354,13 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
       }
 
       reservas?.forEach((r: any) => {
-        const [ , unidadTorre, unidadApto ] = r.residente_unidad?.match(/^T?(\d+)-?(.*)$/i) || [];
+        const [, unidadTorre, unidadApto] = r.residente_unidad?.match(/^T?(\d+)-?(.*)$/i) || [];
         found.push({
           id: `z-${r.id}`, type: "reserva",
-          title:    r.zona,
+          title: r.zona,
           subtitle: `${r.residente_nombre} · ${unidadTorre ? formatearUnidad(`T${unidadTorre}`, unidadApto, config.formatoUnidad) : (r.residente_unidad || "")}`,
-          meta:     r.fecha,
-          tab:      "zonas",
+          meta: r.fecha,
+          tab: "zonas",
         });
       });
 
@@ -379,10 +379,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           const conceptoPrincipal = (e.concepto || "").split("||")[0].split("|")[0];
           found.push({
             id: `e-${e.id}`, type: "egreso",
-            title:    e.pagado_a || "Sin beneficiario",
+            title: e.pagado_a || "Sin beneficiario",
             subtitle: conceptoPrincipal || "Gasto",
-            meta:     e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
-            tab:      "egresos",
+            meta: e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
+            tab: "egresos",
           });
         });
       }
@@ -399,10 +399,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           const conceptoPrincipal = (e.concepto || "").split("||")[0].split("|")[0];
           found.push({
             id: `e-${e.id}`, type: "egreso",
-            title:    `Egreso #${e.recibo_n}`,
+            title: `Egreso #${e.recibo_n}`,
             subtitle: e.pagado_a || conceptoPrincipal || "Gasto",
-            meta:     e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
-            tab:      "egresos",
+            meta: e.monto ? `$${Number(e.monto).toLocaleString("es-CO")}` : undefined,
+            tab: "egresos",
           });
         });
       }
@@ -424,10 +424,10 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           });
           found.push({
             id: `c-${c.id}`, type: "comunicado",
-            title:    c.titulo,
+            title: c.titulo,
             subtitle: fecha,
-            meta:     c.importante ? "⭐ Importante" : undefined,
-            tab:      "portal",
+            meta: c.importante ? "⭐ Importante" : undefined,
+            tab: "portal",
           });
         });
       }
@@ -453,7 +453,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setSelected(s => Math.min(s + 1, results.length - 1)); }
-    if (e.key === "ArrowUp")   { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)); }
     if (e.key === "Enter" && results[selected]) handleSelect(results[selected]);
   };
 
@@ -463,7 +463,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     setQuery("");
   };
 
-  const grouped     = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
+  const grouped = results.reduce<Record<string, SearchResult[]>>((acc, r) => {
     if (!acc[r.type]) acc[r.type] = [];
     acc[r.type].push(r);
     return acc;
@@ -474,16 +474,15 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg text-xs font-bold hover:border-slate-300 hover:bg-white hover:text-slate-700 transition-all group"
+        className="group flex items-center justify-center xl:justify-start xl:gap-3 shrink-0 w-10 h-10 sm:w-11 sm:h-11 xl:w-[250px] xl:h-11 xl:px-4 rounded-xl xl:rounded-full bg-white/[0.07] border border-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
         title="Búsqueda global (⌘K)"
+        aria-label="Buscar"
       >
-        <Search size={14} className="text-slate-400 group-hover:text-slate-600 transition-colors" />
-        <span className="hidden sm:inline">Buscar...</span>
-        <div className="hidden sm:flex items-center gap-0.5 ml-1">
-          <kbd className="flex items-center gap-0.5 bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[9px] font-black text-slate-400 shadow-sm">
-            <Command size={8} />K
-          </kbd>
-        </div>
+        <Search size={18} className="shrink-0" />
+        <span className="hidden xl:inline text-sm font-medium text-slate-400 group-hover:text-slate-200 transition-colors">Buscar...</span>
+        <kbd className="hidden xl:flex ml-auto items-center gap-1 rounded-lg bg-white/[0.09] px-2 py-1 text-[11px] font-semibold text-slate-300">
+          <Command size={11} />K
+        </kbd>
       </button>
     );
   }
@@ -551,7 +550,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
                       </p>
                       {grouped[type].map(result => {
                         const globalIdx = flatResults.indexOf(result);
-                        const isSel     = globalIdx === selected;
+                        const isSel = globalIdx === selected;
                         return (
                           <button
                             key={result.id}

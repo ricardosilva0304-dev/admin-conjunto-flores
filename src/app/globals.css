@@ -99,3 +99,24 @@ body {
     transform: translateY(0);
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   LOGIN — evita el fondo claro del autocompletado del navegador
+   ══════════════════════════════════════════════════════════════════════ */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px #0d0d0b inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Oculta la barra de scroll del menú lateral */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

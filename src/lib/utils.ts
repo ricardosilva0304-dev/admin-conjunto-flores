@@ -362,3 +362,26 @@ export function limpiarNombreInteresDuplicado(nombre: string): string {
   if (!nombre) return nombre;
   return nombre.replace(/(\([^)]+\))\s*\1$/, "$1");
 }
+
+/* ── Nombre del conjunto para la marca (login, header, sidebar) ─────────── */
+
+/** Quita el sufijo legal "PH" / "P.H." del nombre: "… Flores PH" -> "… Flores". */
+export function nombreVisible(nombre?: string): string {
+  return (nombre || "").replace(/\s+P\.?\s?H\.?\s*$/i, "").trim();
+}
+
+/** Versión corta para espacios reducidos: quita "Agrupación Residencial",
+ *  "Conjunto Residencial", etc. -> "El Parque de las Flores". */
+export function nombreCorto(nombre?: string): string {
+  const limpio = nombreVisible(nombre);
+  const corto = limpio.replace(/^(agrupaci[oó]n|conjunto|edificio|urbanizaci[oó]n|condominio)\s+(residencial\s+)?/i, "").trim();
+  return corto || limpio;
+}
+
+/** Parte el nombre en dos líneas: ["Agrupación Residencial", "El Parque de las Flores"].
+ *  Si no tiene un prefijo reconocible devuelve una sola línea. */
+export function partirNombre(nombre?: string): string[] {
+  const limpio = nombreVisible(nombre);
+  const m = limpio.match(/^((?:agrupaci[oó]n|conjunto|edificio|urbanizaci[oó]n|condominio)\s+residencial|agrupaci[oó]n|conjunto|edificio|urbanizaci[oó]n|condominio)\s+(.+)$/i);
+  return m ? [m[1], m[2]] : [limpio];
+}

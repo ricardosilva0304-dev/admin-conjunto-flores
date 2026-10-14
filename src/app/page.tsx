@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { hexToRgba } from "@/lib/utils";
+import { hexToRgba, nombreVisible, nombreCorto } from "@/lib/utils";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
 import Sidebar from "@/components/Sidebar";
@@ -15,14 +15,15 @@ import Egresos from "@/components/Egresos";
 import Deudores from "@/components/Deudores";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
-import GlobalSearch from "@/components/GlobalSearch";
+import AppHeader from "@/components/AppHeader";
+import { LoginCorner } from "@/components/ui/BrandDecor";
 
 // --- ICONOS ---
 import {
-  Lock, Fingerprint, Loader2,
-  Settings, Users, MapPin, Zap,
-  PieChart, Wallet, LogOut, UserCircle2, BarChart3,
-  Menu, Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
+  Lock, Loader2, Settings, MapPin, Zap,
+  Wallet, LogOut, UserCircle2, BarChart3,
+  Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
+  LogIn, Building2,
 } from "lucide-react";
 
 export default function App() {
@@ -35,7 +36,6 @@ export default function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [adminName, setAdminName] = useState("");
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [userRole, setUserRole] = useState("");
 
   // El rol "contador" solo ve Cartera y Reportes: si entra, lo llevamos a Cartera.
@@ -71,11 +71,6 @@ export default function App() {
     };
 
     restoreSession();
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -159,102 +154,129 @@ export default function App() {
   // ── LOGIN ──────────────────────────────────────────────────────────
   if (!isLoggedIn) {
     const acento = config.colorAcento;
+    const nombreMarca = nombreVisible(config.nombreConjunto) || "Panel Administrativo";
+    const nombreBreve = nombreCorto(config.nombreConjunto) || nombreMarca;
 
     return (
       <main
-        className="min-h-screen bg-[#09090b] flex items-center justify-center p-5 xs:p-6 relative overflow-hidden font-sans text-white"
-        style={{ ["--accent" as any]: acento }}
+        className="relative min-h-dvh w-full overflow-hidden bg-[#0a0905] text-white font-sans flex items-center justify-center px-4 py-10 sm:px-6"
+        style={{
+          ["--accent" as string]: acento,
+          ["--accent-ring" as string]: hexToRgba(acento, 0.16),
+        }}
       >
-        {/* Halos de fondo con el color de acento configurado */}
+        {/* Fondo: resplandor superior + brillos en las esquinas inferiores */}
         <div
-          className="absolute top-[-15%] left-[-15%] w-[70%] h-[70%] blur-[110px] rounded-full pointer-events-none"
-          style={{ backgroundColor: hexToRgba(acento, 0.14) }}
-        ></div>
-        <div
-          className="absolute bottom-[-15%] right-[-15%] w-[70%] h-[70%] blur-[110px] rounded-full pointer-events-none"
-          style={{ backgroundColor: hexToRgba(acento, 0.07) }}
-        ></div>
-        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] bg-[size:24px_24px]"></div>
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: [
+              `radial-gradient(60% 42% at 50% 0%, ${hexToRgba(acento, 0.16)}, transparent 72%)`,
+              `radial-gradient(45% 35% at 100% 100%, ${hexToRgba(acento, 0.1)}, transparent 70%)`,
+              `radial-gradient(40% 30% at 0% 0%, ${hexToRgba(acento, 0.08)}, transparent 70%)`,
+            ].join(","),
+          }}
+        />
 
-        <div className="w-full max-w-[400px] sm:max-w-[420px] z-10 animate-in fade-in zoom-in-95 duration-700">
+        {/* Hojas y curvas decorativas */}
+        <LoginCorner color={acento} className="absolute top-0 left-0 w-[250px] sm:w-[400px] lg:w-[470px] h-auto opacity-90" />
+        <LoginCorner color={acento} className="absolute bottom-0 right-0 w-[250px] sm:w-[400px] lg:w-[470px] h-auto opacity-90 rotate-180" />
+
+        <div className="relative z-10 w-full max-w-[460px] flex flex-col items-center">
 
           {/* MARCA */}
-          <div className="flex flex-col items-center mb-8 sm:mb-10">
+          <div className="flex flex-col items-center text-center w-max max-w-[calc(100vw-2rem)]">
             <div
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg sm:rounded-lg flex items-center justify-center shadow-2xl mb-6 sm:mb-8 rotate-3 transition-all hover:rotate-0 duration-500 flex-shrink-0"
+              className="w-[72px] h-[72px] sm:w-[88px] sm:h-[88px] rounded-[22px] sm:rounded-[26px] flex items-center justify-center"
               style={{
-                background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.55)})`,
-                boxShadow: `0 20px 45px -12px ${hexToRgba(acento, 0.4)}`,
+                background: `linear-gradient(160deg, color-mix(in srgb, ${acento} 78%, white), ${acento})`,
+                boxShadow: `0 18px 50px -12px ${hexToRgba(acento, 0.55)}`,
               }}
             >
-              <Fingerprint className="text-black" size={34} strokeWidth={2.5} />
+              <Building2 className="text-[#14110a] w-9 h-9 sm:w-11 sm:h-11" strokeWidth={1.8} />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tighter mb-2 italic text-center leading-none">
-              ADMIN.
+            <h1 className="mt-5 sm:mt-6 text-[46px] sm:text-[58px] font-extrabold italic tracking-tight leading-none">
+              ADMIN<span style={{ color: acento }}>.</span>
             </h1>
-            <p className="text-zinc-500 font-bold uppercase text-[9px] sm:text-[10px] tracking-[0.3em] sm:tracking-[0.4em] text-center px-2 leading-relaxed">
-              {config.nombreConjunto || "Panel Administrativo"}
+            <p className="mt-3 sm:mt-3.5 text-[10px] sm:text-[12px] font-medium uppercase tracking-[0.2em] sm:tracking-[0.34em] leading-relaxed text-zinc-400 text-balance sm:whitespace-nowrap">
+              {nombreMarca}
             </p>
+            <span className="mt-4 block h-[2px] w-12 rounded-full" style={{ backgroundColor: acento }} />
           </div>
 
           {/* TARJETA DE ACCESO */}
-          <div className="bg-zinc-900/50 backdrop-blur-2xl border border-white/[0.06] p-6 sm:p-10 rounded-lg sm:rounded-lg shadow-2xl">
-            <form onSubmit={handleLogin} className="space-y-5 sm:space-y-6">
-              <div className="space-y-2">
-                <label className="text-zinc-500 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ml-1.5">
-                  Correo Electrónico
-                </label>
-                <div className="relative group">
-                  <Mail
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 transition-colors group-focus-within:text-[var(--accent)]"
-                    size={19}
-                  />
+          <section
+            className="mt-8 sm:mt-10 w-full rounded-[28px] sm:rounded-[34px] border p-6 sm:p-10 backdrop-blur-xl"
+            style={{
+              background: "linear-gradient(165deg, rgba(31,29,23,0.84), rgba(13,13,11,0.92))",
+              borderColor: hexToRgba(acento, 0.35),
+              boxShadow: `0 40px 90px -30px rgba(0,0,0,0.9), 0 0 70px -30px ${hexToRgba(acento, 0.45)}, inset 0 1px 0 ${hexToRgba(acento, 0.18)}`,
+            }}
+          >
+            <div className="px-1 sm:px-4">
+              <p className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.3em] text-zinc-400">
+                Bienvenido
+              </p>
+              <h2 className="mt-1.5 text-[26px] sm:text-[31px] font-bold tracking-tight leading-tight text-white">
+                Inicia sesión
+              </h2>
+              <p className="mt-2 max-w-[19rem] text-[14px] sm:text-[15px] leading-snug text-zinc-400">
+                Accede al sistema para gestionar la información de la copropiedad.
+              </p>
+            </div>
+
+            <form onSubmit={handleLogin} className="mt-7 sm:mt-8 space-y-3.5 sm:space-y-4">
+              {/* Correo */}
+              <label className="group flex items-center gap-3 h-[64px] sm:h-[68px] pl-2.5 pr-4 rounded-[20px] sm:rounded-[22px] border border-white/10 bg-black/45 cursor-text transition-all focus-within:border-[color:var(--accent)] focus-within:ring-4 focus-within:ring-[color:var(--accent-ring)]">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/[0.06] flex items-center justify-center shrink-0 text-zinc-200 transition-colors group-focus-within:text-[color:var(--accent)]">
+                  <Mail size={21} strokeWidth={1.8} />
+                </span>
+                <span className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
+                    Correo electrónico
+                  </span>
                   <input
                     type="email"
                     required
                     autoComplete="email"
                     placeholder="usuario@correo.com"
                     value={correo}
-                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-4 py-3.5 sm:py-4 rounded-lg outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
-                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
                     onChange={(e) => setCorreo(e.target.value)}
+                    className="login-input mt-1 w-full bg-transparent border-0 p-0 text-[16px] text-white placeholder:text-zinc-500 outline-none"
                   />
-                </div>
-              </div>
+                </span>
+              </label>
 
-              <div className="space-y-2">
-                <label className="text-zinc-500 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] ml-1.5">
-                  Clave de Acceso
-                </label>
-                <div className="relative group">
-                  <Lock
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 transition-colors group-focus-within:text-[var(--accent)]"
-                    size={19}
-                  />
+              {/* Clave */}
+              <label className="group flex items-center gap-3 h-[64px] sm:h-[68px] pl-2.5 pr-3 rounded-[20px] sm:rounded-[22px] border border-white/10 bg-black/45 cursor-text transition-all focus-within:border-[color:var(--accent)] focus-within:ring-4 focus-within:ring-[color:var(--accent-ring)]">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/[0.06] flex items-center justify-center shrink-0 text-zinc-200 transition-colors group-focus-within:text-[color:var(--accent)]">
+                  <Lock size={21} strokeWidth={1.8} />
+                </span>
+                <span className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
+                    Clave de acceso
+                  </span>
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     autoComplete="current-password"
                     placeholder="••••••••"
                     value={password}
-                    className="w-full bg-black/40 border border-white/[0.06] text-white pl-12 pr-12 py-3.5 sm:py-4 rounded-lg outline-none font-bold text-sm sm:text-base transition-all focus:border-[var(--accent)] focus:ring-4"
-                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.12) }}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="login-input mt-1 w-full bg-transparent border-0 p-0 text-[16px] text-white placeholder:text-zinc-500 outline-none"
                   />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => setShowPassword(v => !v)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-300 transition-colors"
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                >
+                  {showPassword ? <EyeOff size={21} strokeWidth={1.8} /> : <Eye size={21} strokeWidth={1.8} />}
+                </button>
+              </label>
 
               {error && (
-                <p className="text-rose-400 text-center text-[11px] font-black bg-rose-500/10 py-3.5 sm:py-4 rounded-lg border border-rose-500/10 leading-relaxed px-3">
+                <p role="alert" className="text-rose-300 text-center text-[12px] font-semibold bg-rose-500/10 py-3 rounded-2xl border border-rose-500/20 leading-relaxed px-3">
                   {error}
                 </p>
               )}
@@ -262,19 +284,39 @@ export default function App() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full text-black font-black py-4 sm:py-5 rounded-lg transition-all shadow-xl active:scale-95 disabled:opacity-40 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
-                style={{ backgroundColor: acento, boxShadow: `0 20px 35px -12px ${hexToRgba(acento, 0.45)}` }}
+                className="w-full h-[58px] sm:h-[64px] mt-1 rounded-[20px] sm:rounded-[22px] text-[#14110a] font-extrabold uppercase tracking-[0.2em] text-[13px] sm:text-[14px] flex items-center justify-center gap-3 transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[color:var(--accent-ring)]"
+                style={{
+                  background: `linear-gradient(180deg, color-mix(in srgb, ${acento} 82%, white), ${acento})`,
+                  boxShadow: `0 18px 40px -14px ${hexToRgba(acento, 0.65)}, inset 0 1px 0 rgba(255,255,255,0.35)`,
+                }}
               >
-                {loading ? <Loader2 className="animate-spin" size={16} /> : <>Iniciar Gestión <ShieldCheck size={15} /></>}
+                {loading ? (
+                  <Loader2 className="animate-spin" size={22} />
+                ) : (
+                  <>
+                    <LogIn size={22} strokeWidth={2.2} />
+                    Iniciar sesión
+                  </>
+                )}
               </button>
             </form>
-          </div>
 
-          {/* Link al portal de residentes */}
-          <p className="text-center mt-6 text-[11px] text-zinc-600 px-4">
+            {/* Pie de la tarjeta */}
+            <div className="mt-7 sm:mt-8 pt-5 border-t border-white/[0.07] flex items-center justify-center gap-3 sm:gap-4 text-[12.5px] sm:text-[13px]">
+              <span className="flex items-center gap-2 text-zinc-200 shrink-0">
+                <ShieldCheck size={18} strokeWidth={1.9} style={{ color: acento }} />
+                Acceso seguro
+              </span>
+              <span className="h-5 w-px bg-white/10 shrink-0" />
+              <span className="text-zinc-500 truncate min-w-0">{nombreBreve}</span>
+            </div>
+          </section>
+
+          {/* Acceso al portal de residentes */}
+          <p className="text-center mt-6 text-[12px] text-zinc-500 px-4">
             ¿Eres residente?{" "}
-            <a href="/portal" className="font-bold hover:underline transition-colors" style={{ color: acento }}>
-              Ir al portal de residentes →
+            <a href="/portal" className="font-semibold hover:underline transition-colors" style={{ color: acento }}>
+              Ir al portal de residentes
             </a>
           </p>
         </div>
@@ -284,7 +326,7 @@ export default function App() {
 
   // ── DASHBOARD ─────────────────────────────────────────────────────
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden font-sans text-slate-900">
+    <div className="flex h-dvh bg-[#F8FAFC] overflow-hidden font-sans text-slate-900">
 
       <Sidebar
         activeTab={activeTab}
@@ -300,74 +342,14 @@ export default function App() {
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
 
         {/* ── HEADER ────────────────────────────────────────────── */}
-        <header className="sticky top-0 bg-[#111114] z-50 px-3 py-2.5 md:px-8 md:py-3">
-          <div className="flex items-center justify-between gap-2">
-
-            {/* IZQUIERDA: Hamburger + Sección */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="md:hidden flex-shrink-0 p-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg active:scale-95 transition-all"
-              >
-                <Menu size={18} strokeWidth={2.5} />
-              </button>
-
-              <div className="flex flex-col min-w-0">
-                <span className="text-[9px] font-semibold text-white/35 uppercase tracking-[0.18em] leading-none mb-0.5 hidden sm:block truncate">
-                  {config.nombreConjunto || "Plataforma de Gestión"}
-                </span>
-                <h1 className="font-bold tracking-tight leading-none text-white truncate text-base sm:text-lg flex items-center">
-                  <span className="sm:hidden">{currentMeta.labelShort}</span>
-                  <span className="hidden sm:inline">{currentMeta.label}</span>
-                  <span
-                    className="inline-block w-1.5 h-1.5 rounded-full ml-2"
-                    style={{ backgroundColor: config.colorAcento }}
-                  />
-                </h1>
-              </div>
-            </div>
-
-            {/* DERECHA: Búsqueda global + Reloj + Fecha */}
-            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-
-              {/* ── BÚSQUEDA GLOBAL ── */}
-              <GlobalSearch onNavigate={(tab) => setActiveTab(tab)} />
-
-              {/* Hora */}
-              <div className="flex items-baseline gap-0.5">
-                <span className="font-bold tabular-nums tracking-tight text-base md:text-xl text-white">
-                  {currentTime.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                </span>
-                <span className="text-[10px] md:text-xs font-semibold tabular-nums ml-0.5" style={{ color: hexToRgba(config.colorAcento, 0.85) }}>
-                  {currentTime.getSeconds().toString().padStart(2, '0')}
-                </span>
-              </div>
-
-              {/* Fecha — bloque tipo hoja de calendario de escritorio */}
-              <div className="hidden sm:flex items-center gap-2 pl-3 md:pl-4 border-l border-white/10">
-                <div className="flex flex-col items-center rounded-md overflow-hidden border shadow-sm leading-none shrink-0 bg-white" style={{ borderColor: hexToRgba(config.colorAcento, 0.25) }}>
-                  <div
-                    className="w-9 text-center text-[7px] font-bold uppercase py-0.5 tracking-wider"
-                    style={{ backgroundColor: config.colorAcento, color: '#ffffff' }}
-                  >
-                    {currentTime.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
-                  </div>
-                  <div className="w-9 text-center text-[13px] font-bold text-slate-900 py-1 bg-white">
-                    {currentTime.getDate().toString().padStart(2, '0')}
-                  </div>
-                </div>
-                <div className="flex flex-col leading-none">
-                  <span className="text-[10px] font-semibold text-white/85 uppercase tracking-wide">
-                    {currentTime.toLocaleDateString('es-CO', { weekday: 'long' })}
-                  </span>
-                  <span className="text-[9px] font-medium text-white/35 uppercase tracking-wide mt-1">
-                    {currentTime.getFullYear()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
+        <AppHeader
+          titulo={currentMeta.label}
+          tituloCorto={currentMeta.labelShort}
+          nombreConjunto={config.nombreConjunto}
+          colorAcento={config.colorAcento}
+          onOpenMenu={() => setIsSidebarOpen(true)}
+          onNavigate={(tab) => setActiveTab(tab)}
+        />
 
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
         <div className="flex-1 p-3 sm:p-6 md:p-12 max-w-[1400px] w-full mx-auto animate-in fade-in duration-1000">
