@@ -1,18 +1,17 @@
 "use client";
 import { useState } from "react";
 import {
-  LayoutDashboard, Wallet, Zap,
+  Wallet, Zap,
   LogOut, UserCircle2, MapPin, BarChart3, Settings,
   ChevronRight, FolderOpen, Globe, Building2
 } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 
-// Orden del menú: Resumen -> Reportes Mensuales -> resto. "Saldos" fue retirado.
+// Orden del menú: Ingresos -> Reportes Mensuales -> resto. "Resumen" y "Saldos" fueron retirados.
 const menuItems = [
-  { id: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={18} /> },
-  { id: 'reportes', label: 'Reportes Mensuales', icon: <BarChart3 size={18} /> },
   { id: 'ingresos', label: 'Ingresos', icon: <Wallet size={18} /> },
+  { id: 'reportes', label: 'Reportes Mensuales', icon: <BarChart3 size={18} /> },
   { id: 'causacion', label: 'Causación Mensual', icon: <Zap size={18} /> },
   { id: 'egresos', label: 'Egresos', icon: <LogOut size={18} className="rotate-180" /> },
   { id: 'deudores', label: 'Cartera & Mora', icon: <UserCircle2 size={18} /> },
@@ -42,7 +41,7 @@ export default function Sidebar({
   // 1. Filtrar los items aquí
   const filteredMenuItems = menuItems.filter(item => {
     if (role === 'contador') {
-      return ['resumen', 'deudores', 'reportes'].includes(item.id);
+      return ['deudores', 'reportes'].includes(item.id);
     }
     return true;
   });

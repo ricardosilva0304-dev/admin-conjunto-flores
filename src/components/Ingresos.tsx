@@ -15,7 +15,7 @@ import {
   ShieldCheck, Banknote, TrendingUp, Lock,
   AlertTriangle, Percent, XCircle,
   ScrollText, FileText, History, ChevronDown,
-  Users, Home, Layers
+  Users, Home, Layers, Landmark
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -323,13 +323,29 @@ export default function Ingresos({ role }: { role?: string }) {
   }
 
   // ── KPIs EN TIEMPO REAL ───────────────────────────────────────────────────
-  const [kpi, setKpi] = useState({ recaudadoHoy: 0, recibosHoy: 0, carteraTotal: 0 });
+  const [kpi, setKpi] = useState({
+    recaudadoHoy: 0, recibosHoy: 0, carteraTotal: 0,
+    // Ingresos del mes en curso (se calculan solos, sin filtro de mes)
+    transferenciasMes: 0, efectivoMes: 0, totalMes: 0,
+  });
   const [kpiLoading, setKpiLoading] = useState(true);
+  const nombreMesActual = (() => {
+    const t = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(hoyCol());
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  })();
 
   async function cargarKPIs() {
     const hoy = fechaColStr();
-    const [pagosHoyRes, deudasRes] = await Promise.all([
+    // Rango del mes actual: [día 1, día 1 del mes siguiente)
+    const [anioHoy, mesHoy] = hoy.split("-").map(Number);
+    const primerDiaMes = `${anioHoy}-${String(mesHoy).padStart(2, "0")}-01`;
+    const primerDiaMesSig = mesHoy === 12
+      ? `${anioHoy + 1}-01-01`
+      : `${anioHoy}-${String(mesHoy + 1).padStart(2, "0")}-01`;
+    const [pagosHoyRes, pagosMesRes, deudasRes] = await Promise.all([
       supabase.from("pagos").select("monto_total").eq("fecha_pago", hoy),
+      supabase.from("pagos").select("monto_total, metodo_pago")
+        .gte("fecha_pago", primerDiaMes).lt("fecha_pago", primerDiaMesSig),
       supabase.from("deudas_residentes")
         .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
         .gt("saldo_pendiente", 0),
@@ -337,7 +353,16 @@ export default function Ingresos({ role }: { role?: string }) {
     const recaudadoHoy = (pagosHoyRes.data || []).reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
     const recibosHoy = (pagosHoyRes.data || []).length;
     const carteraTotal = (deudasRes.data || []).reduce((acc, d: any) => acc + calcularValorDeudaHoy(d), 0);
-    setKpi({ recaudadoHoy, recibosHoy, carteraTotal });
+    const pagosMes = pagosMesRes.data || [];
+    const sumarMetodo = (metodo?: string) => pagosMes
+      .filter((p: any) => !metodo || p.metodo_pago === metodo)
+      .reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
+    setKpi({
+      recaudadoHoy, recibosHoy, carteraTotal,
+      transferenciasMes: sumarMetodo("Transferencia"),
+      efectivoMes: sumarMetodo("Efectivo"),
+      totalMes: sumarMetodo(),
+    });
     setKpiLoading(false);
   }
 
@@ -904,6 +929,46 @@ export default function Ingresos({ role }: { role?: string }) {
                   <p className="text-[9px] text-slate-400 font-bold truncate">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
                 </div>
               ) : <p className="text-[10px] text-slate-500 font-bold">Sin registros aún</p>}
+            </div>
+          </div>
+
+          {/* ── Ingresos del mes en curso (automático, sin filtro) ── */}
+          <div className="flex items-center gap-3 mt-5 sm:mt-6 mb-3">
+            <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] truncate">Ingresos de {nombreMesActual}</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="relative rounded-xl p-3.5 sm:p-4 min-w-0 overflow-hidden border"
+              style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25) }}>
+              <div className="absolute bottom-0 right-0 w-20 h-20 rounded-full pointer-events-none translate-y-1/3 translate-x-1/4"
+                style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+              <div className="relative flex items-center gap-1.5 mb-2">
+                <Wallet size={11} className="flex-shrink-0" style={{ color: acento }} />
+                <p className="text-[8px] font-black uppercase tracking-widest" style={{ color: acento }}>Total ingresos del mes</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
+                : <p className="relative text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.totalMes.toLocaleString("es-CO")}</p>}
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
+              <div className="flex items-center gap-1.5 mb-2">
+                <Landmark size={11} className="text-sky-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Por transferencias</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
+                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
+              <div className="flex items-center gap-1.5 mb-2">
+                <Banknote size={11} className="text-emerald-400 flex-shrink-0" />
+                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Por efectivo</p>
+              </div>
+              {kpiLoading
+                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
+                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
             </div>
           </div>
         </div>

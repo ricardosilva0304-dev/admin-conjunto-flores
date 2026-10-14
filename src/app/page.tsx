@@ -10,7 +10,6 @@ import Configuracion from "@/components/Configuracion";
 import ZonasComunes from "@/components/ZonasComunes";
 import Causacion from "@/components/Causacion";
 import Ingresos from "@/components/Ingresos";
-import Resumen from "@/components/Resumen";
 import Reportes from "@/components/Reportes";
 import Egresos from "@/components/Egresos";
 import Deudores from "@/components/Deudores";
@@ -21,7 +20,7 @@ import GlobalSearch from "@/components/GlobalSearch";
 // --- ICONOS ---
 import {
   Lock, Fingerprint, Loader2,
-  LayoutDashboard, Settings, Users, MapPin, Zap,
+  Settings, Users, MapPin, Zap,
   PieChart, Wallet, LogOut, UserCircle2, BarChart3,
   Menu, Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
 } from "lucide-react";
@@ -29,7 +28,7 @@ import {
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("resumen");
+  const [activeTab, setActiveTab] = useState("ingresos");
 
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
@@ -38,6 +37,13 @@ export default function App() {
   const [adminName, setAdminName] = useState("");
   const [currentTime, setCurrentTime] = useState(new Date());
   const [userRole, setUserRole] = useState("");
+
+  // El rol "contador" solo ve Cartera y Reportes: si entra, lo llevamos a Cartera.
+  useEffect(() => {
+    if (userRole === "contador" && !["deudores", "reportes"].includes(activeTab)) {
+      setActiveTab("deudores");
+    }
+  }, [userRole, activeTab]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { config, actualizarLocal } = useConfigGlobal();
@@ -122,13 +128,12 @@ export default function App() {
       setIsLoggedIn(false);
       setAdminName("");
       setUserRole("");
-      setActiveTab("resumen");
+      setActiveTab("ingresos");
       setIsSidebarOpen(false);
     }
   };
 
   const sectionMeta: any = {
-    resumen: { label: "Panel Principal", labelShort: "Dashboard", icon: <LayoutDashboard size={20} strokeWidth={2.5} /> },
     ingresos: { label: "Caja de Ingresos", labelShort: "Ingresos", icon: <Wallet size={20} strokeWidth={2.5} /> },
     causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
     egresos: { label: "Gestión de Gastos", labelShort: "Egresos", icon: <LogOut size={20} strokeWidth={2.5} /> },
@@ -367,7 +372,6 @@ export default function App() {
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
         <div className="flex-1 p-3 sm:p-6 md:p-12 max-w-[1400px] w-full mx-auto animate-in fade-in duration-1000">
 
-          {activeTab === "resumen" && <Resumen adminName={adminName} goToDeudores={() => setActiveTab("deudores")} />}
           {activeTab === "ingresos" && <Ingresos role={userRole} />}
           {activeTab === "causacion" && <Causacion role={userRole} />}
           {activeTab === "egresos" && <Egresos role={userRole} />}
