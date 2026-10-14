@@ -213,3 +213,39 @@ export function HeaderLeaves({ color, className = "" }: DecorProps) {
         </svg>
     );
 }
+
+/** Ornamento en la unión sidebar → header (solo escritorio): hojas finas que
+ *  nacen del borde izquierdo del header, con curva, punto y un brillo base. */
+export function HeaderSeam({ color, className = "" }: DecorProps) {
+    const gid = useGid("hs");
+    const glow = useGid("hg");
+    return (
+        <svg
+            viewBox="0 0 110 84"
+            preserveAspectRatio="xMinYMid slice"
+            className={`pointer-events-none select-none ${className}`}
+            style={{ color }}
+            fill="none"
+            aria-hidden="true"
+        >
+            <defs>
+                <radialGradient id={glow} cx="0" cy="1" r="1">
+                    <stop offset="0" stopColor="currentColor" stopOpacity="0.42" />
+                    <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                </radialGradient>
+            </defs>
+            <circle cx="0" cy="84" r="64" fill={`url(#${glow})`} />
+            <Leaves
+                gid={gid}
+                leaves={[
+                    { bx: -8, by: 92, tx: 52, ty: 8, w: 22 },
+                    { bx: -8, by: 52, tx: 94, ty: 42, w: 20, o: 0.8 },
+                    { bx: -8, by: 94, tx: 98, ty: 80, w: 15, o: 0.55 },
+                ]}
+            />
+            <path d="M0 62 C30 64 62 50 86 22" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1" />
+            <circle cx="86" cy="22" r="6" fill="currentColor" fillOpacity="0.2" />
+            <circle cx="86" cy="22" r="2.8" fill="currentColor" />
+        </svg>
+    );
+}

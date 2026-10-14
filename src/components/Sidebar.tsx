@@ -66,23 +66,23 @@ export default function Sidebar({
         style={{ background: "linear-gradient(180deg, #0e141c 0%, #0b1017 100%)" }}
       >
         {/* ── ENCABEZADO ─────────────────────────────────────────── */}
-        <div className="relative shrink-0 px-5 py-5 md:py-0 md:h-[72px] md:flex md:items-center border-b border-white/[0.07] overflow-hidden">
-          <SidebarTopLeaves color={colorAcento} className="absolute top-0 right-0 w-36 h-auto opacity-80" />
+        <div className="relative shrink-0 px-5 py-5 md:py-0 md:h-[84px] md:flex md:items-center border-b border-white/[0.07] overflow-hidden">
+          <SidebarTopLeaves color={colorAcento} className="md:hidden absolute top-0 right-0 w-36 h-auto opacity-80" />
           <div className="relative flex items-center gap-3.5 min-w-0 md:w-full">
             <div
-              className="w-[52px] h-[52px] rounded-2xl flex items-center justify-center shrink-0"
+              className="w-[48px] h-[48px] rounded-2xl flex items-center justify-center shrink-0"
               style={{
                 background: `linear-gradient(160deg, color-mix(in srgb, ${colorAcento} 78%, white), ${colorAcento})`,
                 boxShadow: `0 10px 24px -10px ${hexToRgba(colorAcento, 0.65)}`,
               }}
             >
-              <Building2 size={26} strokeWidth={2} className="text-[#14110a]" />
+              <Building2 size={24} strokeWidth={2} className="text-[#14110a]" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-white text-[19px] font-extrabold tracking-tight leading-none">
+              <h1 className="text-white text-[18px] font-extrabold tracking-tight leading-none">
                 ADMIN<span style={{ color: colorAcento }}>.</span>
               </h1>
-              <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] leading-[1.45] text-[#7f8ea6]">
+              <p className="mt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] leading-[1.5] text-[#7f8ea6]">
                 {lineasNombre.map((linea, i) => (
                   <span key={i} className="block">{linea}</span>
                 ))}

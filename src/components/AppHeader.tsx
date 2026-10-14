@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Menu, Clock } from "lucide-react";
 import GlobalSearch from "@/components/GlobalSearch";
-import { SidebarTopLeaves, HeaderCornerMobile, HeaderLeaves } from "@/components/ui/BrandDecor";
+import { HeaderSeam, HeaderCornerMobile, HeaderLeaves } from "@/components/ui/BrandDecor";
 import { hexToRgba, nombreVisible, nombreCorto } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -41,20 +41,20 @@ export default function AppHeader({
                 style={{ background: "linear-gradient(135deg, #1c2430 0%, #151c27 100%)" }}
             >
                 {/* Decoración — escritorio */}
-                {/* Continuación del dibujo del sidebar: mismo color que el sidebar que se difumina hacia el header + hojas en espejo */}
+                {/* Unión con el sidebar: tono del sidebar que se difumina + ornamento propio */}
                 <div
                     aria-hidden="true"
-                    className="hidden md:block absolute left-0 inset-y-0 w-44 pointer-events-none"
-                    style={{ background: "linear-gradient(90deg, #0e141c 0%, rgba(14,20,28,0.75) 35%, rgba(14,20,28,0) 100%)" }}
+                    className="hidden md:block absolute left-0 inset-y-0 w-32 pointer-events-none"
+                    style={{ background: "linear-gradient(90deg, #0e141c 0%, rgba(14,20,28,0.7) 40%, rgba(14,20,28,0) 100%)" }}
                 />
-                <SidebarTopLeaves color={colorAcento} className="hidden md:block absolute left-0 top-0 w-36 h-auto opacity-80 -scale-x-100" />
+                <HeaderSeam color={colorAcento} className="hidden md:block absolute left-0 top-0 h-full w-[130px]" />
                 <HeaderLeaves color={colorAcento} className="hidden xl:block absolute bottom-0 right-[400px] h-full w-40 opacity-60" />
 
                 {/* Decoración — celular / tablet */}
                 <HeaderCornerMobile color={colorAcento} className="md:hidden absolute left-0 bottom-0 h-full w-[120px]" />
                 <HeaderLeaves color={colorAcento} className="xl:hidden absolute bottom-0 right-0 h-full w-20 opacity-60" />
 
-                <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[62px] md:h-[72px] pl-2 pr-3 min-[400px]:pr-4 md:pl-[112px] md:pr-8">
+                <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[62px] md:h-[84px] pl-2 pr-3 min-[400px]:pr-4 md:pl-[132px] md:pr-8">
 
                     {/* Botón de menú (solo celular) */}
                     <button
