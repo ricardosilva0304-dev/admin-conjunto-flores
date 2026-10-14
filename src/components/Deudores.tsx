@@ -31,33 +31,67 @@ function oscurecerHex(hex: string): string {
   return `rgb(${mezcla[0]}, ${mezcla[1]}, ${mezcla[2]})`;
 }
 
-// Hojas decorativas de fondo en una esquina de la tarjeta
+// Ramas botánicas decorativas (tallo + hojas anchas con nervadura), como en el
+// encabezado de "Efectivo en caja". Van en una esquina, detrás del contenido.
+const HOJAS_RAMA: { x: number; y: number; rot: number; len: number; wid: number; tono: "a" | "b" }[] = [
+  { x: 150, y: 4, rot: 196, len: 58, wid: 19, tono: "a" },
+  { x: 132, y: 22, rot: 146, len: 50, wid: 16, tono: "b" },
+  { x: 122, y: 48, rot: 214, len: 52, wid: 17, tono: "a" },
+  { x: 104, y: 70, rot: 150, len: 44, wid: 14, tono: "b" },
+  { x: 150, y: -6, rot: 300, len: 38, wid: 12, tono: "b" },
+  { x: 88, y: 92, rot: 210, len: 38, wid: 12, tono: "a" },
+];
+
 function HojasTarjeta({ color, posicion }: { color: string; posicion: "arriba-der" | "abajo-izq" }) {
-  const arriba = posicion.startsWith("arriba");
-  const derecha = posicion.endsWith("der");
+  const abajo = posicion === "abajo-izq";
+  const leafPath = (L: number, W: number) =>
+    `M0 0 C ${L * 0.3} ${-W} ${L * 0.78} ${-W * 0.8} ${L} 0 C ${L * 0.78} ${W * 0.8} ${L * 0.3} ${W} 0 0 Z`;
   return (
     <svg
-      width="120" height="100" viewBox="0 0 150 120" aria-hidden="true"
-      className="absolute pointer-events-none"
+      width="222" height="174" viewBox="0 0 150 118" aria-hidden="true"
+      className="absolute pointer-events-none z-0"
       style={{
-        top: arriba ? 0 : undefined,
-        bottom: arriba ? undefined : 0,
-        left: derecha ? undefined : 0,
-        right: derecha ? 0 : undefined,
-        transform: `${derecha ? "scaleX(-1)" : ""} ${arriba ? "" : "scaleY(-1)"}`.trim() || undefined,
-        opacity: 0.22,
+        top: abajo ? undefined : 0,
+        bottom: abajo ? 0 : undefined,
+        right: abajo ? undefined : 0,
+        left: abajo ? 0 : undefined,
+        transform: abajo ? "rotate(180deg) scale(0.62)" : undefined,
+        opacity: 0.95,
       }}
     >
-      <path d="M0 0 C 45 6, 100 26, 146 4 C 136 44, 92 80, 14 96 C 24 60, 14 24, 0 0 Z" fill={color} />
-      <path d="M8 110 C 36 84, 70 76, 104 88 C 90 106, 52 118, 8 110 Z" fill={color} opacity="0.75" />
+      <path d="M160 -4 C 132 22, 106 58, 66 118" fill="none" stroke={hexToRgba(color, 0.5)} strokeWidth="1.5" strokeLinecap="round" />
+      {HOJAS_RAMA.map((h, i) => (
+        <g key={i} transform={`translate(${h.x} ${h.y}) rotate(${h.rot})`}>
+          <path d={leafPath(h.len, h.wid)} fill={hexToRgba(color, h.tono === "a" ? 0.36 : 0.26)} stroke={hexToRgba(color, 0.35)} strokeWidth="0.7" />
+          <path d={`M4 0 L ${h.len * 0.8} 0`} stroke={hexToRgba(color, 0.5)} strokeWidth="0.8" fill="none" />
+        </g>
+      ))}
     </svg>
   );
 }
 
-// Botón de acción de la tarjeta (ícono arriba, texto abajo, flecha a la derecha)
+// Hoja pequeña de adorno dentro de cada botón de acción (muy sutil)
+function HojaMini({ color }: { color: string }) {
+  const leafPath = (L: number, W: number) =>
+    `M0 0 C ${L * 0.3} ${-W} ${L * 0.78} ${-W * 0.8} ${L} 0 C ${L * 0.78} ${W * 0.8} ${L * 0.3} ${W} 0 0 Z`;
+  return (
+    <svg width="64" height="46" viewBox="0 0 64 46" aria-hidden="true"
+      className="absolute -right-5 -bottom-4 pointer-events-none transition-opacity duration-300 group-hover:opacity-0">
+      <path d="M60 2 C 48 14, 36 28, 18 46" fill="none" stroke={hexToRgba(color, 0.55)} strokeWidth="1.1" strokeLinecap="round" />
+      <g transform="translate(46 12) rotate(196)">
+        <path d={leafPath(22, 8)} fill={hexToRgba(color, 0.26)} stroke={hexToRgba(color, 0.22)} strokeWidth="0.5" />
+      </g>
+      <g transform="translate(34 26) rotate(150)">
+        <path d={leafPath(18, 7)} fill={hexToRgba(color, 0.18)} stroke={hexToRgba(color, 0.18)} strokeWidth="0.5" />
+      </g>
+    </svg>
+  );
+}
+
+// Botón de acción de la tarjeta: fila compacta (ícono · texto · flecha) con hoja de adorno
 function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = false }: {
   icono: ComponentType<{ size?: number; strokeWidth?: number; className?: string; style?: CSSProperties }>;
-  texto: ReactNode;
+  texto: string;
   onClick: () => void;
   acento: string;
   tinta: string;
@@ -67,22 +101,21 @@ function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = 
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`group flex flex-col justify-between gap-3 min-h-[96px] p-3.5 rounded-xl border text-left transition-all active:scale-95 ${disabled
+      className={`group relative overflow-hidden flex items-center gap-3 h-[46px] px-3.5 rounded-xl border text-left transition-all active:scale-[0.98] ${disabled
           ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
           : "bg-white/85 text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
         }`}
       style={!disabled ? { borderColor: hexToRgba(acento, 0.18) } : undefined}
     >
-      <span className="flex items-start justify-between w-full">
-        <Icono
-          size={19}
-          strokeWidth={2}
-          className={disabled ? "" : "shrink-0 group-hover:!text-white transition-colors"}
-          style={!disabled ? { color: tinta } : undefined}
-        />
-        <ChevronRight size={15} className="shrink-0 opacity-60" />
-      </span>
-      <span className="text-[11px] sm:text-[11.5px] font-black uppercase leading-[1.2] text-left">{texto}</span>
+      <HojaMini color={disabled ? "#94a3b8" : acento} />
+      <Icono
+        size={18}
+        strokeWidth={2}
+        className={`shrink-0 relative z-10 ${disabled ? "" : "group-hover:!text-white transition-colors"}`}
+        style={!disabled ? { color: tinta } : undefined}
+      />
+      <span className="relative z-10 flex-1 min-w-0 truncate text-[11px] font-black uppercase tracking-wide">{texto}</span>
+      <ChevronRight size={15} className="relative z-10 shrink-0 opacity-60" />
     </button>
   );
 }
@@ -512,7 +545,6 @@ export default function Deudores({ role }: { role?: string }) {
                 style={{ background: `linear-gradient(180deg, #ffffff 0%, ${hexToRgba(acento, 0.07)} 100%)`, borderColor: bordeSuave }}
               >
                 <HojasTarjeta color={acento} posicion="arriba-der" />
-                <HojasTarjeta color={acento} posicion="abajo-izq" />
 
                 {/* Encabezado: unidad + estado · acciones */}
                 <div className="relative z-10 flex items-start justify-between gap-2 px-4 pt-4">
@@ -645,17 +677,17 @@ export default function Deudores({ role }: { role?: string }) {
                 </div>
 
                 {/* Acciones — pegadas al fondo de la tarjeta, mismo tamaño en todas */}
-                <div className="relative mt-auto grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 px-4 pt-4 pb-4">
+                <div className="relative mt-auto flex flex-col gap-2 px-4 pt-4 pb-4">
                   <BotonTarjeta
                     icono={FileText}
-                    texto={<>Estado de<br />Cuenta</>}
+                    texto="Estado de cuenta"
                     onClick={() => setResidenteDetalle(res)}
                     acento={acento}
                     tinta={tinta}
                   />
                   <BotonTarjeta
                     icono={DollarSign}
-                    texto={<>Cuenta de<br />Cobro</>}
+                    texto="Cuenta de cobro"
                     onClick={() => setCobroResidente(res)}
                     acento={acento}
                     tinta={tinta}
@@ -663,14 +695,14 @@ export default function Deudores({ role }: { role?: string }) {
                   />
                   <BotonTarjeta
                     icono={Receipt}
-                    texto={<>Historial<br />Recibos</>}
+                    texto="Historial recibos"
                     onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }}
                     acento={acento}
                     tinta={tinta}
                   />
                   <BotonTarjeta
                     icono={History}
-                    texto={<>Historial de<br />Pagos</>}
+                    texto="Historial de pagos"
                     onClick={() => setHistorialResidente(res)}
                     acento={acento}
                     tinta={tinta}
