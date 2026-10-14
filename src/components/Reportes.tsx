@@ -1,9 +1,10 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock } from "lucide-react";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, ArrowDownRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock, Wallet, Coins, CreditCard, Receipt, Building2, AlertTriangle } from "lucide-react";
+import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
 import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
 import jsPDF from "jspdf";
 
@@ -181,6 +182,294 @@ const ESTILOS_IMPRESION = `
   .rpt-concepto-item .cn { color: #334155 !important; text-transform: uppercase; font-size: 8.5px; }
   .rpt-concepto-item .cv { color: #64748b !important; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 8.5px; }
 `;
+
+// ══ ENCABEZADO DE REPORTES — estilos + componentes ═══════════════════════════
+const ESTILOS_ENCABEZADO = `
+/* ══ ENCABEZADO DE REPORTES (rh-*) ══════════════════════════════════════
+   Hoja propia que viaja DENTRO del reporte: así se ve igual en pantalla,
+   al imprimir (se copia con innerHTML) y en el PDF (html2canvas).
+   El layout se adapta al ancho real de la tarjeta (container queries). */
+.rh-wrap { container-type: inline-size; container-name: rh; margin-bottom: 24px; }
+.rh-card { position: relative; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 22px; padding: 20px 22px 22px; background: linear-gradient(180deg, #ffffff 0%, var(--rh-wash) 100%); }
+.rh-card::before { content: ""; position: absolute; right: -70px; top: -90px; width: 360px; height: 210px; border-radius: 50%; background: rgba(var(--rh-leaf), 0.12); pointer-events: none; }
+.rh-card::after { content: ""; position: absolute; left: -60px; bottom: -80px; width: 240px; height: 160px; border-radius: 50%; background: rgba(var(--rh-leaf), 0.07); pointer-events: none; }
+.rh-card > * { position: relative; z-index: 1; }
+
+.rh-t-green  { --rh-ink: #0b5d3b; --rh-main: #1f8a5b; --rh-soft: #e4f3ea; --rh-border: #c6e4d1; --rh-wash: #f3faf6; --rh-badge: #165c43; --rh-dot: #7ee2a8; --rh-leaf: 76,175,125; }
+.rh-t-blue   { --rh-ink: #1e3a8a; --rh-main: #2563eb; --rh-soft: #e3edfd; --rh-border: #c3d6f7; --rh-wash: #f3f7fe; --rh-badge: #1e3a8a; --rh-dot: #93c5fd; --rh-leaf: 96,148,235; }
+.rh-t-red    { --rh-ink: #8a1c1c; --rh-main: #dc4a4a; --rh-soft: #fde8e8; --rh-border: #f6c6c6; --rh-wash: #fff6f6; --rh-badge: #7f1d1d; --rh-dot: #fca5a5; --rh-leaf: 235,120,120; }
+.rh-t-amber  { --rh-ink: #8a4a05; --rh-main: #d98a0b; --rh-soft: #fdf0d8; --rh-border: #f4d9a6; --rh-wash: #fffaf1; --rh-badge: #78350f; --rh-dot: #fcd34d; --rh-leaf: 235,170,60; }
+.rh-t-violet { --rh-ink: #4c1d95; --rh-main: #7c4dd6; --rh-soft: #ede7fb; --rh-border: #d6c8f4; --rh-wash: #f9f6fe; --rh-badge: #4c1d95; --rh-dot: #c4b5fd; --rh-leaf: 150,120,230; }
+.rh-t-teal   { --rh-ink: #115e59; --rh-main: #0f9488; --rh-soft: #dcf3f0; --rh-border: #b6e3de; --rh-wash: #f2fbfa; --rh-badge: #134e4a; --rh-dot: #5eead4; --rh-leaf: 60,180,170; }
+
+/* Cabecera */
+.rh-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.rh-logo { width: 64px; height: 64px; border-radius: 50%; background: var(--rh-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rh-logo img { width: 42px !important; height: 42px !important; max-width: 42px !important; max-height: 42px !important; object-fit: contain !important; }
+.rh-sep { width: 1px; height: 52px; background: #cbd5e1; flex-shrink: 0; }
+.rh-id { min-width: 0; flex: 1; }
+.rh-empresa { margin: 0; font-size: 17px; font-weight: 900; text-transform: uppercase; line-height: 1.2; color: #1c2f4a; letter-spacing: 0.01em; }
+.rh-nit { margin: 5px 0 0; font-size: 12.5px; font-weight: 500; color: #64748b; }
+.rh-meta { text-align: right; flex-shrink: 0; }
+.rh-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--rh-badge); color: #ffffff !important; border-radius: 999px; padding: 7px 16px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.rh-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rh-dot); font-style: normal; }
+.rh-periodo { margin: 9px 0 0; font-size: 12px; font-weight: 800; color: #475569; }
+.rh-gen { margin: 3px 0 0; font-size: 11px; font-weight: 500; color: #94a3b8; }
+
+/* Ilustraciones (SVG inline) */
+.rh-ill { position: absolute; pointer-events: none; display: block; max-width: none !important; max-height: none !important; object-fit: fill !important; }
+.rh-ill-rama { right: -8px; bottom: -6px; width: 200px !important; height: 182px !important; }
+.rh-ill-ramita { right: 33%; bottom: -8px; width: 150px !important; height: 112px !important; transform: scaleX(-1); }
+.rh-ill-olas { left: 0; bottom: 0; width: 46% !important; height: 60px !important; }
+.rh-ill-k-izq { right: 34px; bottom: -16px; width: 84px !important; height: 62px !important; transform: scaleX(-1); }
+.rh-ill-k-der { right: -4px; bottom: -16px; width: 84px !important; height: 62px !important; }
+.rh-ill-k-olas { right: 0; bottom: 0; width: 70% !important; height: 44px !important; }
+
+/* Tarjeta principal */
+.rh-hero { position: relative; overflow: hidden; display: flex; align-items: stretch; border: 1px solid var(--rh-border); border-radius: 18px; background: linear-gradient(120deg, var(--rh-soft) 0%, #ffffff 95%); }
+.rh-hero:not(:last-child) { margin-bottom: 12px; }
+.rh-hero-main { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; align-items: center; gap: 18px; padding: 22px 24px; }
+.rh-hero-ico { width: 62px; height: 62px; border-radius: 50%; background: var(--rh-main); color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rh-hero-txt { min-width: 0; }
+.rh-hero-label { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rh-ink); line-height: 1.35; }
+.rh-hero-sub { margin: 3px 0 0; font-size: 12.5px; font-weight: 500; color: #64748b; }
+.rh-hero-val { margin: 8px 0 0; font-size: 40px; font-weight: 900; line-height: 1; color: var(--rh-ink); font-variant-numeric: tabular-nums; }
+
+.rh-stats { position: relative; z-index: 1; width: 34%; min-width: 215px; border-left: 1px solid var(--rh-border); padding: 14px 20px; display: flex; flex-direction: column; justify-content: center; gap: 11px; }
+.rh-stat { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rh-stat-ico { width: 34px; height: 34px; border-radius: 50%; background: var(--s-bg); border: 1px solid var(--s-bd); color: var(--s-ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rh-stat-l { margin: 0; font-size: 12px; font-weight: 500; color: #475569; line-height: 1.2; }
+.rh-stat-v { margin: 2px 0 0; font-size: 15px; font-weight: 900; color: var(--s-ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rh-s-green { --s-ink: #0f6b43; --s-bg: #e6f6ee; --s-bd: #bfe3cf; }
+.rh-s-red   { --s-ink: #a31d1d; --s-bg: #fdeaea; --s-bd: #f6c4c4; }
+.rh-s-blue  { --s-ink: #1d4ed8; --s-bg: #e6eefd; --s-bd: #c3d4f6; }
+.rh-s-amber { --s-ink: #92500a; --s-bg: #fdf1dc; --s-bd: #f3d9a8; }
+.rh-s-slate { --s-ink: #1e293b; --s-bg: #eef1f6; --s-bd: #d5dbe5; }
+
+/* Tarjetas secundarias */
+.rh-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.rh-k { position: relative; overflow: hidden; display: flex; align-items: center; gap: 13px; padding: 15px 16px; border-radius: 18px; border: 1px solid var(--k-border); background: linear-gradient(135deg, var(--k-bg1), var(--k-bg2)); }
+.rh-k > :not(.rh-ill) { position: relative; z-index: 1; }
+.rh-k-ico { width: 46px; height: 46px; border-radius: 50%; background: var(--k-ico); color: var(--k-icoc); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rh-k-txt { min-width: 0; flex: 1; }
+.rh-k-label { margin: 0; font-size: 10.5px; font-weight: 900; letter-spacing: 0.13em; text-transform: uppercase; color: var(--k-ink); line-height: 1.3; }
+.rh-k-val { margin: 5px 0 0; font-size: 20px; font-weight: 900; color: var(--k-ink); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.rh-k-chev { color: var(--k-icoc); flex-shrink: 0; display: flex; }
+.rh-k-blue  { --k-bg1: #eef5ff; --k-bg2: #dbeafe; --k-border: #bcd5f7; --k-ink: #0b4dc4; --k-ico: #cfe2fb; --k-icoc: #1d63d8; --k-blob: rgba(147,187,245,0.35); }
+.rh-k-slate { --k-bg1: #f1f2f9; --k-bg2: #e3e5f2; --k-border: #cdd0e4; --k-ink: #1e293b; --k-ico: #3c4a68; --k-icoc: #3c4a68; --k-blob: rgba(120,130,175,0.22); }
+.rh-k-slate .rh-k-ico { color: #ffffff; }
+.rh-k-red   { --k-bg1: #fff2f2; --k-bg2: #fde0e0; --k-border: #f6c2c2; --k-ink: #9b1c1c; --k-ico: #f8c9c9; --k-icoc: #d93636; --k-blob: rgba(244,150,150,0.30); }
+
+@container rh (min-width: 860px) {
+  .rh-hero-val { font-size: 50px; }
+  .rh-k-val { font-size: 26px; }
+  .rh-k-ico { width: 54px; height: 54px; }
+}
+@container rh (min-width: 641px) and (max-width: 800px) {
+  .rh-k { padding: 13px 12px; gap: 10px; }
+  .rh-k-ico { width: 38px; height: 38px; }
+  .rh-k-ico svg { width: 18px; height: 18px; }
+  .rh-k-label { letter-spacing: 0.06em; font-size: 9.5px; }
+  .rh-k-val { font-size: 18px; }
+  .rh-k-chev { display: none; }
+  .rh-ill-ramita { right: 35%; width: 110px !important; height: 82px !important; }
+}
+@container rh (max-width: 640px) {
+  .rh-card { padding: 16px; }
+  .rh-head { flex-wrap: wrap; gap: 12px; }
+  .rh-sep { display: none; }
+  .rh-id { flex: 1 1 0; }
+  .rh-empresa { font-size: 14px; }
+  .rh-meta { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .rh-periodo, .rh-gen { margin: 0; }
+  .rh-hero { flex-direction: column; }
+  .rh-hero-main { padding: 18px 16px; gap: 14px; }
+  .rh-hero-ico { width: 52px; height: 52px; }
+  .rh-hero-val { font-size: 34px; }
+  .rh-ill-ramita { display: none; }
+  .rh-ill-rama { width: 150px !important; height: 136px !important; }
+  .rh-ill-olas { width: 70% !important; }
+  .rh-stats { width: auto; min-width: 0; border-left: 0; border-top: 1px solid var(--rh-border); padding: 14px 16px; }
+    .rh-kpis { grid-template-columns: 1fr; }
+  .rh-k-val { font-size: 24px; }
+}
+@container rh (max-width: 420px) {
+  .rh-logo { width: 52px; height: 52px; }
+  .rh-logo img { width: 34px !important; height: 34px !important; max-width: 34px !important; max-height: 34px !important; }
+  .rh-hero-main { gap: 12px; padding: 16px 14px; }
+  .rh-hero-ico { width: 44px; height: 44px; }
+  .rh-hero-label { letter-spacing: 0.1em; font-size: 11px; }
+  .rh-hero-val { font-size: 30px; }
+}
+`;
+
+const MESES_CAP = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+function periodoBonito(mes: string) {
+  if (!mes) return "";
+  const [anio, m] = mes.split("-");
+  return `${MESES_CAP[parseInt(m) - 1]} ${anio}`;
+}
+function fechaGeneracion() {
+  const d = new Date();
+  return `${d.getDate()} de ${MESES_CAP[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+
+// ── Ilustraciones botánicas ─────────────────────────────────────────────────
+// Se generan como SVG y se incrustan como <img src="data:image/svg+xml,...">:
+// así se ven igual en pantalla, al imprimir y en el PDF (html2canvas solo dibuja
+// de forma fiable este formato; los <svg> inline repetidos los ignora).
+const RGB_TEMA: Record<string, string> = {
+  green: "76,175,125", blue: "96,148,235", red: "235,120,120",
+  amber: "235,170,60", violet: "150,120,230", teal: "60,180,170", slate: "110,120,170",
+};
+const HOJA = "M50 200 C 4 150, -2 70, 50 0 C 102 70, 96 150, 50 200 Z";
+
+const hojaSvg = (x: number, y: number, r: number, s: number) =>
+  `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-50 -200)">` +
+  `<path d="${HOJA}" fill="url(#g)"/>` +
+  `<path d="M50 198 L50 14" stroke="rgba(255,255,255,0.7)" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+  `<path d="M50 152 L24 118 M50 152 L76 118 M50 108 L27 76 M50 108 L73 76 M50 64 L35 40 M50 64 L65 40" stroke="rgba(255,255,255,0.45)" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+  `</g>`;
+
+const degradadoSvg = (rgb: string) =>
+  `<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="rgb(${rgb})" stop-opacity="0.55"/><stop offset="1" stop-color="rgb(${rgb})" stop-opacity="0.16"/></linearGradient></defs>`;
+
+const envolverSvg = (w: number, h: number, cuerpo: string, par = "xMaxYMax meet") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="${par}">${cuerpo}</svg>`;
+
+const _cacheIlu = new Map<string, string>();
+function ilustracion(clave: string, construir: () => string) {
+  let uri = _cacheIlu.get(clave);
+  if (!uri) {
+    uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(construir());
+    _cacheIlu.set(clave, uri);
+  }
+  return uri;
+}
+
+function RhIlu({ src, className }: { src: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={`rh-ill ${className || ""}`} src={src} alt="" aria-hidden="true" />;
+}
+
+/** Rama grande con 7 hojas (zona derecha de la tarjeta principal) */
+function RhRama({ rgb, className }: { rgb: string; className?: string }) {
+  const src = ilustracion("rama" + rgb, () => envolverSvg(220, 200,
+    degradadoSvg(rgb) +
+    `<path d="M205 205 C 190 150, 170 100, 120 30" stroke="rgba(${rgb},0.55)" stroke-width="2.5" fill="none" stroke-linecap="round"/>` +
+    hojaSvg(120, 30, -8, 0.24) + hojaSvg(150, 72, 58, 0.3) + hojaSvg(142, 78, -42, 0.32) +
+    hojaSvg(176, 118, 62, 0.32) + hojaSvg(168, 124, -36, 0.34) +
+    hojaSvg(196, 166, 52, 0.27) + hojaSvg(191, 170, -28, 0.29)));
+  return <RhIlu src={src} className={className} />;
+}
+
+/** Ramita con 6 hojas (junto al divisor y en las esquinas de las tarjetas) */
+function RhRamita({ rgb, className }: { rgb: string; className?: string }) {
+  const src = ilustracion("ramita" + rgb, () => envolverSvg(120, 90,
+    degradadoSvg(rgb) +
+    `<path d="M114 92 C 102 62, 82 42, 38 18" stroke="rgba(${rgb},0.55)" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+    hojaSvg(38, 18, -12, 0.17) + hojaSvg(62, 33, 46, 0.21) + hojaSvg(59, 39, -48, 0.23) +
+    hojaSvg(87, 53, 50, 0.21) + hojaSvg(83, 59, -42, 0.23) + hojaSvg(105, 74, 46, 0.17)));
+  return <RhIlu src={src} className={className} />;
+}
+
+/** Colinas suaves de fondo */
+function RhOlas({ rgb, className }: { rgb: string; className?: string }) {
+  const src = ilustracion("olas" + rgb, () => envolverSvg(200, 60,
+    `<path d="M0 60 C 30 14, 78 52, 120 26 S 178 22, 200 60 Z" fill="rgba(${rgb},0.20)"/>` +
+    `<path d="M0 60 C 50 30, 110 64, 200 60 Z" fill="rgba(${rgb},0.14)"/>`, "none"));
+  return <RhIlu src={src} className={className} />;
+}
+
+type TemaRh = "green" | "blue" | "red" | "amber" | "violet" | "teal";
+type TonoRh = "green" | "red" | "blue" | "amber" | "slate";
+interface StatRh { icon: React.ReactNode; label: string; value: string; tone: TonoRh; }
+
+const RhTemaCtx = createContext<TemaRh>("green");
+
+function RhEncabezado({ tema, logoUrl, nombre, nit, ciudad, titulo, periodo, generado, children }: {
+  tema: TemaRh; logoUrl: string; nombre: string; nit: string; ciudad: string;
+  titulo: string; periodo: string; generado: string; children?: React.ReactNode;
+}) {
+  return (
+    <div className="rh-wrap">
+      <RhTemaCtx.Provider value={tema}>
+        <div className={`rh-card rh-t-${tema}`}>
+          <header className="rh-head">
+            <div className="rh-logo"><img src={logoUrl} alt="Logo" /></div>
+            <span className="rh-sep" />
+            <div className="rh-id">
+              <h1 className="rh-empresa">{nombre}</h1>
+              <p className="rh-nit">NIT {nit} · {ciudad}</p>
+            </div>
+            <div className="rh-meta">
+              <span className="rh-badge"><span className="rh-dot" />{titulo}</span>
+              {periodo && <p className="rh-periodo">Periodo: {periodo}</p>}
+              <p className="rh-gen">Generado: {generado}</p>
+            </div>
+          </header>
+          {children}
+        </div>
+      </RhTemaCtx.Provider>
+    </div>
+  );
+}
+
+function RhHero({ icon, label, sub, value, stats, tema }: {
+  icon: React.ReactNode; label: string; sub: string; value: string; stats?: StatRh[]; tema?: TemaRh;
+}) {
+  const temaCtx = useContext(RhTemaCtx);
+  const rgb = RGB_TEMA[tema ?? temaCtx];
+  return (
+    <div className={`rh-hero ${tema ? `rh-t-${tema}` : ""}`}>
+      <RhOlas rgb={rgb} className="rh-ill-olas" />
+      <RhRamita rgb={rgb} className="rh-ill-ramita" />
+      <RhRama rgb={rgb} className="rh-ill-rama" />
+      <div className="rh-hero-main">
+        <span className="rh-hero-ico">{icon}</span>
+        <div className="rh-hero-txt">
+          <p className="rh-hero-label">{label}</p>
+          <p className="rh-hero-sub">{sub}</p>
+          <p className="rh-hero-val">{value}</p>
+        </div>
+      </div>
+      {stats && stats.length > 0 && (
+        <div className="rh-stats">
+          {stats.map((st, i) => (
+            <div key={i} className={`rh-stat rh-s-${st.tone}`}>
+              <span className="rh-stat-ico">{st.icon}</span>
+              <div>
+                <p className="rh-stat-l">{st.label}:</p>
+                <p className="rh-stat-v">{st.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RhKpi({ tone, icon, label, value, deco }: {
+  tone: "blue" | "slate" | "red"; icon: React.ReactNode; label: string; value: string;
+  deco: "rama-izq" | "olas" | "rama-der";
+}) {
+  const rgb = RGB_TEMA[tone];
+  return (
+    <div className={`rh-k rh-k-${tone}`}>
+      {deco === "rama-izq" && <RhRamita rgb={rgb} className="rh-ill-k-izq" />}
+      {deco === "rama-der" && <RhRamita rgb={rgb} className="rh-ill-k-der" />}
+      {deco === "olas" && <RhOlas rgb={rgb} className="rh-ill-k-olas" />}
+      <span className="rh-k-ico">{icon}</span>
+      <div className="rh-k-txt">
+        <p className="rh-k-label">{label}</p>
+        <p className="rh-k-val">{value}</p>
+      </div>
+      <span className="rh-k-chev"><ChevronRight size={18} /></span>
+    </div>
+  );
+}
 
 export default function Reportes() {
   const { config } = useConfigGlobal();
@@ -474,6 +763,130 @@ export default function Reportes() {
 
   const needsMes = tipoReporte === "General" || tipoReporte.includes("Solo") || tipoReporte === "Estado Cartera";
 
+  // Encabezado de cada reporte: cabecera del conjunto + tarjetas de resumen
+  const renderEncabezado = (d: NonNullable<ReporteData>) => {
+    const comunes = {
+      logoUrl: config.logoUrl, nombre: config.nombreConjunto, nit: config.nit, ciudad: config.ciudad,
+      titulo: reporteActivo.label, periodo: mes ? periodoBonito(mes) : "", generado: fechaGeneracion(),
+    };
+
+    if (d.tipo === 'FINANCIERO' && tipoReporte === "General") {
+      const sm = d.summary;
+      const esNeg = neg(sm.efectivoAcumulado);
+      const gastosTransf = sm.totalEgresos - sm.gastosEfectivo;
+      const stats: StatRh[] = [
+        { icon: <ArrowUpRight size={17} />, label: "Ingresos este mes", value: fmt(sm.ingresosEfectivoBruto), tone: "green" },
+        { icon: <ArrowDownRight size={17} />, label: "Gastos efectivo", value: fmt(sm.gastosEfectivo), tone: "red" },
+        ...(gastosTransf > 0 ? [{ icon: <CreditCard size={17} />, label: "Gastos transf.", value: fmt(gastosTransf), tone: "blue" as TonoRh }] : []),
+      ];
+      return (
+        <RhEncabezado tema="green" {...comunes}>
+          <RhHero
+            tema={esNeg ? "red" : undefined}
+            icon={<Wallet size={28} />}
+            label="Efectivo en caja — acumulado histórico"
+            sub="Dinero físico disponible"
+            value={`${esNeg ? "−" : ""}${fmt(sm.efectivoAcumulado)}`}
+            stats={stats}
+          />
+          <div className="rh-kpis">
+            <RhKpi deco="rama-izq" tone="blue" icon={<Landmark size={22} />} label="Bancos · Transferencias" value={fmt(sm.ingresosBanco)} />
+            <RhKpi deco="olas" tone="slate" icon={<Coins size={22} />} label="Ingresos brutos del mes" value={fmt(sm.totalIngresos)} />
+            <RhKpi deco="rama-der" tone="red" icon={<TrendingDown size={22} />} label="Total egresos del mes" value={fmt(sm.totalEgresos)} />
+          </div>
+        </RhEncabezado>
+      );
+    }
+
+    if (d.tipo === 'FINANCIERO' && tipoReporte === "Solo Ingresos") {
+      const sm = d.summary;
+      return (
+        <RhEncabezado tema="blue" {...comunes}>
+          <RhHero
+            icon={<Coins size={28} />}
+            label="Total ingresos — todos los métodos"
+            sub="Pagos recibidos en el periodo"
+            value={fmt(sm.totalIngresos)}
+            stats={[
+              { icon: <Banknote size={17} />, label: "Pagos en efectivo", value: fmt(sm.ingresosEfectivoBruto), tone: "green" },
+              { icon: <Landmark size={17} />, label: "Transferencias", value: fmt(sm.ingresosBanco), tone: "blue" },
+              { icon: <Receipt size={17} />, label: "Recibos emitidos", value: String(sm.numIngresos), tone: "slate" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
+    if (d.tipo === 'FINANCIERO' && tipoReporte === "Solo Egresos") {
+      const sm = d.summary;
+      return (
+        <RhEncabezado tema="red" {...comunes}>
+          <RhHero
+            icon={<TrendingDown size={28} />}
+            label="Gastos del periodo"
+            sub="Total egresos registrados"
+            value={fmt(sm.totalEgresos)}
+            stats={[
+              { icon: <Receipt size={17} />, label: "Comprobantes de egreso", value: String(sm.numEgresos), tone: "slate" },
+              { icon: <Banknote size={17} />, label: "Gastos en efectivo", value: fmt(sm.gastosEfectivo), tone: "green" },
+              { icon: <CreditCard size={17} />, label: "Gastos transf.", value: fmt(sm.totalEgresos - sm.gastosEfectivo), tone: "blue" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
+    if (d.tipo === 'CARTERA') {
+      return (
+        <RhEncabezado tema="amber" {...comunes}>
+          <RhHero
+            icon={<AlertTriangle size={28} />}
+            label="Cartera morosa total"
+            sub="Deuda acumulada con mora"
+            value={fmt(d.summary.totalEnMora)}
+            stats={[
+              { icon: <Building2 size={17} />, label: "Unidades en mora", value: String(d.summary.unidadesEnMora), tone: "amber" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
+    if (d.tipo === 'CENSO') {
+      return (
+        <RhEncabezado tema="violet" {...comunes}>
+          <RhHero
+            icon={<Users size={28} />}
+            label="Total residentes"
+            sub="Directorio completo de residentes"
+            value={String(d.residentes.length)}
+            stats={[
+              { icon: <Building2 size={17} />, label: "Torres", value: "5 · 6 · 7 · 8", tone: "slate" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
+    // VEHICULOS
+    if (d.tipo !== 'VEHICULOS') return null;
+    return (
+      <RhEncabezado tema="teal" {...comunes}>
+        <RhHero
+          icon={<Car size={28} />}
+          label="Vehículos registrados"
+          sub="Carros, motos y bicicletas"
+          value={String(d.totalCarros + d.totalMotos + d.totalBicis)}
+          stats={[
+            { icon: <CarIcon size={17} />, label: "Carros", value: String(d.totalCarros), tone: "blue" },
+            { icon: <MotoIcon size={17} />, label: "Motos", value: String(d.totalMotos), tone: "amber" },
+            { icon: <BikeIcon size={17} />, label: "Bicicletas", value: String(d.totalBicis), tone: "green" },
+          ]}
+        />
+      </RhEncabezado>
+    );
+  };
+
   /* ── Sub-componentes reutilizables (solo para la vista web) ── */
   const WebTableHead = ({ cols }: { cols: { label: string; right?: boolean }[] }) => (
     <thead>
@@ -667,105 +1080,15 @@ export default function Reportes() {
                 de pantalla porque nunca llegan al PDF impreso. */}
             <div ref={printRef} className="bg-white text-slate-900 p-4 xs:p-5 sm:p-10">
 
-              {/* ── CABECERA COMÚN ── */}
-              <header className="rpt-header flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-5 border-b-[2.5px] border-slate-900 mb-8">
-                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                  <img src={config.logoUrl} alt="Logo" className="w-11 h-11 sm:w-14 sm:h-14 object-contain flex-shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="rpt-empresa text-[13px] sm:text-sm font-black uppercase leading-tight text-slate-900 break-words">
-                      {config.nombreConjunto}
-                    </h1>
-                    <p className="rpt-nit text-[9px] font-bold text-slate-600 uppercase tracking-widest mt-0.5">
-                      NIT {config.nit} · {config.ciudad}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-left sm:text-right flex-shrink-0">
-                  <span className="rpt-tipo-badge bg-[#111114] text-white px-3 py-1.5 rounded text-[10px] font-black uppercase tracking-widest inline-block mb-1">
-                    {tipoReporte === "General" ? "Balance Consolidado"
-                      : tipoReporte === "Solo Ingresos" ? "Libro de Ingresos"
-                        : tipoReporte === "Solo Egresos" ? "Libro de Gastos"
-                          : tipoReporte}
-                  </span>
-                  {mes && (
-                    <p className="rpt-periodo text-[9px] font-bold text-slate-600 uppercase tracking-wider">
-                      Periodo: {periodoLabel(mes)}
-                    </p>
-                  )}
-                  <p className="rpt-fecha-gen text-[8.5px] text-slate-500 font-semibold mt-0.5">
-                    Generado: {new Date().toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" })}
-                  </p>
-                </div>
-              </header>
+              {/* ── ENCABEZADO (cabecera + resumen) ── */}
+              <style dangerouslySetInnerHTML={{ __html: ESTILOS_ENCABEZADO }} />
+              {renderEncabezado(datosReporte)}
 
               {/* ══════════════════════════════════════════
                   BALANCE CONSOLIDADO
               ══════════════════════════════════════════ */}
               {datosReporte.tipo === 'FINANCIERO' && tipoReporte === "General" && (
                 <div className="space-y-8">
-
-                  {/* Tarjeta principal: Efectivo en Caja */}
-                  <div className={`efvo-card rounded-lg p-6 border-2 relative overflow-hidden
-                    ${neg(datosReporte.summary.efectivoAcumulado) ? 'efvo-card-red bg-red-50 border-red-600' : 'bg-green-50 border-green-600'}`}>
-                    <div className={`absolute -bottom-10 -right-10 w-44 h-44 rounded-full opacity-10
-                      ${neg(datosReporte.summary.efectivoAcumulado) ? 'bg-red-400' : 'bg-green-400'}`} />
-                    <div className="relative z-10">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className={`p-2 rounded-lg ${neg(datosReporte.summary.efectivoAcumulado) ? 'bg-red-100' : 'bg-green-100'}`}>
-                          <Banknote size={18} className={neg(datosReporte.summary.efectivoAcumulado) ? 'text-red-600' : 'text-green-700'} />
-                        </div>
-                        <div>
-                          <p className={`efvo-title text-[9px] font-black uppercase tracking-widest
-                            ${neg(datosReporte.summary.efectivoAcumulado) ? 'efvo-title-red text-red-700' : 'text-green-800'}`}>
-                            Efectivo en Caja — Acumulado histórico
-                          </p>
-                          <p className="text-[8.5px] text-slate-600 font-semibold uppercase tracking-wider">Dinero físico disponible</p>
-                        </div>
-                      </div>
-                      <p className={`efvo-val text-5xl font-black tabular-nums leading-none mb-3
-                        ${neg(datosReporte.summary.efectivoAcumulado) ? 'efvo-val-red text-red-800' : 'text-green-900'}`}>
-                        {neg(datosReporte.summary.efectivoAcumulado) ? "−" : ""}{fmt(datosReporte.summary.efectivoAcumulado)}
-                      </p>
-                      <div className="flex flex-wrap gap-x-5 gap-y-1">
-                        <span className="efvo-meta text-[10px] text-slate-700 font-semibold">
-                          ↑ Ingresó este mes: <strong>{fmt(datosReporte.summary.ingresosEfectivoBruto)}</strong>
-                        </span>
-                        <span className={`efvo-meta text-[10px] font-semibold ${neg(datosReporte.summary.efectivoAcumulado) ? 'efvo-meta-red text-red-700' : 'text-slate-700'}`}>
-                          ↓ Gastos efectivo: <strong>{fmt(datosReporte.summary.gastosEfectivo)}</strong>
-                        </span>
-                        {(datosReporte.summary.totalEgresos - datosReporte.summary.gastosEfectivo) > 0 && (
-                          <span className="efvo-meta text-[10px] text-slate-600 font-semibold">
-                            🏦 Gastos transf.: <strong>{fmt(datosReporte.summary.totalEgresos - datosReporte.summary.gastosEfectivo)}</strong>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* KPIs secundarios: Bancos + Bruto + Egresos */}
-                  <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="kpi-card mini-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Landmark size={14} className="text-blue-600 flex-shrink-0" />
-                        <p className="kpi-label mini-label text-[8px] font-black uppercase tracking-widest text-slate-700">Bancos · Transferencias</p>
-                      </div>
-                      <p className="kpi-val mini-val mini-val-blue text-xl font-black tabular-nums text-blue-900">{fmt(datosReporte.summary.ingresosBanco)}</p>
-                    </div>
-                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <ArrowUpRight size={14} className="flex-shrink-0" style={{ color: acento }} />
-                        <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400">Ingresos Brutos del Mes</p>
-                      </div>
-                      <p className="kpi-val kpi-val-white text-xl font-black tabular-nums text-white">{fmt(datosReporte.summary.totalIngresos)}</p>
-                    </div>
-                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <TrendingDown size={14} className="text-red-700 flex-shrink-0" />
-                        <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-red-800">Total Egresos del Mes</p>
-                      </div>
-                      <p className="kpi-val kpi-val-red text-xl font-black tabular-nums text-red-900">{fmt(datosReporte.summary.totalEgresos)}</p>
-                    </div>
-                  </div>
 
                   {/* Ingresos en Efectivo, luego Egresos — una sola columna */}
                   <div className="space-y-7">
@@ -872,25 +1195,6 @@ export default function Reportes() {
               {datosReporte.tipo === 'FINANCIERO' && tipoReporte === "Solo Ingresos" && (
                 <div className="space-y-7">
 
-                  {/* KPIs */}
-                  <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="kpi-card-green rounded-lg border-2 border-green-600 bg-green-50 px-5 py-4">
-                      <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-green-800 mb-0.5">Total Ingresos</p>
-                      <p className="kpi-sublabel text-[7.5px] font-semibold uppercase text-green-700 mb-2">Todos los métodos</p>
-                      <p className="kpi-val kpi-val-green text-xl font-black tabular-nums text-green-900">{fmt(datosReporte.summary.totalIngresos)}</p>
-                    </div>
-                    <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
-                      <p className="kpi-label text-[8px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Efectivo</p>
-                      <p className="kpi-sublabel text-[7.5px] font-semibold uppercase text-slate-600 mb-2">Pagos en efectivo</p>
-                      <p className="kpi-val text-xl font-black tabular-nums text-slate-900">{fmt(datosReporte.summary.ingresosEfectivoBruto)}</p>
-                    </div>
-                    <div className="kpi-card-dark rounded-lg bg-[#111114] px-5 py-4">
-                      <p className="kpi-label kpi-label-dark text-[8px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Transferencias</p>
-                      <p className="kpi-sublabel kpi-sublabel-dark text-[7.5px] font-semibold uppercase text-slate-500 mb-2">Pagos bancarios</p>
-                      <p className="kpi-val kpi-val-white text-xl font-black tabular-nums text-white">{fmt(datosReporte.summary.ingresosBanco)}</p>
-                    </div>
-                  </div>
-
                   {/* Efectivo, luego Transferencias — una sola columna */}
                   <div className="space-y-7">
                     <div>
@@ -996,25 +1300,6 @@ export default function Reportes() {
               {datosReporte.tipo === 'FINANCIERO' && tipoReporte === "Solo Egresos" && (
                 <div className="space-y-7">
 
-                  {/* KPIs */}
-                  <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-5">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className="bg-red-100 p-2 rounded-lg"><TrendingDown size={18} className="text-red-700" /></div>
-                        <div>
-                          <p className="kpi-label text-[9px] font-black tracking-widest uppercase text-red-800">Gastos del Periodo</p>
-                          <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase tracking-wider">Total egresos registrados</p>
-                        </div>
-                      </div>
-                      <p className="kpi-val kpi-val-red text-4xl font-black tabular-nums text-red-900">{fmt(datosReporte.summary.totalEgresos)}</p>
-                    </div>
-                    <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-5 flex flex-col justify-center">
-                      <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Facturas Registradas</p>
-                      <p className="kpi-val text-4xl font-black tabular-nums text-slate-900">{datosReporte.summary.numEgresos}</p>
-                      <p className="text-[8.5px] text-slate-600 font-semibold mt-1 uppercase tracking-wide">comprobantes de egreso</p>
-                    </div>
-                  </div>
-
                   {/* Tabla egresos completa */}
                   <div>
                     <div className="sec-title">
@@ -1066,20 +1351,6 @@ export default function Reportes() {
               ══════════════════════════════════════════ */}
               {datosReporte.tipo === 'CARTERA' && (
                 <section className="space-y-7">
-
-                  {/* KPIs */}
-                  <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4">
-                      <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-red-800 mb-0.5">Cartera Morosa Total</p>
-                      <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase mb-2">Deuda acumulada con mora</p>
-                      <p className="kpi-val kpi-val-red text-3xl font-black tabular-nums text-red-900">{fmt(datosReporte.summary.totalEnMora)}</p>
-                    </div>
-                    <div className="kpi-card-red rounded-lg border-2 border-red-600 bg-red-50 px-5 py-4 flex flex-col justify-between">
-                      <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-red-800 mb-0.5">Unidades en Mora</p>
-                      <p className="kpi-sublabel text-[8px] text-red-600 font-semibold uppercase mb-2">Apartamentos con saldo pendiente</p>
-                      <p className="kpi-val kpi-val-red text-3xl font-black tabular-nums text-red-900">{datosReporte.summary.unidadesEnMora}</p>
-                    </div>
-                  </div>
 
                   {/* Listado completo — una sola columna */}
                   <div>
@@ -1139,16 +1410,6 @@ export default function Reportes() {
                 );
                 return (
                   <section className="space-y-6">
-                    <div className="kpi-grid kpi-2 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                      <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
-                        <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Total Residentes</p>
-                        <p className="kpi-val text-3xl font-black tabular-nums text-slate-900">{datosReporte.residentes.length}</p>
-                      </div>
-                      <div className="kpi-card rounded-lg border border-slate-200 bg-slate-50 px-5 py-4">
-                        <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-slate-700 mb-0.5">Torres</p>
-                        <p className="kpi-val text-3xl font-black text-slate-900">5 · 6 · 7 · 8</p>
-                      </div>
-                    </div>
                     <TablaCenso rows={datosReporte.residentes} titulo="Directorio de Residentes" />
                   </section>
                 );
@@ -1202,22 +1463,6 @@ export default function Reportes() {
 
                 return (
                   <section className="space-y-8">
-                    {/* KPIs resumen */}
-                    <div className="kpi-grid kpi-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="kpi-card rounded-lg border-2 border-blue-300 bg-blue-50 px-5 py-4">
-                        <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-blue-800 mb-1">Carros</p>
-                        <p className="kpi-val text-3xl font-black tabular-nums text-blue-900">{datosReporte.totalCarros}</p>
-                      </div>
-                      <div className="kpi-card rounded-lg border-2 border-amber-400 bg-amber-50 px-5 py-4">
-                        <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-amber-900 mb-1">Motos</p>
-                        <p className="kpi-val text-3xl font-black tabular-nums text-amber-900">{datosReporte.totalMotos}</p>
-                      </div>
-                      <div className="kpi-card rounded-lg border-2 border-green-500 bg-green-50 px-5 py-4">
-                        <p className="kpi-label text-[8.5px] font-black uppercase tracking-widest text-green-900 mb-1">Bicicletas</p>
-                        <p className="kpi-val text-3xl font-black tabular-nums text-green-900">{datosReporte.totalBicis}</p>
-                      </div>
-                    </div>
-
                     <TablaVehiculo titulo="🚗  Carros" datos={datosReporte.carros} color="bg-blue-50 border-blue-400 text-blue-900" num={datosReporte.totalCarros} dotColor="bg-blue-600" />
                     <TablaVehiculo titulo="🏍️  Motos" datos={datosReporte.motos} color="bg-amber-50 border-amber-400 text-amber-900" num={datosReporte.totalMotos} dotColor="bg-amber-600" />
                     <TablaVehiculo titulo="🚲  Bicicletas" datos={datosReporte.bicis} color="bg-green-50 border-green-500 text-green-900" num={datosReporte.totalBicis} dotColor="bg-green-600" />
