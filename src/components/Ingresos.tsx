@@ -7,7 +7,7 @@ import HistorialPagosAnual from "./HistorialPagosAnual";
 import HistorialRecibos from "./HistorialRecibos";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { HojasTarjeta, HojaMini, oscurecerHex } from "./HojasDecorativas";
+import { HojaMini, oscurecerHex } from "./HojasDecorativas";
 import { HeaderLeaves } from "./ui/BrandDecor";
 import {
   Search, Wallet, Loader2, X, Receipt,
@@ -24,6 +24,16 @@ import {
 // Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
+
+// Hojas del AppHeader dibujadas a su proporción real (150×56): así nunca se recortan,
+// sin importar el alto de la tarjeta. Tamaño por clases (h-*), posición por `className`.
+function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
+  return (
+    <div aria-hidden="true" className={`absolute pointer-events-none select-none aspect-[150/56] ${className}`}>
+      <HeaderLeaves color={color} className="w-full h-full" />
+    </div>
+  );
+}
 
 export default function Ingresos({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
@@ -875,20 +885,17 @@ export default function Ingresos({ role }: { role?: string }) {
         className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`}
         style={{ background: FONDO_OSCURO }}
       >
-        {/* Decoración (misma del AppHeader) */}
-        <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-32 xl:right-40 xl:w-40 opacity-60 pointer-events-none" />
-        <div className="absolute top-0 right-0 w-28 h-28 pointer-events-none"
-          style={{ background: `linear-gradient(225deg, ${hexToRgba(acento, 0.2)} 0%, transparent 45%)` }} />
-
         {/* Encabezado */}
-        <div className="relative flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+          {/* Hojas del AppHeader: nacen del borde inferior del encabezado */}
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
               <WalletCards size={21} className="text-[#111114]" />
             </div>
             <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
             <div className="min-w-0">
-              <h2 className="text-white font-black text-[15px] sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Recaudo</h2>
+              <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight truncate">Centro de Recaudo</h2>
               <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
             </div>
           </div>
@@ -971,7 +978,7 @@ export default function Ingresos({ role }: { role?: string }) {
               style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.28)}, transparent 65%)` }} />
             <div className="relative flex items-center gap-2.5 mb-3 sm:mb-4">
               <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-              <p className="text-[11px] sm:text-xs font-black text-white uppercase tracking-wide truncate">Ingresos de {nombreMesActual}</p>
+              <p className="text-[12px] sm:text-sm font-bold text-white tracking-normal truncate">Ingresos de {nombreMesActual}</p>
             </div>
 
             <div className="relative grid grid-cols-1 sm:grid-cols-3 divide-y divide-white/[0.07] sm:divide-y-0 sm:divide-x">
@@ -1022,7 +1029,7 @@ export default function Ingresos({ role }: { role?: string }) {
           BUSCADOR DE UNIDAD
       ══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
-        <HojasTarjeta color={acento} posicion="arriba-der" />
+        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
 
         <div className="relative flex items-start gap-3 sm:gap-4 mb-5">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
@@ -1071,7 +1078,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-sm hover:shadow-md transition-all duration-300 active:scale-[0.99] group"
                   style={{ borderColor: "#e2e8f0" }}
                 >
-                  <HojasTarjeta color={acento} posicion="arriba-der" escala={0.5} />
+                  <HojasMarca color={acento} className="top-0 right-0 h-full rotate-180 opacity-60" />
                   <span className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
                     <Home size={20} />
                   </span>
@@ -1126,7 +1133,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
               {/* Header */}
               <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: FONDO_OSCURO }}>
-                <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-36 opacity-50 pointer-events-none" />
+                <HojasMarca color={acento} className="top-0 right-0 h-[64px] sm:h-[84px] rotate-180 opacity-50" />
 
                 {/* Fila 1: título + total */}
                 <div className="relative flex items-center justify-between gap-3">
@@ -1431,7 +1438,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
               {/* Header */}
               <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: FONDO_OSCURO }}>
-                <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-32 opacity-50 pointer-events-none" />
+                <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
                 <span className="relative w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
                 <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
                   <ReceiptText size={15} />
