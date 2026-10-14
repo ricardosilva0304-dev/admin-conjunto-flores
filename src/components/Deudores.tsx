@@ -36,9 +36,9 @@ function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = 
       disabled={disabled}
       className={`group relative overflow-hidden flex items-center gap-3 h-[46px] px-3.5 rounded-xl border text-left transition-all active:scale-[0.98] ${disabled
           ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
-          : "bg-white/85 text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
+          : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
         }`}
-      style={!disabled ? { borderColor: hexToRgba(acento, 0.18) } : undefined}
+      style={!disabled ? ({ "--tinta-fondo": hexToRgba(acento, 0.09), "--tinta-borde": hexToRgba(acento, 0.28) } as CSSProperties) : undefined}
     >
       <HojaMini color={disabled ? "#94a3b8" : acento} className="absolute -right-5 -bottom-4 group-hover:opacity-0" />
       <Icono
@@ -458,8 +458,7 @@ export default function Deudores({ role }: { role?: string }) {
         </div>
       ) : (
         <div
-          className="grid gap-4 sm:gap-5"
-          style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
         >
           {lista.map(res => {
             const esMora = res.saldoReal > 0;
@@ -475,7 +474,7 @@ export default function Deudores({ role }: { role?: string }) {
               <div
                 key={res.id}
                 className="relative flex flex-col h-full min-w-0 rounded-2xl border overflow-hidden shadow-[0_10px_30px_-14px_rgba(16,60,50,0.22)] hover:shadow-[0_18px_40px_-16px_rgba(16,60,50,0.3)] transition-shadow duration-300"
-                style={{ background: `linear-gradient(180deg, #ffffff 0%, ${hexToRgba(acento, 0.07)} 100%)`, borderColor: bordeSuave }}
+                style={{ borderColor: "#e2e8f0" }}
               >
                 <HojasTarjeta color={acento} posicion="arriba-der" />
 
