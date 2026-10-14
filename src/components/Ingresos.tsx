@@ -8,6 +8,7 @@ import HistorialRecibos from "./HistorialRecibos";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { HojasTarjeta, HojaMini, oscurecerHex } from "./HojasDecorativas";
+import { HeaderLeaves } from "./ui/BrandDecor";
 import {
   Search, Wallet, Loader2, X, Receipt,
   Calendar, ChevronRight, Hash, CreditCard,
@@ -19,6 +20,10 @@ import {
   Users, Home, Layers, Landmark,
   Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot
 } from "lucide-react";
+
+// Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
+const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 export default function Ingresos({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
@@ -858,7 +863,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
   return (
     <div
-      className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-24 px-3 sm:px-4 md:px-6 lg:px-0 font-sans text-slate-800"
+      className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800"
       style={{ ["--accent" as any]: acento }}
     >
       {datosRecibo && <ReciboCaja datos={datosRecibo} onClose={() => setDatosRecibo(null)} />}
@@ -867,13 +872,13 @@ export default function Ingresos({ role }: { role?: string }) {
           ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
       ══════════════════════════════════════════════════════════════════ */}
       <section
-        className="relative rounded-3xl overflow-hidden shadow-xl shadow-slate-900/10"
-        style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}
+        className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`}
+        style={{ background: FONDO_OSCURO }}
       >
-        {/* Decoración */}
-        <div className="absolute -top-20 right-12 w-44 h-44 rotate-45 rounded-3xl bg-white/[0.03] pointer-events-none" />
+        {/* Decoración (misma del AppHeader) */}
+        <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-32 xl:right-40 xl:w-40 opacity-60 pointer-events-none" />
         <div className="absolute top-0 right-0 w-28 h-28 pointer-events-none"
-          style={{ background: `linear-gradient(225deg, ${hexToRgba(acento, 0.28)} 0%, transparent 45%)` }} />
+          style={{ background: `linear-gradient(225deg, ${hexToRgba(acento, 0.2)} 0%, transparent 45%)` }} />
 
         {/* Encabezado */}
         <div className="relative flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
@@ -900,7 +905,7 @@ export default function Ingresos({ role }: { role?: string }) {
           {/* KPIs del día */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
             {/* Recaudado hoy */}
-            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
               <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center ring-1"
                 style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
                 <Coins size={18} />
@@ -915,7 +920,7 @@ export default function Ingresos({ role }: { role?: string }) {
             </div>
 
             {/* Recibos hoy */}
-            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
               <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
                 <ReceiptText size={18} />
               </span>
@@ -929,7 +934,7 @@ export default function Ingresos({ role }: { role?: string }) {
             </div>
 
             {/* Cartera pendiente */}
-            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
               <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
                 <Wallet size={18} />
               </span>
@@ -943,7 +948,7 @@ export default function Ingresos({ role }: { role?: string }) {
             </div>
 
             {/* Último recibo */}
-            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
               <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40">
                 <FileDigit size={18} />
               </span>
@@ -961,7 +966,7 @@ export default function Ingresos({ role }: { role?: string }) {
           </div>
 
           {/* Ingresos del mes en curso (automático, sin filtro) */}
-          <div className="relative overflow-hidden rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 sm:px-5 py-3.5 sm:py-4">
+          <div className="relative overflow-hidden rounded-2xl bg-white/[0.05] border border-white/[0.07] px-3.5 sm:px-5 py-3.5 sm:py-4">
             <div className="absolute -bottom-12 -left-12 w-40 h-40 pointer-events-none"
               style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.28)}, transparent 65%)` }} />
             <div className="relative flex items-center gap-2.5 mb-3 sm:mb-4">
@@ -1117,11 +1122,11 @@ export default function Ingresos({ role }: { role?: string }) {
 
           {/* ── COLUMNA IZQUIERDA — Libro de obligaciones ── */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
-                <div className="absolute -top-16 right-4 w-44 h-44 rounded-full bg-white/[0.03] pointer-events-none" />
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: FONDO_OSCURO }}>
+                <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-36 opacity-50 pointer-events-none" />
 
                 {/* Fila 1: título + total */}
                 <div className="relative flex items-center justify-between gap-3">
@@ -1422,11 +1427,11 @@ export default function Ingresos({ role }: { role?: string }) {
 
           {/* ── COLUMNA DERECHA — Comprobante de caja (mismo lenguaje visual que Obligaciones) ── */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm lg:sticky lg:top-6">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm lg:sticky lg:top-6">
 
               {/* Header */}
-              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
-                <div className="absolute -top-16 right-4 w-44 h-44 rounded-full bg-white/[0.03] pointer-events-none" />
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: FONDO_OSCURO }}>
+                <HeaderLeaves color={acento} className="absolute top-0 right-0 h-full w-24 sm:w-32 opacity-50 pointer-events-none" />
                 <span className="relative w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
                 <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
                   <ReceiptText size={15} />
@@ -1700,7 +1705,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
             {deudasConMora.length > 0 && (
               <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
-                <div className="flex items-center justify-between bg-[#111114] rounded-lg px-4 py-3.5">
+                <div className="flex items-center justify-between bg-[#151c27] rounded-lg px-4 py-3.5">
                   <span className="text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
                   <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
                 </div>
@@ -1774,7 +1779,7 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
               </div>
               <button type="submit" disabled={guardandoManual}
-                className="w-full bg-[#111114] hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-[#151c27] hover:bg-[var(--accent)] text-white font-black py-4 rounded-lg uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                 style={{ ["--accent" as any]: acento }}>
                 {guardandoManual ? <Loader2 className="animate-spin" size={15} /> : <>AGREGAR Y RECARGAR <ChevronRight size={13} /></>}
               </button>
