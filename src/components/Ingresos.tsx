@@ -1200,56 +1200,6 @@ export default function Ingresos({ role }: { role?: string }) {
                     const enTope = !!avisoTope[d.id];
                     const enEdicion = editandoObligacionId === d.id;
 
-                    if (enEdicion) {
-                      return (
-                        <div key={d.id} className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-4">
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                            <Pencil size={10} /> Editar obligación
-                          </p>
-                          <div>
-                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Mes</label>
-                            <input
-                              type="month"
-                              autoFocus
-                              className="w-full mt-1.5 bg-slate-50 border border-slate-200 p-3 rounded-lg text-sm font-bold text-slate-800 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
-                              value={formEditarObligacion.mes}
-                              onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Valor total a pagar</label>
-                            <div className="relative mt-1.5">
-                              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-sm" style={{ color: acento }}>$</span>
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-lg text-sm font-black text-slate-900 tabular-nums outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
-                                value={formEditarObligacion.valor}
-                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
-                                placeholder="0"
-                              />
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <button type="button"
-                              onClick={cancelarEdicionObligacion}
-                              disabled={guardandoEdicionObligacion}
-                              className="flex-1 py-3 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all disabled:opacity-40">
-                              Cancelar
-                            </button>
-                            <button type="button"
-                              onClick={() => guardarEdicionObligacion(d)}
-                              disabled={guardandoEdicionObligacion}
-                              className="flex-1 py-3 rounded-full text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5 hover:opacity-90"
-                              style={{ backgroundColor: acento }}>
-                              {guardandoEdicionObligacion ? <Loader2 size={11} className="animate-spin" /> : "Guardar"}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    }
-
                     // El mes ya se muestra como etiqueta propia: se quita del título el
                     // sufijo "(MES AÑO)" para no repetirlo.
                     const nombreCompleto: string = d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "";
@@ -1259,6 +1209,89 @@ export default function Ingresos({ role }: { role?: string }) {
                     const periodoTxt = formatPeriodo(d);
                     const tituloObligacion = `${aTitulo(nombreBase)}${periodoTxt === "CARGO EXTRA" ? "" : ` (${aTitulo(periodoTxt)})`}`;
 
+                    if (enEdicion) {
+                      const nombreEdicion = aTitulo(nombreBase);
+                      return (
+                        <div
+                          key={d.id}
+                          className="@container relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 transition-all flex flex-col gap-3"
+                        >
+                          {/* Decoración de esquina (igual que la obligación) */}
+                          <span className="absolute -top-6 -right-6 w-20 h-20 rounded-full pointer-events-none" style={{ backgroundColor: hexToRgba(acento, 0.12) }} />
+                          <span className="absolute -top-7 -right-3 w-14 h-14 rounded-full pointer-events-none" style={{ backgroundColor: hexToRgba(acento, 0.45) }} />
+
+                          {/* Fila 1: ícono + divisor + título + cerrar */}
+                          <div className="relative flex items-center gap-2.5 sm:gap-3">
+                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                              <Pencil size={17} />
+                            </span>
+                            <span className="w-px h-8 bg-slate-200 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug break-words min-w-0">
+                                {nombreEdicion}
+                              </h4>
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Editando obligación</p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0 self-start">
+                              <button
+                                type="button"
+                                onClick={cancelarEdicionObligacion}
+                                disabled={guardandoEdicionObligacion}
+                                title="Cancelar"
+                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all disabled:opacity-40"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Fila 2: Mes + Valor, con las mismas cajas de Saldo / A pagar */}
+                          <div className="relative grid grid-cols-2 gap-2">
+                            <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                              <span className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                                <Calendar className="w-3 h-3 @sm:w-[15px] @sm:h-[15px]" />
+                              </span>
+                              <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Mes</span>
+                              <input
+                                type="month"
+                                autoFocus
+                                className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 bg-transparent outline-none font-black text-[clamp(0.9rem,6cqw,1.35rem)] leading-none text-slate-900"
+                                value={formEditarObligacion.mes}
+                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
+                              />
+                            </div>
+
+                            <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0 bg-slate-100/80">
+                              <span
+                                className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0 font-black text-[11px] @sm:text-sm"
+                                style={{ backgroundColor: acento, color: "#111114" }}>
+                                $
+                              </span>
+                              <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Valor</span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 bg-transparent outline-none font-black text-[clamp(0.9rem,6cqw,1.35rem)] leading-none tabular-nums text-slate-900 placeholder:text-slate-400"
+                                value={formEditarObligacion.valor}
+                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => guardarEdicionObligacion(d)}
+                            disabled={guardandoEdicionObligacion}
+                            className="relative w-full py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5 hover:opacity-90"
+                            style={{ backgroundColor: acento }}
+                          >
+                            {guardandoEdicionObligacion ? <Loader2 size={11} className="animate-spin" /> : "Guardar cambios"}
+                          </button>
+                        </div>
+                      );
+                    }
                     return (
                       <div
                         key={d.id}
