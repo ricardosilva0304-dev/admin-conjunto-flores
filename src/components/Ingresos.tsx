@@ -1184,7 +1184,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
                 </div>
               ) : (
-                <div className="p-3 sm:p-4 grid grid-cols-1 gap-2.5">
+                <div className={`p-3 sm:p-4 grid grid-cols-1 gap-2.5 ${deudas.length > 1 ? "xl:grid-cols-2" : ""}`}>
                   {deudas.map(d => {
                     const sHoy = calcularValorDeudaHoy(d);
                     const max = maxPagoDeuda(d);
@@ -1249,11 +1249,13 @@ export default function Ingresos({ role }: { role?: string }) {
                     const nombreBase = nombreCompleto
                       .replace(/\s*\((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+\d{4}\)\s*$/i, "")
                       .trim() || nombreCompleto;
+                    const periodoTxt = formatPeriodo(d);
+                    const tituloObligacion = `${aTitulo(nombreBase)}${periodoTxt === "CARGO EXTRA" ? "" : ` (${aTitulo(periodoTxt)})`}`;
 
                     return (
                       <div
                         key={d.id}
-                        className={`relative overflow-hidden rounded-2xl border p-3 sm:p-4 transition-all flex flex-col gap-3 ${enTope
+                        className={`@container relative overflow-hidden rounded-2xl border p-3 sm:p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
@@ -1275,19 +1277,16 @@ export default function Ingresos({ role }: { role?: string }) {
                           </span>
                           <span className="w-px h-8 bg-slate-200 shrink-0" />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <h4 className="text-[13px] sm:text-[15px] font-black text-slate-900 uppercase leading-tight truncate">
-                                {nombreBase}
+                            <div className="flex items-start gap-1.5 min-w-0">
+                              <h4 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug break-words min-w-0">
+                                {tituloObligacion}
                               </h4>
                               {d.es_interes && (
-                                <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
+                                <span className="shrink-0 mt-0.5 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
                                   <Percent size={8} /> Mora
                                 </span>
                               )}
                             </div>
-                            <span className="inline-block mt-1 text-[8.5px] sm:text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
-                              {formatPeriodo(d)}
-                            </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0 self-start">
                             <button
@@ -1312,37 +1311,33 @@ export default function Ingresos({ role }: { role?: string }) {
 
                         {/* Fila 2: Saldo + A pagar, lado a lado */}
                         <div className="relative grid grid-cols-2 gap-2">
-                          <div className="rounded-xl px-2.5 py-2.5 sm:px-3 flex items-center gap-2 sm:gap-2.5 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
-                            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
-                              <Layers size={15} />
+                          <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                            <span className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                              <Layers className="w-3 h-3 @sm:w-[15px] @sm:h-[15px]" />
                             </span>
-                            <div className="min-w-0">
-                              <span className="block text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Saldo</span>
-                              <p className="mt-1 text-base sm:text-xl font-black tabular-nums leading-none truncate text-slate-900">
-                                ${sHoy.toLocaleString("es-CO")}
-                              </p>
-                            </div>
+                            <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Saldo</span>
+                            <p className="col-span-2 @sm:col-span-1 @sm:col-start-2 text-[clamp(0.9rem,6cqw,1.35rem)] font-black tabular-nums leading-none truncate text-slate-900 @sm:mt-1">
+                              ${sHoy.toLocaleString("es-CO")}
+                            </p>
                           </div>
 
-                          <div className={`rounded-xl px-2.5 py-2.5 sm:px-3 flex items-center gap-2 sm:gap-2.5 min-w-0 ${enTope ? "bg-rose-100/70" : "bg-slate-100/80"}`}>
+                          <div className={`rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0 ${enTope ? "bg-rose-100/70" : "bg-slate-100/80"}`}>
                             <span
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 font-black text-sm"
+                              className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0 font-black text-[11px] @sm:text-sm"
                               style={{ backgroundColor: enTope ? "#fda4af" : tienePago ? acento : "#cbd5e1", color: "#111114" }}>
                               $
                             </span>
-                            <div className="min-w-0 flex-1">
-                              <span className="block text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">A pagar</span>
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                max={max}
-                                className="mt-1 w-full min-w-0 font-black text-base sm:text-xl leading-none tabular-nums outline-none bg-transparent text-slate-900 placeholder:text-slate-400"
-                                value={abonos[d.id] || ""}
-                                onChange={e => handleAbonoChange(d, e.target.value)}
-                                placeholder="0"
-                              />
-                            </div>
+                            <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">A pagar</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={max}
+                              className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 font-black text-[clamp(0.9rem,6cqw,1.35rem)] leading-none tabular-nums outline-none bg-transparent text-slate-900 placeholder:text-slate-400"
+                              value={abonos[d.id] || ""}
+                              onChange={e => handleAbonoChange(d, e.target.value)}
+                              placeholder="0"
+                            />
                           </div>
                         </div>
                         {enTope && (
@@ -2002,4 +1997,19 @@ function CampoFechaRecibo({ label, value, onChange, acento }: {
       </div>
     </div>
   );
+}
+
+
+// "PARQUEADERO MOTO" -> "Parqueadero Moto" (conectores en minúscula)
+function aTitulo(texto: string): string {
+  const conectores = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al", "por", "para", "con"]);
+  return (texto || "")
+    .toLocaleLowerCase("es-CO")
+    .split(/(\s+)/)
+    .map((parte, i) => {
+      if (!parte.trim()) return parte;
+      if (i > 0 && conectores.has(parte)) return parte;
+      return parte.charAt(0).toLocaleUpperCase("es-CO") + parte.slice(1);
+    })
+    .join("");
 }
