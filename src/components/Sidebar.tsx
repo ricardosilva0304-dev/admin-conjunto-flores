@@ -55,13 +55,13 @@ export default function Sidebar({
 
       <aside
         className={`
-          fixed inset-y-2 left-2 z-[210] w-[288px] max-w-[calc(100vw-1rem)]
-          md:relative md:inset-auto md:left-auto md:my-3 md:ml-3 md:shrink-0
-          flex flex-col overflow-hidden rounded-[28px]
-          border border-white/[0.06]
-          shadow-[0_30px_60px_-20px_rgba(2,6,23,0.7)]
+          fixed inset-y-0 left-0 z-[210] w-[288px] max-w-[85vw]
+          md:relative md:inset-auto md:shrink-0
+          flex flex-col overflow-hidden
+          border-r border-white/[0.06]
+          shadow-[0_0_40px_-10px_rgba(2,6,23,0.6)]
           transition-transform duration-300 ease-out
-          ${isOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)] md:translate-x-0"}
+          ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
         style={{ background: "linear-gradient(180deg, #0e141c 0%, #0b1017 100%)" }}
       >
@@ -148,7 +148,7 @@ export default function Sidebar({
                       <Icon size={19} strokeWidth={1.9} />
                     </span>
                     <span
-                      className={`flex-1 min-w-0 truncate text-[15px] tracking-tight ${isActive ? "font-semibold text-white" : "font-medium text-[#d9dee7]"
+                      className={`flex-1 min-w-0 truncate text-[15px] ${isActive ? "font-semibold text-white" : "font-medium text-[#d9dee7]"
                         }`}
                     >
                       {item.label}

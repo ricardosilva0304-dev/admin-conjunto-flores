@@ -35,9 +35,9 @@ export default function AppHeader({
     const nombreBreve = nombreCorto(nombreConjunto) || "Plataforma de Gestión";
 
     return (
-        <header className="sticky top-0 z-50 bg-[#F8FAFC] px-3 pt-3 pb-1 md:px-8 md:pt-5">
+        <header className="sticky top-0 z-50">
             <div
-                className="relative overflow-hidden rounded-[22px] shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)]"
+                className="relative overflow-hidden shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]"
                 style={{ background: "linear-gradient(135deg, #1c2430 0%, #151c27 100%)" }}
             >
                 {/* Decoración — escritorio */}
@@ -48,7 +48,7 @@ export default function AppHeader({
                 <HeaderCornerMobile color={colorAcento} className="md:hidden absolute left-0 bottom-0 h-full w-[120px]" />
                 <HeaderLeaves color={colorAcento} className="xl:hidden absolute bottom-0 right-0 h-full w-20 opacity-60" />
 
-                <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[62px] md:h-[72px] pl-2 pr-3 min-[400px]:pr-4 md:pl-[108px] md:pr-6">
+                <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[62px] md:h-[72px] pl-2 pr-3 min-[400px]:pr-4 md:pl-[108px] md:pr-8">
 
                     {/* Botón de menú (solo celular) */}
                     <button
@@ -65,8 +65,8 @@ export default function AppHeader({
                             <span className="xl:hidden">{nombreBreve}</span>
                             <span className="hidden xl:inline">{nombreLargo}</span>
                         </p>
-                        <h1 className="mt-1.5 flex items-center min-w-0 text-white font-bold tracking-tight leading-none text-[16px] min-[400px]:text-[18px] md:text-[22px]">
-                            <span className="truncate">
+                        <h1 className="mt-1 flex items-center min-w-0 text-white font-bold tracking-normal leading-[1.3] text-[16px] min-[400px]:text-[18px] md:text-[22px]">
+                            <span className="truncate py-0.5">
                                 <span className="min-[380px]:hidden">{tituloCorto}</span>
                                 <span className="hidden min-[380px]:inline">{titulo}</span>
                             </span>
