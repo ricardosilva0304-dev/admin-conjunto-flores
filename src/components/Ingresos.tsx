@@ -1063,8 +1063,8 @@ export default function Ingresos({ role }: { role?: string }) {
               const tinta = oscurecerHex(acento);
               return (
                 <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-[0_10px_26px_-16px_rgba(16,60,50,0.25)] hover:shadow-[0_16px_34px_-16px_rgba(16,60,50,0.32)] transition-all duration-300 active:scale-[0.99] group"
-                  style={{ background: `linear-gradient(180deg, #ffffff 0%, ${hexToRgba(acento, 0.07)} 100%)`, borderColor: hexToRgba(acento, 0.18) }}
+                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-sm hover:shadow-md transition-all duration-300 active:scale-[0.99] group"
+                  style={{ borderColor: "#e2e8f0" }}
                 >
                   <HojasTarjeta color={acento} posicion="arriba-der" escala={0.5} />
                   <span className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
@@ -1420,45 +1420,54 @@ export default function Ingresos({ role }: { role?: string }) {
             )}
           </div>
 
-          {/* ── COLUMNA DERECHA — Ticket de caja ── */}
+          {/* ── COLUMNA DERECHA — Comprobante de caja (mismo lenguaje visual que Obligaciones) ── */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-900/5 overflow-hidden lg:sticky lg:top-6">
-              <div className="px-4 sm:px-5 py-4 sm:py-5 flex items-center gap-3 sm:gap-3.5" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
-                <div className="w-11 h-11 rounded-xl bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
-                  <ReceiptText size={20} style={{ color: acento }} />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-black text-white text-[15px] sm:text-base uppercase tracking-tight leading-none">Comprobante de Caja</h3>
-                  <p className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-1.5 truncate">
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm lg:sticky lg:top-6">
+
+              {/* Header */}
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
+                <div className="absolute -top-16 right-4 w-44 h-44 rounded-full bg-white/[0.03] pointer-events-none" />
+                <span className="relative w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
+                  <ReceiptText size={15} />
+                </span>
+                <div className="relative min-w-0">
+                  <h3 className="text-white font-black text-[13px] sm:text-lg uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate">Comprobante de caja</h3>
+                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-0.5 truncate">
                     {resSeleccionado.nombre} · {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}
                   </p>
                 </div>
               </div>
 
-              <div className="p-4 sm:p-5 space-y-4">
-                <CampoFechaRecibo
-                  label="Fecha del Recibo"
-                  value={formRecibo.fecha}
-                  onChange={v => setFormRecibo({ ...formRecibo, fecha: v })}
-                  acento={acento}
-                />
+              <div className="p-3 sm:p-4 flex flex-col gap-2.5">
 
-                <div className="space-y-2">
-                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">N° de Recibo</label>
-                  <div className="relative">
-                    <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
-                    <input
-                      className="w-full bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-3 rounded-xl outline-none font-black text-slate-900 text-base focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
-                      value={formRecibo.numero}
-                      onChange={e => setFormRecibo({ ...formRecibo, numero: e.target.value })}
-                    />
+                {/* Fecha del recibo + N° de recibo */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <CampoFechaRecibo
+                    label="Fecha del recibo"
+                    value={formRecibo.fecha}
+                    onChange={v => setFormRecibo({ ...formRecibo, fecha: v })}
+                    acento={acento}
+                  />
+                  <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                      <Hash size={16} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">N° de recibo</p>
+                      <input
+                        className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none"
+                        value={formRecibo.numero}
+                        onChange={e => setFormRecibo({ ...formRecibo, numero: e.target.value })}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">Medio de Pago</label>
-                  <div className="grid grid-cols-2 gap-1.5 bg-slate-100 border border-slate-200/70 p-1 rounded-xl">
+                {/* Medio de pago */}
+                <div className="rounded-xl px-3 py-2.5 bg-slate-100/80">
+                  <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-2">Medio de pago</p>
+                  <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { m: "Transferencia", icon: <ArrowLeftRight size={16} /> },
                       { m: "Efectivo", icon: <Banknote size={17} /> },
@@ -1466,7 +1475,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       const activo = formRecibo.metodo === m;
                       return (
                         <button key={m} type="button" onClick={() => setFormRecibo({ ...formRecibo, metodo: m })}
-                          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 rounded-lg border-[1.5px] text-[10px] sm:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.98] ${activo ? "text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 rounded-lg border-[1.5px] text-[10px] sm:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.98] ${activo ? "text-slate-900 bg-white" : "border-transparent bg-white/60 text-slate-500 hover:text-slate-700"}`}
                           style={activo ? { backgroundColor: hexToRgba(acento, 0.14), borderColor: acento } : undefined}>
                           <span className="shrink-0" style={activo ? { color: acento } : undefined}>{icon}</span>
                           {m}
@@ -1476,13 +1485,15 @@ export default function Ingresos({ role }: { role?: string }) {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">Referencia</label>
-                  <div className="relative">
-                    <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                {/* Referencia */}
+                <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                    <CreditCard size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Referencia</p>
                     <input
-                      className="w-full bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-3 rounded-xl outline-none font-bold text-slate-800 text-base placeholder:text-slate-400 placeholder:font-semibold focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                      className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none placeholder:text-slate-400 placeholder:font-semibold"
                       placeholder="Ref bancaria..."
                       value={formRecibo.referencia}
                       onChange={e => setFormRecibo({ ...formRecibo, referencia: e.target.value })}
@@ -1490,30 +1501,39 @@ export default function Ingresos({ role }: { role?: string }) {
                   </div>
                 </div>
 
+                {/* Fecha de consignación */}
                 <CampoFechaRecibo
-                  label="Fecha Consignación"
+                  label="Fecha consignación"
                   value={formRecibo.fechaTransaccion}
                   onChange={v => setFormRecibo({ ...formRecibo, fechaTransaccion: v })}
                   acento={acento}
                 />
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
-                  <div className="rounded-xl p-3.5 sm:p-4 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.22) }}>
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-600">A Recibir</p>
-                      <ReceiptText size={16} className="shrink-0" style={{ color: acento }} />
+                {/* Totales: a recibir y saldo restante */}
+                <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                  <div className="rounded-xl px-3 py-2.5 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                        <ReceiptText size={15} />
+                      </span>
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">A recibir</p>
                     </div>
-                    <h4 className="mt-2 text-xl sm:text-2xl font-black tabular-nums truncate text-slate-900">${totalAPagarRecibo.toLocaleString("es-CO")}</h4>
+                    <h4 className="mt-2 text-lg sm:text-xl font-black tabular-nums truncate text-slate-900">${totalAPagarRecibo.toLocaleString("es-CO")}</h4>
                   </div>
-                  <div className="rounded-xl p-3.5 sm:p-4 min-w-0 text-white" style={{ background: "#141d2e" }}>
-                    <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-300">Saldo Restante</p>
-                    <h4 className="mt-2 text-xl sm:text-2xl font-black tabular-nums truncate">
+                  <div className="rounded-xl px-3 py-2.5 min-w-0 bg-slate-100/80">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-slate-300 text-slate-700">
+                        <Wallet size={15} />
+                      </span>
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Saldo restante</p>
+                    </div>
+                    <h4 className="mt-2 text-lg sm:text-xl font-black tabular-nums truncate text-slate-900">
                       ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString("es-CO")}
                     </h4>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 bg-slate-100/80 border border-slate-200/60 rounded-xl px-3.5 py-3">
+                <div className="flex items-start gap-3 bg-slate-100/80 rounded-xl px-3 py-2.5">
                   <Info size={18} className="text-slate-400 mt-0.5 shrink-0" />
                   <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-relaxed">
                     Cada valor queda limitado automáticamente al saldo exacto de su concepto: no es posible cobrar de más.
@@ -1521,9 +1541,9 @@ export default function Ingresos({ role }: { role?: string }) {
                 </div>
 
                 <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
-                  className="w-full font-black py-4 rounded-xl uppercase tracking-wide text-xs sm:text-[13px] transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+                  className="w-full font-black py-3.5 rounded-xl uppercase tracking-widest text-[11px] sm:text-xs transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
                   style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}>
-                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y Guardar <ChevronRight size={15} /></>}
+                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y guardar <ChevronRight size={15} /></>}
                 </button>
               </div>
             </div>
@@ -2021,20 +2041,18 @@ function CampoFechaRecibo({ label, value, onChange, acento }: {
   label: string; value: string; onChange: (v: string) => void; acento: string;
 }) {
   return (
-    <div className="space-y-2">
-      <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">{label}</label>
-      <div className="relative">
-        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+    <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+      <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+        <Calendar size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">{label}</p>
         <input
           type="date"
-          className="relative block w-full min-h-[50px] bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-14 rounded-xl outline-none font-bold text-slate-800 text-base focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-y-0 [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:w-14 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-          style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
           value={value}
           onChange={e => onChange(e.target.value)}
+          className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none"
         />
-        <span className="absolute right-0 inset-y-2.5 w-12 flex items-center justify-center border-l border-slate-200 pointer-events-none">
-          <Calendar size={17} className="text-slate-400" />
-        </span>
       </div>
     </div>
   );
