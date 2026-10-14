@@ -63,29 +63,6 @@ const SvgIcono = ({ children, color = PALETA.iconoTrazo, size = 18 }: { children
   </svg>
 );
 
-// Hojas decorativas en las esquinas (cabecera y pie)
-const Hojas = ({ posicion }: { posicion: "arriba-izq" | "arriba-der" | "abajo-izq" | "abajo-der" }) => {
-  const arriba = posicion.startsWith("arriba");
-  const derecha = posicion.endsWith("der");
-  return (
-    <svg
-      width="130" height="112" viewBox="0 0 150 120" aria-hidden="true"
-      style={{
-        position: "absolute",
-        top: arriba ? 0 : undefined,
-        bottom: arriba ? undefined : 0,
-        left: derecha ? undefined : 0,
-        right: derecha ? 0 : undefined,
-        transform: `${derecha ? "scaleX(-1)" : ""} ${arriba ? "" : "scaleY(-1)"}`.trim() || undefined,
-        opacity: 0.55,
-        pointerEvents: "none",
-      }}
-    >
-      <path d="M0 0 C 45 6, 100 26, 146 4 C 136 44, 92 80, 14 96 C 24 60, 14 24, 0 0 Z" fill={PALETA.hoja} />
-      <path d="M8 110 C 36 84, 70 76, 104 88 C 90 106, 52 118, 8 110 Z" fill={PALETA.hoja} opacity="0.75" />
-    </svg>
-  );
-};
 
 const Casilla = ({ marcada }: { marcada: boolean }) => (
   <div style={{ width: 14, height: 14, borderRadius: 3, border: `1.5px solid ${marcada ? PALETA.casilla : "#7f9aa3"}`, background: marcada ? PALETA.casilla : "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -132,8 +109,6 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
 
       {/* ENCABEZADO */}
       <div style={{ position: "relative", background: "#ffffff", padding: "14px 30px 12px", display: "flex", alignItems: "center", gap: 12, height: 150, boxSizing: "border-box" }}>
-        <Hojas posicion="arriba-izq" />
-        <Hojas posicion="arriba-der" />
 
         <div style={{ width: 170, flexShrink: 0, position: "relative", zIndex: 1, display: "flex", justifyContent: "center" }}>
           <img src={config.logoUrl} alt="Logo" style={{ width: 160, maxHeight: 124, objectFit: "contain", display: "block" }} />
@@ -181,13 +156,13 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
             </div>
           </div>
           <div style={{ width: 220, borderLeft: borde, background: "#ffffff", padding: "7px 14px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "center" }}>
               <span style={etiqueta}>Valor:</span>
               <span style={{ fontWeight: 800, fontSize: 16.8, color: P.verdeValor, fontVariantNumeric: "tabular-nums" }}>${abonoRealizado.toLocaleString("es-CO")}</span>
             </div>
             <div style={{ borderTop: borde, paddingTop: 4, display: "flex", alignItems: "center" }}>
               <span style={etiqueta}>Unidad:</span>
-              <span style={{ fontWeight: 700, fontSize: 11, textTransform: "uppercase", color: P.textoOscuro }}>{datos.unidad}</span>
+              <span style={{ fontWeight: 700, fontSize: 11, textTransform: "uppercase", color: P.textoOscuro }}>{String(datos.unidad || "").replace(/^T(?=\d)/i, "")}</span>
             </div>
           </div>
         </div>
@@ -283,8 +258,6 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
           {bloqueFirma(config.firmaContadorUrl, "Firma Contador")}
         </div>
 
-        <Hojas posicion="abajo-izq" />
-        <Hojas posicion="abajo-der" />
       </div>
     </div>
   );
