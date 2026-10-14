@@ -285,7 +285,11 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
       .map(s => s.outerHTML)
       .join("");
 
+  // La variable de fuente (--font-jakarta) se define en el <body> de la app; la
+  // ventana de impresión es otro documento, así que la copiamos a su :root.
+  const fuenteVar = (typeof window !== "undefined" && getComputedStyle(document.body).getPropertyValue("--font-jakarta").trim()) || "'Plus Jakarta Sans', Arial, sans-serif";
   const baseStyles = `
+    :root { --font-jakarta: ${fuenteVar}; }
     @page { size: letter; margin: 15mm; }
     body { background: white !important; margin: 0; padding: 0; font-family: sans-serif; }
     .print-wrap { width: 100%; height: auto; }
