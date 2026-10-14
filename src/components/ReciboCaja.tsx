@@ -23,32 +23,32 @@ interface ReciboProps {
 const FUENTE = "var(--font-jakarta), 'Plus Jakarta Sans', Arial, sans-serif";
 
 const PALETA = {
-  fondoCabecera: "#eef8f3",
-  fondoPagina: "#f6fbf9",
-  borde: "#cfe5dc",
-  tituloNit: "#10455d",
-  textoSuave: "#4a6572",
+  fondoCabecera: "#ffffff",
+  fondoPagina: "#ffffff",
+  borde: "#cfd6dc",
+  tituloNit: "#0f172a",
+  textoSuave: "#475569",
   verdePastilla: "#2f8a5f",
-  verdeNumero: "#04594a",
-  verdeValor: "#037249",
-  textoOscuro: "#0b2636",
-  etiqueta: "#4f6a75",
-  iconoFondo: "#dfefe7",
-  iconoTrazo: "#5f8a7e",
-  cabeceraConceptos: "#e9f5f0",
-  tituloConceptos: "#0a4a4a",
-  filaTexto: "#274653",
-  filaMonto: "#0f2f3d",
-  separador: "#d5e8e1",
-  metodoFondo: "#eff7f3",
-  casilla: "#0a6d5f",
-  saldoEtiqueta: "#0c5949",
-  saldoValor: "#0b4f45",
-  abono: "#007347",
+  verdeNumero: "#0f172a",
+  verdeValor: "#0f172a",
+  textoOscuro: "#0f172a",
+  etiqueta: "#64748b",
+  iconoFondo: "#f1f5f9",
+  iconoTrazo: "#334155",
+  cabeceraConceptos: "#ffffff",
+  tituloConceptos: "#0f172a",
+  filaTexto: "#334155",
+  filaMonto: "#0f172a",
+  separador: "#e2e8f0",
+  metodoFondo: "#ffffff",
+  casilla: "#0f172a",
+  saldoEtiqueta: "#334155",
+  saldoValor: "#0f172a",
+  abono: "#0f172a",
   pendiente: "#e72957",
-  firmaEtiqueta: "#6b8496",
-  firmaLinea: "#4e6577",
-  hoja: "#b4d8c4",
+  firmaEtiqueta: "#475569",
+  firmaLinea: "#334155",
+  hoja: "#8fc7a8",
 };
 
 const IconoCirculo = ({ children }: { children: React.ReactNode }) => (
@@ -118,8 +118,8 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
   // Espacio de firma: si hay imagen configurada la muestra; si no, queda en blanco.
   const bloqueFirma = (url: string | null, texto: string) => (
     <div style={{ width: 262, display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <div style={{ height: 76, width: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", marginBottom: 3 }}>
-        {url && <img src={url} alt={texto} style={{ maxHeight: 76, maxWidth: "100%", objectFit: "contain" }} />}
+      <div style={{ height: 56, width: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", marginBottom: 3 }}>
+        {url && <img src={url} alt={texto} style={{ maxHeight: 56, maxWidth: "100%", objectFit: "contain" }} />}
       </div>
       <div style={{ width: "100%", borderTop: `1.2px solid ${P.firmaLinea}`, paddingTop: 5, textAlign: "center", fontSize: 7.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: P.firmaEtiqueta, fontStyle: "italic" }}>
         {texto}
@@ -131,7 +131,7 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
     <div style={{ width: 896, boxSizing: "border-box", background: "#ffffff", fontFamily: FUENTE, color: P.textoOscuro, border: borde, borderRadius: 10, overflow: "hidden", position: "relative", fontSize: 11, lineHeight: 1.3 }}>
 
       {/* ENCABEZADO */}
-      <div style={{ position: "relative", background: `linear-gradient(90deg, ${P.fondoCabecera} 0%, #ffffff 55%, ${P.fondoCabecera} 100%)`, padding: "14px 30px 12px", display: "flex", alignItems: "center", gap: 12, height: 150, boxSizing: "border-box" }}>
+      <div style={{ position: "relative", background: "#ffffff", padding: "14px 30px 12px", display: "flex", alignItems: "center", gap: 12, height: 150, boxSizing: "border-box" }}>
         <Hojas posicion="arriba-izq" />
         <Hojas posicion="arriba-der" />
 
@@ -150,9 +150,9 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
           {config.email && <div style={{ color: P.textoSuave, fontSize: 9.6, fontWeight: 500, lineHeight: 1.22 }}>E-MAIL: {config.email}</div>}
         </div>
 
-        <div style={{ width: 176, flexShrink: 0, position: "relative", zIndex: 1, borderRadius: 12, overflow: "hidden", border: borde, background: "#fff", boxShadow: "0 2px 8px rgba(15, 69, 60, 0.08)" }}>
-          <div style={{ background: P.verdePastilla, color: "#fff", padding: "8px 10px", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontWeight: 700, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.02em" }}>
-            <SvgIcono color="#fff" size={14}>
+        <div style={{ width: 176, flexShrink: 0, position: "relative", zIndex: 1, borderRadius: 12, overflow: "hidden", border: borde, background: "#fff", boxShadow: "none" }}>
+          <div style={{ background: "#ffffff", color: P.textoOscuro, borderBottom: borde, padding: "8px 10px", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontWeight: 700, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.02em" }}>
+            <SvgIcono color={P.textoOscuro} size={14}>
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <path d="M14 2v6h6M8 13h8M8 17h8" />
             </SvgIcono>
@@ -180,7 +180,7 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
               <div style={{ fontWeight: 700, fontSize: 11.8, textTransform: "uppercase", color: P.textoOscuro, marginTop: 2 }}>{ciudad}, {datos.fecha}</div>
             </div>
           </div>
-          <div style={{ width: 220, borderLeft: borde, background: P.fondoCabecera, padding: "7px 14px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
+          <div style={{ width: 220, borderLeft: borde, background: "#ffffff", padding: "7px 14px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={etiqueta}>Valor:</span>
               <span style={{ fontWeight: 800, fontSize: 16.8, color: P.verdeValor, fontVariantNumeric: "tabular-nums" }}>${abonoRealizado.toLocaleString("es-CO")}</span>
@@ -242,7 +242,7 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
         </div>
 
         {/* MÉTODO DE PAGO */}
-        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 34, padding: "7px 14px", background: P.metodoFondo, fontSize: 9.5, fontWeight: 600, color: P.textoOscuro }}>
+        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 34, padding: "7px 14px", background: "#ffffff", fontSize: 9.5, fontWeight: 600, color: P.textoOscuro }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
             <Casilla marcada={esEfectivo} />
             <span>EFECTIVO</span>
@@ -259,7 +259,7 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
       </div>
 
       {/* SALDOS + FIRMAS (pie con fondo degradado y hojas) */}
-      <div style={{ position: "relative", marginTop: 10, padding: "10px 30px 14px", background: "linear-gradient(180deg, #f2f9f6 0%, #f6fbf9 60%, #eef7f2 100%)", zIndex: 1 }}>
+      <div style={{ position: "relative", marginTop: 10, padding: "10px 30px 14px", background: "#ffffff", zIndex: 1 }}>
         <div style={{ display: "flex", alignItems: "stretch", padding: "6px 0 10px", position: "relative", zIndex: 1 }}>
           <div style={{ flex: 1, textAlign: "center" }}>
             <div style={rotuloSaldo}>Saldo anterior</div>
