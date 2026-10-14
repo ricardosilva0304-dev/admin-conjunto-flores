@@ -204,8 +204,8 @@ const ESTILOS_ENCABEZADO = `
 
 /* Cabecera */
 .rh-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-.rh-logo { width: 64px; height: 64px; border-radius: 50%; background: var(--rh-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.rh-logo img { width: 42px !important; height: 42px !important; max-width: 42px !important; max-height: 42px !important; object-fit: contain !important; }
+.rh-logo { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rh-logo img { width: 56px !important; height: 56px !important; max-width: 56px !important; max-height: 56px !important; object-fit: contain !important; }
 .rh-sep { width: 1px; height: 52px; background: #cbd5e1; flex-shrink: 0; }
 .rh-id { min-width: 0; flex: 1; }
 .rh-empresa { margin: 0; font-size: 17px; font-weight: 900; text-transform: uppercase; line-height: 1.2; color: #1c2f4a; letter-spacing: 0.01em; }
@@ -278,6 +278,7 @@ const ESTILOS_ENCABEZADO = `
   .rh-card { padding: 16px; }
   .rh-head { flex-wrap: wrap; gap: 12px; }
   .rh-sep { display: none; }
+  .rh-logo img { width: 46px !important; height: 46px !important; max-width: 46px !important; max-height: 46px !important; }
   .rh-id { flex: 1 1 0; }
   .rh-empresa { font-size: 14px; }
   .rh-meta { width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
@@ -294,8 +295,7 @@ const ESTILOS_ENCABEZADO = `
   .rh-k-val { font-size: 24px; }
 }
 @container rh (max-width: 420px) {
-  .rh-logo { width: 52px; height: 52px; }
-  .rh-logo img { width: 34px !important; height: 34px !important; max-width: 34px !important; max-height: 34px !important; }
+  .rh-logo img { width: 40px !important; height: 40px !important; max-width: 40px !important; max-height: 40px !important; }
   .rh-hero-main { gap: 12px; padding: 16px 14px; }
   .rh-hero-ico { width: 44px; height: 44px; }
   .rh-hero-label { letter-spacing: 0.1em; font-size: 11px; }
@@ -587,14 +587,45 @@ export default function Reportes() {
   const handlePrint = () => {
     const content = printRef.current;
     if (!content) return;
+
+    // Misma tipografía que la vista previa: se copian a la pestaña de impresión
+    // las reglas @font-face de la fuente del programa (con URL absoluta, porque la
+    // pestaña se abre desde un blob: y las rutas relativas no resolverían).
+    const familia = getComputedStyle(content).fontFamily;
+    const nombresFuente = familia.split(",").map(f => f.trim().replace(/^["']|["']$/g, ""));
+    let fontFaces = "";
+    try {
+      for (const hoja of Array.from(document.styleSheets)) {
+        let reglas: CSSRuleList;
+        try { reglas = hoja.cssRules; } catch { continue; } // hojas de otro dominio: no legibles
+        for (const regla of Array.from(reglas)) {
+          if (!(regla instanceof CSSFontFaceRule)) continue;
+          const fam = regla.style.getPropertyValue("font-family").trim().replace(/^["']|["']$/g, "");
+          if (!nombresFuente.includes(fam)) continue;
+          fontFaces += regla.cssText.replace(/url\((["']?)([^)"']+)\1\)/g, (_m, _q, u) => {
+            try { return `url("${new URL(u, hoja.href || document.baseURI).href}")`; } catch { return _m; }
+          }) + "\n";
+        }
+      }
+    } catch (err) {
+      console.warn("No se pudieron copiar las fuentes a la impresión:", err);
+    }
+
     // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
+    // Se espera a que la fuente termine de cargar antes de abrir el diálogo.
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Reporte Administrativo</title>
+      <style>${fontFaces}</style>
       <style>${ESTILOS_IMPRESION}</style>
+      <style>body { font-family: ${familia}; }</style>
     </head><body>${content.innerHTML}
     <script>
-      window.onload = () => { window.focus(); window.print(); };
+      window.onload = () => {
+        const fuentes = document.fonts ? Promise.all(Array.from(document.fonts).map(f => f.load().catch(() => null))) : Promise.resolve();
+        const listo = () => { window.focus(); window.print(); };
+        fuentes.then(() => (document.fonts ? document.fonts.ready : null)).then(() => setTimeout(listo, 150), () => setTimeout(listo, 150));
+      };
       window.onafterprint = () => { window.close(); };
     <\/script>
     </body></html>`;
