@@ -150,16 +150,16 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
           {config.email && <div style={{ color: P.textoSuave, fontSize: 9.6, fontWeight: 500, lineHeight: 1.22 }}>E-MAIL: {config.email}</div>}
         </div>
 
-        <div style={{ width: 168, flexShrink: 0, position: "relative", zIndex: 1, display: "flex", flexDirection: "column" }}>
-          <div style={{ background: P.verdePastilla, color: "#fff", borderRadius: "16px 16px 0 0", padding: "8px 8px", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontWeight: 700, fontSize: 11.5, textTransform: "uppercase", letterSpacing: "0.01em" }}>
-            <SvgIcono color="#fff" size={15}>
+        <div style={{ width: 176, flexShrink: 0, position: "relative", zIndex: 1, borderRadius: 12, overflow: "hidden", border: borde, background: "#fff", boxShadow: "0 2px 8px rgba(15, 69, 60, 0.08)" }}>
+          <div style={{ background: P.verdePastilla, color: "#fff", padding: "8px 10px", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontWeight: 700, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.02em" }}>
+            <SvgIcono color="#fff" size={14}>
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <path d="M14 2v6h6M8 13h8M8 17h8" />
             </SvgIcono>
             Recibo de caja
           </div>
-          <div style={{ background: "#fff", border: borde, borderTop: "none", borderRadius: "0 0 14px 14px", padding: "8px 6px 10px", textAlign: "center" }}>
-            <div style={{ fontSize: 24, fontWeight: 800, color: P.verdeNumero, lineHeight: 1, whiteSpace: "nowrap" }}>Nº {datos.numero}</div>
+          <div style={{ padding: "10px 6px 12px", textAlign: "center" }}>
+            <div style={{ fontSize: 26, fontWeight: 800, color: P.verdeNumero, lineHeight: 1, whiteSpace: "nowrap" }}>Nº {datos.numero}</div>
           </div>
         </div>
       </div>
