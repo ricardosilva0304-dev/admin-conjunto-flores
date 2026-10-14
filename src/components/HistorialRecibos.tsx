@@ -10,6 +10,10 @@ import {
 import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad, hexToRgba } from "@/lib/utils";
+import { HeaderLeaves } from "./ui/BrandDecor";
+
+// Mismo oscuro del AppHeader y del Sidebar.
+const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
 
 interface HistorialRecibosProps {
   // Si se pasa un residente, el componente se renderiza como un modal
@@ -281,24 +285,27 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
     return (
       <>
         <div
-          className="fixed inset-0 bg-[#111114]/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
           onClick={onClose}
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera */}
-            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-[#111114]">
+            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+              <div aria-hidden="true" className="absolute bottom-0 right-0 h-full aspect-[150/56] pointer-events-none select-none opacity-60">
+                <HeaderLeaves color={acento} className="w-full h-full" />
+              </div>
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07] text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
                 aria-label="Cerrar"
               >
                 <X size={18} />
               </button>
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
+              <div className="relative flex items-center gap-3.5 pr-11">
+                <div className="w-12 h-12 rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07] flex items-center justify-center font-black text-sm text-white shrink-0">
                   {residente.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={20} />}
                 </div>
                 <div className="min-w-0">
@@ -380,7 +387,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                               <button
                                 onClick={() => setReciboSeleccionado(p)}
                                 title="Ver recibo"
-                                className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
+                                className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#151c27] hover:text-white transition-colors"
                               >
                                 <Printer size={13} />
                               </button>
@@ -686,25 +693,28 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
       {/* ── MODAL DE RECIBOS POR UNIDAD ── */}
       {grupoModal && (
         <div
-          className="fixed inset-0 bg-[#111114]/60 backdrop-blur-sm z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
           onClick={() => setUnidadModalId(null)}
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-lg shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera — sólida, sin degradado de marca */}
-            <div className="relative px-5 sm:px-7 pt-6 pb-5 shrink-0 bg-[#111114]">
+            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+              <div aria-hidden="true" className="absolute bottom-0 right-0 h-full aspect-[150/56] pointer-events-none select-none opacity-60">
+                <HeaderLeaves color={acento} className="w-full h-full" />
+              </div>
               <button
                 onClick={() => setUnidadModalId(null)}
-                className="absolute top-4 right-4 p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                className="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07] text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
                 aria-label="Cerrar"
               >
                 <X size={18} />
               </button>
 
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center font-black text-sm text-white shrink-0">
+              <div className="relative flex items-center gap-3.5 pr-11">
+                <div className="w-12 h-12 rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07] flex items-center justify-center font-black text-sm text-white shrink-0">
                   {grupoModal.info.nombre?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase() || <Building2 size={20} />}
                 </div>
                 <div className="min-w-0">
@@ -777,7 +787,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
                             <button
                               onClick={() => setReciboSeleccionado(p)}
                               title="Ver recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#111114] hover:text-white transition-colors"
+                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#151c27] hover:text-white transition-colors"
                             >
                               <Printer size={13} />
                             </button>
