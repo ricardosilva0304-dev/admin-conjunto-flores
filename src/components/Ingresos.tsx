@@ -7,6 +7,7 @@ import HistorialPagosAnual from "./HistorialPagosAnual";
 import HistorialRecibos from "./HistorialRecibos";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { HojasTarjeta, HojaMini, oscurecerHex } from "./HojasDecorativas";
 import {
   Search, Wallet, Loader2, X, Receipt,
   Calendar, ChevronRight, Hash, CreditCard,
@@ -1016,8 +1017,7 @@ export default function Ingresos({ role }: { role?: string }) {
           BUSCADOR DE UNIDAD
       ══════════════════════════════════════════════════════════════════ */}
       <section className="relative bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
-        <div className="absolute top-0 right-0 w-40 h-40 rounded-full pointer-events-none -translate-y-1/3 translate-x-1/4"
-          style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+        <HojasTarjeta color={acento} posicion="arriba-der" />
 
         <div className="relative flex items-start gap-3 sm:gap-4 mb-5">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
@@ -1060,40 +1060,47 @@ export default function Ingresos({ role }: { role?: string }) {
               const deudaTotal = deudasPorResidente[r.id];
               const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
               const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
+              const tinta = oscurecerHex(acento);
               return (
                 <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                  className="w-full bg-white border border-slate-200 rounded-2xl px-3.5 sm:px-5 py-3 sm:py-4 text-left hover:border-slate-300 hover:shadow-sm flex items-center gap-3 sm:gap-4 group transition-all active:scale-[0.99]"
+                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-[0_10px_26px_-16px_rgba(16,60,50,0.25)] hover:shadow-[0_16px_34px_-16px_rgba(16,60,50,0.32)] transition-all duration-300 active:scale-[0.99] group"
+                  style={{ background: `linear-gradient(180deg, #ffffff 0%, ${hexToRgba(acento, 0.07)} 100%)`, borderColor: hexToRgba(acento, 0.18) }}
                 >
-                  <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+                  <HojasTarjeta color={acento} posicion="arriba-der" escala={0.5} />
+                  <span className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
                     <Home size={20} />
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="relative z-10 min-w-0 flex-1">
                     <span
-                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-full whitespace-nowrap mb-1"
-                      style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
+                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-lg text-white whitespace-nowrap"
+                      style={{ backgroundColor: tinta }}
                     >
                       {unidad}
                     </span>
-                    <p className="font-black text-[12.5px] sm:text-sm text-slate-900 uppercase truncate group-hover:text-[var(--accent)] transition-colors">
+                    <p className="font-black text-[12.5px] sm:text-sm uppercase truncate mt-1 transition-colors" style={{ color: tinta }}>
                       {r.nombre}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <div className="relative z-10 flex items-center gap-2 sm:gap-3 shrink-0">
                     {deudaTotal === undefined ? (
-                      <div className="w-20 h-7 bg-slate-100 rounded-full animate-pulse" />
+                      <div className="w-20 h-7 bg-slate-100 rounded-xl animate-pulse" />
                     ) : tieneDeuda ? (
-                      <span className="flex items-center gap-1.5 bg-rose-50 text-rose-600 px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-black tabular-nums whitespace-nowrap">
-                        <Layers size={11} /> ${deudaTotal.toLocaleString("es-CO")}
+                      <span
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide tabular-nums whitespace-nowrap"
+                        style={{ backgroundColor: hexToRgba(acento, 0.14), color: tinta }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                        ${deudaTotal.toLocaleString("es-CO")}
                       </span>
                     ) : (
                       <span
-                        className="px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-black whitespace-nowrap"
-                        style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}
+                        className="px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide whitespace-nowrap"
+                        style={{ backgroundColor: "#f1f5f9", color: "#94a3b8" }}
                       >
                         Al día ✓
                       </span>
                     )}
-                    <ChevronRight size={16} className="text-slate-300 group-hover:text-[var(--accent)] flex-shrink-0 transition-all hidden xs:block" />
+                    <ChevronRight size={16} className="shrink-0 opacity-60 hidden xs:block" style={{ color: tinta }} />
                   </div>
                 </button>
               );
@@ -1964,9 +1971,10 @@ function AccionTile({ icon, label, onClick, acento, variant = "normal" }: {
   return (
     <button type="button" onClick={onClick} className="flex flex-col items-center gap-2 group min-w-0 sm:w-[68px]">
       <span
-        className={`w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.07] border border-white/[0.06] group-hover:bg-white/[0.11]" : ""}`}
+        className={`relative overflow-hidden w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.07] border border-white/[0.06] group-hover:bg-white/[0.11]" : ""}`}
         style={tileStyle}>
-        {icon}
+        <HojaMini color={variant === "primary" ? "#0b3b2a" : acento} className="absolute -right-4 -bottom-3" />
+        <span className="relative z-10 flex items-center justify-center">{icon}</span>
       </span>
       <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight whitespace-nowrap ${variant === "primary" ? "text-white" : "text-slate-300"}`}>
         {label}
