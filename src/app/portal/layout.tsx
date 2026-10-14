@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { PortalProvider } from "@/components/portal/PortalContext";
 import PortalThemeRoot from "@/components/portal/PortalThemeRoot";
 
-const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600", "700", "800", "900"] });
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Portal Residentes · Parque de las Flores",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${poppins.variable} font-sans antialiased`}>
+    <div className={`${jakarta.variable} font-sans antialiased`}>
       <PortalProvider>
         <PortalThemeRoot>{children}</PortalThemeRoot>
       </PortalProvider>

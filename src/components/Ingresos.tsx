@@ -15,7 +15,8 @@ import {
   ShieldCheck, Banknote, TrendingUp, Lock,
   AlertTriangle, Percent, XCircle,
   ScrollText, FileText, History, ChevronDown,
-  Users, Home, Layers, Landmark
+  Users, Home, Layers, Landmark,
+  Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot
 } from "lucide-react";
 
 export default function Ingresos({ role }: { role?: string }) {
@@ -864,111 +865,148 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-[#111114] rounded-2xl overflow-hidden">
-        <div className="p-4 xs:p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-5 sm:mb-6">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: acento }}>
-                <Banknote size={22} className="text-[#111114]" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Recaudo</h2>
-                <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Ingresos y cartera de la propiedad horizontal</p>
-              </div>
+      <section
+        className="relative rounded-3xl overflow-hidden shadow-xl shadow-slate-900/10"
+        style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}
+      >
+        {/* Decoración */}
+        <div className="absolute -top-20 right-12 w-44 h-44 rotate-45 rounded-3xl bg-white/[0.03] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-28 h-28 pointer-events-none"
+          style={{ background: `linear-gradient(225deg, ${hexToRgba(acento, 0.28)} 0%, transparent 45%)` }} />
+
+        {/* Encabezado */}
+        <div className="relative flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+              <WalletCards size={21} className="text-[#111114]" />
             </div>
-            <div className="flex items-center gap-1.5 border px-3 py-1.5 rounded-xl flex-shrink-0"
-              style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25) }}>
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: acento }} />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ backgroundColor: acento }} />
+            <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <h2 className="text-white font-black text-[15px] sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Recaudo</h2>
+              <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full shrink-0">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+            </span>
+            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-400">En vivo</span>
+          </div>
+        </div>
+
+        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+          {/* KPIs del día */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+            {/* Recaudado hoy */}
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center ring-1"
+                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
+                <Coins size={18} />
               </span>
-              <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: acento }}>En vivo</span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recaudado hoy</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-24 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
+              </div>
+            </div>
+
+            {/* Recibos hoy */}
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                <ReceiptText size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recibos hoy</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-10 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
+              </div>
+            </div>
+
+            {/* Cartera pendiente */}
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                <Wallet size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Cartera pendiente</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
+              </div>
+            </div>
+
+            {/* Último recibo */}
+            <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40">
+                <FileDigit size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Último recibo</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {ultimoRecibo ? (
+                  <>
+                    <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate leading-tight">N° {ultimoRecibo.numero}</p>
+                    <p className="text-[9.5px] sm:text-[10.5px] text-slate-400 font-semibold truncate mt-0.5">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
+                  </>
+                ) : <p className="text-[11px] text-slate-500 font-bold">Sin registros aún</p>}
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <TrendingUp size={11} className="flex-shrink-0" style={{ color: acento }} />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recaudado hoy</p>
-              </div>
-              {kpiLoading
-                ? <div className="h-6 w-20 bg-white/10 rounded animate-pulse" />
-                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
+          {/* Ingresos del mes en curso (automático, sin filtro) */}
+          <div className="relative overflow-hidden rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 sm:px-5 py-3.5 sm:py-4">
+            <div className="absolute -bottom-12 -left-12 w-40 h-40 pointer-events-none"
+              style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.28)}, transparent 65%)` }} />
+            <div className="relative flex items-center gap-2.5 mb-3 sm:mb-4">
+              <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[11px] sm:text-xs font-black text-white uppercase tracking-wide truncate">Ingresos de {nombreMesActual}</p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Receipt size={11} className="text-sky-400 flex-shrink-0" />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Recibos hoy</p>
-              </div>
-              {kpiLoading
-                ? <div className="h-6 w-10 bg-white/10 rounded animate-pulse" />
-                : <p className="text-base sm:text-xl font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <AlertCircle size={11} className="text-amber-400 flex-shrink-0" />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Cartera pendiente</p>
-              </div>
-              {kpiLoading
-                ? <div className="h-6 w-24 bg-white/10 rounded animate-pulse" />
-                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Hash size={11} className="text-slate-400 flex-shrink-0" />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último recibo</p>
-              </div>
-              {ultimoRecibo ? (
+            <div className="relative grid grid-cols-1 sm:grid-cols-3 divide-y divide-white/[0.07] sm:divide-y-0 sm:divide-x">
+              <div className="flex items-center gap-3 py-3 first:pt-0 sm:py-0 sm:pr-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                  <Coins size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-sm font-black text-white truncate">N° {ultimoRecibo.numero}</p>
-                  <p className="text-[9px] text-slate-400 font-bold truncate">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Total ingresos del mes</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.totalMes.toLocaleString("es-CO")}</p>}
                 </div>
-              ) : <p className="text-[10px] text-slate-500 font-bold">Sin registros aún</p>}
-            </div>
-          </div>
-
-          {/* ── Ingresos del mes en curso (automático, sin filtro) ── */}
-          <div className="flex items-center gap-3 mt-5 sm:mt-6 mb-3">
-            <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] truncate">Ingresos de {nombreMesActual}</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-            <div className="relative rounded-xl p-3.5 sm:p-4 min-w-0 overflow-hidden border"
-              style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.25) }}>
-              <div className="absolute bottom-0 right-0 w-20 h-20 rounded-full pointer-events-none translate-y-1/3 translate-x-1/4"
-                style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
-              <div className="relative flex items-center gap-1.5 mb-2">
-                <Wallet size={11} className="flex-shrink-0" style={{ color: acento }} />
-                <p className="text-[8px] font-black uppercase tracking-widest" style={{ color: acento }}>Total ingresos del mes</p>
               </div>
-              {kpiLoading
-                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
-                : <p className="relative text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.totalMes.toLocaleString("es-CO")}</p>}
-            </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Landmark size={11} className="text-sky-400 flex-shrink-0" />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Por transferencias</p>
+              <div className="flex items-center gap-3 py-3 sm:py-0 sm:px-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                  <ArrowLeftRight size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por transferencias</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
+                </div>
               </div>
-              {kpiLoading
-                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
-                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
-            </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-              <div className="flex items-center gap-1.5 mb-2">
-                <Banknote size={11} className="text-emerald-400 flex-shrink-0" />
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Por efectivo</p>
+              <div className="flex items-center gap-3 py-3 last:pb-0 sm:py-0 sm:pl-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                  <Banknote size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por efectivo</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
+                </div>
               </div>
-              {kpiLoading
-                ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
-                : <p className="text-base sm:text-xl font-black text-white tabular-nums truncate">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
             </div>
           </div>
         </div>
@@ -1075,37 +1113,40 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="px-4 py-4 sm:px-5 bg-[#111114] flex flex-col gap-3.5">
-                {/* Fila 1: título + total como pastilla */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black text-white uppercase tracking-widest flex items-center gap-1.5">
-                    <Receipt size={12} /> Obligaciones
-                  </span>
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
+                <div className="absolute -top-16 right-4 w-44 h-44 rounded-full bg-white/[0.03] pointer-events-none" />
+
+                {/* Fila 1: título + total */}
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
+                      <ReceiptText size={15} />
+                    </span>
+                    <span className="text-white font-black text-[13px] sm:text-lg uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate">
+                      Obligaciones
+                    </span>
+                  </div>
                   <span
-                    className="text-[10px] sm:text-[11px] font-black whitespace-nowrap px-2.5 py-1 rounded-full border"
+                    className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-black whitespace-nowrap px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border shrink-0 tabular-nums"
                     style={
                       totalDeudaAcumulada < 0
-                        ? { color: acento, backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.3) }
-                        : { color: "#fb7185", backgroundColor: "rgba(251,113,133,0.12)", borderColor: "rgba(251,113,133,0.3)" }
+                        ? { color: "#fff", backgroundColor: hexToRgba(acento, 0.18), borderColor: hexToRgba(acento, 0.45) }
+                        : { color: "#fff", backgroundColor: "rgba(244,63,94,0.18)", borderColor: "rgba(244,63,94,0.5)" }
                     }>
+                    <Wallet size={14} style={{ color: totalDeudaAcumulada < 0 ? acento : "#fb7185" }} />
                     ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
                     {totalDeudaAcumulada < 0 ? " CR" : ""}
                   </span>
                 </div>
 
-                <div className="h-px bg-white/10" />
+                <div className="relative h-px bg-white/[0.08]" />
 
-                {/* Fila 2: acciones como iconos circulares con etiqueta — todas usan el color de acento */}
-                <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
-                  <button onClick={() => setShowManualModal(true)}
-                    className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                      <Plus size={17} style={{ color: acento }} />
-                    </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cargo</span>
-                  </button>
+                {/* Fila 2: acciones (cuadrícula en celular, fila en pantallas grandes) */}
+                <div className="relative grid grid-cols-4 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-4">
+                  <AccionTile label="Cargo" acento={acento} onClick={() => setShowManualModal(true)} icon={<Plus size={20} />} />
 
-                  <button
+                  <AccionTile label="Anticipo" acento={acento}
                     onClick={async () => {
                       const sig = await sugerirSiguienteRecibo();
                       setFormAnticipoBase(prev => ({ ...prev, numeroRecibo: sig }));
@@ -1113,65 +1154,22 @@ export default function Ingresos({ role }: { role?: string }) {
                       setNuevaLinea({ concepto_id: "", mes: "" });
                       setShowAnticipoModal(true);
                     }}
-                    className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                      <Clock size={17} style={{ color: acento }} />
-                    </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Anticipo</span>
-                  </button>
+                    icon={<Clock size={20} />} />
 
                   {config.cobroInteresesActivo && deudasConMora.length > 0 && (
-                    <button onClick={abrirModalIntereses}
-                      className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                        <Percent size={17} style={{ color: acento }} />
-                      </span>
-                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Intereses</span>
-                    </button>
+                    <AccionTile label="Intereses" acento={acento} onClick={abrirModalIntereses} icon={<Percent size={20} />} />
                   )}
 
-                  <button onClick={() => setShowHistorialRecibos(true)}
-                    className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                      <ScrollText size={17} style={{ color: acento }} />
-                    </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Recibos</span>
-                  </button>
-
-                  <button onClick={() => setShowCuentaCobro(true)}
-                    className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                      <FileText size={17} style={{ color: acento }} />
-                    </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Cta. cobro</span>
-                  </button>
-
-                  <button onClick={() => setShowHistorialAnual(true)}
-                    className="flex flex-col items-center gap-1.5 group shrink-0">
-                    <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: hexToRgba(acento, 0.14) }}>
-                      <History size={17} style={{ color: acento }} />
-                    </span>
-                    <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Historial</span>
-                  </button>
+                  <AccionTile label="Recibos" acento={acento} onClick={() => setShowHistorialRecibos(true)} icon={<ScrollText size={20} />} />
+                  <AccionTile label="Cta. cobro" acento={acento} onClick={() => setShowCuentaCobro(true)} icon={<FileText size={20} />} />
+                  <AccionTile label="Historial" acento={acento} onClick={() => setShowHistorialAnual(true)} icon={<History size={20} />} />
 
                   {deudas.length > 1 && (
-                    <button type="button" onClick={pagarTodoCompleto}
-                      className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90" style={{ backgroundColor: acento }}>
-                        <CheckCircle2 size={17} className="text-white" />
-                      </span>
-                      <span className="text-[8.5px] font-black text-slate-200 uppercase tracking-wide whitespace-nowrap">Pagar todo</span>
-                    </button>
+                    <AccionTile label="Pagar todo" acento={acento} variant="primary" onClick={pagarTodoCompleto} icon={<RefreshCcwDot size={20} />} />
                   )}
 
                   {totalAPagarRecibo > 0 && (
-                    <button type="button" onClick={quitarTodo}
-                      className="flex flex-col items-center gap-1.5 group shrink-0">
-                      <span className="w-11 h-11 rounded-lg flex items-center justify-center transition-all group-active:scale-90 border" style={{ borderColor: hexToRgba(acento, 0.4) }}>
-                        <XCircle size={17} style={{ color: acento }} />
-                      </span>
-                      <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-wide whitespace-nowrap">Quitar todo</span>
-                    </button>
+                    <AccionTile label="Quitar todo" acento={acento} variant="outline" onClick={quitarTodo} icon={<XCircle size={20} />} />
                   )}
                 </div>
               </div>
@@ -1186,7 +1184,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
                 </div>
               ) : (
-                <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3 sm:p-4 grid grid-cols-1 gap-2.5">
                   {deudas.map(d => {
                     const sHoy = calcularValorDeudaHoy(d);
                     const max = maxPagoDeuda(d);
@@ -1245,10 +1243,17 @@ export default function Ingresos({ role }: { role?: string }) {
                       );
                     }
 
+                    // El mes ya se muestra como etiqueta propia: se quita del título el
+                    // sufijo "(MES AÑO)" para no repetirlo.
+                    const nombreCompleto: string = d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "";
+                    const nombreBase = nombreCompleto
+                      .replace(/\s*\((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+\d{4}\)\s*$/i, "")
+                      .trim() || nombreCompleto;
+
                     return (
                       <div
                         key={d.id}
-                        className={`rounded-2xl border p-4 sm:p-5 transition-all flex flex-col gap-3.5 ${enTope
+                        className={`relative overflow-hidden rounded-2xl border p-3 sm:p-4 transition-all flex flex-col gap-3 ${enTope
                           ? "border-rose-300 bg-rose-50/60"
                           : tienePago
                             ? "shadow-sm"
@@ -1259,79 +1264,80 @@ export default function Ingresos({ role }: { role?: string }) {
                           backgroundColor: hexToRgba(acento, 0.05),
                         } : undefined}
                       >
-                        {/* Periodo (con ícono) + acciones */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: acento }}>
-                              <Calendar size={14} />
-                            </span>
-                            <span className="w-px h-5 bg-slate-200 shrink-0" />
-                            <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-500 truncate">
+                        {/* Decoración de esquina */}
+                        <span className="absolute -top-6 -right-6 w-20 h-20 rounded-full pointer-events-none" style={{ backgroundColor: hexToRgba(acento, 0.12) }} />
+                        <span className="absolute -top-7 -right-3 w-14 h-14 rounded-full pointer-events-none" style={{ backgroundColor: hexToRgba(acento, 0.45) }} />
+
+                        {/* Fila 1: ícono + divisor + concepto/mes + acciones */}
+                        <div className="relative flex items-center gap-2.5 sm:gap-3">
+                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                            <Calendar size={18} />
+                          </span>
+                          <span className="w-px h-8 bg-slate-200 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <h4 className="text-[13px] sm:text-[15px] font-black text-slate-900 uppercase leading-tight truncate">
+                                {nombreBase}
+                              </h4>
+                              {d.es_interes && (
+                                <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
+                                  <Percent size={8} /> Mora
+                                </span>
+                              )}
+                            </div>
+                            <span className="inline-block mt-1 text-[8.5px] sm:text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap">
                               {formatPeriodo(d)}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0 self-start">
                             <button
                               onClick={() => abrirEditarObligacion(d)}
                               title="Editar mes o valor"
-                              className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-all"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
                             >
-                              <Pencil size={13} />
+                              <Pencil size={12} />
                             </button>
                             <button
                               onClick={() => eliminarObligacion(d)}
                               disabled={eliminandoId === d.id}
                               title="Eliminar obligación"
-                              className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
                             >
                               {eliminandoId === d.id
-                                ? <Loader2 size={13} className="animate-spin" />
-                                : <Trash2 size={13} />}
+                                ? <Loader2 size={12} className="animate-spin" />
+                                : <Trash2 size={12} />}
                             </button>
                           </div>
                         </div>
 
-                        {/* Título — guion de acento + concepto */}
-                        <div>
-                          <span className="block w-5 h-[3px] rounded-full mb-2" style={{ backgroundColor: acento }} />
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-base sm:text-lg font-black text-slate-900 uppercase leading-snug break-words">
-                              {d.causaciones_globales?.concepto_nombre || d.concepto_nombre}
-                            </h4>
-                            {d.es_interes && (
-                              <span className="shrink-0 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
-                                <Percent size={8} /> Mora
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Saldo + A pagar — cajas independientes */}
-                        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
-                          <div className="relative rounded-xl p-3.5 overflow-hidden" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
-                            <div className="absolute bottom-0 right-0 w-16 h-16 rounded-full pointer-events-none translate-y-1/3 translate-x-1/4"
-                              style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
-                            <div className="relative flex items-center gap-1.5 mb-2">
-                              <span className="w-6 h-6 rounded-full flex items-center justify-center bg-white shrink-0" style={{ color: acento }}>
-                                <Layers size={12} />
-                              </span>
-                              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Saldo</span>
+                        {/* Fila 2: Saldo + A pagar, lado a lado */}
+                        <div className="relative grid grid-cols-2 gap-2">
+                          <div className="rounded-xl px-2.5 py-2.5 sm:px-3 flex items-center gap-2 sm:gap-2.5 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                              <Layers size={15} />
+                            </span>
+                            <div className="min-w-0">
+                              <span className="block text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Saldo</span>
+                              <p className="mt-1 text-base sm:text-xl font-black tabular-nums leading-none truncate text-slate-900">
+                                ${sHoy.toLocaleString("es-CO")}
+                              </p>
                             </div>
-                            <p className="relative text-xl sm:text-2xl font-black tabular-nums leading-none truncate text-slate-900">
-                              ${sHoy.toLocaleString("es-CO")}
-                            </p>
                           </div>
 
-                          <div className={`rounded-xl p-3.5 border ${enTope ? "border-rose-300 bg-rose-50" : "border-slate-200 bg-white"}`}>
-                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">A pagar</span>
-                            <div className="relative flex items-center gap-2">
-                              <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-black text-[11px]" style={{ backgroundColor: enTope ? '#fda4af' : acento, color: '#111114' }}>$</span>
+                          <div className={`rounded-xl px-2.5 py-2.5 sm:px-3 flex items-center gap-2 sm:gap-2.5 min-w-0 ${enTope ? "bg-rose-100/70" : "bg-slate-100/80"}`}>
+                            <span
+                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 font-black text-sm"
+                              style={{ backgroundColor: enTope ? "#fda4af" : tienePago ? acento : "#cbd5e1", color: "#111114" }}>
+                              $
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">A pagar</span>
                               <input
                                 type="number"
                                 inputMode="numeric"
                                 min={0}
                                 max={max}
-                                className="w-full min-w-0 font-black text-sm sm:text-base tabular-nums outline-none bg-transparent text-slate-900"
+                                className="mt-1 w-full min-w-0 font-black text-base sm:text-xl leading-none tabular-nums outline-none bg-transparent text-slate-900 placeholder:text-slate-400"
                                 value={abonos[d.id] || ""}
                                 onChange={e => handleAbonoChange(d, e.target.value)}
                                 placeholder="0"
@@ -1340,7 +1346,7 @@ export default function Ingresos({ role }: { role?: string }) {
                           </div>
                         </div>
                         {enTope && (
-                          <p className="text-[8px] font-black text-rose-500 uppercase -mt-1.5 flex items-center justify-end gap-0.5">
+                          <p className="relative text-[8px] font-black text-rose-500 uppercase -mt-1.5 flex items-center justify-end gap-0.5">
                             <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
                           </p>
                         )}
@@ -1381,107 +1387,108 @@ export default function Ingresos({ role }: { role?: string }) {
 
           {/* ── COLUMNA DERECHA — Ticket de caja ── */}
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-6">
-              <div className="bg-[#111114] px-4 sm:px-5 py-4 flex items-center gap-2.5">
-                <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <CreditCard size={14} style={{ color: acento }} />
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-900/5 overflow-hidden lg:sticky lg:top-6">
+              <div className="px-4 sm:px-5 py-4 sm:py-5 flex items-center gap-3 sm:gap-3.5" style={{ background: "linear-gradient(135deg,#121b2d 0%,#0a101b 100%)" }}>
+                <div className="w-11 h-11 rounded-xl bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
+                  <ReceiptText size={20} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-black text-white text-xs uppercase tracking-widest leading-none">Comprobante de Caja</h3>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase mt-1 truncate">
+                  <h3 className="font-black text-white text-[15px] sm:text-base uppercase tracking-tight leading-none">Comprobante de Caja</h3>
+                  <p className="text-[10.5px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-1.5 truncate">
                     {resSeleccionado.nombre} · {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}
                   </p>
                 </div>
               </div>
 
-              <div className="p-4 sm:p-5 space-y-3.5 [border-top:2px_dashed_theme(colors.slate.100)]">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Fecha del Recibo</label>
-                  <div className="relative">
-                    <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
-                    <input type="date"
-                      className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-10 rounded-lg outline-none font-bold text-slate-800 text-sm focus:bg-white focus:border-slate-300 transition-all"
-                      value={formRecibo.fecha}
-                      onChange={e => setFormRecibo({ ...formRecibo, fecha: e.target.value })}
-                    />
-                  </div>
-                </div>
+              <div className="p-4 sm:p-5 space-y-4">
+                <CampoFechaRecibo
+                  label="Fecha del Recibo"
+                  value={formRecibo.fecha}
+                  onChange={v => setFormRecibo({ ...formRecibo, fecha: v })}
+                  acento={acento}
+                />
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">N° de Recibo</label>
+                <div className="space-y-2">
+                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">N° de Recibo</label>
                   <div className="relative">
-                    <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
+                    <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
                     <input
-                      className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-10 rounded-lg outline-none font-black text-slate-900 text-sm focus:bg-white focus:border-slate-300 transition-all"
+                      className="w-full bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-3 rounded-xl outline-none font-black text-slate-900 text-base focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                       value={formRecibo.numero}
                       onChange={e => setFormRecibo({ ...formRecibo, numero: e.target.value })}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Medio de Pago</label>
-                  <div className="flex bg-slate-100 p-1 rounded-lg gap-1">
-                    {["Transferencia", "Efectivo"].map(m => (
-                      <button key={m} onClick={() => setFormRecibo({ ...formRecibo, metodo: m })}
-                        className={`flex-1 py-2.5 rounded-lg text-[10px] font-black transition-all uppercase tracking-wide ${formRecibo.metodo === m ? "bg-white text-slate-900 shadow border border-slate-200" : "text-slate-400 hover:text-slate-600"}`}>
-                        {m.toUpperCase()}
-                      </button>
-                    ))}
+                <div className="space-y-2">
+                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">Medio de Pago</label>
+                  <div className="grid grid-cols-2 gap-1.5 bg-slate-100 border border-slate-200/70 p-1 rounded-xl">
+                    {[
+                      { m: "Transferencia", icon: <ArrowLeftRight size={16} /> },
+                      { m: "Efectivo", icon: <Banknote size={17} /> },
+                    ].map(({ m, icon }) => {
+                      const activo = formRecibo.metodo === m;
+                      return (
+                        <button key={m} type="button" onClick={() => setFormRecibo({ ...formRecibo, metodo: m })}
+                          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 rounded-lg border-[1.5px] text-[10px] sm:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.98] ${activo ? "text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                          style={activo ? { backgroundColor: hexToRgba(acento, 0.14), borderColor: acento } : undefined}>
+                          <span className="shrink-0" style={activo ? { color: acento } : undefined}>{icon}</span>
+                          {m}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Referencia</label>
-                  <input
-                    className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-lg outline-none font-bold text-slate-800 text-sm focus:bg-white focus:border-slate-300 transition-all"
-                    placeholder="Ref bancaria..."
-                    value={formRecibo.referencia}
-                    onChange={e => setFormRecibo({ ...formRecibo, referencia: e.target.value })}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Fecha Consignación</label>
+                <div className="space-y-2">
+                  <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">Referencia</label>
                   <div className="relative">
-                    <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
-                    <input type="date"
-                      className="w-full bg-slate-50 border border-slate-200 p-3.5 pl-10 rounded-lg outline-none font-bold text-slate-800 text-sm focus:bg-white focus:border-slate-300 transition-all"
-                      value={formRecibo.fechaTransaccion}
-                      onChange={e => setFormRecibo({ ...formRecibo, fechaTransaccion: e.target.value })}
+                    <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+                    <input
+                      className="w-full bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-3 rounded-xl outline-none font-bold text-slate-800 text-base placeholder:text-slate-400 placeholder:font-semibold focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                      style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                      placeholder="Ref bancaria..."
+                      value={formRecibo.referencia}
+                      onChange={e => setFormRecibo({ ...formRecibo, referencia: e.target.value })}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="p-4 rounded-lg text-white shadow-lg flex items-center justify-between min-w-0" style={{ backgroundColor: acento }}>
-                    <div className="min-w-0">
-                      <p className="text-[8px] font-black uppercase tracking-widest mb-1 opacity-80">A Recibir</p>
-                      <h4 className="text-lg sm:text-xl font-black tabular-nums truncate">${totalAPagarRecibo.toLocaleString()}</h4>
+                <CampoFechaRecibo
+                  label="Fecha Consignación"
+                  value={formRecibo.fechaTransaccion}
+                  onChange={v => setFormRecibo({ ...formRecibo, fechaTransaccion: v })}
+                  acento={acento}
+                />
+
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+                  <div className="rounded-xl p-3.5 sm:p-4 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.22) }}>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-600">A Recibir</p>
+                      <ReceiptText size={16} className="shrink-0" style={{ color: acento }} />
                     </div>
-                    <Wallet size={16} className="flex-shrink-0 opacity-70" />
+                    <h4 className="mt-2 text-xl sm:text-2xl font-black tabular-nums truncate text-slate-900">${totalAPagarRecibo.toLocaleString("es-CO")}</h4>
                   </div>
-                  <div className="bg-[#111114] p-4 rounded-lg text-white shadow-lg flex items-center justify-between">
-                    <div className="min-w-0">
-                      <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest mb-1">Saldo Restante</p>
-                      <h4 className="text-lg sm:text-xl font-black tabular-nums opacity-60 truncate">
-                        ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString()}
-                      </h4>
-                    </div>
+                  <div className="rounded-xl p-3.5 sm:p-4 min-w-0 text-white" style={{ background: "#141d2e" }}>
+                    <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-300">Saldo Restante</p>
+                    <h4 className="mt-2 text-xl sm:text-2xl font-black tabular-nums truncate">
+                      ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString("es-CO")}
+                    </h4>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2.5">
-                  <ShieldCheck size={13} className="text-slate-400 mt-0.5 flex-shrink-0" />
-                  <p className="text-[9px] font-bold text-slate-500 leading-relaxed">
+                <div className="flex items-start gap-3 bg-slate-100/80 border border-slate-200/60 rounded-xl px-3.5 py-3">
+                  <Info size={18} className="text-slate-400 mt-0.5 shrink-0" />
+                  <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-relaxed">
                     Cada valor queda limitado automáticamente al saldo exacto de su concepto: no es posible cobrar de más.
                   </p>
                 </div>
 
                 <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
-                  className="w-full text-white font-black py-4 rounded-lg shadow-md uppercase tracking-widest text-[11px] transition-all active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 mt-1"
-                  style={{ backgroundColor: acento, boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.4)}` }}>
-                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y Guardar <ChevronRight size={14} /></>}
+                  className="w-full font-black py-4 rounded-xl uppercase tracking-wide text-xs sm:text-[13px] transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}>
+                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y Guardar <ChevronRight size={15} /></>}
                 </button>
               </div>
             </div>
@@ -1945,6 +1952,54 @@ export default function Ingresos({ role }: { role?: string }) {
           onClose={() => setShowHistorialRecibos(false)}
         />
       )}
+    </div>
+  );
+}
+
+
+// ── Botón de acción del encabezado de Obligaciones ──────────────────────────
+function AccionTile({ icon, label, onClick, acento, variant = "normal" }: {
+  icon: React.ReactNode; label: string; onClick: () => void; acento: string;
+  variant?: "normal" | "primary" | "outline";
+}) {
+  const tileStyle =
+    variant === "primary" ? { backgroundColor: acento, color: "#111114" }
+      : variant === "outline" ? { color: acento, border: `1.5px solid ${hexToRgba(acento, 0.45)}` }
+        : { color: acento };
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-2 group min-w-0 sm:w-[68px]">
+      <span
+        className={`w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.07] border border-white/[0.06] group-hover:bg-white/[0.11]" : ""}`}
+        style={tileStyle}>
+        {icon}
+      </span>
+      <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight whitespace-nowrap ${variant === "primary" ? "text-white" : "text-slate-300"}`}>
+        {label}
+      </span>
+    </button>
+  );
+}
+
+// ── Campo de fecha del comprobante (ícono a la izquierda + calendario a la derecha) ──
+function CampoFechaRecibo({ label, value, onChange, acento }: {
+  label: string; value: string; onChange: (v: string) => void; acento: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="text-[10.5px] font-black text-slate-600 uppercase tracking-widest block">{label}</label>
+      <div className="relative">
+        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={17} />
+        <input
+          type="date"
+          className="relative block w-full min-h-[50px] bg-slate-50 border border-slate-200 py-3.5 pl-11 pr-14 rounded-xl outline-none font-bold text-slate-800 text-base focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-y-0 [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:w-14 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+          style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+        />
+        <span className="absolute right-0 inset-y-2.5 w-12 flex items-center justify-center border-l border-slate-200 pointer-events-none">
+          <Calendar size={17} className="text-slate-400" />
+        </span>
+      </div>
     </div>
   );
 }
