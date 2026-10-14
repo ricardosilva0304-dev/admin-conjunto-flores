@@ -137,6 +137,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formTasaRef = useRef<HTMLFormElement>(null);
 
+  // ── Firmas del Recibo de Caja (administración y contador) ──
+  const [firmaAdminUrl, setFirmaAdminUrl] = useState<string | null>(null);
+  const [firmaContadorUrl, setFirmaContadorUrl] = useState<string | null>(null);
+  const [subiendoFirma, setSubiendoFirma] = useState<{ admin: boolean; contador: boolean }>({ admin: false, contador: false });
+  const firmaAdminInputRef = useRef<HTMLInputElement>(null);
+  const firmaContadorInputRef = useRef<HTMLInputElement>(null);
+
   // ── Apariencia (color de acento) ──
   const [colorAcento, setColorAcento] = useState<string>(COLOR_ACENTO_DEFAULT);
   const [guardandoColor, setGuardandoColor] = useState(false);
@@ -217,6 +224,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           texto_pie_recibo: gData.texto_pie_recibo || "",
         });
         setLogoUrl(gData.logo_url || LOGO_GENERICO);
+        setFirmaAdminUrl(gData.firma_administracion_url || null);
+        setFirmaContadorUrl(gData.firma_contador_url || null);
         setColorAcento(gData.color_acento || COLOR_ACENTO_DEFAULT);
         setIconoFavicon(gData.icono_favicon || FAVICON_ICON_DEFAULT);
         setFormatoUnidad(gData.formato_unidad === "junto" ? "junto" : "guion");
@@ -477,6 +486,60 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       alert("No se pudo quitar el logo: " + e.message);
     } finally {
       setSubiendoLogo(false);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════
+  // FIRMAS DEL RECIBO DE CAJA — administración y contador
+  // Igual que el logo: imagen en el bucket "logos" + URL en configuracion_global
+  // (columnas firma_administracion_url / firma_contador_url). Si no hay imagen,
+  // el recibo deja ese espacio en blanco.
+  // ══════════════════════════════════════════════════════════════════
+  const FIRMA_CONFIG = {
+    admin: { columna: "firma_administracion_url", nombreArchivo: "firma-administracion", etiqueta: "la firma de la administración", campoConfig: "firmaAdministracionUrl" },
+    contador: { columna: "firma_contador_url", nombreArchivo: "firma-contador", etiqueta: "la firma del contador", campoConfig: "firmaContadorUrl" },
+  } as const;
+
+  async function subirFirma(tipo: "admin" | "contador", file: File) {
+    if (role === 'contador') return alert("No tienes permiso para modificar las firmas.");
+    if (!file.type.startsWith("image/")) return alert("Selecciona un archivo de imagen (PNG recomendado, o JPG).");
+    if (file.size > 2 * 1024 * 1024) return alert("La imagen no debe superar 2MB.");
+    const cfg = FIRMA_CONFIG[tipo];
+    setSubiendoFirma(s => ({ ...s, [tipo]: true }));
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${cfg.nombreArchivo}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("logos").upload(path, file, { upsert: true, cacheControl: "0" });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from("logos").getPublicUrl(path);
+      const urlConCache = `${pub.publicUrl}?t=${Date.now()}`;
+      const { error: dbErr } = await supabase.from("configuracion_global").update({ [cfg.columna]: urlConCache }).eq("id", 1);
+      if (dbErr) throw dbErr;
+      if (tipo === "admin") setFirmaAdminUrl(urlConCache); else setFirmaContadorUrl(urlConCache);
+      onConfigChange?.({ [cfg.campoConfig]: urlConCache } as Partial<ConfigGlobal>);
+    } catch (e: any) {
+      alert(`No se pudo subir ${cfg.etiqueta}: ` + (e.message || "revisa que el bucket 'logos' exista y que se haya ejecutado la migración de firmas."));
+    } finally {
+      setSubiendoFirma(s => ({ ...s, [tipo]: false }));
+      const inputRef = tipo === "admin" ? firmaAdminInputRef : firmaContadorInputRef;
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  async function eliminarFirma(tipo: "admin" | "contador") {
+    if (role === 'contador') return alert("No tienes permiso para modificar las firmas.");
+    const cfg = FIRMA_CONFIG[tipo];
+    if (!confirm(`¿Quitar ${cfg.etiqueta}? El espacio quedará en blanco en los recibos hasta que subas una nueva.`)) return;
+    setSubiendoFirma(s => ({ ...s, [tipo]: true }));
+    try {
+      const { error } = await supabase.from("configuracion_global").update({ [cfg.columna]: null }).eq("id", 1);
+      if (error) throw error;
+      if (tipo === "admin") setFirmaAdminUrl(null); else setFirmaContadorUrl(null);
+      onConfigChange?.({ [cfg.campoConfig]: null } as Partial<ConfigGlobal>);
+    } catch (e: any) {
+      alert("No se pudo quitar la firma: " + e.message);
+    } finally {
+      setSubiendoFirma(s => ({ ...s, [tipo]: false }));
     }
   }
 
@@ -1232,6 +1295,72 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   )}
                 </div>
               </form>
+            </div>
+          </section>
+        )}
+
+        {/* ══════════════════════════════════════ FIRMAS DEL RECIBO DE CAJA ══ */}
+        {tab === "general" && (
+          <section className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-3 sm:p-5 bg-[#111114] flex items-center gap-2">
+              <FileCheck2 size={15} style={{ color: colorAcento }} />
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: colorAcento }}>Firmas del Recibo de Caja</span>
+            </div>
+
+            <div className="p-4 sm:p-6 space-y-5">
+              <p className="text-slate-500 text-xs leading-relaxed">
+                Sube la imagen de la firma escaneada o fotografiada (PNG con fondo transparente se ve mejor). Si no subes ninguna, el espacio de la firma queda en blanco en el recibo.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                {[
+                  { tipo: "admin" as const, titulo: "Firma de la administración", url: firmaAdminUrl, subiendo: subiendoFirma.admin, ref: firmaAdminInputRef },
+                  { tipo: "contador" as const, titulo: "Firma del contador", url: firmaContadorUrl, subiendo: subiendoFirma.contador, ref: firmaContadorInputRef },
+                ].map(f => (
+                  <div key={f.tipo} className="flex flex-col gap-3 min-w-0">
+                    <p className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] ml-1">{f.titulo}</p>
+
+                    <div
+                      className="w-full h-44 sm:h-52 rounded-lg border-2 border-dashed flex items-center justify-center overflow-hidden"
+                      style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}
+                    >
+                      {f.subiendo ? (
+                        <Loader2 className="animate-spin text-slate-300" size={24} />
+                      ) : f.url ? (
+                        <img src={f.url} alt={f.titulo} className="w-full h-full object-contain p-4" />
+                      ) : (
+                        <span className="text-slate-300 text-[10px] font-black uppercase tracking-widest">Sin firma</span>
+                      )}
+                    </div>
+
+                    <input
+                      ref={f.ref} type="file" accept="image/*" className="hidden"
+                      onChange={(e) => { const file = e.target.files?.[0]; if (file) subirFirma(f.tipo, file); }}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button" disabled={f.subiendo || role === 'contador'}
+                        onClick={() => f.ref.current?.click()}
+                        className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:opacity-90 transition-colors disabled:opacity-40"
+                        style={{ backgroundColor: colorAcento }}
+                      >
+                        <Upload size={12} /> {f.url ? "Cambiar" : "Subir firma"}
+                      </button>
+                      {f.url && (
+                        <button
+                          type="button" disabled={f.subiendo || role === 'contador'}
+                          onClick={() => eliminarFirma(f.tipo)}
+                          className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-3 py-2 rounded-lg hover:bg-rose-100 transition-colors disabled:opacity-40"
+                        >
+                          <Trash2 size={12} /> Quitar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-slate-300 text-[8px] uppercase tracking-wide font-bold">PNG, JPG o SVG · máx 2MB · se usa en el recibo de caja, en pantalla, impresión y PDF</p>
             </div>
           </section>
         )}

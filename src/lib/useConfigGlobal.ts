@@ -49,6 +49,10 @@ export interface ConfigGlobal {
   telefono: string;
   email: string;
   logoUrl: string;
+  /** Imagen de la firma de la administración (Recibo de Caja). null = espacio en blanco. */
+  firmaAdministracionUrl: string | null;
+  /** Imagen de la firma del contador (Recibo de Caja). null = espacio en blanco. */
+  firmaContadorUrl: string | null;
   textoPieRecibo: string;
   tasaMora: number;
   cobroInteresesActivo: boolean;
@@ -70,6 +74,8 @@ const DEFAULTS: ConfigGlobal = {
   telefono: "315 340 0657",
   email: "cr.parquedelasflores@gmail.com",
   logoUrl: LOGO_GENERICO,
+  firmaAdministracionUrl: null,
+  firmaContadorUrl: null,
   textoPieRecibo: "Banco Caja Social\nCuenta de Ahorros 24511819298\nConvenio 15939402 • Ref.: Torre y Apat.",
   tasaMora: 0,
   cobroInteresesActivo: false,
@@ -101,6 +107,8 @@ export function useConfigGlobal() {
         telefono: data.telefono || "",
         email: data.email || "",
         logoUrl: data.logo_url || LOGO_GENERICO,
+        firmaAdministracionUrl: data.firma_administracion_url || null,
+        firmaContadorUrl: data.firma_contador_url || null,
         textoPieRecibo: data.texto_pie_recibo || DEFAULTS.textoPieRecibo,
         tasaMora: Number(data.tasa_mora) || 0,
         cobroInteresesActivo: !!data.cobro_intereses_activo,

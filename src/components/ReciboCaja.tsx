@@ -1,7 +1,7 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
 import { ZoomIn, ZoomOut, Maximize2, Receipt } from "lucide-react";
-import { numeroALetras } from "@/lib/utils";
+import { numeroALetras, hexToRgba } from "@/lib/utils";
 import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
@@ -16,276 +16,226 @@ interface ReciboProps {
   onClose: () => void;
 }
 
-// ── Versión con estilos INLINE para captura PDF (sin Tailwind) ──────────────
-const ReciboParaPDF = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+// ── Recibo de caja: UN solo diseño (estilos inline) que se usa en pantalla,
+// impresión y PDF. Así no pueden desalinearse entre sí. Colores del conjunto
+// tomados de config.colorAcento (Configuración › Apariencia). ──────────────
+
+const IconoCirculo = ({ color, children }: { color: string; children: React.ReactNode }) => (
+  <div style={{ width: 42, height: 42, borderRadius: "50%", background: hexToRgba(color, 0.12), display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    {children}
+  </div>
+);
+
+const SvgIcono = ({ color, children }: { color: string; children: React.ReactNode }) => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+// Hojas decorativas de fondo (esquina superior izquierda o derecha)
+const Hojas = ({ color, derecha = false }: { color: string; derecha?: boolean }) => (
+  <svg
+    width="170" height="120" viewBox="0 0 170 120" aria-hidden="true"
+    style={{ position: "absolute", top: 0, left: derecha ? undefined : 0, right: derecha ? 0 : undefined, opacity: 0.12, pointerEvents: "none", transform: derecha ? "scaleX(-1)" : undefined }}
+  >
+    <path d="M0 120 C 20 60, 70 20, 160 0 C 150 60, 100 110, 0 120 Z" fill={color} />
+    <path d="M20 120 C 60 95, 95 90, 130 70 C 115 105, 75 120, 20 120 Z" fill={color} />
+  </svg>
+);
+
+const Casilla = ({ marcada, color }: { marcada: boolean; color: string }) => (
+  <div style={{ width: 15, height: 15, borderRadius: 3, border: `1.5px solid ${marcada ? color : "#94a3b8"}`, background: marcada ? color : "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    {marcada && (
+      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M2.5 6.2l2.3 2.3L9.5 3.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )}
+  </div>
+);
+
+const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+  const acento = config.colorAcento;
+  const oscuro = "#0f172a";
+  const apagado = "#64748b";
+  const borde = `1px solid ${hexToRgba(acento, 0.35)}`;
 
   const saldoAnterior = Number(datos.saldoAnterior) || 0;
   const abonoRealizado = Number(datos.valor) || 0;
   const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
   const esSaldoAFavor = nuevoSaldoRaw < 0;
+  const colorPendiente = esSaldoAFavor ? acento : "#e11d48";
   const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
+  const ciudad = (config.ciudad || "Soacha").split(",")[0].trim();
+  const lineasPie = config.textoPieRecibo.split("\n").filter(Boolean);
+  const esEfectivo = datos.metodo === "Efectivo";
 
-  const s = {
-    wrap: { width: "900px", background: "#fff", fontFamily: "Arial, sans-serif", fontSize: "11px", color: "#1e293b", padding: "48px", boxSizing: "border-box" as const, lineHeight: "1.3" },
-    header: { display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #111114", paddingBottom: "16px", marginBottom: "24px", gap: "12px" },
-    logo: { width: "180px", flexShrink: 0 as const },
-    infoCenter: { flex: 1, textAlign: "center" as const, padding: "0 16px" },
-    badge: { width: "130px", flexShrink: 0 as const, border: "2px solid #111114", padding: "8px", textAlign: "center" as const, borderRadius: "2px", background: "#f8fafc" },
-    table: { border: "1px solid #111114", borderRadius: "2px", marginBottom: "4px" },
-    row: { display: "flex", borderBottom: "1px solid #111114" },
-    cell: { padding: "8px 10px", flex: 1, borderRight: "1px solid #111114" },
-    cellRight: { padding: "8px 10px", width: "180px", flexShrink: 0 as const },
-    label: { fontSize: "8px", fontWeight: 900, color: "#111114", textTransform: "uppercase" as const, marginRight: "4px" },
-    bold: { fontWeight: 700, textTransform: "uppercase" as const },
-    green: { color: "#059669", fontWeight: 900 },
-    red: { color: "#dc2626" },
-    rose: { color: "#e11d48", fontWeight: 900 },
-    gray: { color: "#64748b" },
-  };
+  const lbl = { fontSize: 8.5, fontWeight: 900, letterSpacing: "0.06em", textTransform: "uppercase", color: oscuro, marginRight: 8, whiteSpace: "nowrap" } as const;
+  const caja = { border: borde, borderRadius: 10, overflow: "hidden", marginTop: 10 } as const;
 
-  return (
-    <div style={s.wrap}>
-      {/* HEADER */}
-      <div style={s.header}>
-        <div style={s.logo}>
-          <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto" }} />
-        </div>
-        <div style={s.infoCenter}>
-          <div style={{ fontWeight: 900, fontSize: "12px", textTransform: "uppercase", marginBottom: "2px" }}>{config.nombreConjunto}</div>
-          <div style={{ fontWeight: 900, fontSize: "11px", textTransform: "uppercase", marginBottom: "6px" }}>NIT. {config.nit}</div>
-          <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{config.direccion}</div>
-          {config.telefono && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>Celular: {config.telefono}</div>}
-          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
-            <div key={i} style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>{linea}</div>
-          ))}
-          {config.email && <div style={{ ...s.gray, fontSize: "10px", fontWeight: 700 }}>E-MAIL: {config.email}</div>}
-        </div>
-        <div style={s.badge}>
-          <div style={{ fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", marginBottom: "4px", letterSpacing: "1px" }}>Recibo de Caja</div>
-          <div style={{ fontSize: "22px", fontWeight: 900, color: "#111114" }}>Nº {datos.numero}</div>
-        </div>
+  // Espacio de firma: si hay imagen configurada la muestra, si no queda en blanco.
+  const bloqueFirma = (url: string | null, etiqueta: string) => (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
+      <div style={{ height: 100, width: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", marginBottom: 4 }}>
+        {url && <img src={url} alt={etiqueta} style={{ maxHeight: 100, maxWidth: "100%", objectFit: "contain" }} />}
       </div>
-
-      {/* TABLA PRINCIPAL */}
-      <div style={s.table}>
-        {/* Fecha + Valor */}
-        <div style={s.row}>
-          <div style={{ ...s.cell, background: "#f8fafc", display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={s.label}>Ciudad y Fecha:</span>
-            <span style={{ fontWeight: 700, textTransform: "uppercase", fontSize: "12px" }}>SOACHA, {datos.fecha}</span>
-          </div>
-          <div style={{ ...s.cellRight, background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", borderRight: "none" }}>
-            <span style={s.label}>VALOR:</span>
-            <span style={{ ...s.green, fontSize: "18px" }}>${datos.valor.toLocaleString("es-CO")}</span>
-          </div>
-        </div>
-
-        {/* Nombre + Unidad */}
-        <div style={s.row}>
-          <div style={s.cell}>
-            <span style={s.label}>Recibido de:</span>
-            <span style={s.bold}>{datos.nombre}</span>
-          </div>
-          <div style={{ ...s.cellRight, borderRight: "none" }}>
-            <span style={s.label}>Unidad:</span>
-            <span style={s.bold}>{datos.unidad}</span>
-          </div>
-        </div>
-
-        {/* La suma de */}
-        <div style={{ ...s.cell, borderBottom: "1px solid #111114", fontStyle: "italic", fontWeight: 700, background: "#fafafa" }}>
-          <span style={{ ...s.label, fontStyle: "normal" }}>La suma de:</span>
-          <span style={{ textTransform: "uppercase", fontSize: "10px" }}>{numeroALetras(datos.valor)}</span>
-        </div>
-
-        {/* Conceptos */}
-        <div style={{ background: "#fff" }}>
-          <div style={{ padding: "6px 10px", borderBottom: "1px solid #f1f5f9", fontSize: "8px", fontWeight: 900, color: "#111114", textTransform: "uppercase", letterSpacing: "1px", background: "#f8fafc" }}>
-            Detalle de conceptos pagados
-          </div>
-          <div style={{ padding: "10px 20px" }}>
-            {cargos.map((cargo: string, idx: number) => {
-              const parts = cargo.split("|");
-              return (
-                <div key={idx} style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px dotted #e2e8f0", paddingBottom: "4px", marginBottom: "6px", textTransform: "uppercase", fontWeight: 700 }}>
-                  <span style={{ color: "#334155", flex: 1 }}>{parts[0] || "Pago"}</span>
-                  <span style={{ color: "#111114", fontWeight: 900 }}>{parts[1] || ""}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* MÉTODO DE PAGO */}
-      <div style={{ border: "1px solid #111114", padding: "8px 24px", marginBottom: "16px", background: "#f8fafc", display: "flex", alignItems: "center", gap: "40px", fontSize: "9px", fontWeight: 900 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "12px", height: "12px", border: "1px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {datos.metodo === "Efectivo" ? "X" : ""}
-          </div>
-          <span>EFECTIVO</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div style={{ width: "12px", height: "12px", border: "1px solid #111114", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {datos.metodo !== "Efectivo" ? "X" : ""}
-          </div>
-          <span>TRANSFERENCIA</span>
-        </div>
-        <div style={{ flex: 1, textAlign: "right", fontSize: "8px", color: "#94a3b8", fontStyle: "italic", fontWeight: 700 }}>
-          Ref: {datos.comprobante || "N/A"}
-          {datos.fechaTransaccion && <span style={{ color: "#475569", marginLeft: "8px" }}> • Fecha Trx: {datos.fechaTransaccion}</span>}
-        </div>
-      </div>
-
-      {/* SALDOS */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 40px", borderTop: "1px solid #e2e8f0", borderBottom: "1px solid #e2e8f0", background: "#fafafa", marginBottom: "40px" }}>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#111114", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Saldo Anterior</div>
-          <div style={{ fontWeight: 900, fontSize: "13px", color: "#111114" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
-        </div>
-        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>−</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: "#059669", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>Abono Realizado</div>
-          <div style={{ fontWeight: 900, fontSize: "13px", color: "#059669" }}>${abonoRealizado.toLocaleString("es-CO")}</div>
-        </div>
-        <div style={{ color: "#cbd5e1", fontSize: "16px" }}>=</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "7px", fontWeight: 900, color: esSaldoAFavor ? "#059669" : "#e11d48", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "4px" }}>
-            {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
-          </div>
-          <div style={{ fontWeight: 900, fontSize: "15px", color: esSaldoAFavor ? "#059669" : "#e11d48", fontStyle: "italic" }}>
-            ${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}
-          </div>
-        </div>
-      </div>
-
-      {/* FIRMAS */}
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "80px", padding: "0 16px" }}>
-        <div style={{ flex: 1, borderTop: "1px solid #111114", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
-          Firma Administración
-        </div>
-        <div style={{ flex: 1, borderTop: "1px solid #111114", paddingTop: "4px", fontSize: "8px", fontWeight: 900, textTransform: "uppercase", color: "#94a3b8", textAlign: "center", fontStyle: "italic" }}>
-          Firma Contador
-        </div>
+      <div style={{ width: "100%", borderTop: `1.5px solid ${oscuro}`, paddingTop: 6, textAlign: "center", fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em", color: apagado, fontStyle: "italic" }}>
+        {etiqueta}
       </div>
     </div>
   );
-};
-
-// ── Versión con tamaños fijos para mostrar en pantalla (sin breakpoints responsivos) ──
-const ReciboContenido = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
-
-  const saldoAnterior = Number(datos.saldoAnterior) || 0;
-  const abonoRealizado = Number(datos.valor) || 0;
-  const nuevoSaldoRaw = saldoAnterior - abonoRealizado;
-  const esSaldoAFavor = nuevoSaldoRaw < 0;
-  const cargos = datos.concepto.includes("||") ? datos.concepto.split("||") : [datos.concepto];
 
   return (
-    <div className="w-[896px] max-w-none shrink-0 bg-white p-12 border border-slate-300 text-slate-800 font-sans text-[11.5px] leading-tight flex flex-col relative box-border overflow-visible shadow-sm print:shadow-none">
-      {/* HEADER */}
-      <div className="flex justify-between items-center mb-6 border-b-2 border-slate-900 pb-4">
-        <div className="w-[180px] flex-shrink-0">
-          <img src={config.logoUrl} alt="Logo" className="w-full h-auto object-contain" />
+    <div style={{ width: 896, boxSizing: "border-box", background: "#fff", fontFamily: "Arial, Helvetica, sans-serif", color: oscuro, border: borde, borderRadius: 14, overflow: "hidden", position: "relative", fontSize: 11, lineHeight: 1.3 }}>
+
+      {/* ENCABEZADO */}
+      <div style={{ position: "relative", background: `linear-gradient(180deg, ${hexToRgba(acento, 0.1)} 0%, #ffffff 100%)`, padding: "22px 36px 18px", display: "flex", alignItems: "center", gap: 16 }}>
+        <Hojas color={acento} />
+        <Hojas color={acento} derecha />
+
+        <div style={{ width: 170, flexShrink: 0, position: "relative", zIndex: 1 }}>
+          <img src={config.logoUrl} alt="Logo" style={{ width: "100%", maxHeight: 130, objectFit: "contain", display: "block" }} />
         </div>
-        <div className="flex-1 text-center px-4">
-          <h2 className="font-black text-[11px] uppercase leading-none mb-1">{config.nombreConjunto}</h2>
-          <h2 className="font-black text-[10px] uppercase leading-none mb-1">NIT. {config.nit}</h2>
-          <p className="font-bold text-[10px] text-slate-500">{config.direccion}</p>
-          {config.telefono && <p className="font-bold text-[10px] text-slate-500">Celular: {config.telefono}</p>}
-          {config.textoPieRecibo.split("\n").filter(Boolean).map((linea, i) => (
-            <p key={i} className="font-bold text-[10px] text-slate-500">{linea}</p>
+
+        <div style={{ flex: 1, textAlign: "center", padding: "0 12px", position: "relative", zIndex: 1 }}>
+          <div style={{ fontWeight: 900, fontSize: 12.5, textTransform: "uppercase", marginBottom: 2 }}>{config.nombreConjunto}</div>
+          <div style={{ fontWeight: 900, fontSize: 11, textTransform: "uppercase", marginBottom: 6 }}>NIT. {config.nit}</div>
+          <div style={{ color: apagado, fontSize: 10, fontWeight: 700 }}>{config.direccion}</div>
+          {config.telefono && <div style={{ color: apagado, fontSize: 10, fontWeight: 700 }}>Celular: {config.telefono}</div>}
+          {lineasPie.map((linea, i) => (
+            <div key={i} style={{ color: apagado, fontSize: 10, fontWeight: 700 }}>{linea}</div>
           ))}
-          {config.email && <p className="font-bold text-[10px] text-slate-500">E-MAIL: {config.email}</p>}
+          {config.email && <div style={{ color: apagado, fontSize: 10, fontWeight: 700 }}>E-MAIL: {config.email}</div>}
         </div>
-        <div className="w-[140px] flex-shrink-0 border-2 border-slate-900 p-2 text-center rounded-lg bg-slate-50 shadow-inner">
-          <p className="font-black text-[8px] uppercase text-slate-400 mb-0.5 tracking-widest">Recibo de Caja</p>
-          <p className="text-2xl font-black text-slate-900 tabular-nums leading-none tracking-tighter">Nº {datos.numero}</p>
+
+        <div style={{ width: 210, flexShrink: 0, position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ background: acento, color: "#fff", borderRadius: 999, padding: "9px 12px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontWeight: 900, fontSize: 11.5, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <SvgIcono color="#fff">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M8 13h8M8 17h8" />
+            </SvgIcono>
+            Recibo de Caja
+          </div>
+          <div style={{ background: "#fff", border: borde, borderRadius: 12, padding: "10px 8px", textAlign: "center" }}>
+            <div style={{ fontSize: 27, fontWeight: 900, color: acento, lineHeight: 1, whiteSpace: "nowrap" }}>Nº {datos.numero}</div>
+          </div>
         </div>
       </div>
 
-      {/* TABLA PRINCIPAL */}
-      <div className="border border-slate-900 rounded-lg mb-1">
-        <div className="flex border-b border-slate-900">
-          <div className="flex-1 p-2.5 border-r border-slate-900 bg-slate-50/30 uppercase">
-            <span className="font-black text-[8px] text-slate-900 mr-2 uppercase">Ciudad y Fecha:</span>
-            <span className="font-bold text-[12.5px]">SOACHA, {datos.fecha}</span>
+      <div style={{ padding: "16px 36px 0" }}>
+
+        {/* CIUDAD / FECHA  ·  VALOR / UNIDAD */}
+        <div style={{ border: borde, borderRadius: 10, display: "flex", overflow: "hidden" }}>
+          <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 14, padding: "12px 16px" }}>
+            <IconoCirculo color={acento}>
+              <SvgIcono color={acento}>
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </SvgIcono>
+            </IconoCirculo>
+            <div>
+              <div style={{ ...lbl, marginRight: 0, fontSize: 8.5, color: apagado }}>Ciudad y fecha:</div>
+              <div style={{ fontWeight: 900, fontSize: 15, textTransform: "uppercase", marginTop: 2 }}>{ciudad}, {datos.fecha}</div>
+            </div>
           </div>
-          <div className="w-[180px] p-2.5 bg-slate-100 flex items-center justify-between">
-            <span className="font-bold text-[8px] text-slate-900">VALOR:</span>
-            <span className="font-black text-emerald-600 text-[18px] tabular-nums">${datos.valor.toLocaleString("es-CO")}</span>
+          <div style={{ width: 270, borderLeft: borde, background: hexToRgba(acento, 0.06), padding: "10px 16px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={lbl}>Valor:</span>
+              <span style={{ fontWeight: 900, fontSize: 21, color: acento, fontVariantNumeric: "tabular-nums" }}>${abonoRealizado.toLocaleString("es-CO")}</span>
+            </div>
+            <div style={{ borderTop: borde, paddingTop: 6, display: "flex", alignItems: "center" }}>
+              <span style={lbl}>Unidad:</span>
+              <span style={{ fontWeight: 900, fontSize: 13, textTransform: "uppercase" }}>{datos.unidad}</span>
+            </div>
           </div>
         </div>
-        <div className="flex border-b border-slate-900 uppercase font-bold">
-          <div className="flex-1 p-2.5 border-r border-slate-900 text-[11px]">
-            <span className="text-[8px] font-black text-slate-900 mr-1 uppercase">Recibido de:</span>{datos.nombre}
-          </div>
-          <div className="w-[180px] p-2.5 text-[11px]">
-            <span className="text-[8px] font-black text-slate-900 mr-1 uppercase">Unidad:</span>{datos.unidad}
+
+        {/* RECIBIDO DE */}
+        <div style={{ ...caja, marginTop: 10, display: "flex", alignItems: "center", gap: 14, padding: "12px 16px" }}>
+          <IconoCirculo color={acento}>
+            <SvgIcono color={acento}>
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+            </SvgIcono>
+          </IconoCirculo>
+          <div>
+            <div style={{ ...lbl, marginRight: 0, color: apagado }}>Recibido de:</div>
+            <div style={{ fontWeight: 900, fontSize: 15, textTransform: "uppercase", marginTop: 2 }}>{datos.nombre}</div>
           </div>
         </div>
-        <div className="p-2.5 border-b border-slate-900 italic font-bold bg-slate-50/10">
-          <span className="not-italic uppercase font-black mr-1 text-[8px] text-slate-900">La suma de:</span>
-          <span className="uppercase text-[10px]">{numeroALetras(datos.valor)}</span>
+
+        {/* LA SUMA DE */}
+        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 14, padding: "12px 16px" }}>
+          <IconoCirculo color={acento}>
+            <SvgIcono color={acento}>
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M8 13h8M8 17h8" />
+            </SvgIcono>
+          </IconoCirculo>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...lbl, marginRight: 0, color: apagado }}>La suma de:</div>
+            <div style={{ fontWeight: 700, fontStyle: "italic", textTransform: "uppercase", fontSize: 11.5, marginTop: 2 }}>{numeroALetras(datos.valor)}</div>
+          </div>
         </div>
-        <div className="bg-white flex flex-col font-bold">
-          <div className="p-1.5 border-b border-slate-50 text-[7px] font-black text-slate-900 tracking-widest bg-slate-50/50 uppercase">Detalle de conceptos pagados</div>
-          <div className="px-5 py-3 space-y-1.5 uppercase">
+
+        {/* DETALLE DE CONCEPTOS */}
+        <div style={caja}>
+          <div style={{ padding: "9px 16px", background: hexToRgba(acento, 0.12), fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: oscuro }}>
+            Detalle de conceptos pagados
+          </div>
+          <div style={{ padding: "4px 16px" }}>
             {cargos.map((cargo: string, idx: number) => {
               const parts = cargo.split("|");
               return (
-                <div key={idx} className="flex justify-between items-start gap-2 text-[10px] border-b border-dotted border-slate-100 pb-1">
-                  <span className="text-slate-700 flex-1 leading-snug">{parts[0] || "Pago"}</span>
-                  <span className="text-slate-900 font-black tabular-nums flex-shrink-0">{parts[1] || ""}</span>
+                <div key={idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "8px 0", borderTop: idx === 0 ? "none" : `1px dotted ${hexToRgba(acento, 0.4)}`, textTransform: "uppercase", fontWeight: 700, fontSize: 11 }}>
+                  <span style={{ color: "#334155", flex: 1 }}>{parts[0] || "Pago"}</span>
+                  <span style={{ color: oscuro, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>{parts[1] || ""}</span>
                 </div>
               );
             })}
           </div>
         </div>
-      </div>
 
-      {/* MÉTODO DE PAGO */}
-      <div className="border border-slate-900 px-6 py-2 mb-4 bg-slate-50/50 flex items-center gap-10 text-[9px] font-black">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 border border-slate-900 flex items-center justify-center flex-shrink-0">{datos.metodo === "Efectivo" ? "X" : ""}</div>
-          <span>EFECTIVO</span>
+        {/* MÉTODO DE PAGO */}
+        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 36, padding: "10px 16px", background: hexToRgba(acento, 0.05), fontSize: 10, fontWeight: 900 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Casilla marcada={esEfectivo} color={acento} />
+            <span>EFECTIVO</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Casilla marcada={!esEfectivo} color={acento} />
+            <span>TRANSFERENCIA</span>
+          </div>
+          <div style={{ flex: 1, textAlign: "right", fontSize: 9, color: apagado, fontStyle: "italic", fontWeight: 700 }}>
+            Ref: {datos.comprobante || "N/A"}
+            {datos.fechaTransaccion && <span style={{ color: "#475569", marginLeft: 8 }}>• Fecha Trx: {datos.fechaTransaccion}</span>}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 border border-slate-900 flex items-center justify-center flex-shrink-0">{datos.metodo !== "Efectivo" ? "X" : ""}</div>
-          <span>TRANSFERENCIA</span>
-        </div>
-        <div className="flex-1 text-[8px] text-slate-400 text-right italic font-bold">
-          Ref: {datos.comprobante || "N/A"}
-          {datos.fechaTransaccion && <span className="text-slate-600 ml-2"> • Fecha Trx: {datos.fechaTransaccion}</span>}
-        </div>
-      </div>
 
-      {/* SALDOS */}
-      <div className="flex justify-between items-center px-10 py-4 border-y border-slate-200 bg-slate-50/20 gap-2 mb-8">
-        <div className="text-center">
-          <p className="text-[7px] font-black text-slate-900 uppercase tracking-widest mb-1">Saldo Anterior</p>
-          <p className="font-black text-xs text-slate-900 tabular-nums">${Math.abs(saldoAnterior).toLocaleString("es-CO")}</p>
+        {/* SALDOS */}
+        <div style={{ ...caja, display: "flex", alignItems: "stretch", padding: "16px 12px" }}>
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: "0.12em", textTransform: "uppercase", color: oscuro, marginBottom: 6 }}>Saldo anterior</div>
+            <div style={{ fontWeight: 900, fontSize: 16, fontVariantNumeric: "tabular-nums" }}>${Math.abs(saldoAnterior).toLocaleString("es-CO")}</div>
+          </div>
+          <div style={{ width: 1, background: hexToRgba(acento, 0.35) }} />
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: "0.12em", textTransform: "uppercase", color: acento, marginBottom: 6 }}>Abono realizado</div>
+            <div style={{ fontWeight: 900, fontSize: 16, color: acento, fontVariantNumeric: "tabular-nums" }}>${abonoRealizado.toLocaleString("es-CO")}</div>
+          </div>
+          <div style={{ width: 1, background: hexToRgba(acento, 0.35) }} />
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: "0.12em", textTransform: "uppercase", color: colorPendiente, marginBottom: 6 }}>
+              {esSaldoAFavor ? "Saldo a favor" : "Saldo pendiente"}
+            </div>
+            <div style={{ fontWeight: 900, fontSize: 18, color: colorPendiente, fontStyle: "italic", fontVariantNumeric: "tabular-nums" }}>${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}</div>
+          </div>
         </div>
-        <div className="text-slate-300 text-xs">−</div>
-        <div className="text-center">
-          <p className="text-[7px] font-black text-emerald-500 uppercase tracking-widest mb-1">Abono Realizado</p>
-          <p className="font-black text-xs text-emerald-600 tabular-nums">${abonoRealizado.toLocaleString("es-CO")}</p>
-        </div>
-        <div className="text-slate-300 text-xs">=</div>
-        <div className="text-center">
-          <p className={`text-[7px] font-black uppercase tracking-widest mb-1 ${esSaldoAFavor ? "text-emerald-500" : "text-rose-500"}`}>
-            {esSaldoAFavor ? "Saldo a Favor" : "Saldo Pendiente"}
-          </p>
-          <p className={`font-black text-sm tabular-nums italic ${esSaldoAFavor ? "text-emerald-600" : "text-rose-600"}`}>
-            ${Math.abs(nuevoSaldoRaw).toLocaleString("es-CO")}
-          </p>
-        </div>
-      </div>
 
-      {/* FIRMAS */}
-      <div className="flex justify-between items-end mt-auto gap-20 px-4 pb-2">
-        <div className="flex-1 border-t border-slate-900 pt-1 text-[8px] font-black uppercase text-slate-400 text-center italic">Firma Administración</div>
-        <div className="flex-1 border-t border-slate-900 pt-1 text-[8px] font-black uppercase text-slate-400 text-center italic">Firma Contador</div>
+        {/* FIRMAS — el espacio es grande; si no se subió imagen, queda en blanco */}
+        <div style={{ display: "flex", gap: 56, padding: "22px 12px 26px" }}>
+          {bloqueFirma(config.firmaAdministracionUrl, "Firma Administración")}
+          {bloqueFirma(config.firmaContadorUrl, "Firma Contador")}
+        </div>
       </div>
     </div>
   );
@@ -381,21 +331,21 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
   const handleGuardarPDF = async () => {
     const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
     try {
-      // Renderizar ReciboParaPDF (estilos inline fijos 900px) en div oculto,
+      // Renderizar ReciboDocumento (estilos inline fijos 896px) en div oculto,
       // igual que hace PortalEstadoCuenta, para que el PDF sea siempre consistente
       const container = document.createElement("div");
-      container.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;background:#fff;";
+      container.style.cssText = "position:fixed;left:-9999px;top:0;width:896px;background:#fff;";
       document.body.appendChild(container);
 
       const { createRoot } = await import("react-dom/client");
       const { flushSync } = await import("react-dom");
       const root = createRoot(container);
-      flushSync(() => { root.render(<ReciboParaPDF datos={datos} config={config} />); });
+      flushSync(() => { root.render(<ReciboDocumento datos={datos} config={config} />); });
 
       const html2canvas = (await import("html2canvas")).default;
       const canvas = await html2canvas(container, {
         scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
-        logging: false, allowTaint: false, windowWidth: 900,
+        logging: false, allowTaint: false, windowWidth: 896,
       });
 
       root.unmount();
@@ -469,7 +419,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
               }}
             >
               <div ref={printRef}>
-                <ReciboContenido datos={datos} config={config} />
+                <ReciboDocumento datos={datos} config={config} />
               </div>
             </div>
           </div>
