@@ -192,32 +192,35 @@ const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }
           </div>
         </div>
 
-        {/* RECIBIDO DE */}
-        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 12, padding: "6px 14px" }}>
-          <IconoCirculo>
-            <SvgIcono>
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-            </SvgIcono>
-          </IconoCirculo>
-          <div>
-            <div style={{ ...etiqueta, marginRight: 0 }}>Recibido de:</div>
-            <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: P.textoOscuro, marginTop: 2 }}>{datos.nombre}</div>
+        {/* RECIBIDO DE + LA SUMA DE (una sola línea) */}
+        <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+          <div style={{ ...caja, marginTop: 0, flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, padding: "6px 14px" }}>
+            <IconoCirculo>
+              <SvgIcono>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+              </SvgIcono>
+            </IconoCirculo>
+            <div>
+              <div style={{ ...etiqueta, marginRight: 0 }}>Recibido de:</div>
+              <div style={{ fontWeight: 700, fontSize: 12, textTransform: "uppercase", color: P.textoOscuro, marginTop: 2 }}>{datos.nombre}</div>
+            </div>
           </div>
-        </div>
 
-        {/* LA SUMA DE */}
-        <div style={{ ...caja, display: "flex", alignItems: "center", gap: 12, padding: "6px 14px" }}>
-          <IconoCirculo>
-            <SvgIcono>
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <path d="M14 2v6h6M8 13h8M8 17h8" />
-            </SvgIcono>
-          </IconoCirculo>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ ...etiqueta, marginRight: 0 }}>La suma de:</div>
-            <div style={{ fontWeight: 500, fontStyle: "italic", textTransform: "uppercase", fontSize: 10.6, color: P.textoOscuro, marginTop: 2 }}>{numeroALetras(datos.valor)}</div>
+          {/* LA SUMA DE */}
+          <div style={{ ...caja, marginTop: 0, flex: 1.35, minWidth: 0, display: "flex", alignItems: "center", gap: 12, padding: "6px 14px" }}>
+            <IconoCirculo>
+              <SvgIcono>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M8 13h8M8 17h8" />
+              </SvgIcono>
+            </IconoCirculo>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ ...etiqueta, marginRight: 0 }}>La suma de:</div>
+              <div style={{ fontWeight: 500, fontStyle: "italic", textTransform: "uppercase", fontSize: 10.6, color: P.textoOscuro, marginTop: 2 }}>{numeroALetras(datos.valor)}</div>
+            </div>
           </div>
+
         </div>
 
         {/* DETALLE DE CONCEPTOS */}
