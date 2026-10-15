@@ -52,99 +52,167 @@ function PasoOscuro({ n, label, listo, acento, children }: { n: number; label: s
 }
 
 // ── IMPRESIÓN ─────────────────────────────────────────────────────────────────
-function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number, formato: string = "guion") {
+function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number, formato: string = "guion", acento: string = "#7c3aed") {
   const hoy = new Date();
-  const fechaStr = hoy.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" }).toUpperCase();
+  const fechaStr = hoy.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
+  const esc = (t: any) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`;
+  const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
+
   const torreIndex = (unidad: string) => {
     const letra = unidad?.charAt(1);
     const orden: Record<string, number> = { "5": 0, "6": 1, "7": 2, "8": 3 };
     return orden[letra] ?? 99;
   };
-  const sinPagar = [...deudasDetalle]
-    .filter(d => Number(d.saldo_pendiente) > 0)
-    .sort((a, b) => {
-      const ti = torreIndex(a.unidad) - torreIndex(b.unidad);
-      return ti !== 0 ? ti : (a.unidad || "").localeCompare(b.unidad || "");
-    });
-  const abonados = sinPagar.filter(d => Number(d.monto_original) > Number(d.saldo_pendiente));
-  const pendientes = sinPagar.filter(d => Number(d.monto_original) <= Number(d.saldo_pendiente));
-  const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`;
-  const totalPorCobrar = sinPagar.reduce((acc, d) => acc + calcFn(d), 0);
-  const totalPagado = deudasDetalle.reduce((acc, d) => acc + (Number(d.monto_original) - Number(d.saldo_pendiente)), 0);
-  const totalUnidades = deudasDetalle.length;
-  const totalPagadas = deudasDetalle.filter(d => Number(d.saldo_pendiente) === 0).length;
+  const torreNombre = (unidad: string) => {
+    const m = unidad?.match(/^T?(\d+)-/i);
+    return m ? `Torre ${m[1]}` : "Otras";
+  };
   const unidadFmt = (unidad: string) => {
     const m = unidad?.match(/^T?(\d+)-(.+)$/i);
     if (!m) return unidad || "";
     return formatearUnidad(`T${m[1]}`, m[2], formato);
   };
-  const filas = (lista: any[]) => lista.map(d => {
-    const abonado = Number(d.monto_original) - Number(d.saldo_pendiente);
-    const saldo = calcFn(d);
-    const tieneAbono = abonado > 0;
-    return `<tr>
-      <td class="uni">${unidadFmt(d.unidad)}</td>
-      <td>${d.residentes?.nombre || "—"}</td>
-      ${tieneAbono ? `<td class="num muted">Abonó: ${fmt(abonado)}</td>` : `<td></td>`}
-      <td class="num debe">${fmt(saldo)}</td>
-    </tr>`;
-  }).join("");
+
+  const sinPagar = [...deudasDetalle]
+    .filter(d => Number(d.saldo_pendiente) > 0)
+    .sort((a, b) => {
+      const ti = torreIndex(a.unidad) - torreIndex(b.unidad);
+      return ti !== 0 ? ti : (a.unidad || "").localeCompare(b.unidad || "", "es", { numeric: true });
+    });
+  const abonados = sinPagar.filter(d => Number(d.monto_original) > Number(d.saldo_pendiente));
+  const pendientes = sinPagar.filter(d => Number(d.monto_original) <= Number(d.saldo_pendiente));
+
+  const abonadoDe = (d: any) => Number(d.monto_original) - Number(d.saldo_pendiente);
+  const totalPorCobrar = sinPagar.reduce((acc, d) => acc + calcFn(d), 0);
+  const totalPagado = deudasDetalle.reduce((acc, d) => acc + abonadoDe(d), 0);
+  const totalUnidades = deudasDetalle.length;
+  const totalPagadas = deudasDetalle.filter(d => Number(d.saldo_pendiente) === 0).length;
+  const pct = totalUnidades ? Math.round((totalPagadas / totalUnidades) * 100) : 0;
+
+  // Filas agrupadas por torre, con subtotal en el encabezado de cada grupo
+  const filas = (lista: any[], conAbono: boolean) => {
+    const porTorre = new Map<string, any[]>();
+    lista.forEach(d => {
+      const t = torreNombre(d.unidad);
+      if (!porTorre.has(t)) porTorre.set(t, []);
+      porTorre.get(t)!.push(d);
+    });
+    let html = "";
+    porTorre.forEach((items, torre) => {
+      const sub = items.reduce((a, d) => a + calcFn(d), 0);
+      html += `<tr class="torre"><td colspan="${conAbono ? 4 : 3}"><b>${esc(torre)}</b><span>${plural(items.length, "unidad", "unidades")} · ${fmt(sub)}</span></td></tr>`;
+      html += items.map(d => `<tr>
+        <td class="uni"><span class="chip">${esc(unidadFmt(d.unidad))}</span></td>
+        <td class="nom">${esc(d.residentes?.nombre || "—")}</td>
+        ${conAbono ? `<td class="num muted">${fmt(abonadoDe(d))}</td>` : ""}
+        <td class="num debe">${fmt(calcFn(d))}</td>
+      </tr>`).join("");
+    });
+    return html;
+  };
+
+  const tabla = (lista: any[], conAbono: boolean) => {
+    const sumSaldo = lista.reduce((a, d) => a + calcFn(d), 0);
+    const sumAbono = lista.reduce((a, d) => a + abonadoDe(d), 0);
+    return `<table>
+      <thead><tr><th style="width:96px">Unidad</th><th>Residente</th>${conAbono ? `<th class="num" style="width:110px">Abonado</th>` : ""}<th class="num" style="width:120px">Saldo a pagar</th></tr></thead>
+      <tbody>${filas(lista, conAbono)}</tbody>
+      <tfoot><tr><td colspan="2">Total · ${plural(lista.length, "unidad", "unidades")}</td>${conAbono ? `<td class="num">${fmt(sumAbono)}</td>` : ""}<td class="num">${fmt(sumSaldo)}</td></tr></tfoot>
+    </table>`;
+  };
+
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/>
-  <title>${causacionActiva?.concepto_nombre} — Saldos Pendientes</title>
+  <title>${esc(causacionActiva?.concepto_nombre)} — Saldos pendientes</title>
   <style>
-    @page { margin: 16mm 14mm; size: letter; }
+    @page { margin: 14mm 14mm 16mm; size: letter; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: #1a1a2e; background: #fff; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 10px; border-bottom: 2px solid #1a1a2e; margin-bottom: 14px; }
-    .header h1 { font-size: 18pt; font-weight: 900; letter-spacing: -0.5px; line-height: 1; }
-    .header .sub { font-size: 7.5pt; color: #6b7280; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
-    .header .right { text-align: right; }
-    .header .concepto { font-size: 10pt; font-weight: 800; text-transform: uppercase; }
-    .header .fecha { font-size: 7pt; color: #9ca3af; margin-top: 3px; }
-    .resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-    .kpi { padding: 8px 10px; border-radius: 6px; border: 1px solid; }
-    .kpi.azul  { background: #eff6ff; border-color: #bfdbfe; }
-    .kpi.verde { background: #f0fdf4; border-color: #bbf7d0; }
-    .kpi.rojo  { background: #fff1f2; border-color: #fecdd3; }
-    .kpi.gris  { background: #f9fafb; border-color: #e5e7eb; }
-    .kpi .lbl  { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #6b7280; }
-    .kpi .val  { font-size: 13pt; font-weight: 900; margin-top: 2px; }
-    .kpi.azul  .val { color: #1d4ed8; }
-    .kpi.verde .val { color: #15803d; }
-    .kpi.rojo  .val { color: #be123c; }
-    .kpi.gris  .val { color: #374151; }
-    .sec-title { font-size: 7pt; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; padding: 4px 10px; border-radius: 4px; display: inline-block; margin: 12px 0 6px; }
-    .sec-title.abono    { background: #fff7ed; color: #c2410c; }
-    .sec-title.pendiente { background: #fef2f2; color: #b91c1c; }
+    :root { --acc: ${acento}; --ink: #151c27; }
+    body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    .top { border-top: 4px solid var(--acc); padding-top: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+    .eyebrow { font-size: 6.5pt; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; color: #94a3b8; }
+    h1 { font-size: 20pt; font-weight: 900; letter-spacing: -0.6px; line-height: 1.05; margin-top: 3px; }
+    .top .right { text-align: right; }
+    .concepto { font-size: 10.5pt; font-weight: 800; text-transform: uppercase; line-height: 1.2; }
+    .fecha { font-size: 7.5pt; color: #94a3b8; font-weight: 600; margin-top: 4px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .kpi { padding: 9px 11px; border-radius: 8px; border: 1px solid #e5e7eb; border-top: 3px solid #cbd5e1; background: #fafafa; }
+    .kpi .lbl { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #6b7280; }
+    .kpi .val { font-size: 15pt; font-weight: 900; margin-top: 3px; line-height: 1; }
+    .kpi .sub { font-size: 6.5pt; color: #9ca3af; font-weight: 600; margin-top: 3px; }
+    .kpi.azul { border-top-color: #3b82f6; background: #f5f9ff; } .kpi.azul .val { color: #1d4ed8; }
+    .kpi.verde { border-top-color: #16a34a; background: #f4fbf6; } .kpi.verde .val { color: #15803d; }
+    .kpi.rojo { border-top-color: #e11d48; background: #fff5f6; } .kpi.rojo .val { color: #be123c; }
+    .kpi.gris { border-top-color: var(--ink); background: #f8fafc; } .kpi.gris .val { color: var(--ink); font-size: 13pt; }
+
+    .avance { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+    .avance .barra { flex: 1; height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+    .avance .barra i { display: block; height: 100%; width: ${pct}%; background: var(--acc); border-radius: 99px; }
+    .avance .txt { font-size: 7.5pt; font-weight: 700; color: #475569; white-space: nowrap; }
+    .avance .txt b { color: var(--ink); font-weight: 900; }
+
+    .nota { font-size: 7pt; color: #9ca3af; margin: 8px 0 4px; font-style: italic; }
+
+    .sec { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; page-break-after: avoid; }
+    .sec i { width: 4px; height: 14px; border-radius: 2px; }
+    .sec h2 { font-size: 8.5pt; font-weight: 900; text-transform: uppercase; letter-spacing: 1.4px; }
+    .sec span { font-size: 7.5pt; font-weight: 700; color: #94a3b8; }
+    .sec.abono i { background: #d97706; } .sec.abono h2 { color: #b45309; }
+    .sec.pend i { background: #e11d48; } .sec.pend h2 { color: #be123c; }
+
     table { width: 100%; border-collapse: collapse; }
-    thead tr { border-bottom: 1.5px solid #e5e7eb; }
-    th { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #9ca3af; padding: 4px 6px; text-align: left; }
+    thead { display: table-header-group; }
+    th { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; padding: 5px 8px; text-align: left; border-bottom: 1.5px solid #e5e7eb; }
     th.num { text-align: right; }
-    td { font-size: 8.5pt; padding: 5px 6px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-    tr:last-child td { border-bottom: none; }
-    td.uni { font-weight: 900; font-size: 8pt; background: #1a1a2e; color: #fff; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
-    td.num { text-align: right; }
+    td { font-size: 8.5pt; padding: 5px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even):not(.torre) td { background: #fbfcfd; }
+    tr.torre td { background: #f1f5f9 !important; border-bottom: 1px solid #e2e8f0; padding: 4px 8px; font-size: 7.5pt; }
+    tr.torre b { font-weight: 900; text-transform: uppercase; letter-spacing: 1.2px; color: #334155; }
+    tr.torre span { float: right; color: #64748b; font-weight: 700; }
+    .chip { display: inline-block; min-width: 58px; text-align: center; background: var(--ink); color: #fff; font-weight: 900; font-size: 7.5pt; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+    td.nom { font-weight: 600; text-transform: uppercase; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     td.debe { font-weight: 900; color: #dc2626; }
-    td.muted { color: #9ca3af; font-size: 7.5pt; }
-    .nota { font-size: 7pt; color: #9ca3af; margin-bottom: 14px; font-style: italic; }
-    .footer { margin-top: 18px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; justify-content: space-between; }
-    .footer p { font-size: 6.5pt; font-weight: 700; color: #d1d5db; text-transform: uppercase; letter-spacing: 2px; }
-    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    td.muted { color: #6b7280; font-weight: 600; }
+    tfoot td { font-size: 8.5pt; font-weight: 900; padding: 7px 8px; border-top: 1.5px solid var(--ink); border-bottom: none; background: #fff; }
+    tfoot td.num:last-child { color: #dc2626; }
+
+    .footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; gap: 12px; }
+    .footer p { font-size: 6.5pt; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.6px; }
+    .ok { margin: 18px 0; padding: 14px; text-align: center; border: 1px dashed #86efac; background: #f4fbf6; color: #15803d; font-weight: 800; border-radius: 8px; }
   </style></head><body>
-  <div class="header">
-    <div><h1>Saldos Pendientes</h1><div class="sub">Parque de las Flores · Administración</div></div>
-    <div class="right"><div class="concepto">${causacionActiva?.concepto_nombre}</div><div class="fecha">Impreso: ${fechaStr}</div></div>
+  <div class="top">
+    <div>
+      <div class="eyebrow">Agrupación Residencial El Parque de las Flores</div>
+      <h1>Saldos pendientes</h1>
+    </div>
+    <div class="right">
+      <div class="concepto">${esc(causacionActiva?.concepto_nombre)}</div>
+      <div class="fecha">Impreso el ${esc(fechaStr)}</div>
+    </div>
   </div>
-  <div class="resumen">
+
+  <div class="kpis">
     <div class="kpi azul"><div class="lbl">Total unidades</div><div class="val">${totalUnidades}</div></div>
-    <div class="kpi verde"><div class="lbl">Ya pagaron</div><div class="val">${totalPagadas}</div></div>
-    <div class="kpi rojo"><div class="lbl">Sin pagar</div><div class="val">${sinPagar.length}</div></div>
-    <div class="kpi gris"><div class="lbl">Por cobrar</div><div class="val" style="font-size:10pt">${fmt(totalPorCobrar)}</div></div>
+    <div class="kpi verde"><div class="lbl">Ya pagaron</div><div class="val">${totalPagadas}</div><div class="sub">${pct}% de las unidades</div></div>
+    <div class="kpi rojo"><div class="lbl">Sin pagar</div><div class="val">${sinPagar.length}</div><div class="sub">${abonados.length} con abono · ${pendientes.length} sin pago</div></div>
+    <div class="kpi gris"><div class="lbl">Por cobrar</div><div class="val">${fmt(totalPorCobrar)}</div></div>
   </div>
-  <p class="nota">Este documento muestra únicamente unidades con saldo pendiente. Las ${totalPagadas} unidades que ya cancelaron no aparecen.</p>
-  ${abonados.length > 0 ? `<div class="sec-title abono">Con abono — saldo parcial (${abonados.length})</div><table><thead><tr><th>Unidad</th><th>Residente</th><th class="num">Abonado</th><th class="num">Saldo debe</th></tr></thead><tbody>${filas(abonados)}</tbody></table>` : ""}
-  ${pendientes.length > 0 ? `<div class="sec-title pendiente">Sin ningún pago (${pendientes.length})</div><table><thead><tr><th>Unidad</th><th>Residente</th><th></th><th class="num">Valor debe</th></tr></thead><tbody>${filas(pendientes)}</tbody></table>` : ""}
-  <div class="footer"><p>Admin · Parque de las Flores</p><p>Recaudado: ${fmt(totalPagado)} / Por cobrar: ${fmt(totalPorCobrar)}</p></div>
+
+  <div class="avance">
+    <div class="barra"><i></i></div>
+    <div class="txt">Recaudado <b>${fmt(totalPagado)}</b> · ${totalPagadas} de ${totalUnidades} unidades al día</div>
+  </div>
+  <p class="nota">Este documento muestra únicamente las unidades con saldo pendiente; las ${totalPagadas} que ya cancelaron no aparecen.</p>
+
+  ${sinPagar.length === 0 ? `<div class="ok">Todas las unidades están al día.</div>` : ""}
+  ${abonados.length > 0 ? `<div class="sec abono"><i></i><h2>Con abono — saldo parcial</h2><span>${plural(abonados.length, "unidad", "unidades")}</span></div>${tabla(abonados, true)}` : ""}
+  ${pendientes.length > 0 ? `<div class="sec pend"><i></i><h2>Sin ningún pago</h2><span>${plural(pendientes.length, "unidad", "unidades")}</span></div>${tabla(pendientes, false)}` : ""}
+
+  <div class="footer"><p>Admin · Parque de las Flores</p><p>Recaudado ${fmt(totalPagado)} · Por cobrar ${fmt(totalPorCobrar)}</p></div>
   </body></html>`;
   const win = window.open("", "_blank", "width=900,height=700");
   if (!win) return;
@@ -178,6 +246,7 @@ export default function Causacion({ role }: { role?: string }) {
   const [fechaLimite, setFechaLimite] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
   const [mesesAbiertos, setMesesAbiertos] = useState<Record<string, boolean>>({});
+  const [menuConceptos, setMenuConceptos] = useState(false);
 
   // ── NUEVO: modo selección de residentes ──
   const [modoSeleccion, setModoSeleccion] = useState(false);   // false = todos, true = elegir
@@ -479,6 +548,7 @@ export default function Causacion({ role }: { role?: string }) {
   const listoParaGenerar = !!conceptoId && !!mesDeuda && !!fechaLimite && (!modoSeleccion || residentesSeleccionados.size > 0);
 
   const txtAcento = textoSobre(acento);
+  const conceptoSel = conceptos.find(c => String(c.id) === conceptoId);
   const campoOscuro = "h-11 sm:h-12 rounded-xl bg-black/20 border border-white/10 px-3 flex items-center gap-2 focus-within:border-[var(--accent)] transition-colors";
   const pl = (n: number, s: string, p: string) => (n === 1 ? s : p);
   const faltante = !conceptoId ? "Elige un concepto"
@@ -515,17 +585,49 @@ export default function Causacion({ role }: { role?: string }) {
           {/* Los 3 pasos */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
             <PasoOscuro n={1} label="Concepto" listo={!!conceptoId} acento={acento}>
-              <div className={campoOscuro}>
-                <select
-                  className="min-w-0 flex-1 h-full bg-transparent text-sm font-bold text-white outline-none appearance-none cursor-pointer truncate"
-                  style={{ colorScheme: "dark" }}
-                  value={conceptoId}
-                  onChange={e => setConceptoId(e.target.value)}
-                >
-                  <option value="">Seleccionar…</option>
-                  {conceptos.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-                <ChevronDown size={15} className="text-slate-400 shrink-0 pointer-events-none" />
+              <div className="relative">
+                <button type="button" onClick={() => setMenuConceptos(v => !v)}
+                  className={`${campoOscuro} w-full text-left cursor-pointer`}
+                  style={menuConceptos ? { borderColor: acento } : undefined}>
+                  <span className={`min-w-0 flex-1 truncate text-sm font-bold ${conceptoSel ? "text-white" : "text-slate-400"}`}>
+                    {conceptoSel ? conceptoSel.nombre : "Seleccionar…"}
+                  </span>
+                  <ChevronDown size={15} className={`text-slate-400 shrink-0 transition-transform ${menuConceptos ? "rotate-180" : ""}`} />
+                </button>
+
+                {menuConceptos && (
+                  <>
+                    <div className="fixed inset-0 z-20" onClick={() => setMenuConceptos(false)} />
+                    <div className="absolute z-30 left-0 right-0 mt-2 rounded-xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
+                      style={{ background: "#171f2b" }}>
+                      <div className="max-h-64 overflow-y-auto py-1.5">
+                        {conceptos.length === 0 ? (
+                          <p className="text-center py-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Sin conceptos</p>
+                        ) : conceptos.map(c => {
+                          const sel = String(c.id) === conceptoId;
+                          return (
+                            <button key={c.id} type="button"
+                              onClick={() => { setConceptoId(String(c.id)); setMenuConceptos(false); }}
+                              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition-colors"
+                              style={sel ? { backgroundColor: hexToRgba(acento, 0.16) } : undefined}>
+                              <span className="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all"
+                                style={sel ? { backgroundColor: acento, borderColor: acento } : { borderColor: "rgba(255,255,255,0.18)" }}>
+                                {sel && <Check size={12} strokeWidth={3} style={{ color: txtAcento }} />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[12px] sm:text-[13px] font-bold text-white truncate">{c.nombre}</span>
+                                {c.cobro_por_vehiculo && <span className="block text-[10px] text-slate-400 font-medium mt-0.5">Cobro por vehículo</span>}
+                              </span>
+                              {Number(c.monto_1_10) > 0 && (
+                                <span className="text-[11px] font-black tabular-nums text-slate-300 shrink-0">{fmt(Number(c.monto_1_10))}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </PasoOscuro>
 
@@ -839,7 +941,7 @@ export default function Causacion({ role }: { role?: string }) {
                   </button>
                 )}
                 <button
-                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
+                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad, acento)}
                   aria-label="Imprimir"
                   className="h-10 w-10 sm:w-auto sm:px-4 flex items-center justify-center gap-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
                   style={{ backgroundColor: acento, color: txtAcento }}
