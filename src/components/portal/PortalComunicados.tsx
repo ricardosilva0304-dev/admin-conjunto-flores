@@ -2,11 +2,12 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
+import { Hero, EtiquetaHero, Tarjeta, Pastilla, Vacio, CLASE_CAMPO, estiloFoco, usePortalUI, tonosDe } from "./PortalUI";
+import { hexToRgba } from "@/lib/utils";
 import {
   Megaphone, Loader2, Bell, ChevronDown, ChevronUp, Pin, AlertTriangle,
   Paperclip, File, FileText, FileImage, FileVideo, FileAudio,
-  Download, Eye, Smile, MessageCircle, Send, ThumbsUp,
-  Heart, Laugh, Frown, Angry,
+  Download, Eye, Smile, MessageCircle, Send,
 } from "lucide-react";
 
 // ── Helpers de archivos (mismo patrón que PQRS) ───────────────────────────────
@@ -57,10 +58,10 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
       {imagenes.length > 0 && (
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
-            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-lg overflow-hidden border border-[var(--portal-input-border)] bg-[var(--portal-input-bg)] block">
-              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-48 group-hover:opacity-90 transition-opacity" />
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-2xl overflow-hidden border border-[var(--portal-input-border)] bg-[var(--portal-input-bg)] block">
+              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-52 group-hover:opacity-90 transition-opacity" />
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                <Eye size={20} className="text-[var(--portal-text)]" />
+                <Eye size={22} className="text-white" />
               </div>
             </a>
           ))}
@@ -70,15 +71,15 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
         <div className="space-y-2">
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
-              className="flex items-center gap-3 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] hover:border-[var(--portal-input-border)] hover:bg-[var(--portal-surface)] rounded-lg px-3.5 py-3 transition-all group">
-              <div className="w-9 h-9 rounded-lg bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
+              className="flex items-center gap-3 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] hover:border-[var(--portal-border-strong)] hover:bg-[var(--portal-surface)] rounded-2xl px-3.5 py-3 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-[var(--portal-text-secondary)] truncate group-hover:text-[var(--portal-text)]">{a.nombre || getFileName(a.url)}</p>
                 {a.tamanio && <p className="text-xs text-[var(--portal-text-faint)]">{formatBytes(a.tamanio)}</p>}
               </div>
-              <Download size={15} className="text-[var(--portal-text-faint)] group-hover:text-[var(--portal-text-secondary)] flex-shrink-0 transition-colors" />
+              <Download size={18} className="text-[var(--portal-text-faint)] group-hover:text-[var(--portal-text-secondary)] flex-shrink-0 transition-colors" />
             </a>
           ))}
         </div>
@@ -102,6 +103,7 @@ interface Reaccion { emoji: string; residente_id: number; comunicado_id: number;
 function ReaccionesBar({
   comunicadoId, residenteId, token,
 }: { comunicadoId: number; residenteId: number; token: string | null }) {
+  const { tono } = usePortalUI();
   const [reacciones, setReacciones] = useState<Reaccion[]>([]);
   const [miReaccion, setMiReaccion] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
@@ -158,32 +160,35 @@ function ReaccionesBar({
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      {emojisMostrados.map(([emoji, count]) => (
-        <button key={emoji} onClick={() => reaccionar(emoji)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
-            ${miReaccion === emoji
-              ? "bg-amber-500/15 border-amber-500/40 text-amber-300 scale-105"
-              : "bg-[var(--portal-surface)] border-[var(--portal-input-border)] text-[var(--portal-text-secondary)] hover:border-[var(--portal-input-border)] hover:bg-[var(--portal-surface-hover)]"}`}>
-          <span className="text-base leading-none">{emoji}</span>
-          <span className="text-sm tabular-nums">{count}</span>
-        </button>
-      ))}
+      {emojisMostrados.map(([emoji, count]) => {
+        const mia = miReaccion === emoji;
+        return (
+          <button key={emoji} onClick={() => reaccionar(emoji)} aria-pressed={mia}
+            className="flex items-center gap-1.5 px-3.5 h-11 rounded-2xl text-sm font-bold border-2 transition-all active:scale-95"
+            style={mia
+              ? { backgroundColor: tono.alerta.bg, borderColor: tono.alerta.borde, color: tono.alerta.fg }
+              : { backgroundColor: "var(--portal-surface)", borderColor: "var(--portal-input-border)", color: "var(--portal-text-secondary)" }}>
+            <span className="text-lg leading-none">{emoji}</span>
+            <span className="tabular-nums">{count}</span>
+          </button>
+        );
+      })}
 
       <div className="relative" ref={pickerRef}>
         <button onClick={() => setShowPicker(p => !p)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold border transition-all
-            ${showPicker
-              ? "bg-[var(--portal-surface-hover)] border-slate-600 text-[var(--portal-text-secondary)]"
-              : "bg-[var(--portal-surface)] border-[var(--portal-input-border)] text-[var(--portal-text-faint)] hover:border-[var(--portal-input-border)] hover:text-[var(--portal-text-secondary)]"}`}>
-          <Smile size={15} />
+          className="flex items-center gap-2 px-4 h-11 rounded-2xl text-sm font-bold border-2 transition-all active:scale-95"
+          style={showPicker
+            ? { backgroundColor: "var(--portal-surface-hover)", borderColor: "var(--portal-border-strong)", color: "var(--portal-text-secondary)" }
+            : { backgroundColor: "var(--portal-surface)", borderColor: "var(--portal-input-border)", color: "var(--portal-text-muted)" }}>
+          <Smile size={18} />
           <span>{miReaccion ? "Cambiar" : "Reaccionar"}</span>
         </button>
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 bg-[var(--portal-popover)] border border-[var(--portal-border-strong)] rounded-lg shadow-2xl p-2 flex gap-1.5 z-50">
+          <div className="absolute bottom-full left-0 mb-2 bg-[var(--portal-popover)] border border-[var(--portal-border-strong)] rounded-3xl shadow-2xl p-2 flex gap-1 z-50">
             {EMOJIS.map(({ key, label }) => (
-              <button key={key} onClick={() => reaccionar(key)} title={label}
-                className={`w-11 h-11 flex items-center justify-center rounded-lg text-2xl transition-all hover:bg-[var(--portal-surface-hover)] hover:scale-110
-                  ${miReaccion === key ? "bg-amber-500/15 scale-105" : ""}`}>
+              <button key={key} onClick={() => reaccionar(key)} title={label} aria-label={label}
+                className="w-12 h-12 flex items-center justify-center rounded-2xl text-2xl transition-all hover:bg-[var(--portal-surface-hover)] hover:scale-110"
+                style={miReaccion === key ? { backgroundColor: tono.alerta.bg } : undefined}>
                 {key}
               </button>
             ))}
@@ -207,6 +212,7 @@ interface Respuesta {
 function RespuestasSection({
   comunicadoId, residenteId, token,
 }: { comunicadoId: number; residenteId: number; token: string | null }) {
+  const { acento, txt } = usePortalUI();
   const [respuestas, setRespuestas] = useState<Respuesta[]>([]);
   const [loading, setLoading] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -254,20 +260,20 @@ function RespuestasSection({
   }
 
   return (
-    <div className="mt-3 border-t border-[var(--portal-border)] pt-3 space-y-3">
+    <div className="mt-4 border-t border-[var(--portal-border)] pt-4 space-y-3">
       <button onClick={toggleMostrar}
-        className="flex items-center gap-2 text-sm font-bold text-[var(--portal-text-faint)] hover:text-[var(--portal-text-secondary)] transition-colors">
-        <MessageCircle size={15} />
+        className="flex items-center gap-2.5 h-11 px-1 text-base font-bold text-[var(--portal-text-muted)] hover:text-[var(--portal-text)] transition-colors">
+        <MessageCircle size={19} />
         <span>{mostrar ? "Ocultar comentarios" : `Ver comentarios${respuestas.length > 0 ? ` (${respuestas.length})` : ""}`}</span>
-        {mostrar ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+        {mostrar ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
 
       {mostrar && (
         <div className="space-y-3">
           {loading ? (
-            <div className="flex justify-center py-4"><Loader2 size={18} className="animate-spin text-[var(--portal-text-dim)]" /></div>
+            <div className="flex justify-center py-4"><Loader2 size={22} className="animate-spin text-[var(--portal-text-dim)]" /></div>
           ) : respuestas.length === 0 ? (
-            <p className="text-sm text-[var(--portal-text-dim)] font-medium text-center py-2">Sé el primero en comentar.</p>
+            <p className="text-base text-[var(--portal-text-faint)] font-medium text-center py-2">Sé el primero en comentar.</p>
           ) : (
             <div className="space-y-3">
               {respuestas.map(r => {
@@ -277,21 +283,23 @@ function RespuestasSection({
                 const fecha = new Date(r.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
                 return (
                   <div key={r.id} className={`flex gap-2.5 ${esMio ? "flex-row-reverse" : ""}`}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black mt-0.5
-                      ${esMio ? "bg-violet-600 text-[var(--portal-text)]" : "bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)]"}`}>
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-extrabold mt-0.5"
+                      style={esMio
+                        ? { backgroundColor: acento, color: txt }
+                        : { backgroundColor: "var(--portal-surface-hover)", color: "var(--portal-text-secondary)" }}>
                       {unidad.slice(0, 3)}
                     </div>
-                    <div className={`max-w-[75%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                      <div className={`px-3.5 py-2.5 rounded-lg text-sm leading-relaxed
-                        ${esMio
-                          ? "bg-violet-600 text-[var(--portal-text)] rounded-tr-sm"
-                          : "bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] rounded-tl-sm"}`}>
+                    <div className={`max-w-[80%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
+                      <div className={`px-4 py-3 rounded-3xl text-base leading-relaxed break-words ${esMio ? "rounded-tr-lg" : "rounded-tl-lg"}`}
+                        style={esMio
+                          ? { backgroundColor: acento, color: txt }
+                          : { backgroundColor: "var(--portal-surface-hover)", color: "var(--portal-text-secondary)" }}>
                         {!esMio && (
-                          <p className="text-xs font-black mb-1 opacity-60 uppercase tracking-wide">{unidad}</p>
+                          <p className="text-xs font-extrabold mb-1 opacity-70 uppercase tracking-wide">{unidad}</p>
                         )}
                         {r.contenido}
                       </div>
-                      <p className="text-xs text-[var(--portal-text-dim)] px-1">{fecha}</p>
+                      <p className="text-xs text-[var(--portal-text-faint)] px-1">{fecha}</p>
                     </div>
                   </div>
                 );
@@ -305,13 +313,15 @@ function RespuestasSection({
               value={texto}
               onChange={e => setTexto(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Escribe un comentario... (Enter para enviar)"
+              placeholder="Escribe un comentario…"
               rows={1}
-              className="flex-1 bg-[var(--portal-input-bg)] border border-[var(--portal-input-border)] rounded-lg px-3.5 py-3 text-sm text-[var(--portal-text-secondary)] font-medium outline-none focus:border-violet-500 transition-all resize-none placeholder:text-[var(--portal-text-dim)] focus:ring-4 focus:ring-violet-500/15"
+              className={`${CLASE_CAMPO} flex-1 min-h-[3rem] py-3 text-base resize-none`}
+              style={estiloFoco(acento)}
             />
-            <button onClick={enviar} disabled={enviando || !texto.trim()}
-              className="w-11 h-11 bg-violet-600 hover:bg-violet-500 text-[var(--portal-text)] rounded-lg flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0">
-              {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+            <button onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar comentario"
+              className="w-12 h-12 rounded-2xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0 hover:brightness-105"
+              style={{ backgroundColor: acento, color: txt }}>
+              {enviando ? <Loader2 size={19} className="animate-spin" /> : <Send size={19} />}
             </button>
           </div>
         </div>
@@ -334,6 +344,7 @@ interface Comunicado {
 // ── Componente principal ───────────────────────────────────────────────────────
 export default function PortalComunicados() {
   const { residente, token } = usePortal();
+  const { acento, txt, tono } = usePortalUI();
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
   const [abierto, setAbierto] = useState<number | null>(null);
@@ -355,24 +366,17 @@ export default function PortalComunicados() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin text-amber-500" size={30} />
+      <Loader2 className="animate-spin" style={{ color: acento }} size={32} />
     </div>
   );
 
   const importantes = comunicados.filter(c => c.importante);
   const normales = comunicados.filter(c => !c.importante);
+  const toneHero = tonosDe("oscuro");
 
-  if (comunicados.length === 0) return (
-    <div className="bg-[var(--portal-card)] rounded-lg border border-[var(--portal-border-strong)] py-16 text-center">
-      <div className="w-16 h-16 bg-[var(--portal-surface)] rounded-lg flex items-center justify-center mx-auto mb-3">
-        <Megaphone size={26} className="text-[var(--portal-text-dim)]" />
-      </div>
-      <p className="text-base font-black text-[var(--portal-text-faint)]">Sin comunicados activos</p>
-      <p className="text-sm text-[var(--portal-text-dim)] mt-1">La administración publicará avisos aquí.</p>
-    </div>
-  );
-
-  const ComunicadoCard = ({ c }: { c: Comunicado }) => {
+  // Se llama como función (no como componente) para que abrir un aviso no
+  // desmonte los demás y vuelvan a pedir reacciones/comentarios a Supabase.
+  const renderCard = (c: Comunicado) => {
     const isOpen = abierto === c.id;
     const fecha = new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
     const adjuntos: Adjunto[] | null =
@@ -381,62 +385,56 @@ export default function PortalComunicados() {
     const tieneAdjuntos = adjuntos && adjuntos.length > 0;
 
     return (
-      <div className={`bg-[var(--portal-card)] rounded-lg border overflow-hidden transition-all
-        ${c.importante ? "border-amber-500/25" : "border-[var(--portal-border-strong)]"}`}>
+      <div key={c.id} className="bg-[var(--portal-card)] rounded-3xl border overflow-hidden transition-all"
+        style={{ borderColor: c.importante ? tono.alerta.borde : "var(--portal-border-strong)" }}>
 
-        <button onClick={() => setAbierto(isOpen ? null : c.id)}
-          className={`w-full text-left px-4 py-4 flex items-start gap-3.5 transition-colors
-            ${isOpen ? (c.importante ? "bg-amber-500/[0.07]" : "bg-[var(--portal-card-soft)]") : "hover:bg-[var(--portal-card-soft)]"}`}>
-          <div className={`w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5
-            ${c.importante ? "bg-amber-500/15" : "bg-[var(--portal-surface)]"}`}>
-            {c.importante
-              ? <Bell size={19} className="text-amber-400" />
-              : <Megaphone size={19} className="text-[var(--portal-text-muted)]" />
-            }
-          </div>
+        <button onClick={() => setAbierto(isOpen ? null : c.id)} aria-expanded={isOpen}
+          className="w-full text-left px-4 sm:px-5 py-4 flex items-start gap-3.5 transition-colors hover:bg-[var(--portal-card-soft)]"
+          style={isOpen && c.importante ? { backgroundColor: tono.alerta.bg } : undefined}>
+          <span className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
+            style={c.importante
+              ? { backgroundColor: tono.alerta.bg, color: tono.alerta.fg, boxShadow: `inset 0 0 0 1px ${tono.alerta.borde}` }
+              : { backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+            {c.importante ? <Bell size={22} /> : <Megaphone size={22} />}
+          </span>
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              {c.importante && (
-                <span className="inline-flex items-center gap-1 text-xs font-black text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg uppercase tracking-wide">
-                  <Pin size={9} /> Importante
-                </span>
-              )}
+              {c.importante && <Pastilla tono={tono.alerta} icono={<Pin size={11} />}>Importante</Pastilla>}
               <span className="text-sm text-[var(--portal-text-faint)] font-medium">{fecha}</span>
               {tieneAdjuntos && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--portal-text-faint)]">
-                  <Paperclip size={11} /> {adjuntos!.length}
+                  <Paperclip size={12} /> {adjuntos!.length}
                 </span>
               )}
             </div>
-            <p className={`text-base font-black leading-snug ${c.importante ? "text-[var(--portal-text)]" : "text-[var(--portal-text-secondary)]"}`}>
-              {c.titulo}
-            </p>
+            <p className="text-lg font-extrabold leading-snug text-[var(--portal-text)]">{c.titulo}</p>
             {!isOpen && (
-              <p className="text-sm text-[var(--portal-text-faint)] mt-1 truncate">{c.cuerpo.slice(0, 80)}...</p>
+              <p className="text-base text-[var(--portal-text-faint)] mt-1 line-clamp-2 leading-snug">{c.cuerpo}</p>
             )}
           </div>
 
-          <div className="flex-shrink-0 text-[var(--portal-text-faint)] mt-1">
-            {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </div>
+          <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[var(--portal-surface)] text-[var(--portal-text-muted)]">
+            {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+          </span>
         </button>
 
         {isOpen && (
-          <div className={`px-4 pb-4 pt-1 border-t ${c.importante ? "border-amber-500/15" : "border-[var(--portal-border)]"}`}>
+          <div className="px-4 sm:px-5 pb-5 pt-1 border-t" style={{ borderColor: c.importante ? tono.alerta.borde : "var(--portal-border)" }}>
 
             <AdjuntosVer adjuntos={adjuntos} />
 
-            <div className={`rounded-lg p-4 mt-3 ${c.importante ? "bg-amber-500/[0.06]" : "bg-[var(--portal-card-soft)]"}`}>
+            <div className="rounded-2xl p-4 mt-3"
+              style={c.importante ? { backgroundColor: tono.alerta.bg } : { backgroundColor: "var(--portal-card-soft)" }}>
               {c.cuerpo.split("\n").map((parrafo, i) => (
-                <p key={i} className={`text-base text-[var(--portal-text-secondary)] leading-relaxed ${i > 0 ? "mt-3" : ""}`}>
+                <p key={i} className={`text-base text-[var(--portal-text-secondary)] leading-relaxed break-words ${i > 0 ? "mt-3" : ""}`}>
                   {parrafo}
                 </p>
               ))}
             </div>
 
             {residente && (
-              <div className="mt-3.5">
+              <div className="mt-4">
                 <ReaccionesBar comunicadoId={c.id} residenteId={residente.id} token={token} />
               </div>
             )}
@@ -451,27 +449,63 @@ export default function PortalComunicados() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+
+      {/* ── HERO ── */}
+      <Hero acento={acento}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <EtiquetaHero>Comunicados</EtiquetaHero>
+            <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-white leading-tight">Avisos de la administración</p>
+            <p className="mt-1.5 text-base text-slate-300 leading-snug">
+              {comunicados.length === 0
+                ? "Aquí aparecerán los avisos del conjunto."
+                : "Entérate de lo que pasa en tu conjunto, reacciona y comenta."}
+            </p>
+          </div>
+          <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
+            <Megaphone size={26} />
+          </span>
+        </div>
+        {comunicados.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-lg bg-white/10 text-white border border-white/10">
+              {comunicados.length} {comunicados.length === 1 ? "comunicado" : "comunicados"}
+            </span>
+            {importantes.length > 0 && (
+              <Pastilla tono={toneHero.alerta} icono={<Pin size={11} />}>
+                {importantes.length} {importantes.length === 1 ? "importante" : "importantes"}
+              </Pastilla>
+            )}
+          </div>
+        )}
+      </Hero>
+
+      {comunicados.length === 0 && (
+        <Tarjeta>
+          <Vacio icono={<Megaphone size={30} />} titulo="Sin comunicados activos" texto="La administración publicará avisos aquí." />
+        </Tarjeta>
+      )}
 
       {importantes.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 px-1">
-            <AlertTriangle size={15} className="text-amber-400" />
-            <p className="text-sm font-black text-amber-400 uppercase tracking-widest">Avisos importantes</p>
+          <div className="flex items-center gap-2.5 px-1" style={{ color: tono.alerta.fg }}>
+            <AlertTriangle size={18} />
+            <p className="text-sm font-extrabold uppercase tracking-wider">Avisos importantes</p>
           </div>
-          {importantes.map(c => <ComunicadoCard key={c.id} c={c} />)}
+          {importantes.map(c => renderCard(c))}
         </div>
       )}
 
       {normales.length > 0 && (
         <div className="space-y-3">
           {importantes.length > 0 && (
-            <div className="flex items-center gap-2 px-1">
-              <Megaphone size={15} className="text-[var(--portal-text-faint)]" />
-              <p className="text-sm font-black text-[var(--portal-text-faint)] uppercase tracking-widest">Comunicados generales</p>
+            <div className="flex items-center gap-2.5 px-1 text-[var(--portal-text-muted)]">
+              <Megaphone size={18} />
+              <p className="text-sm font-extrabold uppercase tracking-wider">Comunicados generales</p>
             </div>
           )}
-          {normales.map(c => <ComunicadoCard key={c.id} c={c} />)}
+          {normales.map(c => renderCard(c))}
         </div>
       )}
     </div>
