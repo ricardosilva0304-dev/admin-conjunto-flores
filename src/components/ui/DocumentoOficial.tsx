@@ -151,4 +151,4 @@ export async function exportarPDFHoja(el: HTMLElement | null, nombreArchivo: str
         console.error("Error generando PDF:", err);
         return null;
     }
-}
+} 
