@@ -1,6 +1,7 @@
 "use client";
 import React, { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import jsPDF from "jspdf";
+import type { ConfigGlobal } from "@/lib/useConfigGlobal";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hoja carta de los documentos oficiales (Paz y Salvo, Multa Mascota, …)
@@ -25,13 +26,23 @@ import jsPDF from "jspdf";
 export const ANCHO_HOJA = 816;
 export const ALTO_HOJA = 1054;
 
-// Márgenes de la hoja: 1.1 cm arriba/abajo y 2 cm a los lados. (El original usaba 1.8 cm arriba/abajo;
-// con eso el contenido ya no cabía en una carta ni en los casos normales.)
-
 // Hasta cuánto se permite reducir el contenido (0.5 = a la mitad). Más allá se recorta.
 const ESCALA_MINIMA = 0.5;
 
-const FUENTE = `Arial, Helvetica, sans-serif`;
+// Fuente de TODO el programa: Plus Jakarta Sans (la carga next/font en layout.tsx y expone
+// la variable --font-jakarta). En la pestaña de impresión esa variable y los @font-face se
+// copian (ver imprimirHoja), así que papel, PDF y pantalla usan exactamente la misma fuente.
+const FUENTE = `var(--font-jakarta, 'Plus Jakarta Sans'), 'Plus Jakarta Sans', ui-sans-serif, system-ui, Arial, sans-serif`;
+
+// Paleta FIJA de los documentos oficiales (a propósito NO usa el color de acento del panel).
+export const COLOR_DOC = {
+    verde: "#0a5a31",        // títulos, líneas y bordes
+    verdeOscuro: "#08391f",  // etiquetas y número
+    verdeSuave: "#eef6f1",   // fondos tenues
+    verdeLinea: "#6fa88a",   // subrayados de los campos
+    azul: "#0e1a4a",         // títulos y textos destacados
+    texto: "#1b2656",        // texto de cuerpo
+} as const;
 
 const CSS_HOJA = `
 .hoja-carta, .hoja-carta *, .hoja-carta *::before, .hoja-carta *::after {
@@ -39,13 +50,13 @@ const CSS_HOJA = `
   font-family: ${FUENTE};
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-.hoja-carta { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.hoja-carta { word-spacing: 0.07em; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-kerning: normal; -webkit-font-smoothing: antialiased; }
 .hoja-carta h1, .hoja-carta h2, .hoja-carta h3 { font-size: inherit; font-weight: inherit; }
-.hoja-carta b, .hoja-carta strong { font-weight: bolder; }
+.hoja-carta b, .hoja-carta strong { font-weight: 800; }
 .hoja-carta img { display: block; max-width: 100%; height: auto; }
+.hoja-carta svg { display: block; flex-shrink: 0; }
 .hoja-carta table { border-collapse: collapse; text-indent: 0; border-color: inherit; }
-.hoja-carta ul { list-style: disc outside; }
-.hoja-carta ol { list-style: decimal outside; }
+.hoja-carta ul, .hoja-carta ol { list-style: none; }
 `;
 
 export const HojaCarta = forwardRef<HTMLDivElement, { id?: string; lineHeight?: number; children: ReactNode }>(
@@ -80,8 +91,8 @@ export const HojaCarta = forwardRef<HTMLDivElement, { id?: string; lineHeight?: 
                 className="hoja-carta"
                 style={{
                     width: ANCHO_HOJA, height: ALTO_HOJA, position: "relative", overflow: "hidden",
-                    background: "#fff", color: "#1e293b", padding: "1.1cm 2cm",
-                    fontFamily: FUENTE, fontSize: "10.5pt", lineHeight,
+                    background: "#fff", color: COLOR_DOC.texto, padding: "0.9cm 1cm 0.8cm",
+                    fontFamily: FUENTE, fontSize: "14px", lineHeight,
                 }}
             >
                 <style dangerouslySetInnerHTML={{ __html: CSS_HOJA }} />
@@ -101,6 +112,92 @@ export const HojaCarta = forwardRef<HTMLDivElement, { id?: string; lineHeight?: 
     }
 );
 
+// ── Bloques compartidos por todos los documentos oficiales ────────────────────
+// Hoja grande que acompaña el título (la de la derecha es el espejo de la izquierda).
+function HojaTitulo({ espejo = false }: { espejo?: boolean }) {
+    return (
+        <svg width="40" height="26" viewBox="0 0 40 26" aria-hidden="true" style={{ transform: espejo ? "scaleX(-1)" : undefined }}>
+            <path d="M2 23 C3 9 17 1 38 3 C37 18 24 27 2 23 Z" fill={COLOR_DOC.verde} />
+            <path d="M3.5 22 C13 16 24 10 34 5.5" stroke="#fff" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+// Brote de tres hojas del pie de página.
+function Brote() {
+    return (
+        <svg width="40" height="30" viewBox="0 0 44 32" aria-hidden="true">
+            <path d="M22 30 L22 17" stroke={COLOR_DOC.verde} strokeWidth="2" strokeLinecap="round" fill="none" />
+            <path d="M22 3 C29 9 29 19 22 26 C15 19 15 9 22 3 Z" fill={COLOR_DOC.verde} />
+            <path d="M20 26 C10 27 3 21 2 12 C12 12 19 16 20 26 Z" fill={COLOR_DOC.verde} />
+            <path d="M24 26 C34 27 41 21 42 12 C32 12 25 16 24 26 Z" fill={COLOR_DOC.verde} />
+        </svg>
+    );
+}
+
+/** Encabezado: logo + datos del conjunto + (opcional) recuadro con el número. */
+export function CabeceraOficial({ config, numero }: { config: ConfigGlobal; numero?: number }) {
+    const datos: React.CSSProperties = { fontSize: "12.5px", fontWeight: 500, color: COLOR_DOC.texto, lineHeight: 1.5, margin: 0 };
+    return (
+        <div style={{ borderBottom: `2px solid ${COLOR_DOC.verde}`, paddingBottom: "10px", marginBottom: "14px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+                <div style={{ width: "128px", flexShrink: 0 }}>
+                    <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+                </div>
+                <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
+                    <p style={{ fontWeight: 800, fontSize: "15.5px", color: COLOR_DOC.verde, textTransform: "uppercase", margin: "0 0 6px", lineHeight: 1.25 }}>
+                        {config.nombreConjunto}
+                    </p>
+                    <p style={datos}>NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}</p>
+                    <p style={datos}>Tel: {config.telefono} &nbsp;|&nbsp; {config.email}</p>
+                </div>
+                {numero !== undefined && (
+                    <div style={{ width: "104px", flexShrink: 0, border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "9px", padding: "8px 4px 6px", textAlign: "center" }}>
+                        <p style={{ fontSize: "14px", fontWeight: 800, color: COLOR_DOC.verde, margin: "0 0 1px", lineHeight: 1.1 }}>No.</p>
+                        <p style={{ fontSize: "34px", fontWeight: 800, color: COLOR_DOC.verdeOscuro, lineHeight: 1.05, margin: 0, letterSpacing: "0.01em" }}>
+                            {String(numero).padStart(4, "0")}
+                        </p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** Título centrado, en mayúsculas, con una hoja a cada lado. */
+export function TituloOficial({ titulo, subtitulo, margen = "0 0 16px" }: { titulo: string; subtitulo?: string; margen?: string }) {
+    return (
+        <div style={{ margin: margen, textAlign: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "26px" }}>
+                <HojaTitulo />
+                <h2 style={{ fontWeight: 800, fontSize: "28px", lineHeight: 1.15, color: COLOR_DOC.azul, textTransform: "uppercase", letterSpacing: "0.005em" }}>
+                    {titulo}
+                </h2>
+                <HojaTitulo espejo />
+            </div>
+            {subtitulo && (
+                <p style={{ fontStyle: "italic", fontWeight: 500, fontSize: "14px", color: COLOR_DOC.texto, margin: "8px 0 0" }}>{subtitulo}</p>
+            )}
+        </div>
+    );
+}
+
+/** Pie: línea verde con un brote al centro y "Página 1 de 1". */
+export function PieOficial() {
+    return (
+        <div style={{ marginTop: "auto", paddingTop: "14px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div style={{ flex: 1, height: "1.5px", background: COLOR_DOC.verde }} />
+                <Brote />
+                <div style={{ flex: 1, height: "1.5px", background: COLOR_DOC.verde }} />
+            </div>
+            <p style={{ textAlign: "center", fontSize: "12px", fontWeight: 600, color: COLOR_DOC.texto, margin: "4px 0 0" }}>
+                Página 1 de 1
+            </p>
+        </div>
+    );
+}
+
 // ── Impresión ────────────────────────────────────────────────────────────────
 // Abre la hoja en una pestaña nueva y lanza la impresión.
 //  · <!DOCTYPE html>: sin él el navegador usa "modo quirks" y dibuja las tablas con
@@ -111,17 +208,29 @@ export const HojaCarta = forwardRef<HTMLDivElement, { id?: string; lineHeight?: 
 export function imprimirHoja(el: HTMLElement | null, titulo: string) {
     if (!el) return;
     const tituloSeguro = titulo.replace(/[<>&"]/g, "");
+    const { fontFaces, variableFuente } = fuenteDelPrograma();
     const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" />
 <base href="${window.location.origin}/" />
 <title>${tituloSeguro}</title>
 <style>
+  ${fontFaces}
+  .hoja-carta { ${variableFuente ? `--font-jakarta: ${variableFuente};` : ""} }
   @page { size: letter; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; width: 8.5in; height: 11in; overflow: hidden; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 </style></head><body>${el.outerHTML}
 <script>
-  window.onload = function () { window.focus(); window.print(); };
-  window.onafterprint = function () { window.close(); };
+  (function () {
+    var lanzado = false;
+    function imprimir() { if (lanzado) return; lanzado = true; window.focus(); window.print(); }
+    // Espera a que Plus Jakarta Sans esté cargada para que el papel salga igual que la vista previa.
+    window.onload = function () {
+      var listo = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      listo.then(function () { setTimeout(imprimir, 150); });
+      setTimeout(imprimir, 2500); // red de seguridad
+    };
+    window.onafterprint = function () { window.close(); };
+  })();
 <\/script></body></html>`;
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
@@ -130,10 +239,30 @@ export function imprimirHoja(el: HTMLElement | null, titulo: string) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+// Copia los @font-face de Plus Jakarta Sans (autoalojados por next/font) y el valor de la
+// variable --font-jakarta para que la pestaña de impresión use la misma fuente que la app.
+function fuenteDelPrograma(): { fontFaces: string; variableFuente: string } {
+    let fontFaces = "";
+    try {
+        for (const hoja of Array.from(document.styleSheets)) {
+            let reglas: CSSRuleList;
+            try { reglas = hoja.cssRules; } catch { continue; }
+            for (const regla of Array.from(reglas)) {
+                if (regla instanceof CSSFontFaceRule && /jakarta/i.test(regla.style.getPropertyValue("font-family"))) {
+                    fontFaces += regla.cssText + "\n";
+                }
+            }
+        }
+    } catch { /* sin acceso a las hojas de estilo: se usa la fuente de respaldo */ }
+    const variableFuente = getComputedStyle(document.body).getPropertyValue("--font-jakarta").trim();
+    return { fontFaces, variableFuente };
+}
+
 // ── PDF ──────────────────────────────────────────────────────────────────────
 export async function exportarPDFHoja(el: HTMLElement | null, nombreArchivo: string): Promise<File | null> {
     if (!el) return null;
     try {
+        await document.fonts?.ready;
         const html2canvas = (await import("html2canvas")).default;
         const canvas = await html2canvas(el, {
             scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
@@ -151,4 +280,4 @@ export async function exportarPDFHoja(el: HTMLElement | null, nombreArchivo: str
         console.error("Error generando PDF:", err);
         return null;
     }
-} 
+}
