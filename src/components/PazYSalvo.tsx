@@ -4,87 +4,161 @@ import { ZoomIn, ZoomOut, Maximize2, ShieldCheck } from "lucide-react";
 import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import {
-    ANCHO_HOJA, HojaOficial, EncabezadoOficial, TituloOficial, FirmaOficial, PieOficial,
-    imprimirHoja, exportarPDFHoja, numeroDoc,
-} from "@/components/ui/DocumentoOficial";
-
-export interface PazYSalvoDatos {
-    numero: number;
-    propietario: string;
-    cedula: string;
-    torre: string;
-    apartamento: string;
-    periodo: string;
-    cuota: string;
-    fecha_expedicion: string;
-}
+import { ANCHO_HOJA, HojaCarta, imprimirHoja, exportarPDFHoja } from "@/components/ui/DocumentoOficial";
 
 interface PazYSalvoProps {
-    datos: PazYSalvoDatos;
+    datos: {
+        numero: number;
+        propietario: string;
+        cedula: string;
+        torre: string;
+        apartamento: string;
+        periodo: string;
+        cuota: string;
+        fecha_expedicion: string;
+    };
     onClose: () => void;
 }
 
-// ── La hoja (se imprime tal cual) ────────────────────────────────────────────
+const ANCHO_DOC = ANCHO_HOJA; // hoja carta (816 px)
+
+type PazYSalvoDatos = PazYSalvoProps["datos"];
+
+// ── La hoja: se imprime/exporta tal cual (el diseño no cambió) ───────────────
 export const HojaPazYSalvo = forwardRef<HTMLDivElement, { datos: PazYSalvoDatos; config: ConfigGlobal }>(
     function HojaPazYSalvo({ datos, config }, ref) {
         return (
-            <HojaOficial ref={ref} id="doc-paz-salvo" acento={config.colorAcento}>
-                <EncabezadoOficial config={config} numero={datos.numero} />
+            <HojaCarta ref={ref} id="doc-paz-salvo" lineHeight={1.6}>
 
-                <TituloOficial
-                    icono={<ShieldCheck size={24} strokeWidth={2} />}
-                    titulo="Paz y Salvo"
-                    subtitulo="Certificado de paz y salvo por expensas comunes"
-                />
+                {/* ── ENCABEZADO ─────────────────────────────────────── */}
+                <div style={{ display: "flex", alignItems: "center", gap: "16px", borderBottom: "2px solid #cbd5e1", paddingBottom: "12px", marginBottom: "28px" }}>
+                    <div style={{ width: "88px", flexShrink: 0 }}>
+                        <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
+                    </div>
+                    <div style={{ flex: 1, textAlign: "center" }}>
+                        <p style={{ fontWeight: 900, fontSize: "10pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
+                            {config.nombreConjunto.toUpperCase()}
+                        </p>
+                        <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: "0 0 1px" }}>
+                            NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}
+                        </p>
+                        <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: 0 }}>
+                            Tel: {config.telefono} &nbsp;|&nbsp; {config.email}
+                        </p>
+                    </div>
+                </div>
 
-                <p className="of-p" style={{ marginTop: 20 }}>
+                {/* ── TÍTULO ─────────────────────────────────────────── */}
+                <h1 style={{ textAlign: "center", fontWeight: 900, fontSize: "20pt", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 6px" }}>
+                    PAZ Y SALVO
+                </h1>
+                <p style={{ textAlign: "center", fontStyle: "italic", fontSize: "11pt", color: "#444", margin: "0 0 28px" }}>
+                    Certificado de Paz y Salvo por Expensas Comunes
+                </p>
+
+                {/* ── PÁRRAFO INTRO ──────────────────────────────────── */}
+                <p style={{ textAlign: "justify", marginBottom: "22px", fontSize: "10.5pt" }}>
                     En calidad de Administradora y Representante Legal de la{" "}
-                    <strong>{config.nombreConjunto}</strong>, NIT <strong>{config.nit}</strong>, de conformidad
-                    con lo establecido en la <strong>Ley 675 de 2001 (Ley de Propiedad Horizontal)</strong>,{" "}
+                    <strong>{config.nombreConjunto}</strong>, NIT{" "}
+                    <strong>{config.nit}</strong>, de conformidad con lo establecido en la{" "}
+                    <strong>Ley 675 de 2001 (Ley de Propiedad Horizontal)</strong>,{" "}
                     <strong>CERTIFICO</strong> que:
                 </p>
 
-                <table className="of-ficha">
+                {/* ── TABLA DE DATOS ─────────────────────────────────── */}
+                <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "22px", fontSize: "10.5pt" }}>
                     <tbody>
-                        <tr><td className="k">Propietario</td><td className="v grande">{datos.propietario}</td></tr>
-                        <tr><td className="k">No. de cédula</td><td className="v">{datos.cedula}</td></tr>
-                        <tr><td className="k">Inmueble</td><td className="v">Apartamento {datos.apartamento} · {datos.torre}</td></tr>
-                        <tr><td className="k">Período certificado</td><td className="v">{datos.periodo}</td></tr>
-                        <tr><td className="k">Cuota de administración</td><td className="v">{datos.cuota} mensuales</td></tr>
+                        <tr>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", width: "38%", fontWeight: 700, backgroundColor: "#f8fafc" }}>
+                                Propietario
+                            </td>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 900, textTransform: "uppercase" }}>
+                                {datos.propietario}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
+                                No. de Cédula
+                            </td>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
+                                {datos.cedula}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
+                                Inmueble
+                            </td>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
+                                Apartamento {datos.apartamento}, {datos.torre}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
+                                Período certificado
+                            </td>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
+                                {datos.periodo}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
+                                Cuota de administración
+                            </td>
+                            <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
+                                {datos.cuota} mensuales
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
 
-                <p className="of-p">
+                {/* ── CUERPO ─────────────────────────────────────────── */}
+                <p style={{ textAlign: "justify", marginBottom: "16px", fontSize: "10.5pt" }}>
                     El propietario mencionado se encuentra a <strong>PAZ Y SALVO</strong> por concepto de expensas
                     comunes, no presenta obligaciones pendientes, pecuniarias ni no pecuniarias, incluyendo
                     cuotas ordinarias, extraordinarias y multas, hasta la fecha indicada.
                 </p>
 
-                <p className="of-p">
+                <p style={{ textAlign: "justify", marginBottom: "20px", fontSize: "10.5pt" }}>
                     El presente certificado se expide a solicitud del interesado, para los fines que estime
-                    conveniente, en el municipio de {config.ciudad}, el {datos.fecha_expedicion}.
+                    conveniente, en el municipio de {config.ciudad}.
                 </p>
 
-                <div className="of-nota">
-                    <strong>Nota:</strong> Este certificado tiene una vigencia de 30 días a partir de la fecha de
-                    expedición ({datos.fecha_expedicion}). Para verificar su autenticidad, comuníquese con la
-                    administración al correo <strong>{config.email}</strong>.
+                {/* ── NOTA ───────────────────────────────────────────── */}
+                <div style={{
+                    borderLeft: "4px solid #1a5c3a",
+                    backgroundColor: "#f0fdf4",
+                    padding: "10px 14px",
+                    marginBottom: "28px",
+                    fontSize: "10pt",
+                    fontStyle: "italic",
+                    color: "#374151",
+                }}>
+                    <strong style={{ fontStyle: "normal" }}>Nota:</strong>{" "}
+                    Este certificado tiene una vigencia de 30 días a partir de la fecha de expedición ({datos.fecha_expedicion}).
+                    Para verificar su autenticidad, comuníquese con la administración al correo{" "}
+                    <span style={{ fontWeight: 700 }}>{config.email}</span>.
                 </div>
 
-                <FirmaOficial saludo="Cordialmente," />
+                {/* ── FIRMA ──────────────────────────────────────────── */}
+                <div style={{ marginTop: "8px" }}>
+                    <p style={{ fontSize: "10.5pt", marginBottom: "4px" }}>Cordialmente,</p>
+                    <div style={{ height: "60px" }} />
+                    <p style={{ fontWeight: 900, fontSize: "10.5pt", textTransform: "uppercase", margin: "0 0 2px" }}>
+                        ADRIANA CONSTANZA MUÑOZ BELLO
+                    </p>
+                    <p style={{ fontSize: "10.5pt", margin: 0 }}>Administradora</p>
+                </div>
 
-                <div className="of-espacio" />
-                <PieOficial
-                    izquierda={`Documento N.º ${numeroDoc(datos.numero)} · Expedido el ${datos.fecha_expedicion}`}
-                    derecha={`${config.email} · Tel. ${config.telefono}`}
-                />
-            </HojaOficial>
+                {/* ── PIE ────────────────────────────────────────────── */}
+                <div style={{ marginTop: "auto", paddingTop: "12px", borderTop: "1px solid #ccc", textAlign: "center", fontSize: "8pt", color: "#888", fontWeight: 700 }}>
+                    Página 1 de 1
+                </div>
+
+            </HojaCarta>
         );
     }
 );
 
-// ── Modal con vista previa ───────────────────────────────────────────────────
 export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
     const { config } = useConfigGlobal();
     const acento = config.colorAcento;
@@ -92,14 +166,13 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
     const {
         contentRef, zoom, necesitaZoom, altoContenido,
         acercar, alejar, restablecer, ZOOM_MIN, ZOOM_MAX,
-    } = useDocZoom(ANCHO_HOJA);
+    } = useDocZoom(ANCHO_DOC);
 
-    const numero = numeroDoc(datos.numero);
-
-    // Impresión en pestaña nueva: el zoom en pantalla (transform: scale) nunca afecta lo impreso,
-    // y window.print() no congela el modal mientras el equipo procesa la impresión.
-    const handlePrint = () => imprimirHoja(printRef.current, `Paz y Salvo Nº ${numero}`);
-    const handleGuardarPDF = () => exportarPDFHoja(printRef.current, `Paz-y-Salvo-${numero}`);
+    // Impresión en pestaña nueva (en vez de iframe oculto): así el zoom en pantalla
+    // (transform: scale) nunca afecta lo impreso, y window.print() no congela el modal.
+    // La hoja y la impresión comparten estilos y fuente (ver DocumentoOficial.tsx).
+    const handlePrint = () => imprimirHoja(printRef.current, `Paz y Salvo Nº ${datos.numero}`);
+    const handleGuardarPDF = () => exportarPDFHoja(printRef.current, `Paz-y-Salvo-${String(datos.numero).padStart(4, "0")}`);
 
     const resumenCompartir = [
         `Propietario: ${datos.propietario}`,
@@ -117,18 +190,21 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                 acento={acento}
                 icon={<ShieldCheck size={17} />}
                 titulo="Paz y Salvo"
-                subtitulo={`N.º ${numero} · ${datos.propietario}`}
+                subtitulo={`N.º ${String(datos.numero).padStart(4, "0")} · ${datos.propietario}`}
                 onPrint={handlePrint}
                 onGuardarPDF={handleGuardarPDF}
                 onClose={onClose}
-                compartirDatos={{ titulo: `Paz y Salvo N.º ${numero}`, resumen: resumenCompartir }}
+                compartirDatos={{
+                    titulo: `Paz y Salvo N.º ${String(datos.numero).padStart(4, "0")}`,
+                    resumen: resumenCompartir,
+                }}
             />
 
-            {/* DOCUMENTO — ancho de diseño fijo (carta), escalado con zoom en pantallas pequeñas */}
+            {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
             <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
                 <div className="overflow-auto w-full no-scrollbar" style={altoContenido ? { height: altoContenido * zoom } : undefined}>
-                    <div style={{ width: ANCHO_HOJA * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
-                        <div style={{ width: ANCHO_HOJA, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
+                    <div style={{ width: ANCHO_DOC * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
+                        <div style={{ width: ANCHO_DOC, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
                             <div ref={contentRef}>
                                 <div style={{ boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
                                     <HojaPazYSalvo ref={printRef} datos={datos} config={config} />
