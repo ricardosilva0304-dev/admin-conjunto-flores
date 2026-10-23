@@ -1,6 +1,5 @@
 "use client";
 import React, { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import jsPDF from "jspdf";
 import type { ConfigGlobal } from "@/lib/useConfigGlobal";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -12,7 +11,7 @@ import type { ConfigGlobal } from "@/lib/useConfigGlobal";
 //     La vista previa vive dentro de la app (con el reseteo de Tailwind), pero la
 //     impresión se abre en una pestaña nueva SIN esos estilos. Por eso la hoja
 //     lleva su propio reseteo (equivalente al de Tailwind) y fija la fuente en
-//     TODOS sus elementos. Así pantalla, impresión y PDF se dibujan igual.
+//     TODOS sus elementos. Así pantalla e impresión se dibujan igual.
 //
 //  2) SIEMPRE UNA SOLA HOJA. La hoja mide exactamente una carta. Si el contenido
 //     es más alto que el espacio disponible (por ejemplo, un motivo muy largo), se
@@ -31,7 +30,7 @@ const ESCALA_MINIMA = 0.5;
 
 // Fuente de TODO el programa: Plus Jakarta Sans (la carga next/font en layout.tsx y expone
 // la variable --font-jakarta). En la pestaña de impresión esa variable y los @font-face se
-// copian (ver imprimirHoja), así que papel, PDF y pantalla usan exactamente la misma fuente.
+// copian (ver imprimirHoja), así que papel y pantalla usan exactamente la misma fuente.
 const FUENTE = `var(--font-jakarta, 'Plus Jakarta Sans'), 'Plus Jakarta Sans', ui-sans-serif, system-ui, Arial, sans-serif`;
 
 // Paleta FIJA de los documentos oficiales (a propósito NO usa el color de acento del panel).
@@ -256,28 +255,4 @@ function fuenteDelPrograma(): { fontFaces: string; variableFuente: string } {
     } catch { /* sin acceso a las hojas de estilo: se usa la fuente de respaldo */ }
     const variableFuente = getComputedStyle(document.body).getPropertyValue("--font-jakarta").trim();
     return { fontFaces, variableFuente };
-}
-
-// ── PDF ──────────────────────────────────────────────────────────────────────
-export async function exportarPDFHoja(el: HTMLElement | null, nombreArchivo: string): Promise<File | null> {
-    if (!el) return null;
-    try {
-        await document.fonts?.ready;
-        const html2canvas = (await import("html2canvas")).default;
-        const canvas = await html2canvas(el, {
-            scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-        });
-        const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-        const pageW = pdf.internal.pageSize.getWidth();
-        const pageH = pdf.internal.pageSize.getHeight();
-        const imgH = (canvas.height * pageW) / canvas.width;
-        const yOffset = imgH < pageH ? (pageH - imgH) / 2 : 0;
-        pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, yOffset, pageW, imgH);
-        pdf.save(`${nombreArchivo}.pdf`);
-        const blob = pdf.output("blob");
-        return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
-    } catch (err) {
-        console.error("Error generando PDF:", err);
-        return null;
-    }
 }
