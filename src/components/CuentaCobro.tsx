@@ -1,10 +1,11 @@
 "use client";
 import React, { useMemo, useRef } from "react";
-import { hoyCol } from "@/lib/utils";
+import { hoyCol, hexToRgba } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { Banknote } from "lucide-react";
+import jsPDF from "jspdf";
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
   const { config } = useConfigGlobal();
@@ -144,6 +145,37 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
+  const handleGuardarPDF = async () => {
+    const content = printRef.current;
+    if (!content) return null;
+    const nombreArchivo = `CuentaCobro-${residente.apartamento}`;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(content, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
+      });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      return null;
+    }
+  };
+
+  const resumenCompartir = [
+    `Deudor: ${residente.nombre || "Propietario"}`,
+    `Unidad: ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
+    `N.º ${numeroDoc}`,
+    `Saldo a la fecha: $${total.toLocaleString()}`,
+  ].join("\n");
+
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto p-3 sm:p-6 md:p-8">
 
@@ -154,7 +186,14 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         titulo="Documento de Cobro"
         subtitulo={formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
         onPrint={handlePrint}
+        onGuardarPDF={handleGuardarPDF}
         onClose={onClose}
+        compartirDatos={{
+          titulo: `Cuenta de Cobro N.º ${numeroDoc}`,
+          resumen: resumenCompartir,
+          email: residente.email,
+          telefono: residente.celular || residente.telefono,
+        }}
       />
 
       {/* ── DOCUMENTO — estilo factura formal, minimalista ── */}

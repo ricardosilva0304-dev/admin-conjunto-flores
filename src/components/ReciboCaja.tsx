@@ -1,7 +1,8 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
 import { ZoomIn, ZoomOut, Maximize2, Receipt } from "lucide-react";
-import { numeroALetras } from "@/lib/utils";
+import { numeroALetras, hexToRgba } from "@/lib/utils";
+import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 
@@ -61,6 +62,7 @@ const SvgIcono = ({ children, color = PALETA.iconoTrazo, size = 18 }: { children
     {children}
   </svg>
 );
+
 
 const Casilla = ({ marcada }: { marcada: boolean }) => (
   <div style={{ width: 14, height: 14, borderRadius: 3, border: `1.5px solid ${marcada ? PALETA.casilla : "#7f9aa3"}`, background: marcada ? PALETA.casilla : "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -352,6 +354,53 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
+  const handleGuardarPDF = async () => {
+    const nombreArchivo = `RC-${datos.numero}_${datos.unidad.replace(/\s/g, "")}`;
+    try {
+      // Renderizar ReciboDocumento (estilos inline fijos 896px) en div oculto,
+      // igual que hace PortalEstadoCuenta, para que el PDF sea siempre consistente
+      const container = document.createElement("div");
+      container.style.cssText = "position:fixed;left:-9999px;top:0;width:896px;background:#fff;";
+      document.body.appendChild(container);
+
+      const { createRoot } = await import("react-dom/client");
+      const { flushSync } = await import("react-dom");
+      const root = createRoot(container);
+      flushSync(() => { root.render(<ReciboDocumento datos={datos} config={config} />); });
+
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(container, {
+        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
+        logging: false, allowTaint: false, windowWidth: 896,
+      });
+
+      root.unmount();
+      document.body.removeChild(container);
+
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const usableW = pageW - margin * 2;
+      const imgH = (canvas.height * usableW) / canvas.width;
+      const yOffset = imgH < (pageH - margin * 2) ? (pageH - imgH) / 2 : margin;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, yOffset, usableW, imgH);
+      pdf.save(`${nombreArchivo}.pdf`);
+      const blob = pdf.output("blob");
+      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
+    } catch (err) {
+      console.error("Error generando PDF:", err);
+      return null;
+    }
+  };
+
+  const resumenCompartir = [
+    `Unidad: ${datos.unidad}`,
+    `Concepto: ${datos.concepto.replace(/\|\|/g, " · ")}`,
+    `Valor: $${Number(datos.valor).toLocaleString()}`,
+    `Fecha: ${datos.fecha}`,
+  ].join("\n");
+
   return (
     <div className="fixed inset-0 bg-[#111114]/90 backdrop-blur-md z-[500] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
@@ -362,7 +411,13 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
         titulo="Recibo de Caja"
         subtitulo={`RC-${datos.numero} · ${datos.unidad}`}
         onPrint={handlePrint}
+        onGuardarPDF={handleGuardarPDF}
         onClose={onClose}
+        compartirDatos={{
+          titulo: `Recibo de Caja RC-${datos.numero}`,
+          resumen: resumenCompartir,
+          email: datos.email,
+        }}
       />
 
       {/* RECIBO VISIBLE EN PANTALLA — ancho de diseño fijo (896px), igual en cualquier dispositivo.

@@ -7,11 +7,6 @@ import {
 } from "lucide-react";
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
-import VisorPlantilla from "./PlantillasOficiales";
-import {
-    PLANTILLAS_NUEVAS, MAPA_NUEVAS, esPlantillaNueva, datosDesdeDoc, filaDesdeDatos,
-    soloDigitos, miles, type Datos, type PlantillaDef,
-} from "@/lib/plantillasDocumentos";
 import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { HeaderLeaves } from "./ui/BrandDecor";
@@ -223,70 +218,6 @@ function SelectorUnidad({ form, setForm, estructura, acento, txtAcento, formato 
     );
 }
 
-// Formulario genérico de las plantillas nuevas: se arma solo a partir del catálogo.
-function CamposPlantilla({ def, datos, setDatos, estructura, acento, txtAcento, formato }: {
-    def: PlantillaDef; datos: Datos; setDatos: React.Dispatch<React.SetStateAction<Datos>>;
-    estructura: Record<string, string[]>; acento: string; txtAcento: string; formato: Parameters<typeof formatearUnidad>[2];
-}) {
-    const poner = (k: string, v: string) => setDatos((prev) => ({ ...prev, [k]: v }));
-    const formUnidad: FormData = { fecha: "", hora: "", residente: "", motivo: "", torre: datos.torre || "", apartamento: datos.apartamento || "" };
-    return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {def.campos.map((c) => {
-                const ancho = c.mitad ? "" : "sm:col-span-2";
-                const valor = datos[c.key] ?? "";
-                if (c.tipo === "unidad") {
-                    return (
-                        <div key={c.key} className="sm:col-span-2">
-                            <SelectorUnidad form={formUnidad} estructura={estructura} acento={acento} txtAcento={txtAcento} formato={formato}
-                                setForm={(f) => setDatos((prev) => ({ ...prev, torre: f.torre, apartamento: f.apartamento }))} />
-                        </div>
-                    );
-                }
-                return (
-                    <div key={c.key} className={ancho}>
-                        <Campo label={c.label} ayuda={c.ayuda}>
-                            {c.tipo === "textarea" ? (
-                                <textarea value={valor} rows={c.filas || 3} placeholder={c.placeholder}
-                                    onChange={(e) => poner(c.key, e.target.value)}
-                                    className={`${campoCls} h-auto py-3 font-semibold resize-none`} style={ringStyle(acento)} />
-                            ) : c.tipo === "select" ? (
-                                <div className="flex flex-wrap gap-2">
-                                    {(c.opciones || []).map((o) => {
-                                        const activo = valor === o;
-                                        return (
-                                            <button key={o} type="button" onClick={() => poner(c.key, o)}
-                                                className="h-11 px-4 rounded-xl text-xs font-black border transition-all active:scale-95"
-                                                style={activo
-                                                    ? { backgroundColor: acento, color: txtAcento, borderColor: acento }
-                                                    : { backgroundColor: "#fff", color: "#475569", borderColor: "#e2e8f0" }}>
-                                                {o}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            ) : c.tipo === "dinero" ? (
-                                <input type="text" inputMode="numeric" placeholder={c.placeholder}
-                                    value={valor ? `$${miles(Number(soloDigitos(valor)))}` : ""}
-                                    onChange={(e) => poner(c.key, soloDigitos(e.target.value))}
-                                    className={`${campoCls} font-bold tabular-nums`} style={ringStyle(acento)} />
-                            ) : c.tipo === "numero" ? (
-                                <input type="text" inputMode="numeric" placeholder={c.placeholder} value={valor}
-                                    onChange={(e) => poner(c.key, soloDigitos(e.target.value))}
-                                    className={`${campoCls} font-bold tabular-nums`} style={ringStyle(acento)} />
-                            ) : (
-                                <input type="text" value={valor} placeholder={c.placeholder}
-                                    onChange={(e) => poner(c.key, c.mayusculas ? e.target.value.toUpperCase() : e.target.value)}
-                                    className={`${campoCls} font-bold ${c.mayusculas ? "uppercase placeholder:normal-case" : ""}`} style={ringStyle(acento)} />
-                            )}
-                        </Campo>
-                    </div>
-                );
-            })}
-        </div>
-    );
-}
-
 // ── CATÁLOGO DE PLANTILLAS ────────────────────────────────────────────────────
 
 const PLANTILLAS = [
@@ -302,13 +233,11 @@ const PLANTILLAS = [
         descripcion: "Certificado de paz y salvo por expensas comunes para el propietario.",
         icono: <ShieldCheck size={28} />,
     },
-    ...PLANTILLAS_NUEVAS.map((p) => ({ id: p.id, label: p.label, descripcion: p.descripcion, icono: p.icono(28) })),
 ];
 
 const LABEL_TIPO: Record<string, string> = {
     multa_mascota: "Multa Mascota",
     paz_y_salvo: "Paz y Salvo",
-    ...Object.fromEntries(PLANTILLAS_NUEVAS.map((p) => [p.id, p.label])),
 };
 
 const ICONO_TIPO: Record<string, React.ReactElement> = {
@@ -337,8 +266,6 @@ export default function Documentos({ role }: { role?: string }) {
         residente: "",
         motivo: "",
     });
-    // Datos de las plantillas nuevas (se arman a partir de src/lib/plantillasDocumentos.tsx)
-    const [datosNuevo, setDatosNuevo] = useState<Datos>({});
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
     // Id del documento que se está editando (null = se está creando uno nuevo)
@@ -379,14 +306,6 @@ export default function Documentos({ role }: { role?: string }) {
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
 
-        if (esPlantillaNueva(tipo)) {
-            setDatosNuevo(MAPA_NUEVAS[tipo].defaults(ahora));
-            setPlantillaActiva(tipo);
-            setEditandoDocId(null);
-            setError("");
-            return;
-        }
-
         // Para paz y salvo: calcular último día del mes actual
         let periodoHasta = hora;
         let cuota = fecha;
@@ -412,13 +331,6 @@ export default function Documentos({ role }: { role?: string }) {
 
     // ── ABRIR UN DOCUMENTO YA EXISTENTE PARA EDITARLO ──
     function abrirEdicion(doc: DocumentoGuardado) {
-        if (esPlantillaNueva(doc.tipo_documento)) {
-            setDatosNuevo(datosDesdeDoc(doc));
-            setPlantillaActiva(doc.tipo_documento);
-            setEditandoDocId(doc.id);
-            setError("");
-            return;
-        }
         setForm({
             fecha: doc.fecha,
             hora: doc.hora,
@@ -435,14 +347,7 @@ export default function Documentos({ role }: { role?: string }) {
     // ── GUARDAR DOCUMENTO (crea uno nuevo o actualiza uno existente) ──
     async function guardarDocumento() {
         // Validación según tipo de plantilla
-        const nueva = esPlantillaNueva(plantillaActiva);
-        if (nueva) {
-            const faltan = MAPA_NUEVAS[plantillaActiva!].requeridos.some((k) => !(datosNuevo[k] || "").trim());
-            if (faltan) {
-                setError("Por favor completa todos los campos obligatorios.");
-                return;
-            }
-        } else if (plantillaActiva === "multa_mascota") {
+        if (plantillaActiva === "multa_mascota") {
             if (!form.fecha || !form.hora || !form.torre || !form.apartamento || !form.residente || !form.motivo) {
                 setError("Por favor completa todos los campos.");
                 return;
@@ -454,17 +359,19 @@ export default function Documentos({ role }: { role?: string }) {
             }
         }
 
-        // Lo que realmente se guarda en la tabla (las plantillas nuevas empaquetan sus campos extra en `motivo`)
-        const fila = nueva
-            ? filaDesdeDatos(datosNuevo)
-            : { fecha: form.fecha, hora: form.hora, torre: form.torre, apartamento: form.apartamento, residente: form.residente, motivo: form.motivo };
-
         setGuardando(true);
         setError("");
 
         // ── MODO EDICIÓN: actualiza el registro existente, conserva su número ──
         if (editandoDocId) {
-            const { error: err } = await supabase.from("documentos_generados").update(fila).eq("id", editandoDocId);
+            const { error: err } = await supabase.from("documentos_generados").update({
+                fecha: form.fecha,
+                hora: form.hora,
+                torre: form.torre,
+                apartamento: form.apartamento,
+                residente: form.residente,
+                motivo: form.motivo,
+            }).eq("id", editandoDocId);
 
             setGuardando(false);
 
@@ -477,7 +384,7 @@ export default function Documentos({ role }: { role?: string }) {
             setPlantillaActiva(null);
             setEditandoDocId(null);
             if (docExistente) {
-                setVistaPrevia({ ...docExistente, ...fila });
+                setVistaPrevia({ ...docExistente, ...form });
             }
             await cargarDocumentos();
             return;
@@ -492,7 +399,12 @@ export default function Documentos({ role }: { role?: string }) {
         const { error: err } = await supabase.from("documentos_generados").insert([{
             tipo_documento: plantillaActiva,
             numero,
-            ...fila,
+            fecha: form.fecha,
+            hora: form.hora,
+            torre: form.torre,
+            apartamento: form.apartamento,
+            residente: form.residente,
+            motivo: form.motivo,
         }]);
 
         setGuardando(false);
@@ -506,7 +418,7 @@ export default function Documentos({ role }: { role?: string }) {
             id: "",
             tipo_documento: plantillaActiva!,
             numero,
-            ...fila,
+            ...form,
             created_at: new Date().toISOString(),
         };
         setPlantillaActiva(null);
@@ -531,11 +443,7 @@ export default function Documentos({ role }: { role?: string }) {
     const docsPaz = docsBusqueda.filter((d) => d.tipo_documento === "paz_y_salvo");
     const mostrarMulta = filtroTipo === "TODOS" || filtroTipo === "multa_mascota";
     const mostrarPaz = filtroTipo === "TODOS" || filtroTipo === "paz_y_salvo";
-    const visibleTipo = (id: string) => filtroTipo === "TODOS" || filtroTipo === id;
-    const totalNuevasMostradas = PLANTILLAS_NUEVAS
-        .filter((p) => visibleTipo(p.id))
-        .reduce((acc, p) => acc + docsBusqueda.filter((d) => d.tipo_documento === p.id).length, 0);
-    const totalMostrados = (mostrarMulta ? docsMulta.length : 0) + (mostrarPaz ? docsPaz.length : 0) + totalNuevasMostradas;
+    const totalMostrados = (mostrarMulta ? docsMulta.length : 0) + (mostrarPaz ? docsPaz.length : 0);
 
     const plantillaInfo = PLANTILLAS.find((p) => p.id === plantillaActiva);
 
@@ -557,7 +465,6 @@ export default function Documentos({ role }: { role?: string }) {
         { key: "TODOS", label: "Todos", count: totalDocs },
         { key: "multa_mascota", label: "Multa Mascota", count: totalMultas },
         { key: "paz_y_salvo", label: "Paz y Salvo", count: totalPaz },
-        ...PLANTILLAS_NUEVAS.map((p) => ({ key: p.id, label: p.corto, count: documentos.filter((d) => d.tipo_documento === p.id).length })),
     ];
 
     return (
@@ -689,7 +596,7 @@ export default function Documentos({ role }: { role?: string }) {
                     </div>
 
                     {/* Tipo */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+                    <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
                         {tiposFiltro.map(({ key, label, count }) => {
                             const activo = filtroTipo === key;
                             return (
@@ -876,88 +783,6 @@ export default function Documentos({ role }: { role?: string }) {
                                     </div>
                                 </div>
                             )}
-
-                            {/* ── PLANTILLAS NUEVAS (una sección por tipo) ── */}
-                            {PLANTILLAS_NUEVAS.map((def) => {
-                                const docs = docsBusqueda.filter((d) => d.tipo_documento === def.id);
-                                if (!visibleTipo(def.id) || docs.length === 0) return null;
-                                return (
-                                    <div key={def.id} className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
-                                        {filtroTipo === "TODOS" && (
-                                            <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
-                                                <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
-                                                <span className="text-slate-300">{def.icono(13)}</span>
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-white">{def.label}</p>
-                                                <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">{docs.length}</span>
-                                            </div>
-                                        )}
-
-                                        {/* Escritorio */}
-                                        <div className="hidden md:block overflow-x-auto">
-                                            <table className="w-full text-[11px]">
-                                                <thead>
-                                                    <tr className="border-b border-slate-100 bg-slate-50/80">
-                                                        <th className={thCls + " pl-5"}>No.</th>
-                                                        <th className={thCls}>Expedido</th>
-                                                        <th className={thCls}>Unidad</th>
-                                                        <th className={thCls}>Dirigido a</th>
-                                                        <th className={thCls + " hidden lg:table-cell"}>Detalle</th>
-                                                        <th className="px-4 py-3"></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody className="divide-y divide-slate-100">
-                                                    {docs.map((doc) => {
-                                                        const dd = datosDesdeDoc(doc);
-                                                        return (
-                                                            <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors">
-                                                                <td className="pl-5 pr-4 py-3"><NumeroDoc n={numDoc(doc.numero)} /></td>
-                                                                <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{fechaExp(doc)}</td>
-                                                                <td className="px-4 py-3 font-bold text-slate-700 whitespace-nowrap">{def.conUnidad ? unidadDe(doc) : "General"}</td>
-                                                                <td className="px-4 py-3 font-semibold text-slate-700 uppercase">{def.destinatario(dd)}</td>
-                                                                <td className="px-4 py-3 text-slate-400 hidden lg:table-cell max-w-[280px] truncate">{def.resumen(dd)}</td>
-                                                                <td className="px-4 py-3">
-                                                                    <div className="flex justify-end">
-                                                                        <AccionesDoc soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        );
-                                                    })}
-                                                </tbody>
-                                            </table>
-                                        </div>
-
-                                        {/* Móvil */}
-                                        <div className="md:hidden divide-y divide-slate-100">
-                                            {docs.map((doc) => {
-                                                const dd = datosDesdeDoc(doc);
-                                                return (
-                                                    <div key={doc.id} className="p-4 flex flex-col gap-3">
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <span className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase tracking-wide px-2.5 py-1 rounded-lg"
-                                                                style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                                                                {def.icono(10)} {def.corto}
-                                                            </span>
-                                                            <NumeroDoc n={numDoc(doc.numero)} />
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <p className="font-black text-slate-900 text-[14px] uppercase leading-tight">{def.destinatario(dd)}</p>
-                                                            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                                                                {def.conUnidad && <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white bg-[#151c27]">{unidadDe(doc)}</span>}
-                                                                <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
-                                                                    <Calendar size={10} /> {fechaExp(doc)}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                        {def.resumen(dd) && <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">{def.resumen(dd)}</p>}
-                                                        <AccionesMovil soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                );
-                            })}
                         </div>
                     )}
                 </div>
@@ -976,9 +801,7 @@ export default function Documentos({ role }: { role?: string }) {
                             <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
                             <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
                                 <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txtAcento }}>
-                                    {editandoDocId ? <Pencil size={19} />
-                                        : esPlantillaNueva(plantillaActiva) ? MAPA_NUEVAS[plantillaActiva!].icono(21)
-                                            : plantillaActiva === "multa_mascota" ? <PawPrint size={21} /> : <ShieldCheck size={21} />}
+                                    {editandoDocId ? <Pencil size={19} /> : plantillaActiva === "multa_mascota" ? <PawPrint size={21} /> : <ShieldCheck size={21} />}
                                 </div>
                                 <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
                                 <div className="min-w-0">
@@ -1000,11 +823,6 @@ export default function Documentos({ role }: { role?: string }) {
 
                         {/* Cuerpo */}
                         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
-
-                            {esPlantillaNueva(plantillaActiva) && (
-                                <CamposPlantilla def={MAPA_NUEVAS[plantillaActiva!]} datos={datosNuevo} setDatos={setDatosNuevo}
-                                    estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} formato={config.formatoUnidad} />
-                            )}
 
                             {plantillaActiva === "multa_mascota" && (
                                 <>
@@ -1085,14 +903,6 @@ export default function Documentos({ role }: { role?: string }) {
             {vistaPrevia?.tipo_documento === "multa_mascota" && (
                 <MultaMascota
                     datos={vistaPrevia}
-                    onClose={() => setVistaPrevia(null)}
-                />
-            )}
-            {vistaPrevia && esPlantillaNueva(vistaPrevia.tipo_documento) && (
-                <VisorPlantilla
-                    tipo={vistaPrevia.tipo_documento}
-                    datos={datosDesdeDoc(vistaPrevia)}
-                    numero={vistaPrevia.numero}
                     onClose={() => setVistaPrevia(null)}
                 />
             )}
