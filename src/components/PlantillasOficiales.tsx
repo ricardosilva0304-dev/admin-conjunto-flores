@@ -7,7 +7,7 @@ import { numeroALetras } from "@/lib/utils";
 import { MAPA_NUEVAS, aNumero, pesos, type Datos } from "@/lib/plantillasDocumentos";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
-    ANCHO_HOJA, HojaCarta, imprimirHoja, exportarPDFHoja,
+    ANCHO_HOJA, HojaCarta, imprimirHoja,
     COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
 } from "@/components/ui/DocumentoOficial";
 
@@ -479,8 +479,6 @@ export const HOJAS: Record<string, React.ForwardRefExoticComponent<HojaProps & R
 
 // ── Visor (vista previa + imprimir + PDF) ────────────────────────────────────
 
-const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
 export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
     tipo: string; datos: Datos; numero: number; onClose: () => void;
 }) {
@@ -496,7 +494,6 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
     const num = String(numero).padStart(4, "0");
     const quien = def.destinatario(datos);
     const handlePrint = () => imprimirHoja(printRef.current, `${def.label} Nº ${numero}`);
-    const handleGuardarPDF = () => exportarPDFHoja(printRef.current, `${slug(def.label)}-${num}`);
 
     return (
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
@@ -506,9 +503,7 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
                 titulo={def.label}
                 subtitulo={`N.º ${num}${quien ? ` · ${quien}` : ""}`}
                 onPrint={handlePrint}
-                onGuardarPDF={handleGuardarPDF}
                 onClose={onClose}
-                compartirDatos={{ titulo: `${def.label} N.º ${num}`, resumen: def.resumen(datos) }}
             />
 
             <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
