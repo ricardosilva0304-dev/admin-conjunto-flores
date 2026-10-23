@@ -1,8 +1,8 @@
 "use client";
-import React from "react";
-import { X, Printer } from "lucide-react";
+import React, { useState } from "react";
+import { X, Printer, FileDown, Loader2, Check } from "lucide-react";
 import { hexToRgba } from "@/lib/utils";
-import { HeaderLeaves } from "@/components/ui/BrandDecor";
+import type { DatosCompartir } from "@/lib/documentActions";
 
 interface DocumentToolbarProps {
   acento: string;
@@ -10,103 +10,102 @@ interface DocumentToolbarProps {
   titulo: string;
   subtitulo?: string;
   onPrint: () => void;
+  onGuardarPDF: () => Promise<File | void | null> | File | void | null;
   onClose: () => void;
-  /** Controles extra (ej. selector de año) que se muestran antes del botón Imprimir. */
-  extra?: React.ReactNode;
-}
-
-// Mismo oscuro del AppHeader / Sidebar / Centro de Documentos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
-
-// Texto legible (blanco u oscuro) sobre el color de acento que elija el usuario.
-function textoSobre(hex: string): string {
-  let h = (hex || "").replace("#", "");
-  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
-  if (h.length !== 6) return "#ffffff";
-  const [r, g, b] = [0, 2, 4]
-    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
+  compartirDatos: DatosCompartir;
 }
 
 /**
- * Barra de acciones de todos los documentos imprimibles (Recibo de Caja,
- * Comprobante de Egreso, Estado de Cuenta, Cuenta de Cobro, Paz y Salvo,
- * Multas y demás plantillas). Panel oscuro con las hojas de la marca, igual
- * que el encabezado del programa. Solo expone Imprimir y Cerrar.
- *
- * IMPORTANTE: la barra lleva `shrink-0`. Los modales de documentos son una
- * columna flex de altura fija y esta barra tiene `overflow-hidden`; sin
- * `shrink-0` el navegador la aplasta a ~0 px cuando el documento es alto y
- * los botones quedan recortados (se veía solo una franja oscura vacía).
- *
- * Celular: título + cerrar arriba, y el botón Imprimir a todo el ancho abajo
- * (más fácil de tocar). PC: todo en una sola fila.
+ * Barra de acciones oscura + color de acento, reutilizada en todos los
+ * documentos imprimibles (Recibo de Caja, Comprobante de Egreso, Estado de
+ * Cuenta, Cuenta de Cobro, Paz y Salvo, Multa, etc). Solo expone Imprimir y
+ * Guardar PDF.
  */
 export default function DocumentToolbar({
-  acento, icon, titulo, subtitulo, onPrint, onClose, extra,
+  acento, icon, titulo, subtitulo, onPrint, onGuardarPDF, onClose,
 }: DocumentToolbarProps) {
-  const txt = textoSobre(acento);
+  const [guardando, setGuardando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const mostrarAviso = (texto: string) => {
+    setAviso(texto);
+    setTimeout(() => setAviso(null), 2200);
+  };
+
+  const handleGuardarPDF = async () => {
+    setGuardando(true);
+    try {
+      await onGuardarPDF();
+      mostrarAviso("PDF guardado ✓");
+    } catch (err) {
+      console.error("Error al guardar PDF:", err);
+      mostrarAviso("No se pudo generar el PDF");
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <div
-      className="no-print overflow-hidden w-full max-w-4xl shrink-0 sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
-      style={{ background: FONDO_OSCURO }}
+      className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-xl shadow-2xl sticky top-0 z-10 relative border border-white/5"
+      style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
     >
-      {/* Hojas de la marca (misma proporción 150×56 del AppHeader, nunca se recortan) */}
-      <div
-        aria-hidden="true"
-        className="absolute top-0 sm:top-auto sm:bottom-0 right-0 h-[66px] sm:h-full rotate-180 sm:rotate-0 aspect-[150/56] opacity-50 sm:opacity-45 pointer-events-none select-none"
-      >
-        <HeaderLeaves color={acento} className="w-full h-full" />
-      </div>
-
-      <div className="relative flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-3 px-4 sm:px-6 py-3.5 sm:py-4">
-        {/* Ícono del documento */}
-        <div
-          className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
-          style={{ backgroundColor: acento, color: txt }}
-        >
-          {icon}
+      <div className="flex items-center justify-between gap-3 sm:justify-start min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
+            style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+          >
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xs sm:text-sm font-black uppercase text-white truncate leading-tight">{titulo}</h2>
+            {subtitulo && <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 truncate">{subtitulo}</p>}
+          </div>
         </div>
-
-        <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
-
-        {/* Título + subtítulo */}
-        <div className="min-w-0 flex-1">
-          <h2 className="text-white font-bold text-[15px] sm:text-lg leading-tight truncate">{titulo}</h2>
-          {subtitulo && (
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-0.5 sm:mt-1 truncate">{subtitulo}</p>
-          )}
-        </div>
-
-        {extra && (
-          <div className="order-last basis-full sm:order-none sm:basis-auto shrink-0 flex justify-center">{extra}</div>
-        )}
-
-        {/* Imprimir: en celular pasa a una segunda fila, a todo el ancho */}
-        <button
-          onClick={onPrint}
-          className="order-last basis-full sm:order-none sm:basis-auto shrink-0 h-12 sm:h-11 px-6 rounded-xl flex items-center justify-center gap-2 text-[13px] sm:text-xs font-black uppercase tracking-widest whitespace-nowrap active:scale-[0.98] hover:brightness-110 transition-all"
-          style={{
-            backgroundColor: acento,
-            color: txt,
-            boxShadow: `0 6px 18px -6px ${hexToRgba(acento, 0.6)}`,
-          }}
-        >
-          <Printer size={16} className="shrink-0" />
-          <span>Imprimir</span>
-        </button>
-
-        {/* Cerrar */}
         <button
           onClick={onClose}
           aria-label="Cerrar"
-          className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 flex items-center justify-center bg-white/10 hover:bg-white/15 rounded-xl text-slate-300 hover:text-white transition-colors"
+          className="sm:hidden flex-shrink-0 p-2 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all"
         >
           <X size={18} />
         </button>
       </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onPrint}
+          className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all shadow-lg px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95"
+          style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
+        >
+          <Printer size={13} className="flex-shrink-0" />
+          <span>Imprimir</span>
+        </button>
+
+        <button
+          onClick={handleGuardarPDF}
+          disabled={guardando}
+          className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95 disabled:opacity-50"
+        >
+          {guardando ? <Loader2 size={13} className="animate-spin flex-shrink-0" /> : <FileDown size={13} className="flex-shrink-0" />}
+          <span>Guardar PDF</span>
+        </button>
+
+        <button
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="hidden sm:flex flex-shrink-0 p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 hover:bg-white/20 rounded-lg transition-all"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {aviso && (
+        <div className="absolute -bottom-3 right-3 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20 animate-in fade-in slide-in-from-top-1 duration-200">
+          <Check size={12} style={{ color: acento }} />
+          {aviso}
+        </div>
+      )}
     </div>
   );
 }

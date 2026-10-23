@@ -199,7 +199,7 @@ const ESTILOS_IMPRESION = `
 const ESTILOS_ENCABEZADO = `
 /* ══ ENCABEZADO DE REPORTES (rh-*) ══════════════════════════════════════
    Hoja propia que viaja DENTRO del reporte: así se ve igual en pantalla,
-   al imprimir (se copia con innerHTML).
+   al imprimir (se copia con innerHTML) y en el PDF (html2canvas).
    El layout se adapta al ancho real de la tarjeta (container queries). */
 .rh-wrap { container-type: inline-size; container-name: rh; margin-bottom: 24px; }
 .rh-card { position: relative; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 22px; padding: 20px 22px 22px; background: linear-gradient(180deg, #ffffff 0%, var(--rh-wash) 100%); }
@@ -329,7 +329,7 @@ function fechaGeneracion() {
 
 // ── Ilustraciones botánicas ─────────────────────────────────────────────────
 // Se generan como SVG y se incrustan como <img src="data:image/svg+xml,...">:
-// así se ven igual en pantalla y al imprimir (antes: html2canvas solo dibujaba
+// así se ven igual en pantalla, al imprimir y en el PDF (html2canvas solo dibuja
 // de forma fiable este formato; los <svg> inline repetidos los ignora).
 const RGB_TEMA: Record<string, string> = {
   green: "76,175,125", blue: "96,148,235", red: "235,120,120",

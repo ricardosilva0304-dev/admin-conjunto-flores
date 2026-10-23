@@ -35,6 +35,11 @@ function textoSobre(hex: string): string {
  * Multas y demás plantillas). Panel oscuro con las hojas de la marca, igual
  * que el encabezado del programa. Solo expone Imprimir y Cerrar.
  *
+ * IMPORTANTE: la barra lleva `shrink-0`. Los modales de documentos son una
+ * columna flex de altura fija y esta barra tiene `overflow-hidden`; sin
+ * `shrink-0` el navegador la aplasta a ~0 px cuando el documento es alto y
+ * los botones quedan recortados (se veía solo una franja oscura vacía).
+ *
  * Celular: título + cerrar arriba, y el botón Imprimir a todo el ancho abajo
  * (más fácil de tocar). PC: todo en una sola fila.
  */
@@ -45,7 +50,7 @@ export default function DocumentToolbar({
 
   return (
     <div
-      className="no-print relative overflow-hidden w-full max-w-4xl sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
+      className="no-print overflow-hidden w-full max-w-4xl shrink-0 sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
       style={{ background: FONDO_OSCURO }}
     >
       {/* Hojas de la marca (misma proporción 150×56 del AppHeader, nunca se recortan) */}
