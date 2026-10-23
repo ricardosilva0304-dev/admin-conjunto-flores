@@ -3,11 +3,10 @@ import { useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Landmark, Banknote, Calendar, Loader2, Wallet,
-  ArrowDownLeft, Printer, FileDown, Check
+  ArrowDownLeft, Printer
 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad } from "@/lib/utils";
-import jsPDF from "jspdf";
 
 export default function BalanceHistorial() {
   const { config } = useConfigGlobal();
@@ -222,40 +221,7 @@ export default function BalanceHistorial() {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  const [guardandoPDF, setGuardandoPDF] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
   const acento = config.colorAcento;
-
-  const mostrarAviso = (texto: string) => {
-    setAviso(texto);
-    setTimeout(() => setAviso(null), 2200);
-  };
-
-  const handleGuardarPDF = async () => {
-    const content = printRef.current;
-    if (!content) return;
-    setGuardandoPDF(true);
-    const nombreArchivo = `Cierre-Caja-${periodo}`;
-    try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(content, {
-        scale: 2.2, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-      });
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const margin = 10;
-      const usableW = pageW - margin * 2;
-      const imgH = (canvas.height * usableW) / canvas.width;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
-      pdf.save(`${nombreArchivo}.pdf`);
-      mostrarAviso("PDF guardado ✓");
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      mostrarAviso("No se pudo generar el PDF");
-    } finally {
-      setGuardandoPDF(false);
-    }
-  };
 
   return (
     <div className="w-full font-sans">
@@ -299,20 +265,6 @@ export default function BalanceHistorial() {
                   <Printer size={14} className="flex-shrink-0" />
                   <span>Imprimir</span>
                 </button>
-                <button
-                  onClick={handleGuardarPDF}
-                  disabled={guardandoPDF}
-                  className="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide sm:tracking-widest active:scale-95 transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap disabled:opacity-50"
-                >
-                  {guardandoPDF ? <Loader2 className="animate-spin flex-shrink-0" size={14} /> : <FileDown size={14} className="flex-shrink-0" />}
-                  <span>Guardar PDF</span>
-                </button>
-              </div>
-            )}
-            {aviso && (
-              <div className="absolute -bottom-2 right-0 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
-                <Check size={12} style={{ color: acento }} />
-                {aviso}
               </div>
             )}
           </div>

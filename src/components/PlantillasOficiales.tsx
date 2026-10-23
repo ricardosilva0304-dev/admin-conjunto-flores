@@ -499,7 +499,7 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
     const handleGuardarPDF = () => exportarPDFHoja(printRef.current, `${slug(def.label)}-${num}`);
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
+        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
             <DocumentToolbar
                 acento={acento}
                 icon={def.icono(17)}

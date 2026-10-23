@@ -5,7 +5,7 @@ import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
-    ANCHO_HOJA, HojaCarta, imprimirHoja, exportarPDFHoja,
+    ANCHO_HOJA, HojaCarta, imprimirHoja,
     COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
 } from "@/components/ui/DocumentoOficial";
 
@@ -119,18 +119,9 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
     // (transform: scale) nunca afecta lo impreso, y window.print() no congela el modal.
     // La hoja y la impresión comparten estilos y fuente (ver DocumentoOficial.tsx).
     const handlePrint = () => imprimirHoja(printRef.current, `Paz y Salvo Nº ${datos.numero}`);
-    const handleGuardarPDF = () => exportarPDFHoja(printRef.current, `Paz-y-Salvo-${String(datos.numero).padStart(4, "0")}`);
-
-    const resumenCompartir = [
-        `Propietario: ${datos.propietario}`,
-        `Cédula: ${datos.cedula}`,
-        `Unidad: Torre ${datos.torre} - Apto ${datos.apartamento}`,
-        `Periodo: ${datos.periodo}`,
-        `Fecha de expedición: ${datos.fecha_expedicion}`,
-    ].join("\n");
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
+        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
 
             {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
             <DocumentToolbar
@@ -139,12 +130,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                 titulo="Paz y Salvo"
                 subtitulo={`N.º ${String(datos.numero).padStart(4, "0")} · ${datos.propietario}`}
                 onPrint={handlePrint}
-                onGuardarPDF={handleGuardarPDF}
                 onClose={onClose}
-                compartirDatos={{
-                    titulo: `Paz y Salvo N.º ${String(datos.numero).padStart(4, "0")}`,
-                    resumen: resumenCompartir,
-                }}
             />
 
             {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
