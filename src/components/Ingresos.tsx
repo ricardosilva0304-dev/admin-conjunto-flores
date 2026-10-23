@@ -5,12 +5,13 @@ import ReciboCaja from "./ReciboCaja";
 import CuentaCobro from "./CuentaCobro";
 import HistorialPagosAnual from "./HistorialPagosAnual";
 import HistorialRecibos from "./HistorialRecibos";
+import ImpresionRecibosLote from "./ImpresionRecibosLote";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { oscurecerHex } from "./HojasDecorativas";
 import { HeaderLeaves } from "./ui/BrandDecor";
 import {
-  Search, Wallet, Loader2, X, Receipt,
+  Search, Wallet, Loader2, X, Receipt, Printer,
   Calendar, ChevronRight, Hash, CreditCard,
   CheckCircle2, Plus, DollarSign, Clock,
   Trash2, AlertCircle, Pencil,
@@ -558,6 +559,7 @@ export default function Ingresos({ role }: { role?: string }) {
   const [showCuentaCobro, setShowCuentaCobro] = useState(false);
   const [showHistorialAnual, setShowHistorialAnual] = useState(false);
   const [showHistorialRecibos, setShowHistorialRecibos] = useState(false);
+  const [showImpresionLote, setShowImpresionLote] = useState(false);
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
   async function guardarCargoManual(e: React.FormEvent) {
@@ -923,12 +925,21 @@ export default function Ingresos({ role }: { role?: string }) {
               <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full shrink-0">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-400">En vivo</span>
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button type="button" onClick={() => setShowImpresionLote(true)}
+              className="relative z-10 flex items-center gap-2 h-9 sm:h-10 px-3 sm:px-4 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-[#111114] active:scale-[0.97] hover:brightness-110 transition shrink-0"
+              style={{ backgroundColor: acento }}>
+              <Printer size={15} className="shrink-0" />
+              <span className="hidden sm:inline">Imprimir recibos</span>
+              <span className="sm:hidden">Recibos</span>
+            </button>
+            <div className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full shrink-0">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-400">En vivo</span>
+            </div>
           </div>
         </div>
 
@@ -2025,6 +2036,9 @@ export default function Ingresos({ role }: { role?: string }) {
           residente={resSeleccionado}
           onClose={() => setShowHistorialRecibos(false)}
         />
+      )}
+      {showImpresionLote && (
+        <ImpresionRecibosLote onClose={() => setShowImpresionLote(false)} />
       )}
     </div>
   );

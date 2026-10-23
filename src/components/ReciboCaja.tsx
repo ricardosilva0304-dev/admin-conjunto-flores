@@ -72,7 +72,7 @@ const Casilla = ({ marcada }: { marcada: boolean }) => (
   </div>
 );
 
-const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
+export const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigGlobal }) => {
   const P = PALETA;
   const borde = `1px solid ${P.borde}`;
 
