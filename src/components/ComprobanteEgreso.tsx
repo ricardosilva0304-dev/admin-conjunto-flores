@@ -2,7 +2,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { ZoomIn, ZoomOut, Maximize2, ReceiptText } from "lucide-react";
 import { numeroALetras } from "@/lib/utils";
-import jsPDF from "jspdf";
 import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 
@@ -232,7 +231,6 @@ const ComprobanteDocumento = ({ datos, config }: { datos: any; config: ConfigGlo
   );
 };
 
-
 export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
   const { config } = useConfigGlobal();
   const printRef = useRef<HTMLDivElement>(null);
@@ -317,51 +315,6 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
-  const handleGuardarPDF = async () => {
-    const nombreArchivo = `CE-${datos.numero}`;
-    try {
-      const container = document.createElement("div");
-      container.style.cssText = "position:fixed;left:-9999px;top:0;width:896px;background:#fff;";
-      document.body.appendChild(container);
-
-      const { createRoot } = await import("react-dom/client");
-      const { flushSync } = await import("react-dom");
-      const root = createRoot(container);
-      flushSync(() => { root.render(<ComprobanteDocumento datos={datos} config={config} />); });
-
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(container, {
-        scale: 2.5, useCORS: true, backgroundColor: "#ffffff",
-        logging: false, allowTaint: false, windowWidth: 896,
-      });
-
-      root.unmount();
-      document.body.removeChild(container);
-
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      const usableW = pageW - margin * 2;
-      const imgH = (canvas.height * usableW) / canvas.width;
-      const yOffset = imgH < pageH - margin * 2 ? (pageH - imgH) / 2 : margin;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, yOffset, usableW, imgH);
-      pdf.save(`${nombreArchivo}.pdf`);
-      const blob = pdf.output("blob");
-      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      return null;
-    }
-  };
-
-  const resumenCompartir = [
-    `Pagado a: ${datos.pagado_a}`,
-    `Concepto: ${datos.concepto}`,
-    `Valor: $${Number(datos.valor).toLocaleString()}`,
-    `Fecha: ${datos.fecha}`,
-  ].join("\n");
-
   return (
     <div className="fixed inset-0 bg-[#111114]/90 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-8">
 
@@ -372,12 +325,7 @@ export default function ComprobanteEgreso({ datos, onClose }: EgresoProps) {
         titulo="Comprobante de Egreso"
         subtitulo={`CE-${datos.numero}`}
         onPrint={handlePrint}
-        onGuardarPDF={handleGuardarPDF}
         onClose={onClose}
-        compartirDatos={{
-          titulo: `Comprobante de Egreso CE-${datos.numero}`,
-          resumen: resumenCompartir,
-        }}
       />
 
       {/* COMPROBANTE VISIBLE EN PANTALLA — ancho fijo 896px, reducido con transform: scale en móvil */}

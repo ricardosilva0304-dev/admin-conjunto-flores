@@ -1,11 +1,20 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight, ShieldCheck, Calendar, Building2, Pencil } from "lucide-react";
+import {
+    PawPrint, FileText, Plus, Eye, Trash2, Search, Loader2, X, ChevronRight,
+    ShieldCheck, Calendar, Pencil, Check, FilePlus2, History, RotateCcw
+} from "lucide-react";
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
+import VisorPlantilla from "./PlantillasOficiales";
+import {
+    PLANTILLAS_NUEVAS, MAPA_NUEVAS, esPlantillaNueva, datosDesdeDoc, filaDesdeDatos,
+    soloDigitos, miles, type Datos, type PlantillaDef,
+} from "@/lib/plantillasDocumentos";
 import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { HeaderLeaves } from "./ui/BrandDecor";
 
 // ── TIPOS ─────────────────────────────────────────────────────────────────────
 
@@ -31,6 +40,253 @@ interface FormData {
     motivo: string;
 }
 
+// ── ESTILO COMPARTIDO ─────────────────────────────────────────────────────────
+
+// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
+const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
+
+// Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
+function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
+    return (
+        <div aria-hidden="true" className={`absolute pointer-events-none select-none aspect-[150/56] ${className}`}>
+            <HeaderLeaves color={color} className="w-full h-full" />
+        </div>
+    );
+}
+
+// Texto legible (blanco u oscuro) sobre el color de acento que elija el usuario.
+function textoSobre(hex: string): string {
+    let h = (hex || "").replace("#", "");
+    if (h.length === 3) h = h.split("").map(c => c + c).join("");
+    if (h.length !== 6) return "#ffffff";
+    const [r, g, b] = [0, 2, 4]
+        .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
+}
+
+// Tarjeta KPI del panel oscuro. En celular se oculta el icono para que quepan 3 en fila.
+function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
+    icono: React.ComponentType<{ size?: number }>; color: string; label: string; valor: React.ReactNode; sub?: string;
+}) {
+    return (
+        <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
+            <span className="hidden sm:flex w-11 h-11 rounded-full items-center justify-center shrink-0 ring-1"
+                style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
+                <Icono size={18} />
+            </span>
+            <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+            <div className="min-w-0">
+                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
+                <p className="text-white font-extrabold text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
+                {sub && <p className="hidden sm:block text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+            </div>
+        </div>
+    );
+}
+
+const thCls = "text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]";
+const campoCls = "w-full h-12 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-sm text-slate-800 outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal";
+const ringStyle = (acento: string) => ({ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) });
+
+function NumeroDoc({ n }: { n: string }) {
+    return (
+        <span className="inline-block min-w-[52px] text-center text-[10.5px] font-black tabular-nums px-2.5 py-1 rounded-lg bg-[#151c27] text-white">
+            {n}
+        </span>
+    );
+}
+
+// Acciones siempre visibles (antes solo aparecían al pasar el cursor: invisibles en tablet)
+function AccionesDoc({ soloAdmin, onVer, onEditar, onEliminar }: {
+    soloAdmin: boolean; onVer: () => void; onEditar: () => void; onEliminar: () => void;
+}) {
+    const base = "h-9 w-9 shrink-0 flex items-center justify-center rounded-xl border bg-white transition-all active:scale-95";
+    return (
+        <div className="flex items-center gap-1.5">
+            <button onClick={onVer} title="Ver / Imprimir" aria-label="Ver o imprimir"
+                className={`${base} border-slate-200 text-slate-400 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white`}>
+                <Eye size={15} />
+            </button>
+            {soloAdmin && (
+                <button onClick={onEditar} title="Editar" aria-label="Editar"
+                    className={`${base} border-slate-200 text-slate-400 hover:text-[var(--accent)] hover:border-[var(--accent)]`}>
+                    <Pencil size={14} />
+                </button>
+            )}
+            {soloAdmin && (
+                <button onClick={onEliminar} title="Eliminar" aria-label="Eliminar"
+                    className={`${base} border-slate-200 text-slate-400 hover:bg-rose-500 hover:border-rose-500 hover:text-white`}>
+                    <Trash2 size={14} />
+                </button>
+            )}
+        </div>
+    );
+}
+
+function AccionesMovil({ soloAdmin, onVer, onEditar, onEliminar }: {
+    soloAdmin: boolean; onVer: () => void; onEditar: () => void; onEliminar: () => void;
+}) {
+    return (
+        <div className="flex items-center gap-2">
+            <button onClick={onVer}
+                className="flex-1 h-11 flex items-center justify-center gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 bg-[var(--accent)] hover:opacity-90"
+                style={{ color: "var(--accent-txt)" }}>
+                <Eye size={14} /> Ver / Imprimir
+            </button>
+            {soloAdmin && (
+                <button onClick={onEditar} aria-label="Editar"
+                    className="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 active:scale-95">
+                    <Pencil size={15} />
+                </button>
+            )}
+            {soloAdmin && (
+                <button onClick={onEliminar} aria-label="Eliminar"
+                    className="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl bg-rose-50 border border-rose-100 text-rose-500 active:scale-95">
+                    <Trash2 size={15} />
+                </button>
+            )}
+        </div>
+    );
+}
+
+function Campo({ label, ayuda, children }: { label: string; ayuda?: string; children: React.ReactNode }) {
+    return (
+        <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block">{label}</label>
+            {children}
+            {ayuda && <p className="text-[10px] text-slate-400 font-medium ml-0.5">{ayuda}</p>}
+        </div>
+    );
+}
+
+// Torre y apartamento como botones tocables (en vez de <select> nativos)
+function SelectorUnidad({ form, setForm, estructura, acento, txtAcento, formato }: {
+    form: FormData; setForm: (f: FormData) => void; estructura: Record<string, string[]>;
+    acento: string; txtAcento: string; formato: Parameters<typeof formatearUnidad>[2];
+}) {
+    const aptos = form.torre ? (estructura[form.torre] || []) : [];
+    const preview = form.torre && form.apartamento ? formatearUnidad(form.torre, form.apartamento, formato) : "";
+    return (
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <span className="w-1 h-3.5 rounded-full" style={{ backgroundColor: acento }} /> Unidad
+                </p>
+                {preview && (
+                    <span className="px-3 py-1 rounded-lg text-[11px] font-black text-white bg-[#151c27] animate-in fade-in zoom-in-95 duration-200">{preview}</span>
+                )}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+                {Object.keys(estructura).map((t) => {
+                    const activo = form.torre === t;
+                    return (
+                        <button key={t} type="button"
+                            onClick={() => setForm({ ...form, torre: t, apartamento: t === form.torre ? form.apartamento : "" })}
+                            className="h-11 px-4 rounded-xl text-xs font-black border transition-all active:scale-95"
+                            style={activo
+                                ? { backgroundColor: acento, color: txtAcento, borderColor: acento }
+                                : { backgroundColor: "#fff", color: "#475569", borderColor: "#e2e8f0" }}>
+                            {t}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {!form.torre ? (
+                <div className="h-11 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white/70 text-[11px] font-semibold text-slate-400 italic">
+                    Elige primero una torre
+                </div>
+            ) : aptos.length === 0 ? (
+                <div className="h-11 flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white/70 text-[11px] font-semibold text-slate-400 italic">
+                    Esta torre no tiene apartamentos configurados
+                </div>
+            ) : (
+                <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1.5 rounded-xl bg-white border border-slate-200">
+                    {aptos.map((a) => {
+                        const activo = form.apartamento === a;
+                        return (
+                            <button key={a} type="button" onClick={() => setForm({ ...form, apartamento: a })}
+                                className="h-10 rounded-lg text-xs font-black tabular-nums border transition-all active:scale-95 flex items-center justify-center gap-1"
+                                style={activo
+                                    ? { backgroundColor: acento, color: txtAcento, borderColor: acento }
+                                    : { backgroundColor: "#f8fafc", color: "#475569", borderColor: "#e2e8f0" }}>
+                                {activo && <Check size={11} strokeWidth={3} />}{a}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// Formulario genérico de las plantillas nuevas: se arma solo a partir del catálogo.
+function CamposPlantilla({ def, datos, setDatos, estructura, acento, txtAcento, formato }: {
+    def: PlantillaDef; datos: Datos; setDatos: React.Dispatch<React.SetStateAction<Datos>>;
+    estructura: Record<string, string[]>; acento: string; txtAcento: string; formato: Parameters<typeof formatearUnidad>[2];
+}) {
+    const poner = (k: string, v: string) => setDatos((prev) => ({ ...prev, [k]: v }));
+    const formUnidad: FormData = { fecha: "", hora: "", residente: "", motivo: "", torre: datos.torre || "", apartamento: datos.apartamento || "" };
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {def.campos.map((c) => {
+                const ancho = c.mitad ? "" : "sm:col-span-2";
+                const valor = datos[c.key] ?? "";
+                if (c.tipo === "unidad") {
+                    return (
+                        <div key={c.key} className="sm:col-span-2">
+                            <SelectorUnidad form={formUnidad} estructura={estructura} acento={acento} txtAcento={txtAcento} formato={formato}
+                                setForm={(f) => setDatos((prev) => ({ ...prev, torre: f.torre, apartamento: f.apartamento }))} />
+                        </div>
+                    );
+                }
+                return (
+                    <div key={c.key} className={ancho}>
+                        <Campo label={c.label} ayuda={c.ayuda}>
+                            {c.tipo === "textarea" ? (
+                                <textarea value={valor} rows={c.filas || 3} placeholder={c.placeholder}
+                                    onChange={(e) => poner(c.key, e.target.value)}
+                                    className={`${campoCls} h-auto py-3 font-semibold resize-none`} style={ringStyle(acento)} />
+                            ) : c.tipo === "select" ? (
+                                <div className="flex flex-wrap gap-2">
+                                    {(c.opciones || []).map((o) => {
+                                        const activo = valor === o;
+                                        return (
+                                            <button key={o} type="button" onClick={() => poner(c.key, o)}
+                                                className="h-11 px-4 rounded-xl text-xs font-black border transition-all active:scale-95"
+                                                style={activo
+                                                    ? { backgroundColor: acento, color: txtAcento, borderColor: acento }
+                                                    : { backgroundColor: "#fff", color: "#475569", borderColor: "#e2e8f0" }}>
+                                                {o}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            ) : c.tipo === "dinero" ? (
+                                <input type="text" inputMode="numeric" placeholder={c.placeholder}
+                                    value={valor ? `$${miles(Number(soloDigitos(valor)))}` : ""}
+                                    onChange={(e) => poner(c.key, soloDigitos(e.target.value))}
+                                    className={`${campoCls} font-bold tabular-nums`} style={ringStyle(acento)} />
+                            ) : c.tipo === "numero" ? (
+                                <input type="text" inputMode="numeric" placeholder={c.placeholder} value={valor}
+                                    onChange={(e) => poner(c.key, soloDigitos(e.target.value))}
+                                    className={`${campoCls} font-bold tabular-nums`} style={ringStyle(acento)} />
+                            ) : (
+                                <input type="text" value={valor} placeholder={c.placeholder}
+                                    onChange={(e) => poner(c.key, c.mayusculas ? e.target.value.toUpperCase() : e.target.value)}
+                                    className={`${campoCls} font-bold ${c.mayusculas ? "uppercase placeholder:normal-case" : ""}`} style={ringStyle(acento)} />
+                            )}
+                        </Campo>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 // ── CATÁLOGO DE PLANTILLAS ────────────────────────────────────────────────────
 
 const PLANTILLAS = [
@@ -46,11 +302,13 @@ const PLANTILLAS = [
         descripcion: "Certificado de paz y salvo por expensas comunes para el propietario.",
         icono: <ShieldCheck size={28} />,
     },
+    ...PLANTILLAS_NUEVAS.map((p) => ({ id: p.id, label: p.label, descripcion: p.descripcion, icono: p.icono(28) })),
 ];
 
 const LABEL_TIPO: Record<string, string> = {
     multa_mascota: "Multa Mascota",
     paz_y_salvo: "Paz y Salvo",
+    ...Object.fromEntries(PLANTILLAS_NUEVAS.map((p) => [p.id, p.label])),
 };
 
 const ICONO_TIPO: Record<string, React.ReactElement> = {
@@ -79,6 +337,8 @@ export default function Documentos({ role }: { role?: string }) {
         residente: "",
         motivo: "",
     });
+    // Datos de las plantillas nuevas (se arman a partir de src/lib/plantillasDocumentos.tsx)
+    const [datosNuevo, setDatosNuevo] = useState<Datos>({});
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
     // Id del documento que se está editando (null = se está creando uno nuevo)
@@ -119,6 +379,14 @@ export default function Documentos({ role }: { role?: string }) {
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
 
+        if (esPlantillaNueva(tipo)) {
+            setDatosNuevo(MAPA_NUEVAS[tipo].defaults(ahora));
+            setPlantillaActiva(tipo);
+            setEditandoDocId(null);
+            setError("");
+            return;
+        }
+
         // Para paz y salvo: calcular último día del mes actual
         let periodoHasta = hora;
         let cuota = fecha;
@@ -144,6 +412,13 @@ export default function Documentos({ role }: { role?: string }) {
 
     // ── ABRIR UN DOCUMENTO YA EXISTENTE PARA EDITARLO ──
     function abrirEdicion(doc: DocumentoGuardado) {
+        if (esPlantillaNueva(doc.tipo_documento)) {
+            setDatosNuevo(datosDesdeDoc(doc));
+            setPlantillaActiva(doc.tipo_documento);
+            setEditandoDocId(doc.id);
+            setError("");
+            return;
+        }
         setForm({
             fecha: doc.fecha,
             hora: doc.hora,
@@ -160,7 +435,14 @@ export default function Documentos({ role }: { role?: string }) {
     // ── GUARDAR DOCUMENTO (crea uno nuevo o actualiza uno existente) ──
     async function guardarDocumento() {
         // Validación según tipo de plantilla
-        if (plantillaActiva === "multa_mascota") {
+        const nueva = esPlantillaNueva(plantillaActiva);
+        if (nueva) {
+            const faltan = MAPA_NUEVAS[plantillaActiva!].requeridos.some((k) => !(datosNuevo[k] || "").trim());
+            if (faltan) {
+                setError("Por favor completa todos los campos obligatorios.");
+                return;
+            }
+        } else if (plantillaActiva === "multa_mascota") {
             if (!form.fecha || !form.hora || !form.torre || !form.apartamento || !form.residente || !form.motivo) {
                 setError("Por favor completa todos los campos.");
                 return;
@@ -172,19 +454,17 @@ export default function Documentos({ role }: { role?: string }) {
             }
         }
 
+        // Lo que realmente se guarda en la tabla (las plantillas nuevas empaquetan sus campos extra en `motivo`)
+        const fila = nueva
+            ? filaDesdeDatos(datosNuevo)
+            : { fecha: form.fecha, hora: form.hora, torre: form.torre, apartamento: form.apartamento, residente: form.residente, motivo: form.motivo };
+
         setGuardando(true);
         setError("");
 
         // ── MODO EDICIÓN: actualiza el registro existente, conserva su número ──
         if (editandoDocId) {
-            const { error: err } = await supabase.from("documentos_generados").update({
-                fecha: form.fecha,
-                hora: form.hora,
-                torre: form.torre,
-                apartamento: form.apartamento,
-                residente: form.residente,
-                motivo: form.motivo,
-            }).eq("id", editandoDocId);
+            const { error: err } = await supabase.from("documentos_generados").update(fila).eq("id", editandoDocId);
 
             setGuardando(false);
 
@@ -197,7 +477,7 @@ export default function Documentos({ role }: { role?: string }) {
             setPlantillaActiva(null);
             setEditandoDocId(null);
             if (docExistente) {
-                setVistaPrevia({ ...docExistente, ...form });
+                setVistaPrevia({ ...docExistente, ...fila });
             }
             await cargarDocumentos();
             return;
@@ -212,12 +492,7 @@ export default function Documentos({ role }: { role?: string }) {
         const { error: err } = await supabase.from("documentos_generados").insert([{
             tipo_documento: plantillaActiva,
             numero,
-            fecha: form.fecha,
-            hora: form.hora,
-            torre: form.torre,
-            apartamento: form.apartamento,
-            residente: form.residente,
-            motivo: form.motivo,
+            ...fila,
         }]);
 
         setGuardando(false);
@@ -231,7 +506,7 @@ export default function Documentos({ role }: { role?: string }) {
             id: "",
             tipo_documento: plantillaActiva!,
             numero,
-            ...form,
+            ...fila,
             created_at: new Date().toISOString(),
         };
         setPlantillaActiva(null);
@@ -256,7 +531,11 @@ export default function Documentos({ role }: { role?: string }) {
     const docsPaz = docsBusqueda.filter((d) => d.tipo_documento === "paz_y_salvo");
     const mostrarMulta = filtroTipo === "TODOS" || filtroTipo === "multa_mascota";
     const mostrarPaz = filtroTipo === "TODOS" || filtroTipo === "paz_y_salvo";
-    const totalMostrados = (mostrarMulta ? docsMulta.length : 0) + (mostrarPaz ? docsPaz.length : 0);
+    const visibleTipo = (id: string) => filtroTipo === "TODOS" || filtroTipo === id;
+    const totalNuevasMostradas = PLANTILLAS_NUEVAS
+        .filter((p) => visibleTipo(p.id))
+        .reduce((acc, p) => acc + docsBusqueda.filter((d) => d.tipo_documento === p.id).length, 0);
+    const totalMostrados = (mostrarMulta ? docsMulta.length : 0) + (mostrarPaz ? docsPaz.length : 0) + totalNuevasMostradas;
 
     const plantillaInfo = PLANTILLAS.find((p) => p.id === plantillaActiva);
 
@@ -266,219 +545,222 @@ export default function Documentos({ role }: { role?: string }) {
     const totalPaz = documentos.filter((d) => d.tipo_documento === "paz_y_salvo").length;
 
     // ── RENDER ──────────────────────────────────────────────────────────────────
+    const txtAcento = textoSobre(acento);
+    const hayFiltros = busqueda.trim() !== "" || filtroTipo !== "TODOS";
+    const limpiarFiltros = () => { setBusqueda(""); setFiltroTipo("TODOS"); };
+    const cerrarFormulario = () => { setPlantillaActiva(null); setEditandoDocId(null); };
+    const numDoc = (n: number) => String(n).padStart(4, "0");
+    const fechaExp = (d: DocumentoGuardado) =>
+        new Date(d.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+    const unidadDe = (d: DocumentoGuardado) => formatearUnidad(d.torre, d.apartamento, config.formatoUnidad);
+    const tiposFiltro = [
+        { key: "TODOS", label: "Todos", count: totalDocs },
+        { key: "multa_mascota", label: "Multa Mascota", count: totalMultas },
+        { key: "paz_y_salvo", label: "Paz y Salvo", count: totalPaz },
+        ...PLANTILLAS_NUEVAS.map((p) => ({ key: p.id, label: p.corto, count: documentos.filter((d) => d.tipo_documento === p.id).length })),
+    ];
+
     return (
-        <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-10" style={{ ["--accent" as any]: acento }}>
+        <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento, ["--accent-txt" as any]: txtAcento }}>
 
-            {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
-            <section className="relative bg-[#111114] rounded-2xl overflow-hidden">
-                <div className="p-4 xs:p-5 sm:p-6">
-                    <div className="flex items-center gap-3 min-w-0 mb-5 sm:mb-6">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-                            style={{ backgroundColor: acento }}>
-                            <FileText size={22} className="text-[#111114]" />
-                        </div>
-                        <div className="min-w-0">
-                            <h1 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Documentos oficiales</h1>
-                            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Genera, imprime y consulta certificados y requerimientos de la propiedad horizontal</p>
-                        </div>
+            {/* ══════════════════════════════════════════════════════════════
+                CENTRO DE DOCUMENTOS — panel oscuro con KPIs
+            ══════════════════════════════════════════════════════════════ */}
+            <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
+                <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+                    <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
+                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+                        <FileText size={21} style={{ color: txtAcento }} />
                     </div>
+                    <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+                    <div className="relative min-w-0 flex-1">
+                        <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Centro de Documentos</h2>
+                        <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">
+                            Genera, imprime y consulta certificados y requerimientos
+                        </p>
+                    </div>
+                </div>
 
-                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Total</p>
-                            <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalDocs}</p>
-                        </div>
-                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Multas</p>
-                            <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalMultas}</p>
-                        </div>
-                        <div className="bg-white/5 border border-white/10 rounded-xl p-3.5 sm:p-4 min-w-0">
-                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Paz y Salvo</p>
-                            <p className="text-base sm:text-xl font-black tabular-nums leading-none" style={{ color: acento }}>{totalPaz}</p>
-                        </div>
-                    </div>
+                <div className="relative p-3 sm:p-4 grid grid-cols-3 gap-2 sm:gap-3">
+                    <KpiOscuro icono={FileText} color={acento} label="Total" valor={totalDocs} sub="Documentos generados" />
+                    <KpiOscuro icono={PawPrint} color="#fbbf24" label="Multas" valor={totalMultas} sub="Multa Mascota" />
+                    <KpiOscuro icono={ShieldCheck} color="#34d399" label="Paz y Salvo" valor={totalPaz} sub="Certificados" />
                 </div>
             </section>
 
-            {/* ══ SECCIÓN: PLANTILLAS (solo admin) ══════════════════════════════════ */}
+            {/* ══════════════════════════════════════════════════════════════
+                PLANTILLAS (solo admin)
+            ══════════════════════════════════════════════════════════════ */}
             {soloAdmin && (
-                <div>
-                    <div className="flex items-center gap-2 mb-4">
-                        <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
-                        <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
-                            Plantillas disponibles
-                        </h2>
+                <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm">
+                    <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+                        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {PLANTILLAS.map((p) => (
-                            <button
-                                key={p.id}
-                                onClick={() => abrirFormulario(p.id)}
-                                className="group relative text-left bg-white border border-slate-100 rounded-lg p-5 pt-6 shadow-sm hover:shadow-lg transition-all active:scale-[0.98] overflow-hidden"
-                                onMouseEnter={e => { e.currentTarget.style.borderColor = hexToRgba(acento, 0.35); }}
-                                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
-                            >
-                                <div className="absolute top-0 left-0 right-0 h-1" style={{ backgroundColor: acento }} />
-                                <div className="flex items-start gap-4">
-                                    <div
-                                        className="w-13 h-13 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center shrink-0 transition-all"
-                                        style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}
-                                    >
+
+                    <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
+                        <div className="flex items-start gap-3 sm:gap-4">
+                            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                                <FilePlus2 size={22} style={{ color: acento }} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Nuevo documento</p>
+                                <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Plantillas disponibles</h3>
+                                <div className="flex items-center gap-2 mt-1.5">
+                                    <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                                    <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">Elige una plantilla para generarlo</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                            {PLANTILLAS.map((p) => (
+                                <button key={p.id} onClick={() => abrirFormulario(p.id)}
+                                    className="group text-left rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 hover:shadow-lg hover:border-[var(--accent)] transition-all active:scale-[0.98] flex items-start gap-4">
+                                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
                                         {p.icono}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="font-black text-slate-900 text-[13.5px] leading-tight">{p.label}</p>
-                                        <p className="text-[10.5px] text-slate-400 mt-1.5 leading-snug">{p.descripcion}</p>
-                                        <span
-                                            className="inline-flex items-center gap-1 mt-3 text-[9px] font-black uppercase tracking-widest transition-transform group-hover:translate-x-0.5"
-                                            style={{ color: acento }}
-                                        >
-                                            Generar documento <ChevronRight size={12} />
+                                        <p className="font-black text-slate-900 text-[14px] leading-tight">{p.label}</p>
+                                        <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">{p.descripcion}</p>
+                                        <span className="inline-flex items-center gap-1 mt-3 text-[10px] font-black uppercase tracking-widest transition-transform group-hover:translate-x-0.5" style={{ color: acento }}>
+                                            Generar documento <ChevronRight size={13} />
                                         </span>
                                     </div>
-                                </div>
-                            </button>
-                        ))}
+                                </button>
+                            ))}
 
-                        {/* Tarjeta "próximamente" */}
-                        <div className="text-left bg-slate-50/50 border border-dashed border-slate-200 rounded-lg p-5 flex items-center gap-4 opacity-50">
-                            <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-lg flex items-center justify-center shrink-0">
-                                <Plus size={22} />
-                            </div>
-                            <div>
-                                <p className="font-black text-slate-500 text-[12px]">Más plantillas</p>
-                                <p className="text-[10px] text-slate-400 mt-0.5">Próximamente disponibles</p>
+                            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-4 sm:p-5 flex items-center gap-4 opacity-60">
+                                <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center shrink-0">
+                                    <Plus size={22} />
+                                </div>
+                                <div>
+                                    <p className="font-black text-slate-500 text-[12px]">Más plantillas</p>
+                                    <p className="text-[10.5px] text-slate-400 mt-0.5">Próximamente disponibles</p>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
             )}
 
-            {/* ══ SECCIÓN: HISTORIAL ════════════════════════════════════════════════ */}
-            <div>
-                <div className="flex items-center gap-2 mb-4">
-                    <div className="w-1.5 h-4 rounded-full" style={{ backgroundColor: acento }} />
-                    <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
-                        Historial de documentos
-                    </h2>
+            {/* ══════════════════════════════════════════════════════════════
+                HISTORIAL
+            ══════════════════════════════════════════════════════════════ */}
+            <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+                    <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
                 </div>
 
-                <div className="bg-white rounded-lg border border-slate-100 shadow-sm overflow-hidden">
-                    {/* Buscador + filtros por tipo */}
-                    <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-3">
-                        <div className="relative w-full">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                            <input
-                                type="text"
-                                placeholder="Buscar por residente, torre, motivo…"
-                                value={busqueda}
-                                onChange={(e) => setBusqueda(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2.5 text-[11px] bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-[var(--accent)] focus:bg-white transition font-semibold text-slate-700"
-                            />
+                <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
+                    <div className="flex items-start gap-3 sm:gap-4">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                            <History size={22} style={{ color: acento }} />
                         </div>
-                        <div className="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-1">
-                            {[
-                                { key: "TODOS", label: "Todos" },
-                                { key: "multa_mascota", label: "Multa Mascota" },
-                                { key: "paz_y_salvo", label: "Paz y Salvo" },
-                            ].map(({ key, label }) => {
-                                const activo = filtroTipo === key;
-                                return (
-                                    <button
-                                        key={key}
-                                        onClick={() => setFiltroTipo(key)}
-                                        className="py-2 rounded-lg text-[9.5px] sm:text-[10px] font-black uppercase tracking-wide transition-all leading-tight"
-                                        style={activo ? { backgroundColor: acento, color: "#fff" } : { color: "#64748b" }}
-                                    >
-                                        {label}
+                        <div className="min-w-0">
+                            <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Registro</p>
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Historial de documentos</h3>
+                            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                                <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
+                                    {totalMostrados} de {totalDocs} {totalDocs === 1 ? "documento" : "documentos"}
+                                </p>
+                                {hayFiltros && (
+                                    <button onClick={limpiarFiltros}
+                                        className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border transition-all active:scale-95 hover:opacity-80"
+                                        style={{ color: acento, borderColor: hexToRgba(acento, 0.35), backgroundColor: hexToRgba(acento, 0.08) }}>
+                                        <RotateCcw size={11} /> Limpiar
                                     </button>
-                                );
-                            })}
+                                )}
+                            </div>
                         </div>
                     </div>
 
+                    {/* Buscador */}
+                    <div className="relative group">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={17} />
+                        <input
+                            type="text"
+                            placeholder="Buscar por residente, torre, motivo…"
+                            value={busqueda}
+                            onChange={(e) => setBusqueda(e.target.value)}
+                            className="w-full h-12 sm:h-[52px] pl-12 pr-4 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                        />
+                    </div>
+
+                    {/* Tipo */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+                        {tiposFiltro.map(({ key, label, count }) => {
+                            const activo = filtroTipo === key;
+                            return (
+                                <button key={key} onClick={() => setFiltroTipo(key)}
+                                    className="h-11 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all active:scale-[0.97]"
+                                    style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
+                                    <span className="truncate">{label}</span>
+                                    <span className="hidden sm:inline text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
+                                        style={activo ? { backgroundColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#e2e8f0", color: "#64748b" }}>
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Resultados */}
                     {cargando ? (
-                        <div className="flex justify-center py-20">
+                        <div className="flex justify-center py-16">
                             <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
                         </div>
                     ) : totalMostrados === 0 ? (
-                        <div className="text-center py-20 text-slate-300">
-                            <FileText size={48} className="mx-auto mb-3 opacity-30" />
-                            <p className="font-black text-[12px] uppercase tracking-widest">
-                                {busqueda || filtroTipo !== "TODOS" ? "Sin resultados" : "No hay documentos generados aún"}
+                        <div className="py-14 text-center border-2 border-dashed border-slate-200 rounded-2xl">
+                            <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <FileText size={24} className="text-slate-300" />
+                            </div>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
+                                {hayFiltros ? "Sin resultados" : "No hay documentos generados aún"}
                             </p>
                         </div>
                     ) : (
-                        <div className="divide-y divide-slate-100">
-                            {/* ── TABLA: MULTA MASCOTA ── */}
+                        <div className="space-y-4">
+
+                            {/* ── MULTA MASCOTA ── */}
                             {mostrarMulta && docsMulta.length > 0 && (
-                                <div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                                     {filtroTipo === "TODOS" && (
-                                        <div className="px-4 sm:px-5 pt-4 pb-1 flex items-center gap-1.5">
-                                            <PawPrint size={12} style={{ color: acento }} />
-                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                                Multa Mascota · {docsMulta.length}
-                                            </p>
+                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                            <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
+                                            <PawPrint size={13} className="text-slate-300" />
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-white">Multa Mascota</p>
+                                            <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">{docsMulta.length}</span>
                                         </div>
                                     )}
 
-                                    {/* Desktop */}
+                                    {/* Escritorio */}
                                     <div className="hidden md:block overflow-x-auto">
                                         <table className="w-full text-[11px]">
                                             <thead>
                                                 <tr className="border-b border-slate-100 bg-slate-50/80">
-                                                    <th className="text-left px-5 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">No.</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Fecha</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Hora</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Torre / Apto</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Residente</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden xl:table-cell">Motivo</th>
-                                                    <th className="px-4 py-3 text-[9px]"></th>
+                                                    <th className={thCls + " pl-5"}>No.</th>
+                                                    <th className={thCls}>Fecha</th>
+                                                    <th className={thCls}>Hora</th>
+                                                    <th className={thCls}>Unidad</th>
+                                                    <th className={thCls}>Residente</th>
+                                                    <th className={thCls + " hidden xl:table-cell"}>Motivo</th>
+                                                    <th className="px-4 py-3"></th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-50">
+                                            <tbody className="divide-y divide-slate-100">
                                                 {docsMulta.map((doc) => (
-                                                    <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors group">
-                                                        <td className="px-5 py-3 font-black text-slate-900 tabular-nums">
-                                                            {String(doc.numero).padStart(4, "0")}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-slate-500">{doc.fecha}</td>
-                                                        <td className="px-4 py-3 text-slate-500">{doc.hora}</td>
-                                                        <td className="px-4 py-3 font-bold text-slate-700">
-                                                            {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-slate-600">{doc.residente}</td>
-                                                        <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[200px] truncate">{doc.motivo}</td>
+                                                    <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors">
+                                                        <td className="pl-5 pr-4 py-3"><NumeroDoc n={numDoc(doc.numero)} /></td>
+                                                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{doc.fecha}</td>
+                                                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{doc.hora}</td>
+                                                        <td className="px-4 py-3 font-bold text-slate-700 whitespace-nowrap">{unidadDe(doc)}</td>
+                                                        <td className="px-4 py-3 font-semibold text-slate-700 uppercase">{doc.residente}</td>
+                                                        <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[240px] truncate">{doc.motivo}</td>
                                                         <td className="px-4 py-3">
-                                                            <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                                                                <button
-                                                                    onClick={() => setVistaPrevia(doc)}
-                                                                    className="p-2 rounded-lg transition-colors"
-                                                                    style={{ color: acento }}
-                                                                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
-                                                                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                                                    title="Ver / Imprimir"
-                                                                >
-                                                                    <Eye size={14} />
-                                                                </button>
-                                                                {soloAdmin && (
-                                                                    <button
-                                                                        onClick={() => abrirEdicion(doc)}
-                                                                        className="p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
-                                                                        title="Editar"
-                                                                    >
-                                                                        <Pencil size={14} />
-                                                                    </button>
-                                                                )}
-                                                                {soloAdmin && (
-                                                                    <button
-                                                                        onClick={() => eliminarDocumento(doc.id)}
-                                                                        className="p-2 hover:bg-rose-50 text-rose-400 rounded-lg transition-colors"
-                                                                        title="Eliminar"
-                                                                    >
-                                                                        <Trash2 size={14} />
-                                                                    </button>
-                                                                )}
+                                                            <div className="flex justify-end">
+                                                                <AccionesDoc soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -488,142 +770,73 @@ export default function Documentos({ role }: { role?: string }) {
                                     </div>
 
                                     {/* Móvil */}
-                                    <div className="md:hidden divide-y divide-slate-50">
+                                    <div className="md:hidden divide-y divide-slate-100">
                                         {docsMulta.map((doc) => (
-                                            <div key={doc.id} className="p-4 flex flex-col gap-2.5">
+                                            <div key={doc.id} className="p-4 flex flex-col gap-3">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <span
-                                                        className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase px-2.5 py-1 rounded-lg"
-                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
-                                                    >
+                                                    <span className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase tracking-wide px-2.5 py-1 rounded-lg"
+                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
                                                         <PawPrint size={10} /> Multa Mascota
                                                     </span>
-                                                    <span className="text-[10px] font-black text-slate-300 tabular-nums">
-                                                        #{String(doc.numero).padStart(4, "0")}
-                                                    </span>
+                                                    <NumeroDoc n={numDoc(doc.numero)} />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="font-black text-slate-900 text-[13px] truncate">{doc.residente}</p>
-                                                    <div className="flex items-center gap-2.5 mt-1 flex-wrap">
-                                                        <span className="flex items-center gap-1 text-[10.5px] font-bold text-slate-500">
-                                                            <Building2 size={10} className="text-slate-300" />
-                                                            {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
-                                                        </span>
+                                                    <p className="font-black text-slate-900 text-[14px] uppercase leading-tight">{doc.residente}</p>
+                                                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                                        <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white bg-[#151c27]">{unidadDe(doc)}</span>
                                                         <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
-                                                            <Calendar size={10} className="text-slate-300" />
-                                                            {doc.fecha} · {doc.hora}
+                                                            <Calendar size={10} /> {doc.fecha} · {doc.hora}
                                                         </span>
                                                     </div>
                                                 </div>
-                                                {doc.motivo && (
-                                                    <p className="text-[10.5px] text-slate-400 line-clamp-2 leading-snug">{doc.motivo}</p>
-                                                )}
-                                                <div className="flex items-center gap-2 pt-1">
-                                                    <button
-                                                        onClick={() => setVistaPrevia(doc)}
-                                                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors"
-                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
-                                                    >
-                                                        <Eye size={13} /> Ver
-                                                    </button>
-                                                    {soloAdmin && (
-                                                        <button
-                                                            onClick={() => abrirEdicion(doc)}
-                                                            className="p-2.5 rounded-lg bg-slate-100 text-slate-500"
-                                                            title="Editar"
-                                                        >
-                                                            <Pencil size={14} />
-                                                        </button>
-                                                    )}
-                                                    {soloAdmin && (
-                                                        <button
-                                                            onClick={() => eliminarDocumento(doc.id)}
-                                                            className="p-2.5 rounded-lg bg-rose-50 text-rose-400"
-                                                            title="Eliminar"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                {doc.motivo && <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">{doc.motivo}</p>}
+                                                <AccionesMovil soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             )}
 
-                            {/* ── TABLA: PAZ Y SALVO ── */}
+                            {/* ── PAZ Y SALVO ── */}
                             {mostrarPaz && docsPaz.length > 0 && (
-                                <div>
+                                <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                                     {filtroTipo === "TODOS" && (
-                                        <div className="px-4 sm:px-5 pt-4 pb-1 flex items-center gap-1.5">
-                                            <ShieldCheck size={12} style={{ color: acento }} />
-                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                                Paz y Salvo · {docsPaz.length}
-                                            </p>
+                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                            <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
+                                            <ShieldCheck size={13} className="text-slate-300" />
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-white">Paz y Salvo</p>
+                                            <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">{docsPaz.length}</span>
                                         </div>
                                     )}
 
-                                    {/* Desktop */}
+                                    {/* Escritorio */}
                                     <div className="hidden md:block overflow-x-auto">
                                         <table className="w-full text-[11px]">
                                             <thead>
                                                 <tr className="border-b border-slate-100 bg-slate-50/80">
-                                                    <th className="text-left px-5 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">No.</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Expedido</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Torre / Apto</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Propietario</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden lg:table-cell">Cédula</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px]">Cuota</th>
-                                                    <th className="text-left px-4 py-3 font-black uppercase tracking-wider text-slate-400 text-[9px] hidden xl:table-cell">Válido hasta</th>
-                                                    <th className="px-4 py-3 text-[9px]"></th>
+                                                    <th className={thCls + " pl-5"}>No.</th>
+                                                    <th className={thCls}>Expedido</th>
+                                                    <th className={thCls}>Unidad</th>
+                                                    <th className={thCls}>Propietario</th>
+                                                    <th className={thCls + " hidden lg:table-cell"}>Cédula</th>
+                                                    <th className={thCls}>Cuota</th>
+                                                    <th className={thCls + " hidden xl:table-cell"}>Válido hasta</th>
+                                                    <th className="px-4 py-3"></th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-50">
+                                            <tbody className="divide-y divide-slate-100">
                                                 {docsPaz.map((doc) => (
-                                                    <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors group">
-                                                        <td className="px-5 py-3 font-black text-slate-900 tabular-nums">
-                                                            {String(doc.numero).padStart(4, "0")}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-slate-500">
-                                                            {new Date(doc.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
-                                                        </td>
-                                                        <td className="px-4 py-3 font-bold text-slate-700">
-                                                            {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-slate-600">{doc.residente}</td>
-                                                        <td className="px-4 py-3 text-slate-400 hidden lg:table-cell">{doc.motivo}</td>
-                                                        <td className="px-4 py-3 text-slate-500 max-w-[160px] truncate">{doc.fecha}</td>
-                                                        <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[200px] truncate">{doc.hora}</td>
+                                                    <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors">
+                                                        <td className="pl-5 pr-4 py-3"><NumeroDoc n={numDoc(doc.numero)} /></td>
+                                                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{fechaExp(doc)}</td>
+                                                        <td className="px-4 py-3 font-bold text-slate-700 whitespace-nowrap">{unidadDe(doc)}</td>
+                                                        <td className="px-4 py-3 font-semibold text-slate-700 uppercase">{doc.residente}</td>
+                                                        <td className="px-4 py-3 text-slate-400 hidden lg:table-cell whitespace-nowrap">{doc.motivo}</td>
+                                                        <td className="px-4 py-3 text-slate-500 max-w-[180px] truncate">{doc.fecha}</td>
+                                                        <td className="px-4 py-3 text-slate-400 hidden xl:table-cell max-w-[220px] truncate">{doc.hora}</td>
                                                         <td className="px-4 py-3">
-                                                            <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                                                                <button
-                                                                    onClick={() => setVistaPrevia(doc)}
-                                                                    className="p-2 rounded-lg transition-colors"
-                                                                    style={{ color: acento }}
-                                                                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.1))}
-                                                                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                                                    title="Ver / Imprimir"
-                                                                >
-                                                                    <Eye size={14} />
-                                                                </button>
-                                                                {soloAdmin && (
-                                                                    <button
-                                                                        onClick={() => abrirEdicion(doc)}
-                                                                        className="p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
-                                                                        title="Editar"
-                                                                    >
-                                                                        <Pencil size={14} />
-                                                                    </button>
-                                                                )}
-                                                                {soloAdmin && (
-                                                                    <button
-                                                                        onClick={() => eliminarDocumento(doc.id)}
-                                                                        className="p-2 hover:bg-rose-50 text-rose-400 rounded-lg transition-colors"
-                                                                        title="Eliminar"
-                                                                    >
-                                                                        <Trash2 size={14} />
-                                                                    </button>
-                                                                )}
+                                                            <div className="flex justify-end">
+                                                                <AccionesDoc soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -633,215 +846,235 @@ export default function Documentos({ role }: { role?: string }) {
                                     </div>
 
                                     {/* Móvil */}
-                                    <div className="md:hidden divide-y divide-slate-50">
+                                    <div className="md:hidden divide-y divide-slate-100">
                                         {docsPaz.map((doc) => (
-                                            <div key={doc.id} className="p-4 flex flex-col gap-2.5">
+                                            <div key={doc.id} className="p-4 flex flex-col gap-3">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <span
-                                                        className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase px-2.5 py-1 rounded-lg"
-                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
-                                                    >
+                                                    <span className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase tracking-wide px-2.5 py-1 rounded-lg"
+                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
                                                         <ShieldCheck size={10} /> Paz y Salvo
                                                     </span>
-                                                    <span className="text-[10px] font-black text-slate-300 tabular-nums">
-                                                        #{String(doc.numero).padStart(4, "0")}
-                                                    </span>
+                                                    <NumeroDoc n={numDoc(doc.numero)} />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="font-black text-slate-900 text-[13px] truncate">{doc.residente}</p>
-                                                    <div className="flex items-center gap-2.5 mt-1 flex-wrap">
-                                                        <span className="flex items-center gap-1 text-[10.5px] font-bold text-slate-500">
-                                                            <Building2 size={10} className="text-slate-300" />
-                                                            {formatearUnidad(doc.torre, doc.apartamento, config.formatoUnidad)}
-                                                        </span>
+                                                    <p className="font-black text-slate-900 text-[14px] uppercase leading-tight">{doc.residente}</p>
+                                                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                                        <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white bg-[#151c27]">{unidadDe(doc)}</span>
                                                         <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
-                                                            <Calendar size={10} className="text-slate-300" />
-                                                            {new Date(doc.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}
+                                                            <Calendar size={10} /> {fechaExp(doc)}
                                                         </span>
                                                     </div>
                                                 </div>
-                                                <p className="text-[10.5px] text-slate-400 leading-snug">{doc.fecha}</p>
-                                                <p className="text-[10.5px] text-slate-400 line-clamp-2 leading-snug">{doc.hora}</p>
-                                                <div className="flex items-center gap-2 pt-1">
-                                                    <button
-                                                        onClick={() => setVistaPrevia(doc)}
-                                                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-colors"
-                                                        style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}
-                                                    >
-                                                        <Eye size={13} /> Ver
-                                                    </button>
-                                                    {soloAdmin && (
-                                                        <button
-                                                            onClick={() => abrirEdicion(doc)}
-                                                            className="p-2.5 rounded-lg bg-slate-100 text-slate-500"
-                                                            title="Editar"
-                                                        >
-                                                            <Pencil size={14} />
-                                                        </button>
-                                                    )}
-                                                    {soloAdmin && (
-                                                        <button
-                                                            onClick={() => eliminarDocumento(doc.id)}
-                                                            className="p-2.5 rounded-lg bg-rose-50 text-rose-400"
-                                                            title="Eliminar"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    )}
+                                                <div className="grid grid-cols-1 gap-1 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5 text-[11px]">
+                                                    {doc.motivo && <p className="flex justify-between gap-3"><span className="font-black text-slate-400 uppercase text-[9px] tracking-widest">Cédula</span><span className="font-semibold text-slate-600">{doc.motivo}</span></p>}
+                                                    <p className="flex justify-between gap-3"><span className="font-black text-slate-400 uppercase text-[9px] tracking-widest shrink-0">Cuota</span><span className="font-semibold text-slate-600 text-right">{doc.fecha}</span></p>
+                                                    <p className="flex justify-between gap-3"><span className="font-black text-slate-400 uppercase text-[9px] tracking-widest shrink-0">Válido</span><span className="font-semibold text-slate-600 text-right">{doc.hora}</span></p>
                                                 </div>
+                                                <AccionesMovil soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
                                             </div>
                                         ))}
                                     </div>
                                 </div>
                             )}
+
+                            {/* ── PLANTILLAS NUEVAS (una sección por tipo) ── */}
+                            {PLANTILLAS_NUEVAS.map((def) => {
+                                const docs = docsBusqueda.filter((d) => d.tipo_documento === def.id);
+                                if (!visibleTipo(def.id) || docs.length === 0) return null;
+                                return (
+                                    <div key={def.id} className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
+                                        {filtroTipo === "TODOS" && (
+                                            <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                                <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
+                                                <span className="text-slate-300">{def.icono(13)}</span>
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-white">{def.label}</p>
+                                                <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">{docs.length}</span>
+                                            </div>
+                                        )}
+
+                                        {/* Escritorio */}
+                                        <div className="hidden md:block overflow-x-auto">
+                                            <table className="w-full text-[11px]">
+                                                <thead>
+                                                    <tr className="border-b border-slate-100 bg-slate-50/80">
+                                                        <th className={thCls + " pl-5"}>No.</th>
+                                                        <th className={thCls}>Expedido</th>
+                                                        <th className={thCls}>Unidad</th>
+                                                        <th className={thCls}>Dirigido a</th>
+                                                        <th className={thCls + " hidden lg:table-cell"}>Detalle</th>
+                                                        <th className="px-4 py-3"></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100">
+                                                    {docs.map((doc) => {
+                                                        const dd = datosDesdeDoc(doc);
+                                                        return (
+                                                            <tr key={doc.id} className="hover:bg-slate-50/60 transition-colors">
+                                                                <td className="pl-5 pr-4 py-3"><NumeroDoc n={numDoc(doc.numero)} /></td>
+                                                                <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{fechaExp(doc)}</td>
+                                                                <td className="px-4 py-3 font-bold text-slate-700 whitespace-nowrap">{def.conUnidad ? unidadDe(doc) : "General"}</td>
+                                                                <td className="px-4 py-3 font-semibold text-slate-700 uppercase">{def.destinatario(dd)}</td>
+                                                                <td className="px-4 py-3 text-slate-400 hidden lg:table-cell max-w-[280px] truncate">{def.resumen(dd)}</td>
+                                                                <td className="px-4 py-3">
+                                                                    <div className="flex justify-end">
+                                                                        <AccionesDoc soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        {/* Móvil */}
+                                        <div className="md:hidden divide-y divide-slate-100">
+                                            {docs.map((doc) => {
+                                                const dd = datosDesdeDoc(doc);
+                                                return (
+                                                    <div key={doc.id} className="p-4 flex flex-col gap-3">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="inline-flex items-center gap-1.5 font-black text-[9px] uppercase tracking-wide px-2.5 py-1 rounded-lg"
+                                                                style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                                                                {def.icono(10)} {def.corto}
+                                                            </span>
+                                                            <NumeroDoc n={numDoc(doc.numero)} />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="font-black text-slate-900 text-[14px] uppercase leading-tight">{def.destinatario(dd)}</p>
+                                                            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                                                {def.conUnidad && <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black text-white bg-[#151c27]">{unidadDe(doc)}</span>}
+                                                                <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
+                                                                    <Calendar size={10} /> {fechaExp(doc)}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        {def.resumen(dd) && <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">{def.resumen(dd)}</p>}
+                                                        <AccionesMovil soloAdmin={soloAdmin} onVer={() => setVistaPrevia(doc)} onEditar={() => abrirEdicion(doc)} onEliminar={() => eliminarDocumento(doc.id)} />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
-            </div>
+            </section>
 
-            {/* ══ MODAL: FORMULARIO ═════════════════════════════════════════════════ */}
+            {/* ══════════════════════════════════════════════════════════════
+                MODAL: FORMULARIO
+            ══════════════════════════════════════════════════════════════ */}
             {plantillaActiva && (
-                <div className="fixed inset-0 bg-[#0a0c0e]/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg border border-slate-100 animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+                    onClick={(e) => { if (e.target === e.currentTarget) cerrarFormulario(); }}>
+                    <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
-                        {/* Header modal */}
-                        <div className="flex items-center justify-between px-7 pt-7 pb-5 border-b border-slate-100 sticky top-0 bg-white rounded-t-lg z-10">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
-                                    {plantillaInfo?.icono}
+                        {/* Cabecera oscura */}
+                        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
+                            <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
+                            <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
+                                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txtAcento }}>
+                                    {editandoDocId ? <Pencil size={19} />
+                                        : esPlantillaNueva(plantillaActiva) ? MAPA_NUEVAS[plantillaActiva!].icono(21)
+                                            : plantillaActiva === "multa_mascota" ? <PawPrint size={21} /> : <ShieldCheck size={21} />}
                                 </div>
-                                <div>
-                                    <p className="font-black text-slate-900 text-[13px]">{editandoDocId ? "Editar" : "Nuevo"}: {plantillaInfo?.label}</p>
-                                    <p className="text-[10px] text-slate-400 font-semibold">
-                                        {editandoDocId ? `Corrigiendo el documento #${documentos.find(d => d.id === editandoDocId)?.numero.toString().padStart(4, "0") ?? ""}` : "Completa los datos del documento"}
+                                <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+                                <div className="min-w-0">
+                                    <h3 className="text-white font-bold text-[16px] sm:text-xl leading-tight truncate">
+                                        {editandoDocId ? "Editar" : "Nuevo"}: {plantillaInfo?.label}
+                                    </h3>
+                                    <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 truncate">
+                                        {editandoDocId
+                                            ? `Corrigiendo el documento #${documentos.find(d => d.id === editandoDocId)?.numero.toString().padStart(4, "0") ?? ""}`
+                                            : "Completa los datos del documento"}
                                     </p>
                                 </div>
                             </div>
-                            <button onClick={() => { setPlantillaActiva(null); setEditandoDocId(null); }} className="p-2 hover:bg-slate-50 rounded-lg text-slate-300 transition-colors">
-                                <X size={20} />
+                            <button onClick={cerrarFormulario} aria-label="Cerrar"
+                                className="relative h-10 w-10 shrink-0 flex items-center justify-center bg-white/10 hover:bg-white/15 rounded-xl text-slate-300 hover:text-white transition-colors">
+                                <X size={18} />
                             </button>
                         </div>
 
-                        {/* ── CAMPOS MULTA MASCOTA ── */}
-                        {plantillaActiva === "multa_mascota" && (
-                            <div className="px-7 py-6 space-y-4">
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Fecha</label>
-                                        <input type="text" value={form.fecha}
-                                            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
-                                    </div>
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Hora</label>
-                                        <input type="text" value={form.hora}
-                                            onChange={(e) => setForm({ ...form, hora: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Torre</label>
-                                        <select value={form.torre} onChange={(e) => setForm({ ...form, torre: e.target.value, apartamento: "" })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
-                                            <option value="">Seleccionar</option>
-                                            {Object.keys(ESTRUCTURA_TORRES).map((t) => <option key={t} value={t}>{t}</option>)}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Apartamento</label>
-                                        <select value={form.apartamento} onChange={(e) => setForm({ ...form, apartamento: e.target.value })} disabled={!form.torre}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
-                                            <option value="">Seleccionar</option>
-                                            {(ESTRUCTURA_TORRES[form.torre] || []).map((a) => <option key={a} value={a}>{a}</option>)}
-                                        </select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Nombre del residente</label>
-                                    <input type="text" value={form.residente}
-                                        onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
-                                        placeholder="Ej: JUAN CARLOS GÓMEZ"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
-                                </div>
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Motivo de la multa</label>
-                                    <textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })}
-                                        placeholder="Describe el motivo de la multa..." rows={3}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition resize-none" />
-                                </div>
-                            </div>
-                        )}
+                        {/* Cuerpo */}
+                        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
 
-                        {/* ── CAMPOS PAZ Y SALVO ── */}
-                        {plantillaActiva === "paz_y_salvo" && (
-                            <div className="px-7 py-6 space-y-4">
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Nombre del propietario</label>
-                                    <input type="text" value={form.residente}
-                                        onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
-                                        placeholder="Ej: JUAN CARLOS GÓMEZ"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 uppercase placeholder:normal-case placeholder:text-slate-300 outline-none focus:border-[var(--accent)] transition" />
-                                </div>
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Número de cédula</label>
-                                    <input type="text" value={form.motivo}
-                                        onChange={(e) => setForm({ ...form, motivo: e.target.value })}
-                                        placeholder="Ej: 1.234.567.890"
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Torre</label>
-                                        <select value={form.torre} onChange={(e) => setForm({ ...form, torre: e.target.value, apartamento: "" })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition">
-                                            <option value="">Seleccionar</option>
-                                            {Object.keys(ESTRUCTURA_TORRES).map((t) => <option key={t} value={t}>{t}</option>)}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Apartamento</label>
-                                        <select value={form.apartamento} onChange={(e) => setForm({ ...form, apartamento: e.target.value })} disabled={!form.torre}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition disabled:opacity-50">
-                                            <option value="">Seleccionar</option>
-                                            {(ESTRUCTURA_TORRES[form.torre] || []).map((a) => <option key={a} value={a}>{a}</option>)}
-                                        </select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Período certificado (hasta)</label>
-                                    <input type="text" value={form.hora}
-                                        onChange={(e) => setForm({ ...form, hora: e.target.value })}
-                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
-                                    <p className="text-[9px] text-slate-400 ml-1 mt-1">Auto-calculado · editable si es necesario</p>
-                                </div>
-                                <div>
-                                    <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1 mb-1 block">Cuota de administración</label>
-                                    <input type="text" value={form.fecha}
-                                        onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-                                        className="w-full bg-slate-50 border border-[var(--accent)]/40 rounded-lg px-3 py-2.5 text-[11px] font-bold text-slate-700 outline-none focus:border-[var(--accent)] transition" />
-                                    <p className="text-[9px] text-slate-400 ml-1 mt-1">Pre-llenado · editable si cambia el valor</p>
-                                </div>
-                            </div>
-                        )}
+                            {esPlantillaNueva(plantillaActiva) && (
+                                <CamposPlantilla def={MAPA_NUEVAS[plantillaActiva!]} datos={datosNuevo} setDatos={setDatosNuevo}
+                                    estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} formato={config.formatoUnidad} />
+                            )}
 
-                        {error && (
-                            <div className="px-7 pb-2">
-                                <p className="text-rose-500 text-center text-[10px] font-black bg-rose-50 py-3 rounded-lg border border-rose-100">{error}</p>
-                            </div>
-                        )}
+                            {plantillaActiva === "multa_mascota" && (
+                                <>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <Campo label="Fecha">
+                                            <input type="text" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                                                className={`${campoCls} font-bold`} style={ringStyle(acento)} />
+                                        </Campo>
+                                        <Campo label="Hora">
+                                            <input type="text" value={form.hora} onChange={(e) => setForm({ ...form, hora: e.target.value })}
+                                                className={`${campoCls} font-bold`} style={ringStyle(acento)} />
+                                        </Campo>
+                                    </div>
+                                    <SelectorUnidad form={form} setForm={setForm} estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} formato={config.formatoUnidad} />
+                                    <Campo label="Nombre del residente">
+                                        <input type="text" value={form.residente}
+                                            onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
+                                            placeholder="Ej: JUAN CARLOS GÓMEZ"
+                                            className={`${campoCls} font-bold uppercase placeholder:normal-case`} style={ringStyle(acento)} />
+                                    </Campo>
+                                    <Campo label="Motivo de la multa">
+                                        <textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                                            placeholder="Describe el motivo de la multa…" rows={3}
+                                            className={`${campoCls} h-auto py-3 font-semibold resize-none`} style={ringStyle(acento)} />
+                                    </Campo>
+                                </>
+                            )}
 
-                        {/* Acciones */}
-                        <div className="px-7 pb-7 pt-2 flex gap-3">
-                            <button onClick={() => { setPlantillaActiva(null); setEditandoDocId(null); }}
-                                className="flex-1 py-3 rounded-lg border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
+                            {plantillaActiva === "paz_y_salvo" && (
+                                <>
+                                    <Campo label="Nombre del propietario">
+                                        <input type="text" value={form.residente}
+                                            onChange={(e) => setForm({ ...form, residente: e.target.value.toUpperCase() })}
+                                            placeholder="Ej: JUAN CARLOS GÓMEZ"
+                                            className={`${campoCls} font-bold uppercase placeholder:normal-case`} style={ringStyle(acento)} />
+                                    </Campo>
+                                    <Campo label="Número de cédula">
+                                        <input type="text" inputMode="numeric" value={form.motivo}
+                                            onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                                            placeholder="Ej: 1.234.567.890"
+                                            className={`${campoCls} font-bold`} style={ringStyle(acento)} />
+                                    </Campo>
+                                    <SelectorUnidad form={form} setForm={setForm} estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} formato={config.formatoUnidad} />
+                                    <Campo label="Período certificado (hasta)" ayuda="Auto-calculado · editable si es necesario">
+                                        <input type="text" value={form.hora} onChange={(e) => setForm({ ...form, hora: e.target.value })}
+                                            className={`${campoCls} font-bold`} style={{ ...ringStyle(acento), borderColor: hexToRgba(acento, 0.4) }} />
+                                    </Campo>
+                                    <Campo label="Cuota de administración" ayuda="Pre-llenado · editable si cambia el valor">
+                                        <input type="text" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                                            className={`${campoCls} font-bold`} style={{ ...ringStyle(acento), borderColor: hexToRgba(acento, 0.4) }} />
+                                    </Campo>
+                                </>
+                            )}
+
+                            {error && (
+                                <p className="text-rose-600 text-center text-[11px] font-black bg-rose-50 py-3 px-3 rounded-xl border border-rose-100">{error}</p>
+                            )}
+                        </div>
+
+                        {/* Pie */}
+                        <div className="px-4 py-3.5 sm:px-6 sm:py-4 flex gap-2.5 border-t border-slate-100 bg-white shrink-0">
+                            <button onClick={cerrarFormulario}
+                                className="h-12 px-5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95">
                                 Cancelar
                             </button>
                             <button onClick={guardarDocumento} disabled={guardando}
-                                className="flex-1 py-3 rounded-lg text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg hover:opacity-90"
-                                style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.4)}` }}>
-                                {guardando ? <Loader2 size={16} className="animate-spin" /> : null}
-                                {guardando ? "Guardando..." : editandoDocId ? "Guardar cambios" : "Guardar y Ver"}
+                                className="flex-1 h-12 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 hover:opacity-90"
+                                style={{ backgroundColor: acento, color: txtAcento, boxShadow: `0 12px 24px -12px ${hexToRgba(acento, 0.6)}` }}>
+                                {guardando && <Loader2 size={16} className="animate-spin" />}
+                                {guardando ? "Guardando…" : editandoDocId ? "Guardar cambios" : "Guardar y ver"}
                             </button>
                         </div>
                     </div>
@@ -852,6 +1085,14 @@ export default function Documentos({ role }: { role?: string }) {
             {vistaPrevia?.tipo_documento === "multa_mascota" && (
                 <MultaMascota
                     datos={vistaPrevia}
+                    onClose={() => setVistaPrevia(null)}
+                />
+            )}
+            {vistaPrevia && esPlantillaNueva(vistaPrevia.tipo_documento) && (
+                <VisorPlantilla
+                    tipo={vistaPrevia.tipo_documento}
+                    datos={datosDesdeDoc(vistaPrevia)}
+                    numero={vistaPrevia.numero}
                     onClose={() => setVistaPrevia(null)}
                 />
             )}

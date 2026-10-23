@@ -3,10 +3,22 @@ import { useState, useRef, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, ArrowDownRight, TrendingDown, FileDown, Share2, Mail, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock, Wallet, Coins, CreditCard, Receipt, Building2, AlertTriangle } from "lucide-react";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, ArrowDownRight, TrendingDown, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock, Wallet, Coins, CreditCard, Receipt, Building2, AlertTriangle } from "lucide-react";
 import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
-import { compartirDocumento, enviarPorCorreo } from "@/lib/documentActions";
-import jsPDF from "jspdf";
+import { HeaderLeaves } from "./ui/BrandDecor";
+
+// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
+const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
+
+// Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
+function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
+  return (
+    <div aria-hidden="true" className={`absolute pointer-events-none select-none aspect-[150/56] ${className}`}>
+      <HeaderLeaves color={color} className="w-full h-full" />
+    </div>
+  );
+}
 
 interface ReporteFinancieroData {
   tipo: 'FINANCIERO';
@@ -636,61 +648,6 @@ export default function Reportes() {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
-  const [guardandoPDF, setGuardandoPDF] = useState(false);
-  const [ultimoPDF, setUltimoPDF] = useState<File | null>(null);
-  const [compartiendo, setCompartiendo] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  const mostrarAviso = (texto: string) => {
-    setAviso(texto);
-    setTimeout(() => setAviso(null), 2200);
-  };
-
-  const handleGuardarPDF = async () => {
-    const content = printRef.current;
-    if (!content) return;
-    setGuardandoPDF(true);
-    const nombreArchivo = `Reporte-${tipoReporte.replace(/\s+/g, "-")}${mes ? `-${mes}` : ""}`;
-    try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(content, {
-        scale: 2.2, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-      });
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const margin = 10;
-      const usableW = pageW - margin * 2;
-      const imgH = (canvas.height * usableW) / canvas.width;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
-      pdf.save(`${nombreArchivo}.pdf`);
-      const blob = pdf.output("blob");
-      setUltimoPDF(new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" }));
-      mostrarAviso("PDF guardado ✓");
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      mostrarAviso("No se pudo generar el PDF");
-    } finally {
-      setGuardandoPDF(false);
-    }
-  };
-
-  const resumenReporte = `Reporte: ${tipoReporte}${mes ? `\nPeriodo: ${mes}` : ""}\nGenerado: ${new Date().toLocaleDateString("es-CO")}`;
-
-  const handleCompartir = async () => {
-    setCompartiendo(true);
-    try {
-      const resultado = await compartirDocumento({ titulo: `Reporte ${tipoReporte}`, resumen: resumenReporte }, ultimoPDF);
-      mostrarAviso(resultado === "compartido" ? "Compartido ✓" : "Abriendo WhatsApp…");
-    } finally {
-      setCompartiendo(false);
-    }
-  };
-
-  const handleCorreo = () => {
-    enviarPorCorreo({ titulo: `Reporte ${tipoReporte}`, resumen: resumenReporte });
-    mostrarAviso("Abriendo tu correo…");
-  };
-
   async function generarReporte() {
     setLoading(true);
     setDatosReporte(null);
@@ -941,120 +898,75 @@ export default function Reportes() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800 px-0" style={{ ["--accent" as any]: acento }}>
+    <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── PANEL DE CONTROLES ── */}
-      <section className="no-print bg-[#111114] p-4 sm:p-6 rounded-lg sm:rounded-lg shadow-2xl">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: hexToRgba(acento, 0.15), borderColor: hexToRgba(acento, 0.3) }}>
-            <PieChart size={17} style={{ color: acento }} />
+      <section className={`no-print relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
+        {/* Encabezado (las hojas nacen del borde inferior, igual que en Ingresos) */}
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <PieChart size={21} className="text-[#111114]" />
           </div>
-          <div className="min-w-0">
-            <h2 className="text-white font-black text-base sm:text-lg tracking-tight uppercase leading-none truncate">Centro de Reportes</h2>
-            <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5">Informes y estadísticas de la propiedad horizontal</p>
+          <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <div className="relative min-w-0">
+            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight truncate">Centro de Reportes</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Informes y estadísticas de la propiedad horizontal</p>
           </div>
         </div>
-        <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
-          {/* ── Selector de tipo de reporte (personalizado) ── */}
-          <div className="relative w-full sm:flex-1" ref={selectorRef} onKeyDown={onKeyDownSelector}>
-            <button
-              type="button"
-              onClick={() => setSelectorAbierto((v) => !v)}
-              aria-haspopup="listbox"
-              aria-expanded={selectorAbierto}
-              className="w-full h-12 sm:h-11 bg-[#111114] border border-white/10 text-white px-3.5 sm:px-3 rounded-lg text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
-              style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
-            >
-              <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
-                <reporteActivo.icon size={13} />
-              </span>
-              <span className="flex-1 text-left truncate">{reporteActivo.label}</span>
-              <ChevronDown size={15} className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${selectorAbierto ? "rotate-180" : ""}`} />
-            </button>
 
-            {selectorAbierto && (
-              <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] bg-[#111114] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]">
-                <div role="listbox" className="max-h-80 overflow-y-auto py-1.5">
-                  {REPORTES.map((r, idx) => {
-                    const activo = idx === indiceActivo;
-                    const seleccionado = r.value === tipoReporte;
-                    const Icon = r.icon;
-                    return (
-                      <button
-                        key={r.value}
-                        type="button"
-                        role="option"
-                        aria-selected={seleccionado}
-                        onMouseEnter={() => setIndiceActivo(idx)}
-                        onClick={() => seleccionarReporte(r.value)}
-                        className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-100"
-                        style={activo ? { backgroundColor: acento } : undefined}
-                      >
-                        <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
-                          style={activo
-                            ? { backgroundColor: "rgba(0,0,0,0.18)", color: "#111114" }
-                            : { backgroundColor: hexToRgba(acento, 0.15), color: acento }}>
-                          <Icon size={15} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={`block text-[11.5px] font-black truncate ${activo ? "text-slate-900" : "text-white"}`}>{r.label}</span>
-                          <span className={`block text-[10px] font-medium truncate ${activo ? "text-slate-900/70" : "text-slate-400"}`}>{r.desc}</span>
-                        </span>
-                        {seleccionado && (
-                          <Check size={15} className="flex-shrink-0" style={{ color: activo ? "#111114" : acento }} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {needsMes && (
-            <div className="relative w-full sm:w-auto" ref={mesPickerRef}>
+        {/* Filtros */}
+        <div className="relative p-3 sm:p-4">
+          <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
+            {/* ── Selector de tipo de reporte (personalizado) ── */}
+            <div className="relative w-full sm:flex-1" ref={selectorRef} onKeyDown={onKeyDownSelector}>
               <button
                 type="button"
-                onClick={abrirSelectorMes}
-                aria-haspopup="dialog"
-                aria-expanded={selectorMesAbierto}
-                className="w-full sm:w-auto h-12 sm:h-11 flex items-center justify-center gap-2 px-4 sm:px-5 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
-                style={{ backgroundColor: acento, color: "#111114" }}
+                onClick={() => setSelectorAbierto((v) => !v)}
+                aria-haspopup="listbox"
+                aria-expanded={selectorAbierto}
+                className="w-full h-12 sm:h-11 bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.07] text-white px-3.5 sm:px-3 rounded-xl text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
               >
-                <CalendarClock size={15} />
-                {mes ? periodoLabel(mes) : "Elegir mes"}
+                <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento }}>
+                  <reporteActivo.icon size={13} />
+                </span>
+                <span className="flex-1 text-left truncate">{reporteActivo.label}</span>
+                <ChevronDown size={15} className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${selectorAbierto ? "rotate-180" : ""}`} />
               </button>
 
-              {selectorMesAbierto && (
-                <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 bg-[#111114] border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]">
-                  <div className="flex items-center justify-between mb-3 px-1">
-                    <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
-                      <ChevronLeft size={16} />
-                    </button>
-                    <span className="text-white font-black text-sm tabular-nums">{pickerAnio}</span>
-                    <button type="button" onClick={() => setPickerAnio((a) => a + 1)}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
-                      <ChevronRight size={16} />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {MESES.map((m, i) => {
-                      const valor = `${pickerAnio}-${String(i + 1).padStart(2, "0")}`;
-                      const seleccionado = mes === valor;
+              {selectorAbierto && (
+                <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]" style={{ background: "#171f2b" }}>
+                  <div role="listbox" className="max-h-80 overflow-y-auto py-1.5">
+                    {REPORTES.map((r, idx) => {
+                      const activo = idx === indiceActivo;
+                      const seleccionado = r.value === tipoReporte;
+                      const Icon = r.icon;
                       return (
                         <button
-                          key={m}
+                          key={r.value}
                           type="button"
-                          onClick={() => elegirMes(i)}
-                          className="py-2 rounded-lg text-[10px] font-black uppercase transition-colors"
-                          style={seleccionado ? { backgroundColor: acento, color: "#111114" } : { backgroundColor: "rgba(255,255,255,0.05)", color: "#cbd5e1" }}
-                          onMouseEnter={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.25); }}
-                          onMouseLeave={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
+                          role="option"
+                          aria-selected={seleccionado}
+                          onMouseEnter={() => setIndiceActivo(idx)}
+                          onClick={() => seleccionarReporte(r.value)}
+                          className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-100"
+                          style={activo ? { backgroundColor: acento } : undefined}
                         >
-                          {m.slice(0, 3)}
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors"
+                            style={activo
+                              ? { backgroundColor: "rgba(0,0,0,0.18)", color: "#111114" }
+                              : { backgroundColor: hexToRgba(acento, 0.15), color: acento }}>
+                            <Icon size={15} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`block text-[11.5px] font-black truncate ${activo ? "text-slate-900" : "text-white"}`}>{r.label}</span>
+                            <span className={`block text-[10px] font-medium truncate ${activo ? "text-slate-900/70" : "text-slate-400"}`}>{r.desc}</span>
+                          </span>
+                          {seleccionado && (
+                            <Check size={15} className="flex-shrink-0" style={{ color: activo ? "#111114" : acento }} />
+                          )}
                         </button>
                       );
                     })}
@@ -1062,45 +974,83 @@ export default function Reportes() {
                 </div>
               )}
             </div>
-          )}
-          <button onClick={generarReporte} disabled={loading}
-            className="w-full sm:w-auto h-12 sm:h-11 text-slate-900 px-6 rounded-lg text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
-            style={{ backgroundColor: acento }}>
-            {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
-          </button>
+
+            {needsMes && (
+              <div className="relative w-full sm:w-auto" ref={mesPickerRef}>
+                <button
+                  type="button"
+                  onClick={abrirSelectorMes}
+                  aria-haspopup="dialog"
+                  aria-expanded={selectorMesAbierto}
+                  className="w-full sm:w-auto h-12 sm:h-11 flex items-center justify-center gap-2 px-4 sm:px-5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: acento, color: "#111114" }}
+                >
+                  <CalendarClock size={15} />
+                  {mes ? periodoLabel(mes) : "Elegir mes"}
+                </button>
+
+                {selectorMesAbierto && (
+                  <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]" style={{ background: "#171f2b" }}>
+                    <div className="flex items-center justify-between mb-3 px-1">
+                      <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                        <ChevronLeft size={16} />
+                      </button>
+                      <span className="text-white font-black text-sm tabular-nums">{pickerAnio}</span>
+                      <button type="button" onClick={() => setPickerAnio((a) => a + 1)}
+                        className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {MESES.map((m, i) => {
+                        const valor = `${pickerAnio}-${String(i + 1).padStart(2, "0")}`;
+                        const seleccionado = mes === valor;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => elegirMes(i)}
+                            className="py-2 rounded-lg text-[10px] font-black uppercase transition-colors"
+                            style={seleccionado ? { backgroundColor: acento, color: "#111114" } : { backgroundColor: "rgba(255,255,255,0.05)", color: "#cbd5e1" }}
+                            onMouseEnter={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.25); }}
+                            onMouseLeave={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
+                          >
+                            {m.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            <button onClick={generarReporte} disabled={loading}
+              className="w-full sm:w-auto h-12 sm:h-11 text-slate-900 px-6 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
+              style={{ backgroundColor: acento }}>
+              {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
+            </button>
+          </div>
         </div>
       </section>
 
       {/* ── RESULTADO ── */}
       {datosReporte && (
-        <div className="flex justify-center px-2 sm:px-0">
-          <div className="w-full max-w-4xl bg-white shadow-2xl rounded-lg overflow-hidden border border-slate-100">
+        <div className="w-full">
+          <div className={`w-full bg-white rounded-2xl overflow-hidden border border-slate-100 ${SOMBRA_OSCURA}`}>
 
-            {/* Acciones del documento */}
-            <div className="no-print px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-100 flex justify-end items-center gap-2 flex-wrap relative">
+            {/* Barra de acciones: solo Imprimir */}
+            <div className="no-print relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+              <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
+              <div className="relative flex items-center gap-2.5 min-w-0">
+                <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                <p className="text-[12px] sm:text-sm font-bold text-white truncate">{reporteActivo.label}</p>
+              </div>
               <button onClick={handlePrint}
-                className="text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 hover:opacity-90"
-                style={{ backgroundColor: acento }}>
-                <Printer size={13} /> Imprimir
+                className="relative shrink-0 px-4 sm:px-5 h-10 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 hover:opacity-90"
+                style={{ backgroundColor: acento, color: "#111114" }}>
+                <Printer size={14} /> Imprimir
               </button>
-              <button onClick={handleGuardarPDF} disabled={guardandoPDF}
-                className="bg-[#111114] hover:bg-black text-white px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50">
-                {guardandoPDF ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />} Guardar PDF
-              </button>
-              <button onClick={handleCompartir} disabled={compartiendo}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50">
-                <Share2 size={13} /> Compartir
-              </button>
-              <button onClick={handleCorreo}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 sm:px-5 py-2.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95">
-                <Mail size={13} /> Correo
-              </button>
-              {aviso && (
-                <div className="absolute -bottom-2 right-4 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
-                  <Check size={12} style={{ color: acento }} />
-                  {aviso}
-                </div>
-              )}
             </div>
 
             {/* ══ CONTENIDO IMPRIMIBLE ══

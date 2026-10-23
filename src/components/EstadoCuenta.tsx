@@ -1,11 +1,10 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { calcularValorDeudaHoy, esVisibleEnConsulta, fechaColStr, formatearUnidad, hexToRgba, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
+import { calcularValorDeudaHoy, esVisibleEnConsulta, fechaColStr, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { Loader2, Wallet, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import jsPDF from "jspdf";
 
 interface Props { residente: any; deudas: any[]; onClose: () => void; }
 
@@ -114,36 +113,6 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
-  const handleGuardarPDF = async () => {
-    const content = printRef.current;
-    if (!content) return null;
-    const nombreArchivo = `Estado-Cuenta-${residente.apartamento}`;
-    try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(content, {
-        scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-      });
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const margin = 10;
-      const usableW = pageW - margin * 2;
-      const imgH = (canvas.height * usableW) / canvas.width;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
-      pdf.save(`${nombreArchivo}.pdf`);
-      const blob = pdf.output("blob");
-      return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      return null;
-    }
-  };
-
-  const resumenCompartir = [
-    `Unidad: ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
-    `Deuda total: $${totalDeuda.toLocaleString()}`,
-    `Residente: ${residente.nombre || ""}`,
-  ].join("\n");
-
   if (loading) return (
     <div className="fixed inset-0 bg-white/90 z-[400] flex items-center justify-center">
       <Loader2 className="animate-spin text-slate-300" size={36} />
@@ -160,14 +129,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
         titulo="Estado de Cuenta"
         subtitulo={formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
         onPrint={handlePrint}
-        onGuardarPDF={handleGuardarPDF}
         onClose={onClose}
-        compartirDatos={{
-          titulo: `Estado de Cuenta - ${formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}`,
-          resumen: resumenCompartir,
-          email: residente.email,
-          telefono: residente.celular || residente.telefono,
-        }}
       />
 
       {/* ── DOCUMENTO — minimalista, sin acento, sin tarjetas ── */}

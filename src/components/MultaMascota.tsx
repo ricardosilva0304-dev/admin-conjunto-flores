@@ -1,10 +1,13 @@
 "use client";
-import React, { useRef } from "react";
+import React, { forwardRef, useRef } from "react";
 import { ZoomIn, ZoomOut, Maximize2, PawPrint } from "lucide-react";
-import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import jsPDF from "jspdf";
+import {
+    ANCHO_HOJA, HojaCarta, imprimirHoja,
+    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
+} from "@/components/ui/DocumentoOficial";
 
 interface MultaMascotaProps {
     datos: {
@@ -19,7 +22,122 @@ interface MultaMascotaProps {
     onClose: () => void;
 }
 
-const ANCHO_DOC = 780;
+const ANCHO_DOC = ANCHO_HOJA; // hoja carta (816 px)
+
+type MultaMascotaDatos = MultaMascotaProps["datos"];
+
+// ── Piezas de la tabla de datos ──────────────────────────────────────────────
+const BORDE_TABLA = `1.5px solid ${COLOR_DOC.verde}`;
+
+const etiqueta: React.CSSProperties = { fontWeight: 800, fontSize: "14.5px", color: COLOR_DOC.verdeOscuro, textTransform: "uppercase" };
+const valorBase: React.CSSProperties = { fontWeight: 500, fontSize: "14.5px", color: COLOR_DOC.azul, textTransform: "uppercase" };
+
+// Campo en línea: "ETIQUETA:  valor subrayado"
+function CampoLinea({ label, valor, ancho, mayusculas = true }: { label: string; valor: string; ancho: number; mayusculas?: boolean }) {
+    return (
+        <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
+            <span style={etiqueta}>{label}:</span>
+            <span style={{
+                ...valorBase, textTransform: mayusculas ? "uppercase" : "none",
+                display: "inline-block", minWidth: `${ancho}px`, borderBottom: `1px solid ${COLOR_DOC.verdeLinea}`,
+                paddingBottom: "1px", overflowWrap: "anywhere",
+            }}>{valor || "\u00A0"}</span>
+        </div>
+    );
+}
+
+// ── La hoja: se imprime/exporta tal cual ─────────────────────────────────────
+export const HojaMultaMascota = forwardRef<HTMLDivElement, { datos: MultaMascotaDatos; config: ConfigGlobal }>(
+    function HojaMultaMascota({ datos, config }, ref) {
+        const parrafo: React.CSSProperties = { margin: 0, padding: "0 10px" };
+        return (
+            <HojaCarta ref={ref} id="doc-multa-mascota" lineHeight={1.6}>
+
+                <CabeceraOficial config={config} numero={datos.numero} />
+
+                <TituloOficial titulo="Requerimiento multa mascota" margen="2px 0 12px" />
+
+                {/* PÁRRAFO INTRO */}
+                <p style={{ ...parrafo, textAlign: "justify", marginBottom: "10px" }}>
+                    De acuerdo con nuestro reglamento de propiedad horizontal escritura pública 1343 del 2002, código de
+                    policía, reunión en el salón comunal con los residentes tenedores de mascotas se acordaron
+                    procedimientos, responsabilidades de las mascotas en nuestro conjunto y multas por desacato a las normas.
+                </p>
+
+                <h3 style={{ ...parrafo, fontWeight: 800, fontSize: "18.5px", lineHeight: 1.35, color: COLOR_DOC.verde, marginBottom: "8px" }}>
+                    Obligaciones para los dueños de mascotas caninas en {config.nombreConjunto}
+                </h3>
+
+                <ul style={{ padding: "0 10px", marginBottom: "12px" }}>
+                    {[
+                        <>Responder por cualquier daño que ocasione su mascota a terceros o bienes ajenos.</>,
+                        <>Velar por el bienestar del animal en todo momento al interior del apartamento que no ocasione ruidos molestos para garantizar una sana convivencia con sus vecinos.</>,
+                        <>Recoger los excrementos y depositarla en la caneca que es destinada para las mascotas en el shut de basuras.</>,
+                        <>Llevar siempre a su mascota en las zonas comunes con correa todo tipo de canino.</>,
+                        <>Se establece <strong style={{ color: COLOR_DOC.azul }}>MULTA POR NO SER RESPONSABLE CON LA MASCOTA DE $35.000</strong> &ldquo;TREINTA Y CINCO MIL PESOS&rdquo;.</>,
+                    ].map((item, i) => (
+                        <li key={i} style={{ display: "flex", gap: "14px", alignItems: "flex-start", paddingLeft: "6px" }}>
+                            <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: COLOR_DOC.verde, flexShrink: 0, marginTop: "0.78em" }} />
+                            <span style={{ flex: 1, textAlign: "justify" }}>{item}</span>
+                        </li>
+                    ))}
+                </ul>
+
+                {/* TABLA DE DATOS */}
+                <div style={{ border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", overflow: "hidden", marginBottom: "12px" }}>
+                    <div style={{ display: "flex" }}>
+                        <div style={{ width: "58%", borderRight: BORDE_TABLA, padding: "9px 14px" }}>
+                            <CampoLinea label="Fecha" valor={datos.fecha} ancho={236} />
+                        </div>
+                        <div style={{ flex: 1, padding: "9px 14px" }}>
+                            <CampoLinea label="Hora" valor={datos.hora} ancho={100} />
+                        </div>
+                    </div>
+                    <div style={{ display: "flex", borderTop: BORDE_TABLA }}>
+                        <div style={{ width: "27%", borderRight: BORDE_TABLA, padding: "9px 14px" }}>
+                            <CampoLinea label="Torre" valor={datos.torre} ancho={70} mayusculas={false} />
+                        </div>
+                        <div style={{ width: "31%", borderRight: BORDE_TABLA, padding: "9px 14px" }}>
+                            <CampoLinea label="Apartamento" valor={datos.apartamento} ancho={46} />
+                        </div>
+                        <div style={{ flex: 1, padding: "9px 14px", minWidth: 0 }}>
+                            <span style={etiqueta}>Residente:</span>
+                            <p style={{ ...valorBase, borderBottom: `1px solid ${COLOR_DOC.verdeLinea}`, paddingBottom: "1px", marginTop: "2px", overflowWrap: "anywhere" }}>
+                                {datos.residente || "\u00A0"}
+                            </p>
+                        </div>
+                    </div>
+                    <div style={{ borderTop: BORDE_TABLA, padding: "9px 14px 10px" }}>
+                        <span style={etiqueta}>Motivo de la multa:</span>
+                        <p style={{ ...valorBase, marginTop: "2px", lineHeight: 1.6, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
+                            {datos.motivo}
+                        </p>
+                    </div>
+                </div>
+
+                {/* NOTAS */}
+                <p style={{ ...parrafo, marginBottom: "6px" }}>
+                    Este documento será entregado al infractor y en caso de que sea arrendatario se envía copia al propietario
+                    ya que esta multa es causada al apartamento.
+                </p>
+                <p style={{ ...parrafo, marginBottom: 0 }}>
+                    Se envía registro fílmico de la situación por la cual fue la multa al responsable de la mascota.
+                </p>
+
+                {/* FIRMA */}
+                <div style={{ marginTop: "16px", padding: "0 10px" }}>
+                    <p style={{ fontStyle: "italic", fontWeight: 500, marginBottom: "4px" }}>Atentamente,</p>
+                    <div style={{ height: "30px" }} />
+                    <p style={{ fontWeight: 800, fontSize: "16px", color: COLOR_DOC.azul, textTransform: "uppercase", margin: "0 0 1px" }}>ADRIANA CONSTANZA MUÑOZ BELLO</p>
+                    <p style={{ margin: 0 }}>Administradora</p>
+                </div>
+
+                <PieOficial />
+
+            </HojaCarta>
+        );
+    }
+);
 
 export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
     const { config } = useConfigGlobal();
@@ -30,65 +148,13 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
         acercar, alejar, restablecer, ZOOM_MIN, ZOOM_MAX,
     } = useDocZoom(ANCHO_DOC);
 
-    // Impresión en pestaña nueva (en vez de iframe oculto): window.print()
-    // no congela el modal mientras el equipo procesa la impresión, porque
-    // corre en el hilo de JS de otra pestaña.
-    const handlePrint = () => {
-        const content = printRef.current;
-        if (!content) return;
-        const html = `<html><head><meta charset="utf-8" /><title>Multa Mascota Nº ${datos.numero}</title>
-      <style>
-        @page { size: letter; margin: 0; }
-        html, body { margin: 0; padding: 0; background: #fff; }
-        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
-      </style>
-    </head><body>${content.outerHTML}
-    <script>
-      window.onload = () => { window.focus(); window.print(); };
-      window.onafterprint = () => { window.close(); };
-    <\/script>
-    </body></html>`;
-        const blob = new Blob([html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
-        const ventana = window.open(url, "_blank");
-        if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    };
-
-    const handleGuardarPDF = async () => {
-        const content = printRef.current;
-        if (!content) return null;
-        const nombreArchivo = `Multa-Mascota-${String(datos.numero).padStart(4, "0")}`;
-        try {
-            const html2canvas = (await import("html2canvas")).default;
-            const canvas = await html2canvas(content, {
-                scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-            });
-            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-            const pageW = pdf.internal.pageSize.getWidth();
-            const pageH = pdf.internal.pageSize.getHeight();
-            const usableW = pageW;
-            const imgH = (canvas.height * usableW) / canvas.width;
-            const yOffset = imgH < pageH ? (pageH - imgH) / 2 : 0;
-            pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, yOffset, usableW, imgH);
-            pdf.save(`${nombreArchivo}.pdf`);
-            const blob = pdf.output("blob");
-            return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
-        } catch (err) {
-            console.error("Error generando PDF:", err);
-            return null;
-        }
-    };
-
-    const resumenCompartir = [
-        `Residente: ${datos.residente}`,
-        `Unidad: Torre ${datos.torre} - Apto ${datos.apartamento}`,
-        `Fecha: ${datos.fecha} ${datos.hora}`,
-        `Motivo: ${datos.motivo}`,
-    ].join("\n");
+    // Impresión en pestaña nueva (en vez de iframe oculto): así el zoom en pantalla
+    // (transform: scale) nunca afecta lo impreso, y window.print() no congela el modal.
+    // La hoja y la impresión comparten estilos y fuente (ver DocumentoOficial.tsx).
+    const handlePrint = () => imprimirHoja(printRef.current, `Multa Mascota Nº ${datos.numero}`);
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
+        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
 
             {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
             <DocumentToolbar
@@ -97,12 +163,7 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
                 titulo="Requerimiento Multa Mascota"
                 subtitulo={`N.º ${String(datos.numero).padStart(4, "0")} · ${datos.residente}`}
                 onPrint={handlePrint}
-                onGuardarPDF={handleGuardarPDF}
                 onClose={onClose}
-                compartirDatos={{
-                    titulo: `Requerimiento Multa Mascota N.º ${String(datos.numero).padStart(4, "0")}`,
-                    resumen: resumenCompartir,
-                }}
             />
 
             {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
@@ -111,137 +172,8 @@ export default function MultaMascota({ datos, onClose }: MultaMascotaProps) {
                     <div style={{ width: ANCHO_DOC * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
                         <div style={{ width: ANCHO_DOC, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
                             <div ref={contentRef}>
-                                <div
-                                    ref={printRef}
-                                    id="doc-multa-mascota"
-                                    className="w-full bg-white border border-slate-200 shadow-sm"
-                                    style={{
-                                        fontFamily: "Arial, Helvetica, sans-serif",
-                                        fontSize: "10.5pt",
-                                        lineHeight: "1.55",
-                                        color: "#1e293b",
-                                        padding: "1.8cm 2cm",
-                                        minHeight: "27.9cm",
-                                        boxSizing: "border-box",
-                                        display: "flex",
-                                        flexDirection: "column",
-                                    }}
-                                >
-
-                    {/* ENCABEZADO */}
-                    <div style={{ display: "flex", alignItems: "center", gap: "16px", borderBottom: "2.5px solid #1a5c3a", paddingBottom: "12px", marginBottom: "20px" }}>
-                        <div style={{ width: "88px", flexShrink: 0 }}>
-                            <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
-                        </div>
-                        <div style={{ flex: 1, textAlign: "center" }}>
-                            <p style={{ fontWeight: 900, fontSize: "10pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
-                                {config.nombreConjunto.toUpperCase()}
-                            </p>
-                            <p style={{ fontSize: "9pt", fontWeight: 700, color: "#444", margin: "0 0 1px" }}>
-                                NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}
-                            </p>
-                            <p style={{ fontSize: "9pt", fontWeight: 700, color: "#444", margin: 0 }}>
-                                Tel: {config.telefono} &nbsp;|&nbsp; {config.email}
-                            </p>
-                        </div>
-                        <div style={{ width: "84px", flexShrink: 0, border: "2px solid #1a5c3a", borderRadius: "4px", padding: "6px", textAlign: "center" }}>
-                            <p style={{ fontSize: "7.5pt", fontWeight: 900, color: "#888", textTransform: "uppercase", letterSpacing: "0.15em", margin: "0 0 2px" }}>No.</p>
-                            <p style={{ fontSize: "20pt", fontWeight: 900, color: "#111", lineHeight: 1, margin: 0 }}>
-                                {String(datos.numero).padStart(4, "0")}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* TÍTULO */}
-                    <h2 style={{ textAlign: "center", fontWeight: 900, fontSize: "13pt", textTransform: "uppercase", letterSpacing: "0.12em", margin: "0 0 18px" }}>
-                        REQUERIMIENTO MULTA MASCOTA
-                    </h2>
-
-                    {/* PÁRRAFO INTRO */}
-                    <p style={{ textAlign: "justify", marginBottom: "16px" }}>
-                        De acuerdo con nuestro reglamento de propiedad horizontal escritura pública 1343 del 2002, código de
-                        policía, reunión en el salón comunal con los residentes tenedores de mascotas se acordaron
-                        procedimientos, responsabilidades de las mascotas en nuestro conjunto y multas por desacato a las normas.
-                    </p>
-
-                    <p style={{ fontWeight: 900, marginBottom: "10px" }}>
-                        Obligaciones para los dueños de mascotas caninas en {config.nombreConjunto}
-                    </p>
-
-                    <ul style={{ paddingLeft: "24px", marginBottom: "18px", lineHeight: "1.75" }}>
-                        <li>Responder por cualquier daño que ocasione su mascota a terceros o bienes ajenos.</li>
-                        <li>Velar por el bienestar del animal en todo momento al interior del apartamento que no ocasione ruidos molestos para garantizar una sana convivencia con sus vecinos.</li>
-                        <li>Recoger los excrementos y depositarla en la caneca que es destinada para las mascotas en el shut de basuras.</li>
-                        <li>Llevar siempre a su mascota en las zonas comunes con correa todo tipo de canino.</li>
-                        <li>Se establece <strong>MULTA POR NO SER RESPONSABLE CON LA MASCOTA DE $35.000</strong> &ldquo;TREINTA Y CINCO MIL PESOS&rdquo;.</li>
-                    </ul>
-
-                    {/* TABLA */}
-                    <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "18px", marginTop: "4px" }}>
-                        <tbody>
-                            <tr>
-                                <td style={{ border: "1px solid #222", padding: "7px 10px", width: "60%" }}>
-                                    <strong>FECHA:</strong>&nbsp;&nbsp;
-                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "200px" }}>{datos.fecha}</span>
-                                </td>
-                                <td style={{ border: "1px solid #222", padding: "7px 10px" }}>
-                                    <strong>HORA:</strong>&nbsp;&nbsp;
-                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "80px" }}>{datos.hora}</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td colSpan={2} style={{ border: "1px solid #222", padding: 0 }}>
-                                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                                        <tbody>
-                                            <tr>
-                                                <td style={{ padding: "7px 10px", width: "28%", borderRight: "1px solid #222" }}>
-                                                    <strong>TORRE:</strong>&nbsp;&nbsp;
-                                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "60px" }}>{datos.torre}</span>
-                                                </td>
-                                                <td style={{ padding: "7px 10px", width: "34%", borderRight: "1px solid #222" }}>
-                                                    <strong>APARTAMENTO:</strong>&nbsp;&nbsp;
-                                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "40px" }}>{datos.apartamento}</span>
-                                                </td>
-                                                <td style={{ padding: "7px 10px" }}>
-                                                    <strong>RESIDENTE:</strong>&nbsp;&nbsp;
-                                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "100px" }}>{datos.residente}</span>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td colSpan={2} style={{ border: "1px solid #222", padding: "7px 10px" }}>
-                                    <strong>MOTIVO DE LA MULTA:</strong>&nbsp;&nbsp;
-                                    <span style={{ borderBottom: "1px solid #888", display: "inline-block", minWidth: "350px" }}>{datos.motivo}</span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    {/* NOTAS */}
-                    <p style={{ marginBottom: "4px" }}>
-                        Este documento será entregado al infractor y en caso de que sea arrendatario se envía copia al propietario
-                        ya que esta multa es causada al apartamento.
-                    </p>
-                    <p style={{ marginBottom: 0 }}>
-                        Se envía registro fílmico de la situación por la cual fue la multa al responsable de la mascota.
-                    </p>
-
-                    {/* FIRMA */}
-                    <div style={{ marginTop: "36px" }}>
-                        <p style={{ fontStyle: "italic", marginBottom: "4px" }}>Atentamente,</p>
-                        <div style={{ height: "56px" }} />
-                        <p style={{ fontWeight: 900, textTransform: "uppercase", margin: "0 0 2px" }}>ADRIANA CONSTANZA MUÑOZ BELLO</p>
-                        <p style={{ margin: 0 }}>Administradora</p>
-                    </div>
-
-                    {/* PIE */}
-                    <div style={{ marginTop: "auto", paddingTop: "14px", borderTop: "1px solid #ccc", textAlign: "center", fontSize: "8pt", color: "#888", fontWeight: 700 }}>
-                        Página 1 de 1
-                    </div>
-
+                                <div style={{ boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
+                                    <HojaMultaMascota ref={printRef} datos={datos} config={config} />
                                 </div>
                             </div>
                         </div>

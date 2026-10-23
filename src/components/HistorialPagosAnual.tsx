@@ -1,10 +1,10 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
-import { fechaColStr, formatearUnidad, hexToRgba } from "@/lib/utils";
-import { Printer, Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon, FileDown, Check, X } from "lucide-react";
+import { fechaColStr, formatearUnidad } from "@/lib/utils";
+import { Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
+import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import jsPDF from "jspdf";
 
 interface Props { residente: any; onClose: () => void; }
 
@@ -138,71 +138,19 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
-  const [guardandoPDF, setGuardandoPDF] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  const mostrarAviso = (texto: string) => {
-    setAviso(texto);
-    setTimeout(() => setAviso(null), 2200);
-  };
-
-  const handleGuardarPDF = async () => {
-    const content = printRef.current;
-    if (!content) return;
-    setGuardandoPDF(true);
-    const nombreArchivo = `Historial-Pagos-${anio}-${residente.torre?.slice(-1)}${residente.apartamento}`;
-    try {
-      const html2canvas = (await import("html2canvas")).default;
-      const canvas = await html2canvas(content, {
-        scale: 2.2, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-      });
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const margin = 10;
-      const usableW = pageW - margin * 2;
-      const imgH = (canvas.height * usableW) / canvas.width;
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", margin, margin, usableW, imgH);
-      pdf.save(`${nombreArchivo}.pdf`);
-      mostrarAviso("PDF guardado ✓");
-    } catch (err) {
-      console.error("Error generando PDF:", err);
-      mostrarAviso("No se pudo generar el PDF");
-    } finally {
-      setGuardandoPDF(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[300] flex flex-col items-center overflow-y-auto no-scrollbar p-3 sm:p-6 md:p-10">
 
-      {/* ── BARRA DE ACCIONES (tema oscuro + color de acento) ── */}
-      <div
-        className="no-print w-full max-w-4xl p-3 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center rounded-lg shadow-2xl sticky top-0 z-10 relative"
-        style={{ background: "linear-gradient(135deg, #0b1120, #1e293b)" }}
-      >
-        <div className="flex items-center justify-between sm:justify-start gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white flex-shrink-0 shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.7)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-            >
-              <History size={17} />
-            </div>
-            <div>
-              <p className="text-[9px] font-black uppercase text-slate-400 leading-none">Historial de Pagos</p>
-              <h2 className="text-xs sm:text-sm font-black uppercase text-white">
-                {formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
-              </h2>
-            </div>
-          </div>
-          <button onClick={onClose} className="sm:hidden p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all">
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2 sm:flex-wrap">
-          {/* Selector de año */}
-          <div className="flex items-center justify-center gap-1 bg-white/10 border border-white/10 rounded-lg px-1 py-1 self-center sm:self-auto">
+      {/* ── BARRA DE ACCIONES (panel oscuro con hojas de la marca; solo Imprimir) ── */}
+      <DocumentToolbar
+        acento={acento}
+        icon={<History size={20} />}
+        titulo="Historial de pagos"
+        subtitulo={formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
+        onPrint={handlePrint}
+        onClose={onClose}
+        extra={
+          <div className="flex items-center justify-center gap-1 bg-white/10 border border-white/10 rounded-xl px-1 h-11">
             <button
               type="button"
               onClick={() => {
@@ -237,37 +185,8 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
               <ChevronRightIcon size={14} />
             </button>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handlePrint}
-              className="flex-1 sm:flex-none text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all shadow-lg flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95"
-              style={{ background: `linear-gradient(135deg, ${acento}, ${hexToRgba(acento, 0.75)})`, boxShadow: `0 4px 14px -4px ${hexToRgba(acento, 0.5)}` }}
-            >
-              <Printer size={13} className="flex-shrink-0" />
-              <span>Imprimir</span>
-            </button>
-            <button
-              onClick={handleGuardarPDF}
-              disabled={guardandoPDF}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg font-black uppercase tracking-wide sm:tracking-widest transition-all px-3.5 py-2.5 text-[10px] whitespace-nowrap active:scale-95 disabled:opacity-50"
-            >
-              {guardandoPDF ? <Loader2 size={13} className="animate-spin flex-shrink-0" /> : <FileDown size={13} className="flex-shrink-0" />}
-              <span>Guardar PDF</span>
-            </button>
-          </div>
-          <button onClick={onClose} className="hidden sm:block p-2.5 bg-white/10 text-slate-300 hover:text-rose-400 rounded-lg transition-all flex-shrink-0">
-            <X size={20} />
-          </button>
-        </div>
-
-        {aviso && (
-          <div className="absolute -bottom-3 right-3 translate-y-full flex items-center gap-1.5 bg-slate-900 border border-white/10 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shadow-xl z-20">
-            <Check size={12} style={{ color: acento }} />
-            {aviso}
-          </div>
-        )}
-      </div>
+        }
+      />
 
       {/* ── DOCUMENTO — tabla continua, estilo minimalista ── */}
       <div ref={printRef} className="doc-root w-full max-w-4xl bg-white text-slate-800 flex flex-col border border-slate-200 shadow-sm mb-10 p-5 sm:p-10 md:p-14">

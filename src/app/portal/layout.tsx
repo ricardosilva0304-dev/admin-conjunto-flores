@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { PortalProvider } from "@/components/portal/PortalContext";
 import PortalThemeRoot from "@/components/portal/PortalThemeRoot";
 
-const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], display: "swap" });
+// La fuente (Plus Jakarta Sans) ya se carga una sola vez en src/app/layout.tsx
+// y la variable --font-jakarta se hereda desde el <body>. No volver a declararla
+// aquí con otras opciones: Turbopack falla al resolver la misma fuente con
+// configuraciones distintas.
 
 export const metadata: Metadata = {
   title: "Portal Residentes · Parque de las Flores",
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${jakarta.variable} font-sans antialiased`}>
+    <div className="font-sans antialiased">
       <PortalProvider>
         <PortalThemeRoot>{children}</PortalThemeRoot>
       </PortalProvider>

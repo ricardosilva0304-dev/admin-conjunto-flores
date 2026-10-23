@@ -1,10 +1,13 @@
 "use client";
-import React, { useRef } from "react";
+import React, { forwardRef, useRef } from "react";
 import { ZoomIn, ZoomOut, Maximize2, ShieldCheck } from "lucide-react";
-import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import jsPDF from "jspdf";
+import {
+    ANCHO_HOJA, HojaCarta, imprimirHoja,
+    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
+} from "@/components/ui/DocumentoOficial";
 
 interface PazYSalvoProps {
     datos: {
@@ -20,7 +23,88 @@ interface PazYSalvoProps {
     onClose: () => void;
 }
 
-const ANCHO_DOC = 780; // mismo ancho de diseño que antes (max-w-[780px])
+const ANCHO_DOC = ANCHO_HOJA; // hoja carta (816 px)
+
+type PazYSalvoDatos = PazYSalvoProps["datos"];
+
+// ── La hoja: se imprime/exporta tal cual ─────────────────────────────────────
+export const HojaPazYSalvo = forwardRef<HTMLDivElement, { datos: PazYSalvoDatos; config: ConfigGlobal }>(
+    function HojaPazYSalvo({ datos, config }, ref) {
+        const parrafo: React.CSSProperties = { margin: 0, padding: "0 10px", textAlign: "justify" };
+        const filas: { etiqueta: string; valor: string; fuerte?: boolean }[] = [
+            { etiqueta: "Propietario", valor: datos.propietario, fuerte: true },
+            { etiqueta: "No. de Cédula", valor: datos.cedula },
+            { etiqueta: "Inmueble", valor: `Apartamento ${datos.apartamento}, ${datos.torre}` },
+            { etiqueta: "Período certificado", valor: datos.periodo },
+            { etiqueta: "Cuota de administración", valor: `${datos.cuota} mensuales` },
+        ];
+        return (
+            <HojaCarta ref={ref} id="doc-paz-salvo" lineHeight={1.65}>
+
+                <CabeceraOficial config={config} numero={datos.numero} />
+
+                <TituloOficial titulo="Paz y salvo" subtitulo="Certificado de Paz y Salvo por Expensas Comunes" margen="6px 0 22px" />
+
+                <p style={{ ...parrafo, marginBottom: "16px" }}>
+                    En calidad de Administradora y Representante Legal de la{" "}
+                    <strong style={{ color: COLOR_DOC.azul }}>{config.nombreConjunto}</strong>, NIT{" "}
+                    <strong style={{ color: COLOR_DOC.azul }}>{config.nit}</strong>, de conformidad con lo establecido en la{" "}
+                    <strong style={{ color: COLOR_DOC.azul }}>Ley 675 de 2001 (Ley de Propiedad Horizontal)</strong>,{" "}
+                    <strong style={{ color: COLOR_DOC.azul }}>CERTIFICO</strong> que:
+                </p>
+
+                {/* TABLA DE DATOS */}
+                <div style={{ border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", overflow: "hidden", marginBottom: "18px" }}>
+                    {filas.map((f, i) => (
+                        <div key={f.etiqueta} style={{ display: "flex", borderTop: i === 0 ? undefined : `1.5px solid ${COLOR_DOC.verde}` }}>
+                            <div style={{ width: "36%", background: COLOR_DOC.verdeSuave, borderRight: `1.5px solid ${COLOR_DOC.verde}`, padding: "10px 14px", fontWeight: 800, fontSize: "14.5px", color: COLOR_DOC.verdeOscuro }}>
+                                {f.etiqueta}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0, padding: "10px 14px", fontSize: "14.5px", fontWeight: f.fuerte ? 800 : 500, color: COLOR_DOC.azul, textTransform: f.fuerte ? "uppercase" : "none", overflowWrap: "anywhere" }}>
+                                {f.valor}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <p style={{ ...parrafo, marginBottom: "12px" }}>
+                    El propietario mencionado se encuentra a <strong style={{ color: COLOR_DOC.azul }}>PAZ Y SALVO</strong> por concepto de expensas
+                    comunes, no presenta obligaciones pendientes, pecuniarias ni no pecuniarias, incluyendo
+                    cuotas ordinarias, extraordinarias y multas, hasta la fecha indicada.
+                </p>
+
+                <p style={{ ...parrafo, marginBottom: "16px" }}>
+                    El presente certificado se expide a solicitud del interesado, para los fines que estime
+                    conveniente, en el municipio de {config.ciudad}.
+                </p>
+
+                {/* NOTA */}
+                <div style={{
+                    margin: "0 10px 22px", borderLeft: `4px solid ${COLOR_DOC.verde}`, background: COLOR_DOC.verdeSuave,
+                    borderRadius: "0 8px 8px 0", padding: "10px 14px", fontSize: "13px", fontStyle: "italic", fontWeight: 500,
+                }}>
+                    <strong style={{ fontStyle: "normal", color: COLOR_DOC.verde }}>Nota:</strong>{" "}
+                    Este certificado tiene una vigencia de 30 días a partir de la fecha de expedición ({datos.fecha_expedicion}).
+                    Para verificar su autenticidad, comuníquese con la administración al correo{" "}
+                    <span style={{ fontWeight: 800, fontStyle: "normal", color: COLOR_DOC.azul }}>{config.email}</span>.
+                </div>
+
+                {/* FIRMA */}
+                <div style={{ padding: "0 10px" }}>
+                    <p style={{ fontStyle: "italic", fontWeight: 500, marginBottom: "4px" }}>Cordialmente,</p>
+                    <div style={{ height: "40px" }} />
+                    <p style={{ fontWeight: 800, fontSize: "16px", color: COLOR_DOC.azul, textTransform: "uppercase", margin: "0 0 1px" }}>
+                        ADRIANA CONSTANZA MUÑOZ BELLO
+                    </p>
+                    <p style={{ margin: 0 }}>Administradora</p>
+                </div>
+
+                <PieOficial />
+
+            </HojaCarta>
+        );
+    }
+);
 
 export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
     const { config } = useConfigGlobal();
@@ -31,67 +115,13 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
         acercar, alejar, restablecer, ZOOM_MIN, ZOOM_MAX,
     } = useDocZoom(ANCHO_DOC);
 
-    // Impresión en pestaña nueva (en vez de iframe oculto): así el zoom en
-    // pantalla (transform: scale) nunca afecta el resultado impreso, y
-    // window.print() no congela el modal mientras el equipo procesa la
-    // impresión, porque corre en el hilo de JS de otra pestaña.
-    const handlePrint = () => {
-        const content = printRef.current;
-        if (!content) return;
-        const html = `<html><head><meta charset="utf-8" /><title>Paz y Salvo Nº ${datos.numero}</title>
-      <style>
-        @page { size: letter; margin: 0; }
-        html, body { margin: 0; padding: 0; background: #fff; }
-        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
-      </style>
-    </head><body>${content.outerHTML}
-    <script>
-      window.onload = () => { window.focus(); window.print(); };
-      window.onafterprint = () => { window.close(); };
-    <\/script>
-    </body></html>`;
-        const blob = new Blob([html], { type: "text/html" });
-        const url = URL.createObjectURL(blob);
-        const ventana = window.open(url, "_blank");
-        if (!ventana) console.warn("El navegador bloqueó la ventana de impresión (popup).");
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    };
-
-    const handleGuardarPDF = async () => {
-        const content = printRef.current;
-        if (!content) return null;
-        const nombreArchivo = `Paz-y-Salvo-${String(datos.numero).padStart(4, "0")}`;
-        try {
-            const html2canvas = (await import("html2canvas")).default;
-            const canvas = await html2canvas(content, {
-                scale: 2.5, useCORS: true, backgroundColor: "#ffffff", logging: false, allowTaint: false,
-            });
-            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-            const pageW = pdf.internal.pageSize.getWidth();
-            const pageH = pdf.internal.pageSize.getHeight();
-            const usableW = pageW;
-            const imgH = (canvas.height * usableW) / canvas.width;
-            const yOffset = imgH < pageH ? (pageH - imgH) / 2 : 0;
-            pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, yOffset, usableW, imgH);
-            pdf.save(`${nombreArchivo}.pdf`);
-            const blob = pdf.output("blob");
-            return new File([blob], `${nombreArchivo}.pdf`, { type: "application/pdf" });
-        } catch (err) {
-            console.error("Error generando PDF:", err);
-            return null;
-        }
-    };
-
-    const resumenCompartir = [
-        `Propietario: ${datos.propietario}`,
-        `Cédula: ${datos.cedula}`,
-        `Unidad: Torre ${datos.torre} - Apto ${datos.apartamento}`,
-        `Periodo: ${datos.periodo}`,
-        `Fecha de expedición: ${datos.fecha_expedicion}`,
-    ].join("\n");
+    // Impresión en pestaña nueva (en vez de iframe oculto): así el zoom en pantalla
+    // (transform: scale) nunca afecta lo impreso, y window.print() no congela el modal.
+    // La hoja y la impresión comparten estilos y fuente (ver DocumentoOficial.tsx).
+    const handlePrint = () => imprimirHoja(printRef.current, `Paz y Salvo Nº ${datos.numero}`);
 
     return (
-        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-0 overflow-y-auto no-scrollbar">
+        <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
 
             {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
             <DocumentToolbar
@@ -100,12 +130,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                 titulo="Paz y Salvo"
                 subtitulo={`N.º ${String(datos.numero).padStart(4, "0")} · ${datos.propietario}`}
                 onPrint={handlePrint}
-                onGuardarPDF={handleGuardarPDF}
                 onClose={onClose}
-                compartirDatos={{
-                    titulo: `Paz y Salvo N.º ${String(datos.numero).padStart(4, "0")}`,
-                    resumen: resumenCompartir,
-                }}
             />
 
             {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
@@ -114,147 +139,8 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
                     <div style={{ width: ANCHO_DOC * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
                         <div style={{ width: ANCHO_DOC, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
                             <div ref={contentRef}>
-                                <div
-                                    ref={printRef}
-                                    id="doc-paz-salvo"
-                                    className="w-full bg-white border border-slate-200 shadow-sm"
-                                    style={{
-                                        fontFamily: "Arial, Helvetica, sans-serif",
-                                        fontSize: "10.5pt",
-                                        lineHeight: "1.6",
-                                        color: "#1e293b",
-                                        padding: "1.8cm 2cm",
-                                        minHeight: "27.9cm",
-                                        boxSizing: "border-box",
-                                        display: "flex",
-                                        flexDirection: "column",
-                                    }}
-                                >
-
-                    {/* ── ENCABEZADO ─────────────────────────────────────── */}
-                    <div style={{ display: "flex", alignItems: "center", gap: "16px", borderBottom: "2px solid #cbd5e1", paddingBottom: "12px", marginBottom: "28px" }}>
-                        <div style={{ width: "88px", flexShrink: 0 }}>
-                            <img src={config.logoUrl} alt="Logo" style={{ width: "100%", height: "auto", objectFit: "contain" }} />
-                        </div>
-                        <div style={{ flex: 1, textAlign: "center" }}>
-                            <p style={{ fontWeight: 900, fontSize: "10pt", color: "#1a5c3a", textTransform: "uppercase", margin: "0 0 3px" }}>
-                                {config.nombreConjunto.toUpperCase()}
-                            </p>
-                            <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: "0 0 1px" }}>
-                                NIT. {config.nit} &nbsp;|&nbsp; {config.direccion}
-                            </p>
-                            <p style={{ fontSize: "9pt", fontWeight: 700, color: "#555", margin: 0 }}>
-                                Tel: {config.telefono} &nbsp;|&nbsp; {config.email}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* ── TÍTULO ─────────────────────────────────────────── */}
-                    <h1 style={{ textAlign: "center", fontWeight: 900, fontSize: "20pt", textTransform: "uppercase", letterSpacing: "0.05em", margin: "0 0 6px" }}>
-                        PAZ Y SALVO
-                    </h1>
-                    <p style={{ textAlign: "center", fontStyle: "italic", fontSize: "11pt", color: "#444", margin: "0 0 28px" }}>
-                        Certificado de Paz y Salvo por Expensas Comunes
-                    </p>
-
-                    {/* ── PÁRRAFO INTRO ──────────────────────────────────── */}
-                    <p style={{ textAlign: "justify", marginBottom: "22px", fontSize: "10.5pt" }}>
-                        En calidad de Administradora y Representante Legal de la{" "}
-                        <strong>{config.nombreConjunto}</strong>, NIT{" "}
-                        <strong>{config.nit}</strong>, de conformidad con lo establecido en la{" "}
-                        <strong>Ley 675 de 2001 (Ley de Propiedad Horizontal)</strong>,{" "}
-                        <strong>CERTIFICO</strong> que:
-                    </p>
-
-                    {/* ── TABLA DE DATOS ─────────────────────────────────── */}
-                    <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "22px", fontSize: "10.5pt" }}>
-                        <tbody>
-                            <tr>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", width: "38%", fontWeight: 700, backgroundColor: "#f8fafc" }}>
-                                    Propietario
-                                </td>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 900, textTransform: "uppercase" }}>
-                                    {datos.propietario}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
-                                    No. de Cédula
-                                </td>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
-                                    {datos.cedula}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
-                                    Inmueble
-                                </td>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
-                                    Apartamento {datos.apartamento}, {datos.torre}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
-                                    Período certificado
-                                </td>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
-                                    {datos.periodo}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px", fontWeight: 700, backgroundColor: "#f8fafc" }}>
-                                    Cuota de administración
-                                </td>
-                                <td style={{ border: "1px solid #888", padding: "8px 12px" }}>
-                                    {datos.cuota} mensuales
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    {/* ── CUERPO ─────────────────────────────────────────── */}
-                    <p style={{ textAlign: "justify", marginBottom: "16px", fontSize: "10.5pt" }}>
-                        El propietario mencionado se encuentra a <strong>PAZ Y SALVO</strong> por concepto de expensas
-                        comunes, no presenta obligaciones pendientes, pecuniarias ni no pecuniarias, incluyendo
-                        cuotas ordinarias, extraordinarias y multas, hasta la fecha indicada.
-                    </p>
-
-                    <p style={{ textAlign: "justify", marginBottom: "20px", fontSize: "10.5pt" }}>
-                        El presente certificado se expide a solicitud del interesado, para los fines que estime
-                        conveniente, en el municipio de {config.ciudad}.
-                    </p>
-
-                    {/* ── NOTA ───────────────────────────────────────────── */}
-                    <div style={{
-                        borderLeft: "4px solid #1a5c3a",
-                        backgroundColor: "#f0fdf4",
-                        padding: "10px 14px",
-                        marginBottom: "28px",
-                        fontSize: "10pt",
-                        fontStyle: "italic",
-                        color: "#374151",
-                    }}>
-                        <strong style={{ fontStyle: "normal" }}>Nota:</strong>{" "}
-                        Este certificado tiene una vigencia de 30 días a partir de la fecha de expedición ({datos.fecha_expedicion}).
-                        Para verificar su autenticidad, comuníquese con la administración al correo{" "}
-                        <span style={{ fontWeight: 700 }}>{config.email}</span>.
-                    </div>
-
-                    {/* ── FIRMA ──────────────────────────────────────────── */}
-                    <div style={{ marginTop: "8px" }}>
-                        <p style={{ fontSize: "10.5pt", marginBottom: "4px" }}>Cordialmente,</p>
-                        <div style={{ height: "60px" }} />
-                        <p style={{ fontWeight: 900, fontSize: "10.5pt", textTransform: "uppercase", margin: "0 0 2px" }}>
-                            ADRIANA CONSTANZA MUÑOZ BELLO
-                        </p>
-                        <p style={{ fontSize: "10.5pt", margin: 0 }}>Administradora</p>
-                    </div>
-
-                    {/* ── PIE ────────────────────────────────────────────── */}
-                    <div style={{ marginTop: "auto", paddingTop: "12px", borderTop: "1px solid #ccc", textAlign: "center", fontSize: "8pt", color: "#888", fontWeight: 700 }}>
-                        Página 1 de 1
-                    </div>
-
+                                <div style={{ boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
+                                    <HojaPazYSalvo ref={printRef} datos={datos} config={config} />
                                 </div>
                             </div>
                         </div>
