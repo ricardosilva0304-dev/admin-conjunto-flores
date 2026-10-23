@@ -1,0 +1,2093 @@
+"use client";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { supabase } from "@/lib/supabase";
+import ReciboCaja from "./ReciboCaja";
+import CuentaCobro from "./CuentaCobro";
+import HistorialPagosAnual from "./HistorialPagosAnual";
+import HistorialRecibos from "./HistorialRecibos";
+import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
+import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { oscurecerHex } from "./HojasDecorativas";
+import { HeaderLeaves } from "./ui/BrandDecor";
+import {
+  Search, Wallet, Loader2, X, Receipt,
+  Calendar, ChevronRight, Hash, CreditCard,
+  CheckCircle2, Plus, DollarSign, Clock,
+  Trash2, AlertCircle, Pencil,
+  ShieldCheck, Banknote, TrendingUp, Lock,
+  AlertTriangle, Percent, XCircle,
+  ScrollText, FileText, History, ChevronDown,
+  Users, Home, Layers, Landmark,
+  Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot
+} from "lucide-react";
+
+// Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
+const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
+
+// Hojas del AppHeader dibujadas a su proporción real (150×56): así nunca se recortan,
+// sin importar el alto de la tarjeta. Tamaño por clases (h-*), posición por `className`.
+function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
+  return (
+    <div aria-hidden="true" className={`absolute pointer-events-none select-none aspect-[150/56] ${className}`}>
+      <HeaderLeaves color={color} className="w-full h-full" />
+    </div>
+  );
+}
+
+// Encabezado oscuro de los modales (mismo oscuro y hojas del AppHeader / Sidebar).
+function ModalEncabezado({ acento, icono, titulo, subtitulo, onClose }: {
+  acento: string; icono: React.ReactNode; titulo: string; subtitulo?: string; onClose: () => void;
+}) {
+  return (
+    <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+      <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-60" />
+      <span className="relative w-1 h-9 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+      <span className="relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white/[0.06] ring-1 ring-white/[0.07]" style={{ color: acento }}>
+        {icono}
+      </span>
+      <div className="relative min-w-0 flex-1">
+        <h3 className="text-white font-bold text-[16px] sm:text-lg leading-tight tracking-normal truncate">{titulo}</h3>
+        {subtitulo && <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 truncate">{subtitulo}</p>}
+      </div>
+      <button type="button" onClick={onClose} aria-label="Cerrar"
+        className="relative shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07] text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all">
+        <X size={17} />
+      </button>
+    </div>
+  );
+}
+
+export default function Ingresos({ role }: { role?: string }) {
+  const { config } = useConfigGlobal();
+  const acento = config.colorAcento;
+  const tintaAcento = oscurecerHex(acento); // versión oscura del acento para textos sobre fondo claro
+  const [residentes, setResidentes] = useState<any[]>([]);
+  const [deudas, setDeudas] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [procesando, setProcesando] = useState(false);
+  const [datosRecibo, setDatosRecibo] = useState<any>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [resSeleccionado, setResSeleccionado] = useState<any>(null);
+  const resSeleccionadoRef = useRef<any>(null);
+
+  const [formRecibo, setFormRecibo] = useState({
+    numero: "",
+    fecha: fechaColStr(),
+    metodo: "Transferencia",
+    referencia: "",
+    fechaTransaccion: fechaColStr(),
+  });
+  const [abonos, setAbonos] = useState<{ [key: string]: string }>({});
+  const [eliminandoId, setEliminandoId] = useState<number | null>(null);
+
+  // ── CARGO MANUAL ──────────────────────────────────────────────────────────
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [guardandoManual, setGuardandoManual] = useState(false);
+  const [formManual, setFormManual] = useState({
+    concepto: "",
+    mes: mesColStr(),
+    valor: "",
+  });
+
+  // ── INTERESES DE MORA ─────────────────────────────────────────────────────
+  const [tasasMora, setTasasMora] = useState<Record<string, number>>({});
+  const [showInteresesModal, setShowInteresesModal] = useState(false);
+  const [seleccionIntereses, setSeleccionIntereses] = useState<Record<number, boolean>>({});
+  const [guardandoIntereses, setGuardandoIntereses] = useState(false);
+  // Filtros del modal, para ubicar rápido lo que debe cada residente
+  // (ej: solo Administración, solo Parqueadero Carro, solo deudas de 2025).
+  const [filtroConceptoIntereses, setFiltroConceptoIntereses] = useState("TODOS");
+  const [filtroAnioIntereses, setFiltroAnioIntereses] = useState("TODOS");
+
+  async function cargarTasasMora() {
+    const { data } = await supabase.from("tasas_mora_historico").select("mes, tasa_ea");
+    if (data) {
+      const mapa: Record<string, number> = {};
+      data.forEach((t: any) => { mapa[t.mes] = Number(t.tasa_ea); });
+      setTasasMora(mapa);
+    }
+  }
+
+  // Obligaciones de la unidad seleccionada que sí pueden generar interés:
+  // deben estar vencidas y no ser ya un cargo de interés (para no cobrar
+  // interés sobre interés).
+  const deudasConMora = useMemo(
+    () => deudas.filter(d => !d.es_interes && d.fecha_vencimiento && d.fecha_vencimiento < fechaColStr()),
+    [deudas]
+  );
+
+  const calculosIntereses = useMemo(() => {
+    const mapa: Record<number, ReturnType<typeof calcularInteresMora>> = {};
+    deudasConMora.forEach(d => { mapa[d.id] = calcularInteresMora(d, tasasMora); });
+    return mapa;
+  }, [deudasConMora, tasasMora]);
+
+  // Nombre "base" del concepto, sin el periodo entre paréntesis, para poder
+  // agrupar "ADMINISTRACIÓN (AGOSTO 2026)" y "ADMINISTRACIÓN (JULIO 2026)"
+  // bajo un mismo filtro: "ADMINISTRACIÓN".
+  const conceptoBaseIntereses = useCallback((nombre: string) => {
+    return (nombre || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || "OTROS";
+  }, []);
+
+  // Año de la obligación (del mes causado o, si no aplica, del vencimiento),
+  // para poder filtrar "solo deudas de 2025", "solo deudas de 2026", etc.
+  const anioDeuda = useCallback((d: any) => {
+    const fechaStr = d.causaciones_globales?.mes_causado || d.fecha_vencimiento?.substring(0, 7);
+    return fechaStr ? fechaStr.substring(0, 4) : null;
+  }, []);
+
+  const conceptosDisponiblesIntereses = useMemo(() => {
+    const set = new Set<string>();
+    deudasConMora.forEach(d => {
+      const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+      set.add(conceptoBaseIntereses(nombre));
+    });
+    return Array.from(set).sort();
+  }, [deudasConMora, conceptoBaseIntereses]);
+
+  const aniosDisponiblesIntereses = useMemo(() => {
+    const set = new Set<string>();
+    deudasConMora.forEach(d => { const a = anioDeuda(d); if (a) set.add(a); });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [deudasConMora, anioDeuda]);
+
+  const deudasConMoraFiltradas = useMemo(() => {
+    return deudasConMora.filter(d => {
+      if (filtroConceptoIntereses !== "TODOS") {
+        const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+        if (conceptoBaseIntereses(nombre) !== filtroConceptoIntereses) return false;
+      }
+      if (filtroAnioIntereses !== "TODOS" && anioDeuda(d) !== filtroAnioIntereses) return false;
+      return true;
+    });
+  }, [deudasConMora, filtroConceptoIntereses, filtroAnioIntereses, conceptoBaseIntereses, anioDeuda]);
+
+  function abrirModalIntereses() {
+    const init: Record<number, boolean> = {};
+    deudasConMora.forEach(d => {
+      const calc = calculosIntereses[d.id];
+      // Preseleccionadas por defecto solo las que sí tienen interés calculable
+      // (con tasa registrada para todos sus meses en mora).
+      init[d.id] = !!calc && calc.total > 0 && calc.mesesFaltantes.length === 0;
+    });
+    setSeleccionIntereses(init);
+    setFiltroConceptoIntereses("TODOS");
+    setFiltroAnioIntereses("TODOS");
+    setShowInteresesModal(true);
+  }
+
+  // Marca/desmarca de una sola vez todas las obligaciones que están
+  // actualmente visibles según los filtros aplicados (concepto/año).
+  function toggleSeleccionFiltradas(marcar: boolean) {
+    setSeleccionIntereses(prev => {
+      const next = { ...prev };
+      deudasConMoraFiltradas.forEach(d => {
+        const calc = calculosIntereses[d.id];
+        if (calc && calc.total > 0) next[d.id] = marcar;
+      });
+      return next;
+    });
+  }
+
+  const totalInteresesSeleccionado = deudasConMora.reduce((acc, d) => {
+    if (!seleccionIntereses[d.id]) return acc;
+    return acc + (calculosIntereses[d.id]?.total || 0);
+  }, 0);
+
+  async function aplicarInteresesSeleccionados() {
+    if (role === 'contador') return alert("No tienes permiso para aplicar intereses.");
+    if (!resSeleccionado) return;
+    const aplicar = deudasConMora.filter(d => seleccionIntereses[d.id] && (calculosIntereses[d.id]?.total || 0) > 0);
+    if (aplicar.length === 0) return;
+
+    setGuardandoIntereses(true);
+    try {
+      const unidad = `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`;
+      for (const d of aplicar) {
+        const valor = calculosIntereses[d.id].total;
+        const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+        // Se quita el periodo que ya venga entre paréntesis en el concepto
+        // original (ej. "ADMINISTRACIÓN (MAYO 2025)") para no duplicarlo al
+        // agregar el periodo del interés.
+        const conceptoBase = conceptoBaseIntereses(conceptoOriginal);
+        const nombreInteres = `INTERÉS DE MORA - ${conceptoBase} (${formatPeriodo(d)})`;
+
+        // Evita duplicar el mismo interés si ya se había generado antes.
+        const { data: existente } = await supabase
+          .from("deudas_residentes").select("id")
+          .eq("residente_id", resSeleccionado.id)
+          .eq("concepto_nombre", nombreInteres).maybeSingle();
+        if (existente) continue;
+
+        const { error } = await supabase.from("deudas_residentes").insert([{
+          residente_id: resSeleccionado.id,
+          unidad,
+          concepto_nombre: nombreInteres,
+          monto_original: valor, saldo_pendiente: valor,
+          precio_m1: valor, precio_m2: valor, precio_m3: valor,
+          fecha_vencimiento: fechaColStr(),
+          es_interes: true,
+        }]);
+        if (error) throw error;
+      }
+      setShowInteresesModal(false);
+      await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
+    } catch (err: any) {
+      alert("Error al aplicar intereses: " + err.message);
+    } finally {
+      setGuardandoIntereses(false);
+    }
+  }
+
+  // ── PAGO ANTICIPADO ───────────────────────────────────────────────────────
+  const [showAnticipoModal, setShowAnticipoModal] = useState(false);
+  const [guardandoAnticipo, setGuardandoAnticipo] = useState(false);
+  const [conceptosPago, setConceptosPago] = useState<any[]>([]);
+  const [anticiposActivos, setAnticimposActivos] = useState<any[]>([]);
+
+  // Tipo de una línea en el carrito de anticipos
+  type LineaAnticipo = {
+    id: string; // key temporal
+    concepto_id: string;
+    mes: string;
+    valorSugerido: number;
+    valorPersonalizado: string; // string para el input, "" = usa sugerido
+    editandoValor: boolean;
+    valorM2: number;
+    valorM3: number;
+  };
+
+  const [lineasAnticipo, setLineasAnticipo] = useState<LineaAnticipo[]>([]);
+  const [formAnticipoBase, setFormAnticipoBase] = useState({
+    metodo: "Transferencia",
+    referencia: "",
+    fechaRecibo: fechaColStr(),
+    fechaTransaccion: fechaColStr(),
+    numeroRecibo: "",
+  });
+  // Línea que se está configurando (selector añadir)
+  const [nuevaLinea, setNuevaLinea] = useState({ concepto_id: "", mes: "" });
+
+  const MESES_NOMBRES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
+  function mesLabel(mes: string) {
+    if (!mes) return "";
+    const [a, m] = mes.split("-");
+    return `${MESES_NOMBRES[parseInt(m) - 1]} ${a}`;
+  }
+
+  function calcularValoresPorConcepto(concepto_id: string): { m1: number; m2: number; m3: number } {
+    const c = conceptosPago.find(c => c.id === parseInt(concepto_id));
+    if (!c || !resSeleccionado) return { m1: 0, m2: 0, m3: 0 };
+    const escalar = (precio: number) => {
+      if (!c.cobro_por_vehiculo) return precio;
+      const n = c.nombre.toUpperCase();
+      if (n.includes("CARRO")) return precio * (Number(resSeleccionado.carros) || 0);
+      if (n.includes("MOTO")) return precio * (Number(resSeleccionado.motos) || 0);
+      if (n.includes("BICI")) return precio * (Number(resSeleccionado.bicis) || 0);
+      return 0;
+    };
+    return {
+      m1: escalar(Number(c.monto_1_10) || 0),
+      m2: escalar(Number(c.monto_11_20) || Number(c.monto_1_10) || 0),
+      m3: escalar(Number(c.monto_21_adelante) || Number(c.monto_1_10) || 0),
+    };
+  }
+
+  function agregarLineaAnticipo() {
+    if (!nuevaLinea.concepto_id || !nuevaLinea.mes) return;
+    // Evitar duplicado
+    const existe = lineasAnticipo.find(
+      l => l.concepto_id === nuevaLinea.concepto_id && l.mes === nuevaLinea.mes
+    );
+    if (existe) return alert(`⚠️ Ya agregaste ese concepto para ${mesLabel(nuevaLinea.mes)}.`);
+    const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id);
+    const linea: LineaAnticipo = {
+      id: `${nuevaLinea.concepto_id}-${nuevaLinea.mes}-${Date.now()}`,
+      concepto_id: nuevaLinea.concepto_id,
+      mes: nuevaLinea.mes,
+      valorSugerido: vals.m1,
+      valorPersonalizado: "",
+      editandoValor: false,
+      valorM2: vals.m2,
+      valorM3: vals.m3,
+    };
+    setLineasAnticipo(prev => [...prev, linea]);
+    setNuevaLinea({ concepto_id: "", mes: "" });
+  }
+
+  const getValorLinea = useCallback((l: LineaAnticipo): number => {
+    const v = Number(l.valorPersonalizado);
+    return v > 0 ? v : l.valorSugerido;
+  }, []);
+
+  const totalAnticipo = useMemo(
+    () => lineasAnticipo.reduce((acc, l) => acc + getValorLinea(l), 0),
+    [lineasAnticipo, getValorLinea]
+  );
+
+  function minMesAnticipo(): string {
+    const d = hoyCol();
+    d.setMonth(d.getMonth() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  async function cargarAnticimposActivos(resId: number) {
+    const { data } = await supabase
+      .from("deudas_residentes")
+      .select("id, concepto_nombre, saldo_pendiente, fecha_vencimiento")
+      .eq("residente_id", resId)
+      .eq("estado", "ANTICIPO")
+      .gt("saldo_pendiente", 0);
+    setAnticimposActivos(data || []);
+  }
+
+  const [ultimoRecibo, setUltimoRecibo] = useState<{ numero: string; fecha: string; nombre: string; monto: number } | null>(null);
+  const [deudasPorResidente, setDeudasPorResidente] = useState<{ [key: number]: number }>({});
+
+  async function cargarUltimoRecibo() {
+    const { data } = await supabase
+      .from("pagos")
+      .select("numero_recibo, fecha_pago, monto_total, unidad")
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (data) setUltimoRecibo({
+      numero: data.numero_recibo,
+      fecha: data.fecha_pago,
+      nombre: data.unidad,
+      monto: data.monto_total,
+    });
+  }
+
+  // ── KPIs EN TIEMPO REAL ───────────────────────────────────────────────────
+  const [kpi, setKpi] = useState({
+    recaudadoHoy: 0, recibosHoy: 0, carteraTotal: 0,
+    // Ingresos del mes en curso (se calculan solos, sin filtro de mes)
+    transferenciasMes: 0, efectivoMes: 0, totalMes: 0,
+  });
+  const [kpiLoading, setKpiLoading] = useState(true);
+  const nombreMesActual = (() => {
+    const t = new Intl.DateTimeFormat("es-CO", { month: "long", year: "numeric" }).format(hoyCol());
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  })();
+
+  async function cargarKPIs() {
+    const hoy = fechaColStr();
+    // Rango del mes actual: [día 1, día 1 del mes siguiente)
+    const [anioHoy, mesHoy] = hoy.split("-").map(Number);
+    const primerDiaMes = `${anioHoy}-${String(mesHoy).padStart(2, "0")}-01`;
+    const primerDiaMesSig = mesHoy === 12
+      ? `${anioHoy + 1}-01-01`
+      : `${anioHoy}-${String(mesHoy + 1).padStart(2, "0")}-01`;
+    const [pagosHoyRes, pagosMesRes, deudasRes] = await Promise.all([
+      supabase.from("pagos").select("monto_total").eq("fecha_pago", hoy),
+      supabase.from("pagos").select("monto_total, metodo_pago")
+        .gte("fecha_pago", primerDiaMes).lt("fecha_pago", primerDiaMesSig),
+      supabase.from("deudas_residentes")
+        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
+        .gt("saldo_pendiente", 0),
+    ]);
+    const recaudadoHoy = (pagosHoyRes.data || []).reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
+    const recibosHoy = (pagosHoyRes.data || []).length;
+    const carteraTotal = (deudasRes.data || []).reduce((acc, d: any) => acc + calcularValorDeudaHoy(d), 0);
+    const pagosMes = pagosMesRes.data || [];
+    const sumarMetodo = (metodo?: string) => pagosMes
+      .filter((p: any) => !metodo || p.metodo_pago === metodo)
+      .reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
+    setKpi({
+      recaudadoHoy, recibosHoy, carteraTotal,
+      transferenciasMes: sumarMetodo("Transferencia"),
+      efectivoMes: sumarMetodo("Efectivo"),
+      totalMes: sumarMetodo(),
+    });
+    setKpiLoading(false);
+  }
+
+  useEffect(() => {
+    cargarResidentes(); cargarConceptos(); cargarUltimoRecibo(); cargarKPIs(); cargarTasasMora();
+    const canal = supabase.channel("ingresos-rt")
+      .on("postgres_changes", { event: "*", schema: "public", table: "deudas_residentes" }, () => {
+        if (resSeleccionadoRef.current) cargarDeudasResidente(resSeleccionadoRef.current);
+        cargarKPIs();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "residentes" }, cargarResidentes)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pagos" }, () => {
+        cargarUltimoRecibo();
+        cargarKPIs();
+      })
+      .subscribe();
+
+    // Respaldo de sincronización: además de los eventos push de Supabase
+    // Realtime (canal de arriba, que requiere tener la réplica activada en
+    // el proyecto para las tablas "pagos" y "deudas_residentes"), se hace
+    // un refresco periódico silencioso de los KPIs y del último recibo.
+    // Así el panel "Centro de Recaudo" queda siempre al día —incluso con
+    // pagos hechos desde otra sesión, dispositivo o pestaña— sin necesidad
+    // de recargar la página ni cambiar de sección.
+    const intervalo = setInterval(() => {
+      cargarKPIs();
+      cargarUltimoRecibo();
+    }, 15000);
+
+    // Refresca también al volver a la pestaña/ventana (p.ej. el usuario
+    // estuvo en otra app y regresa), para no esperar hasta el próximo tick.
+    const alVolverAEnfocar = () => { if (document.visibilityState === "visible") { cargarKPIs(); cargarUltimoRecibo(); } };
+    document.addEventListener("visibilitychange", alVolverAEnfocar);
+    window.addEventListener("focus", alVolverAEnfocar);
+
+    return () => {
+      supabase.removeChannel(canal);
+      clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", alVolverAEnfocar);
+      window.removeEventListener("focus", alVolverAEnfocar);
+    };
+  }, []);
+
+  async function cargarConceptos() {
+    const { data } = await supabase.from("conceptos_pago").select("*");
+    if (data) setConceptosPago(data);
+  }
+
+  async function cargarResidentes() {
+    const { data } = await supabase
+      .from("residentes").select("*").order("torre", { ascending: true });
+    if (data) setResidentes(data);
+    setLoading(false);
+  }
+
+  async function sugerirSiguienteRecibo(): Promise<string> {
+    const { data, error } = await supabase.rpc("siguiente_numero_recibo");
+    if (!error && data) return data as string;
+    return "1";
+  }
+
+  async function cargarDeudasResidente(res: any) {
+    setResSeleccionado(res);
+    resSeleccionadoRef.current = res;
+    setBusqueda("");
+    const { data } = await supabase
+      .from("deudas_residentes")
+      .select(`*, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)`)
+      .eq("residente_id", res.id)
+      .gt("saldo_pendiente", 0);
+
+    if (data) {
+      // Limpia en pantalla el nombre de intereses generados antes de la
+      // corrección (periodo duplicado al final), sin tocar lo guardado en BD.
+      const limpias = data.map((d: any) =>
+        d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d
+      );
+      const ordenadas = limpias.sort((a: any, b: any) => {
+        const fA = periodoOrdenDeuda(a);
+        const fB = periodoOrdenDeuda(b);
+        if (fB !== fA) return fB.localeCompare(fA);
+        return (!a.causaciones_globales ? 1 : 0) - (!b.causaciones_globales ? 1 : 0);
+      });
+      setDeudas(ordenadas);
+      const init: any = {};
+      ordenadas.forEach((d: any) => (init[d.id] = ""));
+      setAbonos(init);
+    }
+    await cargarAnticimposActivos(res.id);
+    const sig = await sugerirSiguienteRecibo();
+    setFormRecibo(prev => ({ ...prev, numero: sig }));
+  }
+
+  const totalDeudaAcumulada = useMemo(
+    () => deudas.reduce((acc, d) => acc + calcularValorDeudaHoy(d), 0),
+    [deudas]
+  );
+  const totalAPagarRecibo = Object.values(abonos)
+    .reduce((acc, val) => acc + (Number(val) || 0), 0);
+
+  // ── SEGURIDAD DE COBRO: tope máximo por concepto ──────────────────────────
+  // Ningún abono puede superar el saldo vigente de su propia obligación.
+  const [avisoTope, setAvisoTope] = useState<{ [key: number]: boolean }>({});
+  const avisoTimers = useRef<{ [key: number]: any }>({});
+
+  function maxPagoDeuda(d: any): number {
+    return Math.max(0, Math.round(Number(calcularValorDeudaHoy(d)) || 0));
+  }
+
+  function handleAbonoChange(d: any, valorCrudo: string) {
+    if (valorCrudo === "") {
+      setAbonos(prev => ({ ...prev, [d.id]: "" }));
+      return;
+    }
+    const nRaw = Number(valorCrudo);
+    if (isNaN(nRaw)) return;
+    const max = maxPagoDeuda(d);
+
+    if (nRaw < 0) {
+      setAbonos(prev => ({ ...prev, [d.id]: "" }));
+      return;
+    }
+    if (nRaw > max) {
+      // Tope de seguridad: nunca se permite ingresar más del saldo real.
+      setAbonos(prev => ({ ...prev, [d.id]: max > 0 ? String(max) : "" }));
+      setAvisoTope(prev => ({ ...prev, [d.id]: true }));
+      if (avisoTimers.current[d.id]) clearTimeout(avisoTimers.current[d.id]);
+      avisoTimers.current[d.id] = setTimeout(() => {
+        setAvisoTope(prev => ({ ...prev, [d.id]: false }));
+      }, 2400);
+      return;
+    }
+    setAbonos(prev => ({ ...prev, [d.id]: valorCrudo }));
+  }
+
+  function pagarTodoCompleto() {
+    const nuevo: { [key: string]: string } = {};
+    deudas.forEach(d => {
+      const max = maxPagoDeuda(d);
+      nuevo[d.id] = max > 0 ? String(max) : "";
+    });
+    setAbonos(nuevo);
+  }
+
+  function quitarTodo() {
+    setAbonos({});
+  }
+
+  // Atajos nuevos en el header: reutilizan los mismos modales que ya
+  // existen en Deudores, mostrando la info del residente seleccionado
+  // aquí en Ingresos, sin duplicar lógica.
+  const [showCuentaCobro, setShowCuentaCobro] = useState(false);
+  const [showHistorialAnual, setShowHistorialAnual] = useState(false);
+  const [showHistorialRecibos, setShowHistorialRecibos] = useState(false);
+
+  // ── CARGO MANUAL ──────────────────────────────────────────────────────────
+  async function guardarCargoManual(e: React.FormEvent) {
+    e.preventDefault();
+    if (role === 'contador') return alert("No tienes permiso para registrar cargos.");
+    if (!resSeleccionado || !formManual.valor || !formManual.concepto) return;
+    setGuardandoManual(true);
+    const [a, m] = formManual.mes.split("-");
+    const nn = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO",
+      "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+    const monto = parseFloat(formManual.valor);
+    const { error } = await supabase.from("deudas_residentes").insert([{
+      residente_id: resSeleccionado.id,
+      unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
+      concepto_nombre: `${formManual.concepto.toUpperCase()} (${nn[parseInt(m) - 1]} ${a})`,
+      monto_original: monto, saldo_pendiente: monto,
+      precio_m1: monto, precio_m2: monto, precio_m3: monto,
+      fecha_vencimiento: `${formManual.mes}-01`,
+    }]);
+    if (!error) {
+      setShowManualModal(false);
+      setFormManual({ concepto: "", mes: formManual.mes, valor: "" });
+      await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
+    } else alert("Error: " + error.message);
+    setGuardandoManual(false);
+  }
+
+  // ── ANTICIPO MULTI-LÍNEA + RECIBO DE CAJA ────────────────────────────────
+  async function guardarAnticipo(e: React.FormEvent) {
+    e.preventDefault();
+    if (role === 'contador') return alert("No tienes permiso para registrar anticipos.");
+    if (!resSeleccionado || lineasAnticipo.length === 0) return;
+    if (totalAnticipo <= 0) return alert("El total a anticipar debe ser mayor a $0.");
+
+    // Validar que ninguna línea tenga valor 0
+    for (const l of lineasAnticipo) {
+      if (getValorLinea(l) <= 0) {
+        const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id));
+        return alert(`⚠️ El valor de "${c?.nombre}" para ${mesLabel(l.mes)} no puede ser $0.`);
+      }
+    }
+
+    // Validar duplicados en BD para cada línea
+    const unidad = `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`;
+    for (const l of lineasAnticipo) {
+      const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id));
+      if (!c) continue;
+      const nombreAnticipo = `ANTICIPO - ${c.nombre.trim().toUpperCase()} (${mesLabel(l.mes)})`;
+      const { data: existente } = await supabase
+        .from("deudas_residentes").select("id")
+        .eq("residente_id", resSeleccionado.id)
+        .eq("concepto_nombre", nombreAnticipo).maybeSingle();
+      if (existente)
+        return alert(`⚠️ Ya existe un anticipo de "${c.nombre}" para ${mesLabel(l.mes)}.`);
+    }
+
+    setGuardandoAnticipo(true);
+    try {
+      // Insertar cada anticipo como obligación pendiente (saldo positivo)
+      // El pago se hará desde la lista normal de obligaciones
+      for (const l of lineasAnticipo) {
+        const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id))!;
+        const nombreAnticipo = `ANTICIPO - ${c.nombre.trim().toUpperCase()} (${mesLabel(l.mes)})`;
+        const valorFinal = getValorLinea(l);
+        const { error: errDeuda } = await supabase.from("deudas_residentes").insert([{
+          residente_id: resSeleccionado.id,
+          unidad,
+          concepto_nombre: nombreAnticipo,
+          monto_original: l.valorM2,
+          saldo_pendiente: l.valorM2,
+          precio_m1: valorFinal,
+          precio_m2: l.valorM2,
+          precio_m3: l.valorM3,
+          fecha_vencimiento: `${l.mes}-01`,
+          estado: "ANTICIPO",
+        }]);
+        if (errDeuda) throw errDeuda;
+      }
+
+      setShowAnticipoModal(false);
+      setLineasAnticipo([]);
+      setNuevaLinea({ concepto_id: "", mes: "" });
+      setFormAnticipoBase({
+        metodo: "Transferencia", referencia: "",
+        fechaRecibo: fechaColStr(),
+        fechaTransaccion: fechaColStr(),
+        numeroRecibo: "",
+      });
+      // Recargar la lista para que aparezcan los anticipos recién creados
+      await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
+    } catch (err: any) {
+      alert("Error al guardar anticipo: " + err.message);
+    } finally {
+      setGuardandoAnticipo(false);
+    }
+  }
+
+  // ── ELIMINAR OBLIGACIÓN ───────────────────────────────────────────────────
+  // ── EDITAR OBLIGACIÓN (mes o valor total) ───────────────────────────────
+  // Permite corregir el mes o el valor total a pagar de UNA obligación
+  // puntual, sin afectar a los demás residentes. Si la obligación venía de
+  // una causación global (mismo cargo aplicado a todo el conjunto), al
+  // editarla se "desconecta" de esa causación (causacion_id: null) y pasa a
+  // comportarse como un cargo individual, con su propio nombre, mes y valor.
+  const MESES_NOMBRE_EDICION = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+  const [editandoObligacionId, setEditandoObligacionId] = useState<number | null>(null);
+  const [formEditarObligacion, setFormEditarObligacion] = useState({ mes: "", valor: "" });
+  const [guardandoEdicionObligacion, setGuardandoEdicionObligacion] = useState(false);
+
+  function abrirEditarObligacion(d: any) {
+    if (role === 'contador') return alert("No tienes permiso para editar obligaciones.");
+    const mesActual = periodoOrdenDeuda(d);
+    const valorActual = Number(d.precio_m1 ?? d.monto_original ?? d.saldo_pendiente ?? 0);
+    setFormEditarObligacion({
+      mes: mesActual && mesActual !== "0000-00" ? mesActual : mesColStr(),
+      valor: valorActual > 0 ? String(Math.round(valorActual)) : "",
+    });
+    setEditandoObligacionId(d.id);
+  }
+
+  function cancelarEdicionObligacion() {
+    setEditandoObligacionId(null);
+    setFormEditarObligacion({ mes: "", valor: "" });
+  }
+
+  async function guardarEdicionObligacion(d: any) {
+    const nuevoValor = parseFloat(formEditarObligacion.valor);
+    if (!formEditarObligacion.mes || isNaN(nuevoValor) || nuevoValor <= 0) {
+      alert("Verifica el mes y el valor de la obligación.");
+      return;
+    }
+    setGuardandoEdicionObligacion(true);
+    try {
+      const nombreBase = (d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "")
+        .replace(/\s*\([^)]*\)\s*$/, "").trim() || "CARGO";
+      const [anio, mes] = formEditarObligacion.mes.split("-");
+      const mesLabel = `${MESES_NOMBRE_EDICION[parseInt(mes) - 1]} ${anio}`;
+      const nuevoNombre = `${nombreBase} (${mesLabel})`;
+      const totalAbonado = Number(d.total_abonado || 0);
+      const valorRedondeado = Math.round(nuevoValor);
+      const nuevoSaldo = Math.max(0, valorRedondeado - totalAbonado);
+
+      const { error } = await supabase.from("deudas_residentes").update({
+        causacion_id: null,
+        concepto_nombre: nuevoNombre,
+        monto_original: valorRedondeado,
+        precio_m1: valorRedondeado,
+        precio_m2: valorRedondeado,
+        precio_m3: valorRedondeado,
+        saldo_pendiente: nuevoSaldo,
+        fecha_vencimiento: `${formEditarObligacion.mes}-01`,
+      }).eq("id", d.id);
+      if (error) throw error;
+
+      cancelarEdicionObligacion();
+      if (resSeleccionadoRef.current) await cargarDeudasResidente(resSeleccionadoRef.current);
+      cargarKPIs();
+    } catch (err: any) {
+      alert(err.message || "No se pudo editar la obligación.");
+    } finally {
+      setGuardandoEdicionObligacion(false);
+    }
+  }
+
+  async function eliminarObligacion(deuda: any) {
+    if (role === 'contador') return alert("No tienes permiso para eliminar obligaciones.");
+    const nombre = deuda.causaciones_globales?.concepto_nombre || deuda.concepto_nombre;
+    const confirmar = window.confirm(
+      `¿Eliminar la obligación "${nombre}" de ${resSeleccionado?.nombre}?\n\nEsta acción no se puede deshacer.`
+    );
+    if (!confirmar) return;
+    setEliminandoId(deuda.id);
+    const { error } = await supabase
+      .from("deudas_residentes")
+      .delete()
+      .eq("id", deuda.id);
+    if (error) {
+      alert("Error al eliminar: " + error.message);
+    } else {
+      await cargarDeudasResidente(resSeleccionado);
+      cargarKPIs();
+    }
+    setEliminandoId(null);
+  }
+
+  // ── PAGO NORMAL ───────────────────────────────────────────────────────────
+  async function procesarPago() {
+    if (role === 'contador') return alert("No tienes permiso para registrar pagos.");
+    if (totalAPagarRecibo <= 0 || !formRecibo.numero)
+      return alert("Verifica montos y número de recibo.");
+    setProcesando(true);
+    try {
+      // Segunda barrera de seguridad: se recalculan y limitan los abonos
+      // contra el saldo vigente de cada obligación justo antes de guardar,
+      // por si el saldo cambió (p.ej. por otro pago simultáneo) entre que
+      // se cargó la pantalla y se dio clic en "Procesar".
+      const abonosSeguros: { [key: string]: number } = {};
+      deudas.forEach(d => {
+        const crudo = Number(abonos[d.id] || 0);
+        const max = maxPagoDeuda(d);
+        abonosSeguros[d.id] = Math.min(Math.max(crudo, 0), max);
+      });
+      const totalSeguro = Object.values(abonosSeguros).reduce((a, b) => a + b, 0);
+      if (totalSeguro <= 0) return alert("Verifica montos y número de recibo.");
+
+      const { data: existe } = await supabase.from("pagos").select("numero_recibo")
+        .eq("numero_recibo", formRecibo.numero).maybeSingle();
+      if (existe) {
+        alert("⚠️ Este número de recibo ya existe.");
+        const sig = await sugerirSiguienteRecibo();
+        setFormRecibo(prev => ({ ...prev, numero: sig }));
+        return;
+      }
+
+      const saldoPrevio = totalDeudaAcumulada;
+      const conceptoTextoParaDB = deudas
+        .filter(d => abonosSeguros[d.id] > 0)
+        .map(d => {
+          const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+          return `${nombre}|$${abonosSeguros[d.id].toLocaleString("es-CO")}`;
+        }).join("||");
+
+      const { data: pagoInsertado, error: errP } = await supabase.from("pagos").insert([{
+        residente_id: resSeleccionado.id,
+        unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
+        numero_recibo: formRecibo.numero,
+        monto_total: totalSeguro,
+        fecha_pago: formRecibo.fecha,
+        metodo_pago: formRecibo.metodo,
+        comprobante: formRecibo.referencia.toUpperCase(),
+        fecha_transaccion: formRecibo.fechaTransaccion,
+        concepto_texto: conceptoTextoParaDB,
+        saldo_anterior: saldoPrevio,
+      }]).select("id").single();
+      if (errP) throw errP;
+
+      for (const [dId, montoAbono] of Object.entries(abonosSeguros)) {
+        if (montoAbono > 0) {
+          const orig = deudas.find(d => d.id === Number(dId));
+          // El saldo real a cobrar hoy es calcularValorDeudaHoy (respeta m1 o m2 según el día).
+          // Si el abono cubre ese valor, la deuda queda en 0.
+          // Si es un pago parcial, queda la diferencia del valor real de hoy.
+          const valorHoy = calcularValorDeudaHoy(orig);
+          const nuevoSaldo = Math.max(0, valorHoy - montoAbono);
+          // IMPORTANTE: se acumula el abono en total_abonado (nunca se toca
+          // precio_m1/m2/m3, que son la tarifa fija del periodo). Así,
+          // calcularValorDeudaHoy siempre puede reconstruir el saldo exacto
+          // como tarifaVigente - total_abonado, sin importar si el pago se
+          // hizo en tarifa puntual o tardía, ni cuántos abonos parciales haya
+          // habido. Ver la nota en utils.ts sobre el bug histórico que esto
+          // reemplaza.
+          const nuevoTotalAbonado = Number(orig.total_abonado || 0) + montoAbono;
+          await supabase.from("deudas_residentes")
+            .update({ saldo_pendiente: nuevoSaldo, total_abonado: nuevoTotalAbonado }).eq("id", dId);
+
+          // Trazabilidad: qué deuda/causación exacta cubrió este recibo.
+          // No afecta el saldo ni la contabilidad; es solo un registro
+          // adicional para poder auditar y, en el futuro, anular pagos
+          // con precisión.
+          if (pagoInsertado?.id) {
+            await supabase.from("pagos_detalle").insert([{
+              pago_id: pagoInsertado.id,
+              deuda_id: orig.id,
+              causacion_id: orig.causacion_id ?? null,
+              monto_abonado: montoAbono,
+            }]);
+          }
+        }
+      }
+
+      setDatosRecibo({
+        numero: formRecibo.numero,
+        fecha: formRecibo.fecha,
+        nombre: resSeleccionado.nombre,
+        unidad: `T${resSeleccionado.torre.slice(-1)}-${resSeleccionado.apartamento}`,
+        valor: totalSeguro,
+        concepto: conceptoTextoParaDB,
+        metodo: formRecibo.metodo,
+        comprobante: formRecibo.referencia,
+        fechaTransaccion: formRecibo.fechaTransaccion,
+        saldoAnterior: saldoPrevio,
+        email: resSeleccionado.email,
+      });
+      setResSeleccionado(null);
+      setDeudas([]);
+
+      // Refresco inmediato del panel "Centro de Recaudo": recaudado hoy,
+      // recibos hoy, cartera pendiente y último recibo, sin esperar al
+      // canal de Supabase Realtime ni al ciclo de refresco periódico.
+      cargarKPIs();
+      cargarUltimoRecibo();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setProcesando(false);
+    }
+  }
+
+  const filteredRes = busqueda.length > 0
+    ? residentes.filter(r => {
+      const t = busqueda.toLowerCase().replace(/[-\s]/g, "");
+      const u = `${r.torre.replace("Torre ", "")}${r.apartamento}`;
+      return r.nombre.toLowerCase().includes(t) || u.includes(t);
+    }).slice(0, 5)
+    : [];
+
+  // Cargar deudas de los resultados filtrados para mostrar en el dropdown
+  useEffect(() => {
+    if (filteredRes.length === 0) return;
+    const ids = filteredRes.map(r => r.id);
+    const faltantes = ids.filter(id => !(id in deudasPorResidente));
+    if (faltantes.length === 0) return;
+    supabase
+      .from("deudas_residentes")
+      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
+      .in("residente_id", faltantes)
+      .gt("saldo_pendiente", 0)
+      .then(({ data }) => {
+        if (!data) return;
+        const totales: { [key: number]: number } = {};
+        faltantes.forEach(id => { totales[id] = 0; });
+        data.forEach((d: any) => {
+          totales[d.residente_id] = (totales[d.residente_id] || 0) + calcularValorDeudaHoy(d);
+        });
+        setDeudasPorResidente(prev => ({ ...prev, ...totales }));
+      });
+  }, [busqueda]);
+
+  if (loading) return (
+    <div className="flex h-96 items-center justify-center">
+      <Loader2 className="animate-spin" size={32} style={{ color: hexToRgba(acento, 0.5) }} />
+    </div>
+  );
+
+  return (
+    <div
+      className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800"
+      style={{ ["--accent" as any]: acento, ["--accent-ring" as any]: hexToRgba(acento, 0.18) }}
+    >
+      {datosRecibo && <ReciboCaja datos={datosRecibo} onClose={() => setDatosRecibo(null)} />}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
+      ══════════════════════════════════════════════════════════════════ */}
+      <section
+        className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`}
+        style={{ background: FONDO_OSCURO }}
+      >
+        {/* Encabezado */}
+        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
+          {/* Hojas del AppHeader: nacen del borde inferior del encabezado */}
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+              <WalletCards size={21} className="text-[#111114]" />
+            </div>
+            <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight truncate">Centro de Recaudo</h2>
+              <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full shrink-0">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+            </span>
+            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-400">En vivo</span>
+          </div>
+        </div>
+
+        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+          {/* KPIs del día */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+            {/* Recaudado hoy */}
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center ring-1"
+                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
+                <Coins size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recaudado hoy</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-24 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
+              </div>
+            </div>
+
+            {/* Recibos hoy */}
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                <ReceiptText size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recibos hoy</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-10 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
+              </div>
+            </div>
+
+            {/* Cartera pendiente */}
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                <Wallet size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Cartera pendiente</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {kpiLoading
+                  ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
+                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
+              </div>
+            </div>
+
+            {/* Último recibo */}
+            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40">
+                <FileDigit size={18} />
+              </span>
+              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
+              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Último recibo</p>
+              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+                {ultimoRecibo ? (
+                  <>
+                    <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate leading-tight">N° {ultimoRecibo.numero}</p>
+                    <p className="text-[9.5px] sm:text-[10.5px] text-slate-400 font-semibold truncate mt-0.5">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
+                  </>
+                ) : <p className="text-[11px] text-slate-500 font-bold">Sin registros aún</p>}
+              </div>
+            </div>
+          </div>
+
+          {/* Ingresos del mes en curso (automático, sin filtro) */}
+          <div className="relative overflow-hidden rounded-2xl bg-white/[0.05] border border-white/[0.07] px-3.5 sm:px-5 py-3.5 sm:py-4">
+            <div className="absolute -bottom-12 -left-12 w-40 h-40 pointer-events-none"
+              style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.28)}, transparent 65%)` }} />
+            <div className="relative flex items-center gap-2.5 mb-3 sm:mb-4">
+              <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[12px] sm:text-sm font-bold text-white tracking-normal truncate">Ingresos de {nombreMesActual}</p>
+            </div>
+
+            <div className="relative grid grid-cols-1 sm:grid-cols-3 divide-y divide-white/[0.07] sm:divide-y-0 sm:divide-x">
+              <div className="flex items-center gap-3 py-3 first:pt-0 sm:py-0 sm:pr-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                  <Coins size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Total ingresos del mes</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.totalMes.toLocaleString("es-CO")}</p>}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 py-3 sm:py-0 sm:px-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                  <ArrowLeftRight size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por transferencias</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 py-3 last:pb-0 sm:py-0 sm:pl-5 min-w-0">
+                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                  <Banknote size={20} />
+                </span>
+                <span className="w-px h-9 bg-white/10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por efectivo</p>
+                  {kpiLoading
+                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
+                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════════
+          BUSCADOR DE UNIDAD
+      ══════════════════════════════════════════════════════════════════ */}
+      <section className="relative bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
+        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+
+        <div className="relative flex items-start gap-3 sm:gap-4 mb-5">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+            <Users size={22} style={{ color: acento }} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Unidad responsable del pago</p>
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5 truncate">Buscar unidad o responsable</h3>
+            <div className="flex items-center gap-2 mt-1.5">
+              <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[11px] sm:text-xs text-slate-400 font-semibold truncate">Escribe el número de unidad o el nombre del responsable para continuar</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative group">
+          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal"
+            style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+            placeholder="Nombre o Unidad (ej: 1101)"
+            value={resSeleccionado
+              ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`
+              : busqueda}
+            onChange={e => { setBusqueda(e.target.value); setResSeleccionado(null); }}
+          />
+          {(busqueda || resSeleccionado) && (
+            <button
+              onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-500 border border-slate-200 hover:border-rose-200 bg-white rounded-full transition-all"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {filteredRes.length > 0 && (
+          <div className="relative mt-3 max-h-[420px] overflow-y-auto space-y-2 sm:space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200 pr-0.5">
+            {filteredRes.map(r => {
+              const deudaTotal = deudasPorResidente[r.id];
+              const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
+              const tieneDeuda = deudaTotal !== undefined && deudaTotal > 0;
+              const tinta = oscurecerHex(acento);
+              return (
+                <button key={r.id} onClick={() => cargarDeudasResidente(r)}
+                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-sm hover:shadow-md transition-all duration-300 active:scale-[0.99] group"
+                  style={{ borderColor: "#e2e8f0" }}
+                >
+                  <HojasMarca color={acento} className="top-0 right-0 h-full rotate-180 opacity-60" />
+                  <span className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
+                    <Home size={20} />
+                  </span>
+                  <div className="relative z-10 min-w-0 flex-1">
+                    <span
+                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-lg text-white whitespace-nowrap"
+                      style={{ backgroundColor: tinta }}
+                    >
+                      {unidad}
+                    </span>
+                    <p className="font-black text-[12.5px] sm:text-sm uppercase truncate mt-1 transition-colors" style={{ color: tinta }}>
+                      {r.nombre}
+                    </p>
+                  </div>
+                  <div className="relative z-10 flex items-center gap-2 sm:gap-3 shrink-0">
+                    {deudaTotal === undefined ? (
+                      <div className="w-20 h-7 bg-slate-100 rounded-xl animate-pulse" />
+                    ) : tieneDeuda ? (
+                      <span
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide tabular-nums whitespace-nowrap"
+                        style={{ backgroundColor: hexToRgba(acento, 0.14), color: tinta }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                        ${deudaTotal.toLocaleString("es-CO")}
+                      </span>
+                    ) : (
+                      <span
+                        className="px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide whitespace-nowrap"
+                        style={{ backgroundColor: "#f1f5f9", color: "#94a3b8" }}
+                      >
+                        Al día ✓
+                      </span>
+                    )}
+                    <ChevronRight size={16} className="shrink-0 opacity-60 hidden xs:block" style={{ color: tinta }} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════════
+          CONTENIDO PRINCIPAL — LIBRO DE OBLIGACIONES + TICKET DE CAJA
+      ══════════════════════════════════════════════════════════════════ */}
+      {resSeleccionado && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 animate-in slide-in-from-bottom-2 duration-500">
+
+          {/* ── COLUMNA IZQUIERDA — Libro de obligaciones ── */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+
+              {/* Header */}
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: FONDO_OSCURO }}>
+                <HojasMarca color={acento} className="top-0 right-0 h-[64px] sm:h-[84px] rotate-180 opacity-50" />
+
+                {/* Fila 1: título + total */}
+                <div className="relative flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
+                      <ReceiptText size={15} />
+                    </span>
+                    <span className="text-white font-black text-[13px] sm:text-lg uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate">
+                      Obligaciones
+                    </span>
+                  </div>
+                  <span
+                    className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-black whitespace-nowrap px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border shrink-0 tabular-nums"
+                    style={
+                      totalDeudaAcumulada < 0
+                        ? { color: "#fff", backgroundColor: hexToRgba(acento, 0.18), borderColor: hexToRgba(acento, 0.45) }
+                        : { color: "#fff", backgroundColor: "rgba(244,63,94,0.18)", borderColor: "rgba(244,63,94,0.5)" }
+                    }>
+                    <Wallet size={14} style={{ color: totalDeudaAcumulada < 0 ? acento : "#fb7185" }} />
+                    ${Math.abs(totalDeudaAcumulada).toLocaleString("es-CO")}
+                    {totalDeudaAcumulada < 0 ? " CR" : ""}
+                  </span>
+                </div>
+
+                <div className="relative h-px bg-white/[0.08]" />
+
+                {/* Fila 2: acciones (cuadrícula en celular, fila en pantallas grandes) */}
+                <div className="relative grid grid-cols-4 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-4">
+                  <AccionTile label="Cargo" acento={acento} onClick={() => setShowManualModal(true)} icon={<Plus size={20} />} />
+
+                  <AccionTile label="Anticipo" acento={acento}
+                    onClick={async () => {
+                      const sig = await sugerirSiguienteRecibo();
+                      setFormAnticipoBase(prev => ({ ...prev, numeroRecibo: sig }));
+                      setLineasAnticipo([]);
+                      setNuevaLinea({ concepto_id: "", mes: "" });
+                      setShowAnticipoModal(true);
+                    }}
+                    icon={<Clock size={20} />} />
+
+                  {config.cobroInteresesActivo && deudasConMora.length > 0 && (
+                    <AccionTile label="Intereses" acento={acento} onClick={abrirModalIntereses} icon={<Percent size={20} />} />
+                  )}
+
+                  <AccionTile label="Recibos" acento={acento} onClick={() => setShowHistorialRecibos(true)} icon={<ScrollText size={20} />} />
+                  <AccionTile label="Cta. cobro" acento={acento} onClick={() => setShowCuentaCobro(true)} icon={<FileText size={20} />} />
+                  <AccionTile label="Historial" acento={acento} onClick={() => setShowHistorialAnual(true)} icon={<History size={20} />} />
+
+                  {deudas.length > 1 && (
+                    <AccionTile label="Pagar todo" acento={acento} variant="primary" onClick={pagarTodoCompleto} icon={<RefreshCcwDot size={20} />} />
+                  )}
+
+                  {totalAPagarRecibo > 0 && (
+                    <AccionTile label="Quitar todo" acento={acento} variant="outline" onClick={quitarTodo} icon={<XCircle size={20} />} />
+                  )}
+                </div>
+              </div>
+
+              {/* Libro de líneas */}
+              {deudas.length === 0 ? (
+                <div className="py-14 text-center flex flex-col items-center gap-3">
+                  <div className="w-13 h-13 rounded-full flex items-center justify-center" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+                    <CheckCircle2 size={26} />
+                  </div>
+                  <h4 className="text-sm font-black text-slate-800 uppercase tracking-tight">Unidad al día</h4>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sin deudas pendientes.</p>
+                </div>
+              ) : (
+                <div className={`p-3 sm:p-4 grid grid-cols-1 gap-2.5 ${deudas.length > 1 ? "xl:grid-cols-2" : ""}`}>
+                  {deudas.map(d => {
+                    const sHoy = calcularValorDeudaHoy(d);
+                    const max = maxPagoDeuda(d);
+                    const abonado = Number(abonos[d.id] || 0);
+                    const tienePago = abonado > 0;
+                    const enTope = !!avisoTope[d.id];
+                    const enEdicion = editandoObligacionId === d.id;
+
+                    // El mes ya se muestra como etiqueta propia: se quita del título el
+                    // sufijo "(MES AÑO)" para no repetirlo.
+                    const nombreCompleto: string = d.causaciones_globales?.concepto_nombre || d.concepto_nombre || "";
+                    const nombreBase = nombreCompleto
+                      .replace(/\s*\((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+\d{4}\)\s*$/i, "")
+                      .trim() || nombreCompleto;
+                    const periodoTxt = formatPeriodo(d);
+                    const tituloObligacion = `${aTitulo(nombreBase)}${periodoTxt === "CARGO EXTRA" ? "" : ` (${aTitulo(periodoTxt)})`}`;
+
+                    if (enEdicion) {
+                      const nombreEdicion = aTitulo(nombreBase);
+                      return (
+                        <div
+                          key={d.id}
+                          className="@container relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 transition-all flex flex-col gap-3"
+                        >
+                          {/* Decoración de esquina: hojas del AppHeader */}
+                          <HojasMarca color={acento} className="top-0 right-0 h-[56px] rotate-180 opacity-80" />
+
+                          {/* Fila 1: ícono + divisor + título + cerrar */}
+                          <div className="relative flex items-center gap-2.5 sm:gap-3">
+                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                              <Pencil size={17} />
+                            </span>
+                            <span className="w-px h-8 bg-slate-200 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug break-words min-w-0">
+                                {nombreEdicion}
+                              </h4>
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Editando obligación</p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0 self-start">
+                              <button
+                                type="button"
+                                onClick={cancelarEdicionObligacion}
+                                disabled={guardandoEdicionObligacion}
+                                title="Cancelar"
+                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all disabled:opacity-40"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Fila 2: Mes + Valor, con las mismas cajas de Saldo / A pagar */}
+                          <div className="relative grid grid-cols-2 gap-2">
+                            <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                              <span className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                                <Calendar className="w-3 h-3 @sm:w-[15px] @sm:h-[15px]" />
+                              </span>
+                              <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Mes</span>
+                              <input
+                                type="month"
+                                autoFocus
+                                className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 bg-transparent outline-none font-black text-[13px] @sm:text-[15px] leading-none text-slate-900 [&::-webkit-calendar-picker-indicator]:opacity-60 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                                value={formEditarObligacion.mes}
+                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, mes: e.target.value }))}
+                              />
+                            </div>
+
+                            <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0 bg-slate-100/80">
+                              <span
+                                className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0 font-black text-[11px] @sm:text-sm"
+                                style={{ backgroundColor: acento, color: "#111114" }}>
+                                $
+                              </span>
+                              <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Valor</span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 bg-transparent outline-none font-black text-[clamp(0.9rem,6cqw,1.35rem)] leading-none tabular-nums text-slate-900 placeholder:text-slate-400"
+                                value={formEditarObligacion.valor}
+                                onChange={e => setFormEditarObligacion(prev => ({ ...prev, valor: e.target.value }))}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => guardarEdicionObligacion(d)}
+                            disabled={guardandoEdicionObligacion}
+                            className="relative w-full py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-1.5 hover:opacity-90"
+                            style={{ backgroundColor: acento }}
+                          >
+                            {guardandoEdicionObligacion ? <Loader2 size={11} className="animate-spin" /> : "Guardar cambios"}
+                          </button>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={d.id}
+                        className={`@container relative overflow-hidden rounded-2xl border p-3 sm:p-4 transition-all flex flex-col gap-3 ${enTope
+                          ? "border-rose-300 bg-rose-50/60"
+                          : tienePago
+                            ? "shadow-sm"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                          }`}
+                        style={tienePago && !enTope ? {
+                          borderColor: hexToRgba(acento, 0.35),
+                          backgroundColor: hexToRgba(acento, 0.05),
+                        } : undefined}
+                      >
+                        {/* Decoración de esquina: hojas del AppHeader */}
+                        <HojasMarca color={acento} className="top-0 right-0 h-[56px] rotate-180 opacity-80" />
+
+                        {/* Fila 1: ícono + divisor + concepto/mes + acciones */}
+                        <div className="relative flex items-center gap-2.5 sm:gap-3">
+                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                            <Calendar size={18} />
+                          </span>
+                          <span className="w-px h-8 bg-slate-200 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-1.5 min-w-0">
+                              <h4 className="text-sm sm:text-[15px] font-black text-slate-900 leading-snug break-words min-w-0">
+                                {tituloObligacion}
+                              </h4>
+                              {d.es_interes && (
+                                <span className="shrink-0 mt-0.5 flex items-center gap-0.5 bg-rose-100 text-rose-600 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-lg">
+                                  <Percent size={8} /> Mora
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0 self-start">
+                            <button
+                              onClick={() => abrirEditarObligacion(d)}
+                              title="Editar mes o valor"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
+                            >
+                              <Pencil size={12} />
+                            </button>
+                            <button
+                              onClick={() => eliminarObligacion(d)}
+                              disabled={eliminandoId === d.id}
+                              title="Eliminar obligación"
+                              className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/80 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all disabled:opacity-40"
+                            >
+                              {eliminandoId === d.id
+                                ? <Loader2 size={12} className="animate-spin" />
+                                : <Trash2 size={12} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Fila 2: Saldo + A pagar, lado a lado */}
+                        <div className="relative grid grid-cols-2 gap-2">
+                          <div className="rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                            <span className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                              <Layers className="w-3 h-3 @sm:w-[15px] @sm:h-[15px]" />
+                            </span>
+                            <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">Saldo</span>
+                            <p className="col-span-2 @sm:col-span-1 @sm:col-start-2 text-[clamp(0.9rem,6cqw,1.35rem)] font-black tabular-nums leading-none truncate text-slate-900 @sm:mt-1">
+                              ${sHoy.toLocaleString("es-CO")}
+                            </p>
+                          </div>
+
+                          <div className={`rounded-xl px-2.5 py-2.5 @sm:px-3 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 @sm:gap-x-2.5 @sm:gap-y-0 min-w-0 ${enTope ? "bg-rose-100/70" : "bg-slate-100/80"}`}>
+                            <span
+                              className="w-6 h-6 @sm:w-9 @sm:h-9 @sm:row-span-2 rounded-full flex items-center justify-center shrink-0 font-black text-[11px] @sm:text-sm"
+                              style={{ backgroundColor: enTope ? "#fda4af" : tienePago ? acento : "#cbd5e1", color: "#111114" }}>
+                              $
+                            </span>
+                            <span className="text-[8.5px] @sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none @sm:self-end">A pagar</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={max}
+                              className="col-span-2 @sm:col-span-1 @sm:col-start-2 @sm:mt-1 w-full min-w-0 font-black text-[clamp(0.9rem,6cqw,1.35rem)] leading-none tabular-nums outline-none bg-transparent text-slate-900 placeholder:text-slate-400"
+                              value={abonos[d.id] || ""}
+                              onChange={e => handleAbonoChange(d, e.target.value)}
+                              placeholder="0"
+                            />
+                          </div>
+                        </div>
+                        {enTope && (
+                          <p className="relative text-[8px] font-black text-rose-500 uppercase -mt-1.5 flex items-center justify-end gap-0.5">
+                            <Lock size={8} /> Máx. ${max.toLocaleString("es-CO")}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Panel anticipos activos */}
+            {anticiposActivos.length > 0 && (
+              <div className="bg-amber-50 border border-amber-100 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Clock size={12} className="text-amber-500" />
+                  <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">
+                    Anticipos pendientes de pago — incluidos arriba
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {anticiposActivos.map(a => (
+                    <div key={a.id} className="flex items-center justify-between bg-white rounded-lg px-3 py-2.5 border border-amber-100">
+                      <p className="text-[10px] font-bold text-slate-800 uppercase leading-tight flex-1 mr-2 break-words">
+                        {a.concepto_nombre}
+                      </p>
+                      <span className="text-[10px] font-black text-amber-700 tabular-nums flex-shrink-0">
+                        ${Number(a.saldo_pendiente).toLocaleString("es-CO")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[9px] text-amber-400 font-semibold mt-2.5 text-right">
+                  Al pagar, quedarán como crédito para la causación
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* ── COLUMNA DERECHA — Comprobante de caja (mismo lenguaje visual que Obligaciones) ── */}
+          <div className="lg:col-span-5">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm lg:sticky lg:top-6">
+
+              {/* Header */}
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: FONDO_OSCURO }}>
+                <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
+                <span className="relative w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
+                  <ReceiptText size={15} />
+                </span>
+                <div className="relative min-w-0">
+                  <h3 className="text-white font-black text-[13px] sm:text-lg uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate">Comprobante de caja</h3>
+                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-0.5 truncate">
+                    {resSeleccionado.nombre} · {formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 sm:p-4 flex flex-col gap-2.5">
+
+                {/* Fecha del recibo + N° de recibo */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <CampoFechaRecibo
+                    label="Fecha del recibo"
+                    value={formRecibo.fecha}
+                    onChange={v => setFormRecibo({ ...formRecibo, fecha: v })}
+                    acento={acento}
+                  />
+                  <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                      <Hash size={16} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">N° de recibo</p>
+                      <input
+                        className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none"
+                        value={formRecibo.numero}
+                        onChange={e => setFormRecibo({ ...formRecibo, numero: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Medio de pago */}
+                <div className="rounded-xl px-3 py-2.5 bg-slate-100/80">
+                  <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none mb-2">Medio de pago</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[
+                      { m: "Transferencia", icon: <ArrowLeftRight size={16} /> },
+                      { m: "Efectivo", icon: <Banknote size={17} /> },
+                    ].map(({ m, icon }) => {
+                      const activo = formRecibo.metodo === m;
+                      return (
+                        <button key={m} type="button" onClick={() => setFormRecibo({ ...formRecibo, metodo: m })}
+                          className={`flex items-center justify-center gap-1.5 sm:gap-2 py-3 rounded-lg border-[1.5px] text-[10px] sm:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.98] ${activo ? "text-slate-900 bg-white" : "border-transparent bg-white/60 text-slate-500 hover:text-slate-700"}`}
+                          style={activo ? { backgroundColor: hexToRgba(acento, 0.14), borderColor: acento } : undefined}>
+                          <span className="shrink-0" style={activo ? { color: acento } : undefined}>{icon}</span>
+                          {m}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Referencia */}
+                <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                    <CreditCard size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Referencia</p>
+                    <input
+                      className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none placeholder:text-slate-400 placeholder:font-semibold"
+                      placeholder="Ref bancaria..."
+                      value={formRecibo.referencia}
+                      onChange={e => setFormRecibo({ ...formRecibo, referencia: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* Fecha de consignación */}
+                <CampoFechaRecibo
+                  label="Fecha consignación"
+                  value={formRecibo.fechaTransaccion}
+                  onChange={v => setFormRecibo({ ...formRecibo, fechaTransaccion: v })}
+                  acento={acento}
+                />
+
+                {/* Totales: a recibir y saldo restante */}
+                <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+                  <div className="rounded-xl px-3 py-2.5 min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                        <ReceiptText size={15} />
+                      </span>
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">A recibir</p>
+                    </div>
+                    <h4 className="mt-2 text-lg sm:text-xl font-black tabular-nums truncate text-slate-900">${totalAPagarRecibo.toLocaleString("es-CO")}</h4>
+                  </div>
+                  <div className="rounded-xl px-3 py-2.5 min-w-0 bg-slate-100/80">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-slate-300 text-slate-700">
+                        <Wallet size={15} />
+                      </span>
+                      <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Saldo restante</p>
+                    </div>
+                    <h4 className="mt-2 text-lg sm:text-xl font-black tabular-nums truncate text-slate-900">
+                      ${Math.abs(totalDeudaAcumulada - totalAPagarRecibo).toLocaleString("es-CO")}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 bg-slate-100/80 rounded-xl px-3 py-2.5">
+                  <Info size={18} className="text-slate-400 mt-0.5 shrink-0" />
+                  <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-relaxed">
+                    Cada valor queda limitado automáticamente al saldo exacto de su concepto: no es posible cobrar de más.
+                  </p>
+                </div>
+
+                <button onClick={procesarPago} disabled={procesando || totalAPagarRecibo <= 0}
+                  className="w-full font-black py-3.5 rounded-xl uppercase tracking-widest text-[11px] sm:text-xs transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}>
+                  {procesando ? <Loader2 className="animate-spin" size={16} /> : <>Procesar y guardar <ChevronRight size={15} /></>}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL INTERESES DE MORA — selector mes por mes
+      ══════════════════════════════════════════════════════════════════ */}
+      {showInteresesModal && resSeleccionado && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+            <ModalEncabezado
+              acento={acento}
+              icono={<Percent size={18} />}
+              titulo="Intereses de Mora"
+              subtitulo={`${resSeleccionado.nombre} · ${formatearUnidad(resSeleccionado.torre, resSeleccionado.apartamento, config.formatoUnidad)}`}
+              onClose={() => setShowInteresesModal(false)}
+            />
+
+            {/* Filtros: por concepto y por año, para ubicar rápido lo que
+                debe el residente (ej: solo Administración, solo Parqueadero
+                Carro, solo deudas de 2025). */}
+            {deudasConMora.length > 0 && (
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Concepto</label>
+                    <div className="relative">
+                      <select
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] appearance-none transition-all cursor-pointer"
+                        value={filtroConceptoIntereses}
+                        onChange={e => setFiltroConceptoIntereses(e.target.value)}
+                      >
+                        <option value="TODOS">Todos los conceptos</option>
+                        {conceptosDisponiblesIntereses.map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Año</label>
+                    <div className="relative">
+                      <select
+                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] appearance-none transition-all cursor-pointer"
+                        value={filtroAnioIntereses}
+                        onChange={e => setFiltroAnioIntereses(e.target.value)}
+                      >
+                        <option value="TODOS">Todos los años</option>
+                        {aniosDisponiblesIntereses.map(a => (
+                          <option key={a} value={a}>{a}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    </div>
+                  </div>
+                </div>
+                {(filtroConceptoIntereses !== "TODOS" || filtroAnioIntereses !== "TODOS") && (
+                  <div className="flex items-center justify-between gap-2 pt-1 pb-0.5">
+                    <span className="text-[9px] font-black uppercase tracking-wide px-2 py-1 rounded-lg" style={{ color: tintaAcento, backgroundColor: hexToRgba(acento, 0.12) }}>
+                      {deudasConMoraFiltradas.length} obligación{deudasConMoraFiltradas.length !== 1 ? "es" : ""} filtrada{deudasConMoraFiltradas.length !== 1 ? "s" : ""}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => toggleSeleccionFiltradas(true)} className="text-[9px] font-black uppercase tracking-wide hover:underline" style={{ color: tintaAcento }}>
+                        Marcar visibles
+                      </button>
+                      <button type="button" onClick={() => toggleSeleccionFiltradas(false)} className="text-[9px] font-black text-slate-400 uppercase tracking-wide hover:underline">
+                        Desmarcar visibles
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-3">
+              {deudasConMora.length === 0 ? (
+                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
+                  Esta unidad no tiene obligaciones vencidas.
+                </p>
+              ) : deudasConMoraFiltradas.length === 0 ? (
+                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
+                  Ninguna obligación coincide con el filtro seleccionado.
+                </p>
+              ) : (
+                deudasConMoraFiltradas.map(d => {
+                  const calc = calculosIntereses[d.id];
+                  const capital = calcularValorDeudaHoy(d);
+                  const sinTasa = !!calc && calc.mesesFaltantes.length > 0;
+                  const seleccionado = !!seleccionIntereses[d.id];
+                  const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
+                  return (
+                    <label
+                      key={d.id}
+                      className={`block rounded-xl border p-3.5 transition-all cursor-pointer ${sinTasa
+                        ? "border-amber-200 bg-amber-50/60"
+                        : seleccionado
+                          ? ""
+                          : "border-slate-200 bg-slate-50/60 hover:bg-white"
+                        }`}
+                      style={!sinTasa && seleccionado ? { borderColor: hexToRgba(acento, 0.5), backgroundColor: hexToRgba(acento, 0.07) } : undefined}
+                    >
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          className="mt-1 w-4 h-4 shrink-0"
+                          style={{ accentColor: acento }}
+                          checked={seleccionado}
+                          disabled={!calc || calc.total <= 0}
+                          onChange={e => setSeleccionIntereses(prev => ({ ...prev, [d.id]: e.target.checked }))}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-[11.5px] font-black text-slate-800 uppercase leading-tight break-words">
+                              {conceptoOriginal}
+                            </h4>
+                            <span className="shrink-0 text-[9px] font-black text-slate-400 uppercase">{formatPeriodo(d)}</span>
+                          </div>
+                          <p className="text-[10px] text-slate-500 font-bold mt-1">
+                            Capital vencido: ${capital.toLocaleString("es-CO")}
+                          </p>
+                          {calc && calc.tramos.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {calc.tramos.map(t => (
+                                <span key={t.mes} className="text-[8.5px] font-bold text-slate-500 bg-white border border-slate-200 rounded-lg px-2 py-0.5">
+                                  {t.mes}: {t.dias}d · {t.tasaEA}% EA · ${t.valor.toLocaleString("es-CO")}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {sinTasa && (
+                            <p className="text-[9px] font-black text-amber-600 uppercase mt-1.5 flex items-center gap-1">
+                              <AlertTriangle size={10} /> Falta tasa de {calc!.mesesFaltantes.join(", ")} — no se puede calcular completo
+                            </p>
+                          )}
+                          <p className="text-right text-sm font-black tabular-nums mt-1.5" style={{ color: (calc?.total || 0) > 0 ? tintaAcento : "#94a3b8" }}>
+                            + ${(calc?.total || 0).toLocaleString("es-CO")}
+                          </p>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+
+            {deudasConMora.length > 0 && (
+              <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
+                <div className="flex items-center justify-between rounded-xl px-4 py-3.5" style={{ background: FONDO_OSCURO }}>
+                  <span className="text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
+                  <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
+                </div>
+                <button
+                  onClick={aplicarInteresesSeleccionados}
+                  disabled={guardandoIntereses || totalInteresesSeleccionado <= 0}
+                  className="w-full font-black py-4 rounded-xl uppercase tracking-widest text-[11px] transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-30 flex items-center justify-center gap-2"
+                  style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}
+                >
+                  {guardandoIntereses ? <Loader2 className="animate-spin" size={16} /> : <>Agregar a Obligaciones <ChevronRight size={14} /></>}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL CARGO MANUAL
+      ══════════════════════════════════════════════════════════════════ */}
+      {showManualModal && resSeleccionado && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200">
+            <ModalEncabezado
+              acento={acento}
+              icono={<Plus size={19} />}
+              titulo="Cargo Extraordinario"
+              subtitulo={`${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)} · ${resSeleccionado.nombre}`}
+              onClose={() => setShowManualModal(false)}
+            />
+            <form onSubmit={guardarCargoManual} className="p-5 space-y-4">
+              <div>
+                <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1.5 block">Descripción del Cargo</label>
+                <input
+                  className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl outline-none font-bold text-slate-900 text-sm uppercase focus:bg-white focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] transition-all placeholder:text-slate-400"
+                  placeholder="EJ: MULTA, DAÑO, SALÓN..."
+                  value={formManual.concepto}
+                  onChange={e => setFormManual({ ...formManual, concepto: e.target.value })}
+                  required autoFocus
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Periodo</label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: acento }} size={13} />
+                    <input type="month"
+                      className="w-full bg-slate-50 border border-slate-200 p-3 pl-8 rounded-xl font-bold text-slate-800 text-xs outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] transition-all"
+                      value={formManual.mes}
+                      onChange={e => setFormManual({ ...formManual, mes: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Valor</label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: tintaAcento }} size={13} />
+                    <input type="number" inputMode="numeric" min={0}
+                      className="w-full border p-3 pl-8 rounded-xl font-black text-sm text-slate-900 outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] transition-all"
+                      style={{ backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.3) }}
+                      placeholder="0" value={formManual.valor}
+                      onChange={e => setFormManual({ ...formManual, valor: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+              <button type="submit" disabled={guardandoManual}
+                className="w-full font-black py-4 rounded-xl uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] hover:brightness-105 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}>
+                {guardandoManual ? <Loader2 className="animate-spin" size={15} /> : <>AGREGAR Y RECARGAR <ChevronRight size={13} /></>}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MODAL PAGO ANTICIPADO (MULTI-LÍNEA)
+      ══════════════════════════════════════════════════════════════════ */}
+      {showAnticipoModal && resSeleccionado && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col max-h-[95vh]">
+
+            {/* Header */}
+            <ModalEncabezado
+              acento={acento}
+              icono={<Clock size={18} />}
+              titulo="Pagos Anticipados"
+              subtitulo={`${resSeleccionado.nombre} · ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`}
+              onClose={() => setShowAnticipoModal(false)}
+            />
+
+            <form onSubmit={guardarAnticipo} className="flex-1 overflow-y-auto">
+
+              {/* ══ PASO 1: AGREGAR CONCEPTOS ══════════════════════════ */}
+              <div className="p-4 sm:p-5 space-y-3">
+                {/* Etiqueta de paso */}
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black flex-shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>1</span>
+                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest">¿Qué mes va a pagar por adelantado?</p>
+                </div>
+
+                {/* Selector concepto + mes */}
+                <div className="rounded-xl border p-4 space-y-3" style={{ backgroundColor: hexToRgba(acento, 0.07), borderColor: hexToRgba(acento, 0.25) }}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Concepto</label>
+                      <select
+                        className="w-full bg-white border border-slate-200 p-3 rounded-xl font-bold text-sm outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] transition-all appearance-none"
+                        value={nuevaLinea.concepto_id}
+                        onChange={e => setNuevaLinea(prev => ({ ...prev, concepto_id: e.target.value }))}
+                      >
+                        <option value="">Seleccionar...</option>
+                        {conceptosPago.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-black text-slate-700 uppercase tracking-widest block">Mes Futuro</label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: acento }} size={13} />
+                        <input type="month"
+                          className="w-full bg-white border border-slate-200 p-3 pl-9 rounded-xl font-bold text-sm outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] transition-all"
+                          value={nuevaLinea.mes}
+                          min={minMesAnticipo()}
+                          onChange={e => setNuevaLinea(prev => ({ ...prev, mes: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview del valor sugerido */}
+                {nuevaLinea.concepto_id && nuevaLinea.mes && (() => {
+                  const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id);
+                  return vals.m1 > 0 ? (
+                    <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2.5 border" style={{ borderColor: hexToRgba(acento, 0.35) }}>
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-widest" style={{ color: tintaAcento }}>Valor con descuento (días 1–10)</p>
+                        <p className="text-[8px] text-slate-400 mt-0.5">Se puede ajustar después de agregar</p>
+                      </div>
+                      <span className="text-base font-black tabular-nums" style={{ color: tintaAcento }}>${vals.m1.toLocaleString("es-CO")}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-rose-50 rounded-xl px-3 py-2 border border-rose-100">
+                      <AlertCircle size={12} className="text-rose-400 flex-shrink-0" />
+                      <span className="text-[9px] font-black text-rose-500 uppercase">Sin vehículos registrados para este concepto</span>
+                    </div>
+                  );
+                })()}
+
+                <button type="button" onClick={agregarLineaAnticipo}
+                  disabled={!nuevaLinea.concepto_id || !nuevaLinea.mes}
+                  className="w-full hover:brightness-105 disabled:opacity-30 font-black py-3 rounded-xl text-[10px] uppercase tracking-widest transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                  style={{ backgroundColor: acento, color: "#111114" }}>
+                  <Plus size={12} /> Agregar al recibo
+                </button>
+              </div>
+
+              {/* ── Lista de conceptos agregados ── */}
+              {lineasAnticipo.length > 0 ? (
+                <div className="px-4 sm:px-5 space-y-2">
+                  <p className="text-[9px] font-black text-slate-700 uppercase tracking-widest pt-1">
+                    Conceptos en este recibo ({lineasAnticipo.length})
+                  </p>
+                  {lineasAnticipo.map((l, idx) => {
+                    const c = conceptosPago.find(c => c.id === parseInt(l.concepto_id));
+                    const valorFinal = getValorLinea(l);
+                    const esPersonalizado = Number(l.valorPersonalizado) > 0;
+                    return (
+                      <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                        <span className="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-black" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tintaAcento }}>
+                          {idx + 1}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-black text-slate-900 uppercase leading-tight">{c?.nombre}</p>
+                          <p className="text-[9px] font-bold" style={{ color: tintaAcento }}>{mesLabel(l.mes)}</p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {l.editandoValor ? (
+                            <>
+                              <div className="relative w-24">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-xs" style={{ color: acento }}>$</span>
+                                <input type="number" inputMode="numeric" autoFocus
+                                  className="w-full bg-slate-50 border p-2 pl-6 rounded-lg text-sm font-black outline-none focus:border-[var(--accent)]"
+                                  style={{ borderColor: hexToRgba(acento, 0.5) }}
+                                  placeholder={l.valorSugerido.toString()}
+                                  value={l.valorPersonalizado}
+                                  onChange={e => setLineasAnticipo(prev => prev.map(x =>
+                                    x.id === l.id ? { ...x, valorPersonalizado: e.target.value } : x
+                                  ))}
+                                />
+                              </div>
+                              <button type="button"
+                                onClick={() => setLineasAnticipo(prev => prev.map(x =>
+                                  x.id === l.id ? { ...x, editandoValor: false } : x
+                                ))}
+                                className="text-[9px] font-black px-2 py-1.5 rounded-lg whitespace-nowrap transition-colors"
+                                style={{ color: acento, backgroundColor: hexToRgba(acento, 0.1) }}>
+                                OK
+                              </button>
+                            </>
+                          ) : (
+                            <div className="text-right">
+                              <div className="flex items-center gap-1">
+                                <span className="text-sm font-black tabular-nums" style={{ color: esPersonalizado ? acento : tintaAcento }}>
+                                  ${valorFinal.toLocaleString("es-CO")}
+                                </span>
+                                <button type="button"
+                                  onClick={() => setLineasAnticipo(prev => prev.map(x =>
+                                    x.id === l.id ? { ...x, editandoValor: true } : x
+                                  ))}
+                                  className="text-slate-300 hover:text-slate-600 transition-colors p-0.5">
+                                  <Pencil size={10} />
+                                </button>
+                              </div>
+                              {esPersonalizado && (
+                                <p className="text-[8px] text-slate-400">sugerido ${l.valorSugerido.toLocaleString("es-CO")}</p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <button type="button"
+                          onClick={() => setLineasAnticipo(prev => prev.filter(x => x.id !== l.id))}
+                          className="text-slate-200 hover:text-rose-500 transition-colors flex-shrink-0 p-1">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div className="rounded-xl px-4 py-3 flex items-center justify-between" style={{ background: FONDO_OSCURO }}>
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total anticipo</span>
+                    <span className="text-lg font-black text-white tabular-nums">${totalAnticipo.toLocaleString("es-CO")}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="px-4 sm:px-5">
+                  <div className="py-4 text-center border border-dashed rounded-xl" style={{ borderColor: hexToRgba(acento, 0.4), backgroundColor: hexToRgba(acento, 0.05) }}>
+                    <Clock size={18} className="mx-auto mb-1.5" style={{ color: acento }} />
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                      Agrega al menos un concepto arriba
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* ══ BOTÓN FINAL ════════════════════════════════════════ */}
+              <div className="px-4 sm:px-5 pb-5 pt-4">
+                <div className="rounded-xl border px-4 py-3 mb-3 flex items-start gap-2" style={{ backgroundColor: hexToRgba(acento, 0.07), borderColor: hexToRgba(acento, 0.25) }}>
+                  <Clock size={13} className="mt-0.5 flex-shrink-0" style={{ color: tintaAcento }} />
+                  <p className="text-[9px] font-bold text-slate-600 leading-relaxed">
+                    Los anticipos se agregarán a la lista de obligaciones de la unidad. Págalos junto con otras deudas desde el trámite de caja normal.
+                  </p>
+                </div>
+                <button type="submit"
+                  disabled={guardandoAnticipo || lineasAnticipo.length === 0}
+                  className="w-full hover:brightness-105 font-black py-4 rounded-xl uppercase text-[10px] tracking-[0.15em] active:scale-[0.98] disabled:opacity-40 transition-all flex items-center justify-center gap-2"
+                  style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}>
+                  {guardandoAnticipo
+                    ? <Loader2 className="animate-spin" size={15} />
+                    : <><Clock size={13} /> Agregar a obligaciones</>
+                  }
+                </button>
+                {lineasAnticipo.length === 0 && (
+                  <p className="text-center text-[9px] text-slate-300 font-bold mt-2">Agrega al menos un concepto en el paso 1</p>
+                )}
+              </div>
+
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Atajos nuevos del header: mismos componentes que ya existen en Deudores */}
+      {showCuentaCobro && resSeleccionado && (
+        <CuentaCobro
+          residente={resSeleccionado}
+          deudas={deudas}
+          onClose={() => setShowCuentaCobro(false)}
+        />
+      )}
+      {showHistorialAnual && resSeleccionado && (
+        <HistorialPagosAnual
+          residente={resSeleccionado}
+          onClose={() => setShowHistorialAnual(false)}
+        />
+      )}
+      {showHistorialRecibos && resSeleccionado && (
+        <HistorialRecibos
+          residente={resSeleccionado}
+          onClose={() => setShowHistorialRecibos(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+
+// ── Botón de acción del encabezado de Obligaciones ──────────────────────────
+function AccionTile({ icon, label, onClick, acento, variant = "normal" }: {
+  icon: React.ReactNode; label: string; onClick: () => void; acento: string;
+  variant?: "normal" | "primary" | "outline";
+}) {
+  const tileStyle =
+    variant === "primary" ? { backgroundColor: acento, color: "#111114" }
+      : variant === "outline" ? { color: acento, border: `1.5px solid ${hexToRgba(acento, 0.45)}` }
+        : { color: acento };
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-2 group min-w-0 sm:w-[68px]">
+      <span
+        className={`relative overflow-hidden w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.07] border border-white/[0.06] group-hover:bg-white/[0.11]" : ""}`}
+        style={tileStyle}>
+        <HojasMarca color={variant === "primary" ? "#14110a" : acento} className={`bottom-0 left-0 w-full ${variant === "primary" ? "opacity-40" : "opacity-90"}`} />
+        <span className="relative z-10 flex items-center justify-center">{icon}</span>
+      </span>
+      <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight whitespace-nowrap ${variant === "primary" ? "text-white" : "text-slate-300"}`}>
+        {label}
+      </span>
+    </button>
+  );
+}
+
+// ── Campo de fecha del comprobante (ícono a la izquierda + calendario a la derecha) ──
+function CampoFechaRecibo({ label, value, onChange, acento }: {
+  label: string; value: string; onChange: (v: string) => void; acento: string;
+}) {
+  return (
+    <div className="rounded-xl px-3 py-2.5 bg-slate-100/80 flex items-center gap-3 min-w-0">
+      <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+        <Calendar size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[8.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">{label}</p>
+        <input
+          type="date"
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="w-full mt-1.5 bg-transparent outline-none font-black text-slate-900 text-[15px] leading-none"
+        />
+      </div>
+    </div>
+  );
+}
+
+
+// "PARQUEADERO MOTO" -> "Parqueadero Moto" (conectores en minúscula)
+function aTitulo(texto: string): string {
+  const conectores = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al", "por", "para", "con"]);
+  return (texto || "")
+    .toLocaleLowerCase("es-CO")
+    .split(/(\s+)/)
+    .map((parte, i) => {
+      if (!parte.trim()) return parte;
+      if (i > 0 && conectores.has(parte)) return parte;
+      return parte.charAt(0).toLocaleUpperCase("es-CO") + parte.slice(1);
+    })
+    .join("");
+}
