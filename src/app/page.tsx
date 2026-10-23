@@ -353,7 +353,10 @@ export default function App() {
 
         {/* ── CONTENIDO ─────────────────────────────────────────── */}
         <div
-          className="flex-1 w-full animate-in fade-in duration-1000 p-3 sm:p-5 md:p-8"
+          className={`flex-1 w-full animate-in fade-in duration-1000 ${activeTab === "ingresos"
+              ? "p-3 sm:p-5 md:p-8"
+              : "p-3 sm:p-6 md:p-12 max-w-[1400px] mx-auto"
+            }`}
         >
 
           {activeTab === "ingresos" && <Ingresos role={userRole} />}

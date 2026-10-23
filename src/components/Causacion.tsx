@@ -5,214 +5,105 @@ import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
   Zap, History, Trash2, Eye, X, Loader2,
-  Check, Search, ChevronDown, ChevronUp, Printer,
+  CheckCircle2, Calendar, Search, ChevronDown, ChevronUp, ChevronRight, Printer,
   Car, Bike, Users, TrendingUp, UserCheck, UserPlus, ArrowRight,
   Percent, ShieldOff, ClipboardList, Layers, Settings
 } from "lucide-react";
-import { HeaderLeaves } from "./ui/BrandDecor";
-
-// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
-const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
-
-// Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
-function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
-  return (
-    <div aria-hidden="true" className={`absolute pointer-events-none select-none aspect-[150/56] ${className}`}>
-      <HeaderLeaves color={color} className="w-full h-full" />
-    </div>
-  );
-}
-
-// Texto legible (blanco u oscuro) sobre el color de acento que elija el usuario.
-function textoSobre(hex: string): string {
-  let h = (hex || "").replace("#", "");
-  if (h.length === 3) h = h.split("").map(c => c + c).join("");
-  if (h.length !== 6) return "#ffffff";
-  const [r, g, b] = [0, 2, 4]
-    .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
-}
-
-// Tarjeta de cada paso del generador (1, 2, 3). Se marca con ✓ cuando ya tiene valor.
-function PasoOscuro({ n, label, listo, acento, children }: { n: number; label: string; listo: boolean; acento: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0">
-      <div className="flex items-center gap-2.5 mb-2.5">
-        <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
-          style={listo ? { backgroundColor: acento, color: textoSobre(acento) } : { backgroundColor: "rgba(255,255,255,0.08)", color: "#94a3b8" }}>
-          {listo ? <Check size={13} strokeWidth={3} /> : n}
-        </span>
-        <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide">{label}</span>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 // ── IMPRESIÓN ─────────────────────────────────────────────────────────────────
-function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number, formato: string = "guion", acento: string = "#7c3aed") {
+function imprimirCausacion(causacionActiva: any, deudasDetalle: any[], calcFn: (d: any) => number, formato: string = "guion") {
   const hoy = new Date();
-  const fechaStr = hoy.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
-  const esc = (t: any) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`;
-  const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
-
+  const fechaStr = hoy.toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" }).toUpperCase();
   const torreIndex = (unidad: string) => {
     const letra = unidad?.charAt(1);
     const orden: Record<string, number> = { "5": 0, "6": 1, "7": 2, "8": 3 };
     return orden[letra] ?? 99;
   };
-  const torreNombre = (unidad: string) => {
-    const m = unidad?.match(/^T?(\d+)-/i);
-    return m ? `Torre ${m[1]}` : "Otras";
-  };
+  const sinPagar = [...deudasDetalle]
+    .filter(d => Number(d.saldo_pendiente) > 0)
+    .sort((a, b) => {
+      const ti = torreIndex(a.unidad) - torreIndex(b.unidad);
+      return ti !== 0 ? ti : (a.unidad || "").localeCompare(b.unidad || "");
+    });
+  const abonados = sinPagar.filter(d => Number(d.monto_original) > Number(d.saldo_pendiente));
+  const pendientes = sinPagar.filter(d => Number(d.monto_original) <= Number(d.saldo_pendiente));
+  const fmt = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`;
+  const totalPorCobrar = sinPagar.reduce((acc, d) => acc + calcFn(d), 0);
+  const totalPagado = deudasDetalle.reduce((acc, d) => acc + (Number(d.monto_original) - Number(d.saldo_pendiente)), 0);
+  const totalUnidades = deudasDetalle.length;
+  const totalPagadas = deudasDetalle.filter(d => Number(d.saldo_pendiente) === 0).length;
   const unidadFmt = (unidad: string) => {
     const m = unidad?.match(/^T?(\d+)-(.+)$/i);
     if (!m) return unidad || "";
     return formatearUnidad(`T${m[1]}`, m[2], formato);
   };
-
-  const sinPagar = [...deudasDetalle]
-    .filter(d => Number(d.saldo_pendiente) > 0)
-    .sort((a, b) => {
-      const ti = torreIndex(a.unidad) - torreIndex(b.unidad);
-      return ti !== 0 ? ti : (a.unidad || "").localeCompare(b.unidad || "", "es", { numeric: true });
-    });
-  const abonados = sinPagar.filter(d => Number(d.monto_original) > Number(d.saldo_pendiente));
-  const pendientes = sinPagar.filter(d => Number(d.monto_original) <= Number(d.saldo_pendiente));
-
-  const abonadoDe = (d: any) => Number(d.monto_original) - Number(d.saldo_pendiente);
-  const totalPorCobrar = sinPagar.reduce((acc, d) => acc + calcFn(d), 0);
-  const totalPagado = deudasDetalle.reduce((acc, d) => acc + abonadoDe(d), 0);
-  const totalUnidades = deudasDetalle.length;
-  const totalPagadas = deudasDetalle.filter(d => Number(d.saldo_pendiente) === 0).length;
-  const pct = totalUnidades ? Math.round((totalPagadas / totalUnidades) * 100) : 0;
-
-  // Filas agrupadas por torre, con subtotal en el encabezado de cada grupo
-  const filas = (lista: any[], conAbono: boolean) => {
-    const porTorre = new Map<string, any[]>();
-    lista.forEach(d => {
-      const t = torreNombre(d.unidad);
-      if (!porTorre.has(t)) porTorre.set(t, []);
-      porTorre.get(t)!.push(d);
-    });
-    let html = "";
-    porTorre.forEach((items, torre) => {
-      const sub = items.reduce((a, d) => a + calcFn(d), 0);
-      html += `<tr class="torre"><td colspan="${conAbono ? 4 : 3}"><b>${esc(torre)}</b><span>${plural(items.length, "unidad", "unidades")} · ${fmt(sub)}</span></td></tr>`;
-      html += items.map(d => `<tr>
-        <td class="uni"><span class="chip">${esc(unidadFmt(d.unidad))}</span></td>
-        <td class="nom">${esc(d.residentes?.nombre || "—")}</td>
-        ${conAbono ? `<td class="num muted">${fmt(abonadoDe(d))}</td>` : ""}
-        <td class="num debe">${fmt(calcFn(d))}</td>
-      </tr>`).join("");
-    });
-    return html;
-  };
-
-  const tabla = (lista: any[], conAbono: boolean) => {
-    const sumSaldo = lista.reduce((a, d) => a + calcFn(d), 0);
-    const sumAbono = lista.reduce((a, d) => a + abonadoDe(d), 0);
-    return `<table>
-      <thead><tr><th style="width:96px">Unidad</th><th>Residente</th>${conAbono ? `<th class="num" style="width:110px">Abonado</th>` : ""}<th class="num" style="width:120px">Saldo a pagar</th></tr></thead>
-      <tbody>${filas(lista, conAbono)}</tbody>
-      <tfoot><tr><td colspan="2">Total · ${plural(lista.length, "unidad", "unidades")}</td>${conAbono ? `<td class="num">${fmt(sumAbono)}</td>` : ""}<td class="num">${fmt(sumSaldo)}</td></tr></tfoot>
-    </table>`;
-  };
-
+  const filas = (lista: any[]) => lista.map(d => {
+    const abonado = Number(d.monto_original) - Number(d.saldo_pendiente);
+    const saldo = calcFn(d);
+    const tieneAbono = abonado > 0;
+    return `<tr>
+      <td class="uni">${unidadFmt(d.unidad)}</td>
+      <td>${d.residentes?.nombre || "—"}</td>
+      ${tieneAbono ? `<td class="num muted">Abonó: ${fmt(abonado)}</td>` : `<td></td>`}
+      <td class="num debe">${fmt(saldo)}</td>
+    </tr>`;
+  }).join("");
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/>
-  <title>${esc(causacionActiva?.concepto_nombre)} — Saldos pendientes</title>
+  <title>${causacionActiva?.concepto_nombre} — Saldos Pendientes</title>
   <style>
-    @page { margin: 14mm 14mm 16mm; size: letter; }
+    @page { margin: 16mm 14mm; size: letter; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --acc: ${acento}; --ink: #151c27; }
-    body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: var(--ink); background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-
-    .top { border-top: 4px solid var(--acc); padding-top: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
-    .eyebrow { font-size: 6.5pt; font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; color: #94a3b8; }
-    h1 { font-size: 20pt; font-weight: 900; letter-spacing: -0.6px; line-height: 1.05; margin-top: 3px; }
-    .top .right { text-align: right; }
-    .concepto { font-size: 10.5pt; font-weight: 800; text-transform: uppercase; line-height: 1.2; }
-    .fecha { font-size: 7.5pt; color: #94a3b8; font-weight: 600; margin-top: 4px; }
-
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-    .kpi { padding: 9px 11px; border-radius: 8px; border: 1px solid #e5e7eb; border-top: 3px solid #cbd5e1; background: #fafafa; }
-    .kpi .lbl { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #6b7280; }
-    .kpi .val { font-size: 15pt; font-weight: 900; margin-top: 3px; line-height: 1; }
-    .kpi .sub { font-size: 6.5pt; color: #9ca3af; font-weight: 600; margin-top: 3px; }
-    .kpi.azul { border-top-color: #3b82f6; background: #f5f9ff; } .kpi.azul .val { color: #1d4ed8; }
-    .kpi.verde { border-top-color: #16a34a; background: #f4fbf6; } .kpi.verde .val { color: #15803d; }
-    .kpi.rojo { border-top-color: #e11d48; background: #fff5f6; } .kpi.rojo .val { color: #be123c; }
-    .kpi.gris { border-top-color: var(--ink); background: #f8fafc; } .kpi.gris .val { color: var(--ink); font-size: 13pt; }
-
-    .avance { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
-    .avance .barra { flex: 1; height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
-    .avance .barra i { display: block; height: 100%; width: ${pct}%; background: var(--acc); border-radius: 99px; }
-    .avance .txt { font-size: 7.5pt; font-weight: 700; color: #475569; white-space: nowrap; }
-    .avance .txt b { color: var(--ink); font-weight: 900; }
-
-    .nota { font-size: 7pt; color: #9ca3af; margin: 8px 0 4px; font-style: italic; }
-
-    .sec { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; page-break-after: avoid; }
-    .sec i { width: 4px; height: 14px; border-radius: 2px; }
-    .sec h2 { font-size: 8.5pt; font-weight: 900; text-transform: uppercase; letter-spacing: 1.4px; }
-    .sec span { font-size: 7.5pt; font-weight: 700; color: #94a3b8; }
-    .sec.abono i { background: #d97706; } .sec.abono h2 { color: #b45309; }
-    .sec.pend i { background: #e11d48; } .sec.pend h2 { color: #be123c; }
-
+    body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: #1a1a2e; background: #fff; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 10px; border-bottom: 2px solid #1a1a2e; margin-bottom: 14px; }
+    .header h1 { font-size: 18pt; font-weight: 900; letter-spacing: -0.5px; line-height: 1; }
+    .header .sub { font-size: 7.5pt; color: #6b7280; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+    .header .right { text-align: right; }
+    .header .concepto { font-size: 10pt; font-weight: 800; text-transform: uppercase; }
+    .header .fecha { font-size: 7pt; color: #9ca3af; margin-top: 3px; }
+    .resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .kpi { padding: 8px 10px; border-radius: 6px; border: 1px solid; }
+    .kpi.azul  { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi.verde { background: #f0fdf4; border-color: #bbf7d0; }
+    .kpi.rojo  { background: #fff1f2; border-color: #fecdd3; }
+    .kpi.gris  { background: #f9fafb; border-color: #e5e7eb; }
+    .kpi .lbl  { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #6b7280; }
+    .kpi .val  { font-size: 13pt; font-weight: 900; margin-top: 2px; }
+    .kpi.azul  .val { color: #1d4ed8; }
+    .kpi.verde .val { color: #15803d; }
+    .kpi.rojo  .val { color: #be123c; }
+    .kpi.gris  .val { color: #374151; }
+    .sec-title { font-size: 7pt; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; padding: 4px 10px; border-radius: 4px; display: inline-block; margin: 12px 0 6px; }
+    .sec-title.abono    { background: #fff7ed; color: #c2410c; }
+    .sec-title.pendiente { background: #fef2f2; color: #b91c1c; }
     table { width: 100%; border-collapse: collapse; }
-    thead { display: table-header-group; }
-    th { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; padding: 5px 8px; text-align: left; border-bottom: 1.5px solid #e5e7eb; }
+    thead tr { border-bottom: 1.5px solid #e5e7eb; }
+    th { font-size: 6.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #9ca3af; padding: 4px 6px; text-align: left; }
     th.num { text-align: right; }
-    td { font-size: 8.5pt; padding: 5px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    tr { page-break-inside: avoid; }
-    tbody tr:nth-child(even):not(.torre) td { background: #fbfcfd; }
-    tr.torre td { background: #f1f5f9 !important; border-bottom: 1px solid #e2e8f0; padding: 4px 8px; font-size: 7.5pt; }
-    tr.torre b { font-weight: 900; text-transform: uppercase; letter-spacing: 1.2px; color: #334155; }
-    tr.torre span { float: right; color: #64748b; font-weight: 700; }
-    .chip { display: inline-block; min-width: 58px; text-align: center; background: var(--ink); color: #fff; font-weight: 900; font-size: 7.5pt; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
-    td.nom { font-weight: 600; text-transform: uppercase; }
-    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td { font-size: 8.5pt; padding: 5px 6px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    td.uni { font-weight: 900; font-size: 8pt; background: #1a1a2e; color: #fff; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+    td.num { text-align: right; }
     td.debe { font-weight: 900; color: #dc2626; }
-    td.muted { color: #6b7280; font-weight: 600; }
-    tfoot td { font-size: 8.5pt; font-weight: 900; padding: 7px 8px; border-top: 1.5px solid var(--ink); border-bottom: none; background: #fff; }
-    tfoot td.num:last-child { color: #dc2626; }
-
-    .footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; gap: 12px; }
-    .footer p { font-size: 6.5pt; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.6px; }
-    .ok { margin: 18px 0; padding: 14px; text-align: center; border: 1px dashed #86efac; background: #f4fbf6; color: #15803d; font-weight: 800; border-radius: 8px; }
+    td.muted { color: #9ca3af; font-size: 7.5pt; }
+    .nota { font-size: 7pt; color: #9ca3af; margin-bottom: 14px; font-style: italic; }
+    .footer { margin-top: 18px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; justify-content: space-between; }
+    .footer p { font-size: 6.5pt; font-weight: 700; color: #d1d5db; text-transform: uppercase; letter-spacing: 2px; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style></head><body>
-  <div class="top">
-    <div>
-      <div class="eyebrow">Agrupación Residencial El Parque de las Flores</div>
-      <h1>Saldos pendientes</h1>
-    </div>
-    <div class="right">
-      <div class="concepto">${esc(causacionActiva?.concepto_nombre)}</div>
-      <div class="fecha">Impreso el ${esc(fechaStr)}</div>
-    </div>
+  <div class="header">
+    <div><h1>Saldos Pendientes</h1><div class="sub">Parque de las Flores · Administración</div></div>
+    <div class="right"><div class="concepto">${causacionActiva?.concepto_nombre}</div><div class="fecha">Impreso: ${fechaStr}</div></div>
   </div>
-
-  <div class="kpis">
+  <div class="resumen">
     <div class="kpi azul"><div class="lbl">Total unidades</div><div class="val">${totalUnidades}</div></div>
-    <div class="kpi verde"><div class="lbl">Ya pagaron</div><div class="val">${totalPagadas}</div><div class="sub">${pct}% de las unidades</div></div>
-    <div class="kpi rojo"><div class="lbl">Sin pagar</div><div class="val">${sinPagar.length}</div><div class="sub">${abonados.length} con abono · ${pendientes.length} sin pago</div></div>
-    <div class="kpi gris"><div class="lbl">Por cobrar</div><div class="val">${fmt(totalPorCobrar)}</div></div>
+    <div class="kpi verde"><div class="lbl">Ya pagaron</div><div class="val">${totalPagadas}</div></div>
+    <div class="kpi rojo"><div class="lbl">Sin pagar</div><div class="val">${sinPagar.length}</div></div>
+    <div class="kpi gris"><div class="lbl">Por cobrar</div><div class="val" style="font-size:10pt">${fmt(totalPorCobrar)}</div></div>
   </div>
-
-  <div class="avance">
-    <div class="barra"><i></i></div>
-    <div class="txt">Recaudado <b>${fmt(totalPagado)}</b> · ${totalPagadas} de ${totalUnidades} unidades al día</div>
-  </div>
-  <p class="nota">Este documento muestra únicamente las unidades con saldo pendiente; las ${totalPagadas} que ya cancelaron no aparecen.</p>
-
-  ${sinPagar.length === 0 ? `<div class="ok">Todas las unidades están al día.</div>` : ""}
-  ${abonados.length > 0 ? `<div class="sec abono"><i></i><h2>Con abono — saldo parcial</h2><span>${plural(abonados.length, "unidad", "unidades")}</span></div>${tabla(abonados, true)}` : ""}
-  ${pendientes.length > 0 ? `<div class="sec pend"><i></i><h2>Sin ningún pago</h2><span>${plural(pendientes.length, "unidad", "unidades")}</span></div>${tabla(pendientes, false)}` : ""}
-
-  <div class="footer"><p>Admin · Parque de las Flores</p><p>Recaudado ${fmt(totalPagado)} · Por cobrar ${fmt(totalPorCobrar)}</p></div>
+  <p class="nota">Este documento muestra únicamente unidades con saldo pendiente. Las ${totalPagadas} unidades que ya cancelaron no aparecen.</p>
+  ${abonados.length > 0 ? `<div class="sec-title abono">Con abono — saldo parcial (${abonados.length})</div><table><thead><tr><th>Unidad</th><th>Residente</th><th class="num">Abonado</th><th class="num">Saldo debe</th></tr></thead><tbody>${filas(abonados)}</tbody></table>` : ""}
+  ${pendientes.length > 0 ? `<div class="sec-title pendiente">Sin ningún pago (${pendientes.length})</div><table><thead><tr><th>Unidad</th><th>Residente</th><th></th><th class="num">Valor debe</th></tr></thead><tbody>${filas(pendientes)}</tbody></table>` : ""}
+  <div class="footer"><p>Admin · Parque de las Flores</p><p>Recaudado: ${fmt(totalPagado)} / Por cobrar: ${fmt(totalPorCobrar)}</p></div>
   </body></html>`;
   const win = window.open("", "_blank", "width=900,height=700");
   if (!win) return;
@@ -246,7 +137,6 @@ export default function Causacion({ role }: { role?: string }) {
   const [fechaLimite, setFechaLimite] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
   const [mesesAbiertos, setMesesAbiertos] = useState<Record<string, boolean>>({});
-  const [menuConceptos, setMenuConceptos] = useState(false);
 
   // ── NUEVO: modo selección de residentes ──
   const [modoSeleccion, setModoSeleccion] = useState(false);   // false = todos, true = elegir
@@ -547,128 +437,103 @@ export default function Causacion({ role }: { role?: string }) {
 
   const listoParaGenerar = !!conceptoId && !!mesDeuda && !!fechaLimite && (!modoSeleccion || residentesSeleccionados.size > 0);
 
-  const txtAcento = textoSobre(acento);
-  const conceptoSel = conceptos.find(c => String(c.id) === conceptoId);
-  const campoOscuro = "h-11 sm:h-12 rounded-xl bg-black/20 border border-white/10 px-3 flex items-center gap-2 focus-within:border-[var(--accent)] transition-colors";
-  const pl = (n: number, s: string, p: string) => (n === 1 ? s : p);
-  const faltante = !conceptoId ? "Elige un concepto"
-    : !mesDeuda ? "Elige el periodo a causar"
-      : !fechaLimite ? "Define la fecha límite"
-        : modoSeleccion && residentesSeleccionados.size === 0 ? "Selecciona al menos un residente"
-          : "";
-  const nombreFiltro = modoSeleccion ? "Selección manual" : (filtroTabs.find(t => t.key === filtroTipo)?.label || "General");
-
   return (
-    <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ══════════════════════════════════════════════════════════════
-          MOTOR DE CAUSACIÓN — panel oscuro, flujo en 3 pasos
+          GENERADOR — panel oscuro tipo "consola", flujo en 3 pasos
       ══════════════════════════════════════════════════════════════ */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
+      <section className="rounded-2xl overflow-hidden shadow-sm border border-slate-200">
 
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <Layers size={21} style={{ color: txtAcento }} strokeWidth={2.3} />
-          </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
-          <div className="relative min-w-0 flex-1">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Motor de Causación</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">
-              Genera cobros masivos en tres pasos · los anticipos se aplican solos
-            </p>
+        {/* Cabecera oscura con blobs decorativos */}
+        <div className="relative bg-[#111114] px-5 sm:px-8 py-4 sm:py-5 overflow-hidden">
+          <div className="absolute top-0 right-0 w-56 h-56 rounded-full pointer-events-none -translate-y-1/3 translate-x-1/4"
+            style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.35)}, transparent 70%)` }} />
+          <div className="absolute top-0 right-0 w-28 h-28 rounded-full pointer-events-none -translate-y-1/4 translate-x-1/3"
+            style={{ backgroundColor: hexToRgba(acento, 0.45) }} />
+
+          <div className="relative flex items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: acento }}>
+              <Layers size={20} className="text-[#111114]" strokeWidth={2.3} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-white font-black text-sm sm:text-base tracking-tight leading-none truncate">
+                Motor de <span style={{ color: acento }}>Causación</span>
+              </h2>
+              <p className="text-slate-400 text-[10px] sm:text-[11px] font-semibold mt-1.5 truncate">
+                Genera cobros masivos <span className="text-slate-200 font-bold">en tres pasos</span> — los anticipos se aplican solos
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+        {/* Cuerpo */}
+        <div className="relative bg-white px-4 sm:px-8 pt-5 sm:pt-6 pb-6 sm:pb-7 space-y-6 overflow-hidden">
 
-          {/* Los 3 pasos */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-            <PasoOscuro n={1} label="Concepto" listo={!!conceptoId} acento={acento}>
-              <div className="relative">
-                <button type="button" onClick={() => setMenuConceptos(v => !v)}
-                  className={`${campoOscuro} w-full text-left cursor-pointer`}
-                  style={menuConceptos ? { borderColor: acento } : undefined}>
-                  <span className={`min-w-0 flex-1 truncate text-sm font-bold ${conceptoSel ? "text-white" : "text-slate-400"}`}>
-                    {conceptoSel ? conceptoSel.nombre : "Seleccionar…"}
-                  </span>
-                  <ChevronDown size={15} className={`text-slate-400 shrink-0 transition-transform ${menuConceptos ? "rotate-180" : ""}`} />
-                </button>
-
-                {menuConceptos && (
-                  <>
-                    <div className="fixed inset-0 z-20" onClick={() => setMenuConceptos(false)} />
-                    <div className="absolute z-30 left-0 right-0 mt-2 rounded-xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
-                      style={{ background: "#171f2b" }}>
-                      <div className="max-h-64 overflow-y-auto py-1.5">
-                        {conceptos.length === 0 ? (
-                          <p className="text-center py-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Sin conceptos</p>
-                        ) : conceptos.map(c => {
-                          const sel = String(c.id) === conceptoId;
-                          return (
-                            <button key={c.id} type="button"
-                              onClick={() => { setConceptoId(String(c.id)); setMenuConceptos(false); }}
-                              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.06] transition-colors"
-                              style={sel ? { backgroundColor: hexToRgba(acento, 0.16) } : undefined}>
-                              <span className="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all"
-                                style={sel ? { backgroundColor: acento, borderColor: acento } : { borderColor: "rgba(255,255,255,0.18)" }}>
-                                {sel && <Check size={12} strokeWidth={3} style={{ color: txtAcento }} />}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[12px] sm:text-[13px] font-bold text-white truncate">{c.nombre}</span>
-                                {c.cobro_por_vehiculo && <span className="block text-[10px] text-slate-400 font-medium mt-0.5">Cobro por vehículo</span>}
-                              </span>
-                              {Number(c.monto_1_10) > 0 && (
-                                <span className="text-[11px] font-black tabular-nums text-slate-300 shrink-0">{fmt(Number(c.monto_1_10))}</span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
+          {/* Los 3 pasos — una sola barra continua dividida */}
+          <div className="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            {/* Paso 1 — Concepto */}
+            <div className="flex-1 p-4 sm:p-5 min-w-0">
+              <div className="flex items-center gap-2 mb-2.5">
+                <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black text-white flex-shrink-0" style={{ backgroundColor: acento }}>1</span>
+                <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.15em]">Concepto</label>
               </div>
-            </PasoOscuro>
+              <select
+                className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none appearance-none cursor-pointer"
+                value={conceptoId}
+                onChange={e => setConceptoId(e.target.value)}
+              >
+                <option value="">Seleccionar…</option>
+                {conceptos.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </select>
+            </div>
 
-            <PasoOscuro n={2} label="Periodo a causar" listo={!!mesDeuda} acento={acento}>
-              <div className={campoOscuro}>
-                <input type="month" value={mesDeuda} onChange={e => setMesDeuda(e.target.value)}
-                  className="min-w-0 w-full h-full bg-transparent text-sm font-bold text-white outline-none"
-                  style={{ colorScheme: "dark" }} />
+            {/* Paso 2 — Mes */}
+            <div className="flex-1 p-4 sm:p-5 min-w-0">
+              <div className="flex items-center gap-2 mb-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[11px] font-black text-slate-400 flex-shrink-0">2</span>
+                <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.15em]">Periodo a causar</label>
               </div>
-            </PasoOscuro>
+              <input type="month" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none rounded-lg" value={mesDeuda} onChange={e => setMesDeuda(e.target.value)} />
+            </div>
 
-            <PasoOscuro n={3} label="Fecha límite" listo={!!fechaLimite} acento={acento}>
-              <div className={campoOscuro}>
-                <input type="date" value={fechaLimite} onChange={e => setFechaLimite(e.target.value)}
-                  className="min-w-0 w-full h-full bg-transparent text-sm font-bold text-white outline-none"
-                  style={{ colorScheme: "dark" }} />
+            {/* Paso 3 — Fecha límite */}
+            <div className="flex-1 p-4 sm:p-5 min-w-0">
+              <div className="flex items-center gap-2 mb-2.5">
+                <span className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[11px] font-black text-slate-400 flex-shrink-0">3</span>
+                <label className="text-[9px] font-black text-slate-500 uppercase tracking-[0.15em]">Fecha límite</label>
               </div>
-            </PasoOscuro>
+              <input type="date" className="w-full bg-transparent text-sm font-bold text-slate-800 outline-none rounded-lg" value={fechaLimite} onChange={e => setFechaLimite(e.target.value)} />
+            </div>
           </div>
 
-          {/* Aplicar a */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4">
-            <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2.5">Aplicar a</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+          {/* Aplicar a — tarjetas con flecha, igual en pc y celular */}
+          <div>
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.18em] mb-2">Aplicar a</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {filtroTabs.map(({ key, label, icon, count }) => {
                 const activo = filtroTipo === key;
                 return (
                   <button key={key}
                     onClick={() => { setFiltroTipo(key); setResidentesSeleccionados(new Set()); }}
-                    className="h-12 flex items-center justify-between gap-2 px-3 sm:px-3.5 rounded-xl font-black text-[11px] sm:text-xs border transition-all active:scale-[0.97]"
+                    className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl font-black text-xs border transition-all active:scale-95"
                     style={activo
-                      ? { backgroundColor: hexToRgba(acento, 0.2), borderColor: acento, color: "#fff" }
-                      : { backgroundColor: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.08)", color: "#cbd5e1" }}
+                      ? { backgroundColor: hexToRgba(acento, 0.18), borderColor: acento, color: '#111114' }
+                      : { backgroundColor: '#fff', borderColor: '#e2e8f0', color: '#475569' }
+                    }
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <span className="shrink-0" style={activo ? { color: acento } : undefined}>{icon}</span>
+                      {icon}
                       <span className="uppercase tracking-wide truncate">{label}</span>
                     </span>
-                    <span className="text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
-                      style={activo ? { backgroundColor: acento, color: txtAcento } : { backgroundColor: "rgba(255,255,255,0.08)", color: "#94a3b8" }}>
-                      {count}
+                    <span className="flex items-center gap-1.5 flex-shrink-0">
+                      <span
+                        className="text-[10px] font-black tabular-nums px-1.5 py-0.5 rounded-lg leading-none"
+                        style={activo ? { backgroundColor: hexToRgba(acento, 0.3), color: '#111114' } : { backgroundColor: '#f1f5f9', color: '#64748b' }}
+                      >
+                        {count}
+                      </span>
+                      <ChevronRight size={13} className="opacity-50" />
                     </span>
                   </button>
                 );
@@ -676,327 +541,327 @@ export default function Causacion({ role }: { role?: string }) {
             </div>
           </div>
 
-          {/* Selección manual */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] overflow-hidden">
+          {/* Selección manual + resumen — mismo contenedor, como en la referencia */}
+          <div className="border border-slate-200 rounded-2xl p-4 sm:p-5">
             <button
               onClick={() => { setModoSeleccion(!modoSeleccion); setResidentesSeleccionados(new Set()); }}
-              className="w-full flex items-center gap-3 p-3 sm:p-4 text-left"
+              className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest transition-colors"
+              style={{ color: modoSeleccion ? acento : '#334155' }}
             >
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ring-1"
-                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
-                <UserCheck size={17} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] sm:text-sm font-bold text-white leading-tight">
-                  {modoSeleccion ? "Selección manual activa" : "¿Elegir residentes específicos?"}
-                </span>
-                <span className="block text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">
-                  {modoSeleccion ? "Incluye todas las torres, también la Torre 1" : "Por defecto se cobra a todas las unidades (sin Torre 1)"}
-                </span>
-              </span>
-              <ChevronDown size={16} className={`text-slate-400 shrink-0 transition-transform ${modoSeleccion ? "rotate-180" : ""}`} />
+              <UserCheck size={14} />
+              {modoSeleccion ? "Selección manual activa" : "¿Elegir residentes específicos?"}
+              <ChevronDown size={13} className={`transition-transform ${modoSeleccion ? "rotate-180" : ""}`} />
             </button>
 
             {modoSeleccion && (
-              <div className="border-t border-white/[0.06] p-3 sm:p-4 space-y-2.5 animate-in slide-in-from-top-2 duration-300">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-300">
-                    {residentesSeleccionados.size === 0 ? "Ninguno seleccionado" : `${residentesSeleccionados.size} ${pl(residentesSeleccionados.size, "seleccionado", "seleccionados")}`}
+              <div className="mt-3 border border-violet-200 bg-violet-50/40 rounded-2xl overflow-hidden animate-in slide-in-from-top-2 duration-300">
+                <div className="flex items-center justify-between px-4 py-2.5 bg-violet-50 border-b border-violet-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-violet-700">
+                    {residentesSeleccionados.size === 0 ? "Ninguno seleccionado" : `${residentesSeleccionados.size} seleccionado${residentesSeleccionados.size !== 1 ? "s" : ""}`}
                   </p>
-                  <div className="flex gap-1.5">
-                    <button onClick={seleccionarTodos}
-                      className="h-8 px-3 rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest active:scale-95 transition"
-                      style={{ backgroundColor: hexToRgba(acento, 0.2), color: acento }}>
+                  <div className="flex gap-2">
+                    <button onClick={seleccionarTodos} className="text-[9px] font-black uppercase tracking-widest text-violet-600 hover:text-violet-800 px-2 py-1 hover:bg-violet-100 rounded-lg transition-colors">
                       Todos
                     </button>
-                    <button onClick={limpiarSeleccion}
-                      className="h-8 px-3 rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-widest bg-white/[0.08] text-slate-300 hover:bg-white/[0.12] active:scale-95 transition">
+                    <button onClick={limpiarSeleccion} className="text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 px-2 py-1 hover:bg-slate-100 rounded-lg transition-colors">
                       Limpiar
                     </button>
                   </div>
                 </div>
-
-                <div className={`${campoOscuro} h-10 sm:h-11`}>
-                  <Search size={14} className="text-slate-400 shrink-0" />
-                  <input type="text" placeholder="Buscar residente, torre, apto…" value={busquedaResidente}
-                    onChange={e => setBusquedaResidente(e.target.value)}
-                    className="min-w-0 w-full h-full bg-transparent text-xs sm:text-[13px] font-semibold text-white placeholder:text-slate-500 placeholder:font-normal outline-none" />
+                <div className="px-3 py-2.5 border-b border-violet-100">
+                  <div className="relative">
+                    <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Buscar residente, torre, apto…"
+                      value={busquedaResidente}
+                      onChange={e => setBusquedaResidente(e.target.value)}
+                      className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
+                    />
+                  </div>
                 </div>
-
-                <div className="max-h-60 overflow-y-auto rounded-xl bg-white divide-y divide-slate-100">
+                <div className="max-h-52 overflow-y-auto divide-y divide-violet-50">
                   {residentesFiltradosSelector.map(r => {
                     const sel = residentesSeleccionados.has(r.id);
                     return (
                       <button key={r.id} onClick={() => toggleResidente(r.id)}
-                        className="w-full flex items-center gap-3 px-3 sm:px-4 py-2.5 text-left transition-colors hover:bg-slate-50"
-                        style={sel ? { backgroundColor: hexToRgba(acento, 0.1) } : undefined}>
-                        <span className="w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-all"
-                          style={sel ? { backgroundColor: acento, borderColor: acento } : { backgroundColor: "#fff", borderColor: "#cbd5e1" }}>
-                          {sel && <Check size={12} strokeWidth={3} style={{ color: txtAcento }} />}
-                        </span>
-                        <span className="text-[10px] font-black px-2 py-1 rounded-lg shrink-0 bg-[#111114] text-white">
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${sel ? "bg-violet-100/60" : "hover:bg-white/60"}`}
+                      >
+                        <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all ${sel ? "bg-violet-600 border-violet-600" : "border-slate-300 bg-white"}`}>
+                          {sel && <CheckCircle2 size={10} className="text-white" strokeWidth={3} />}
+                        </div>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0 ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
                           {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                         </span>
-                        <span className="text-[12px] font-semibold text-slate-700 truncate">{r.nombre}</span>
+                        <span className="text-[11px] font-semibold text-slate-700 truncate">{r.nombre}</span>
+                        {sel && <CheckCircle2 size={14} className="text-violet-500 ml-auto flex-shrink-0" />}
                       </button>
                     );
                   })}
                   {residentesFiltradosSelector.length === 0 && (
-                    <p className="text-center py-8 text-[10px] font-black text-slate-300 uppercase tracking-widest">Sin resultados</p>
+                    <p className="text-center py-6 text-[10px] font-black text-slate-300 uppercase tracking-widest">Sin resultados</p>
                   )}
                 </div>
               </div>
             )}
-          </div>
 
-          {/* Resumen + procesar */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
-                style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
-                <ClipboardList size={18} />
-              </span>
-              <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Se generarán cobros para</p>
-                <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight mt-0.5">
-                  {residentesAfectados.length}{" "}
-                  <span className="text-xs sm:text-sm font-bold text-slate-400">{pl(residentesAfectados.length, "unidad", "unidades")}</span>
-                </p>
-                <p className={`text-[10px] sm:text-[11px] font-semibold mt-0.5 ${faltante ? "text-amber-300" : "text-slate-500"}`}>
-                  {faltante || nombreFiltro}
-                </p>
+            {/* Resumen — tarjeta con blobs decorativos, igual a la referencia */}
+            <div className="relative mt-3 bg-slate-50 border border-slate-100 rounded-xl overflow-hidden">
+              <div className="absolute bottom-0 right-0 w-28 h-28 rounded-full pointer-events-none translate-y-1/3 translate-x-1/4"
+                style={{ background: `radial-gradient(circle, ${hexToRgba(acento, 0.3)}, transparent 70%)` }} />
+              <div className="relative flex items-center gap-2.5 px-4 py-3.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.18) }}>
+                  <ClipboardList size={16} style={{ color: acento }} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold text-slate-500 leading-none">Se generarán cobros para</p>
+                  <p className="text-sm font-black text-slate-900 tabular-nums truncate mt-1">
+                    {residentesAfectados.length} unidad{residentesAfectados.length !== 1 ? "es" : ""}
+                  </p>
+                </div>
               </div>
             </div>
+          </div>
 
+          {/* Botón procesar — alineado a la derecha, como en la referencia */}
+          <div className="flex justify-end">
             <button
               onClick={generarCausacion}
               disabled={generando || !listoParaGenerar}
-              className="h-12 w-full sm:w-auto px-6 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0 transition-all hover:opacity-90"
-              style={{ backgroundColor: acento, color: txtAcento, boxShadow: listoParaGenerar ? `0 12px 24px -10px ${hexToRgba(acento, 0.55)}` : undefined }}
+              className="text-[#111114] py-3.5 px-6 rounded-full font-black text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 flex-shrink-0 shadow-lg transition-all hover:opacity-90"
+              style={{ backgroundColor: acento, boxShadow: `0 12px 24px -8px ${hexToRgba(acento, 0.45)}` }}
             >
               {generando
-                ? <><Loader2 className="animate-spin" size={15} /><span>Procesando…</span></>
-                : <><Settings size={15} /><span>Procesar causación</span><ArrowRight size={15} strokeWidth={2.5} /></>}
+                ? <><Loader2 className="animate-spin" size={14} /><span>Procesando…</span></>
+                : <><Settings size={14} /><span>Procesar causación</span><ArrowRight size={14} strokeWidth={2.5} /></>}
             </button>
           </div>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════════════
-          HISTORIAL — tarjeta clara con meses desplegables
+          HISTORIAL — línea de tiempo vertical (orden cronológico real)
       ══════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
-
-        <div className="relative flex items-start gap-3 sm:gap-4 p-4 sm:p-6 pb-3 sm:pb-4">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-            <History size={22} style={{ color: acento }} />
+      {mesesOrdenados.length === 0 ? (
+        <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-lg">
+          <div className="w-14 h-14 bg-slate-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+            <TrendingUp className="text-slate-300" size={24} />
           </div>
-          <div className="min-w-0">
-            <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Registro de cobros</p>
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Historial de causaciones</h3>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
-              <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
-                {mesesOrdenados.length} {pl(mesesOrdenados.length, "periodo", "periodos")} · {historial.length} {pl(historial.length, "causación", "causaciones")}
-              </p>
-            </div>
-          </div>
+          <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">Sin causaciones registradas</p>
         </div>
+      ) : (
+        <div className="relative pl-0 sm:pl-6">
+          {/* Línea de tiempo — solo visible desde sm hacia arriba */}
+          <div className="hidden sm:block absolute left-[9px] top-3 bottom-3 w-px bg-slate-200" />
 
-        <div className="relative px-3 sm:px-6 pb-4 sm:pb-6 space-y-3">
-          {mesesOrdenados.length === 0 ? (
-            <div className="py-14 text-center border-2 border-dashed border-slate-200 rounded-2xl">
-              <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <TrendingUp className="text-slate-300" size={24} />
-              </div>
-              <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">Sin causaciones registradas</p>
-            </div>
-          ) : mesesOrdenados.map(mesKey => {
-            const [anio, mesNum] = mesKey.split("-");
-            const nombreMes = `${MESES_NOMBRES[parseInt(mesNum) - 1]} ${anio}`;
-            const abierto = mesesAbiertos[mesKey] ?? false;
-            const items = historialAgrupado[mesKey];
-            return (
-              <div key={mesKey} className="rounded-2xl overflow-hidden border border-slate-200">
-                <button
-                  onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
-                  className="relative w-full overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 text-left"
-                  style={{ background: FONDO_OSCURO }}
-                >
-                  <HojasMarca color={acento} className="bottom-0 right-10 h-full opacity-40" />
-                  <div className="relative flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span className="w-1 h-5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                    <span className="font-extrabold text-white text-sm sm:text-base uppercase tracking-tight truncate">{nombreMes}</span>
-                    <span className="text-[9px] sm:text-[10px] font-bold text-slate-300 bg-white/10 px-2.5 py-1 rounded-full shrink-0">
-                      {items.length} {pl(items.length, "concepto", "conceptos")}
-                    </span>
+          <div className="space-y-4">
+            {mesesOrdenados.map((mesKey, mesIdx) => {
+              const [anio, mesNum] = mesKey.split("-");
+              const nombreMes = `${MESES_NOMBRES[parseInt(mesNum) - 1]} ${anio}`;
+              const abierto = mesesAbiertos[mesKey] ?? false;
+              const items = historialAgrupado[mesKey];
+              return (
+                <div key={mesKey} className="relative">
+                  {/* Punto de la línea de tiempo */}
+                  <div
+                    className="hidden sm:flex absolute -left-6 top-4 w-[19px] h-[19px] rounded-full border-2 items-center justify-center bg-white flex-shrink-0"
+                    style={{ borderColor: abierto ? acento : '#cbd5e1' }}
+                  >
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: abierto ? acento : '#cbd5e1' }} />
                   </div>
-                  <span className="relative w-8 h-8 rounded-lg flex items-center justify-center transition-all shrink-0"
-                    style={abierto ? { backgroundColor: acento, color: txtAcento } : { backgroundColor: "rgba(255,255,255,0.08)", color: "#94a3b8" }}>
-                    {abierto ? <ChevronUp size={15} strokeWidth={2.5} /> : <ChevronDown size={15} strokeWidth={2.5} />}
-                  </span>
-                </button>
 
-                {abierto && (
-                  <div className="bg-white divide-y divide-slate-100">
-                    {items.map(h => {
-                      const modoActual = h.tipo_cobro || "NORMAL";
-                      return (
-                        <div key={h.id} className="flex flex-col lg:flex-row lg:items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-slate-50/60 transition-colors">
+                  <div className="bg-[#111114] border border-slate-800 rounded-lg sm:rounded-lg shadow-sm overflow-hidden">
+                    <button
+                      onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
+                      className="w-full flex items-center justify-between px-4 sm:px-6 py-4 hover:bg-white/[0.04] transition-colors group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="font-black text-white text-sm sm:text-base uppercase tracking-tight truncate">{nombreMes}</span>
+                        <span className="text-[9px] font-black text-slate-300 bg-white/10 px-2.5 py-1 rounded-lg flex-shrink-0">
+                          {items.length} concepto{items.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                      <div
+                        className="w-7 h-7 rounded-lg flex items-center justify-center transition-all flex-shrink-0"
+                        style={abierto ? { backgroundColor: acento, color: '#0f172a' } : { backgroundColor: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}
+                      >
+                        {abierto ? <ChevronUp size={13} strokeWidth={2.5} /> : <ChevronDown size={13} strokeWidth={2.5} />}
+                      </div>
+                    </button>
 
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12) }}>
-                              <History size={15} style={{ color: acento }} />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="font-black text-[11px] sm:text-xs text-slate-800 uppercase leading-tight">{h.concepto_nombre}</p>
-                                {h.generado_automatico && (
-                                  <span className="text-[8px] px-1.5 py-0.5 rounded-md font-black bg-emerald-50 text-emerald-600 shrink-0">AUTO</span>
-                                )}
+                    {/* Lista de conceptos — filas, no tarjetas 2 columnas */}
+                    {abierto && (
+                      <div className="bg-white border-t border-slate-100 divide-y divide-slate-50">
+                        {items.map(h => {
+                          const modoActual = h.tipo_cobro || "NORMAL";
+                          return (
+                            <div key={h.id} className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-6 py-3.5 hover:bg-slate-50/60 transition-colors">
+
+                              {/* Concepto */}
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="w-8 h-8 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                                  <History size={13} className="text-slate-400" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="font-black text-[11px] sm:text-xs text-slate-800 uppercase leading-tight truncate">
+                                      {h.concepto_nombre}
+                                    </p>
+                                    {h.generado_automatico && (
+                                      <span className="text-[8px] px-1.5 py-0.5 rounded-lg font-black bg-emerald-50 text-emerald-600 flex-shrink-0">
+                                        AUTO
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                                    {h.total_residentes} unidades
+                                  </p>
+                                </div>
                               </div>
-                              <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400 mt-0.5">{h.total_residentes} unidades</p>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center gap-2 lg:shrink-0">
-                            <div className="grid grid-cols-3 flex-1 lg:flex lg:flex-none bg-slate-100 p-0.5 rounded-xl gap-0.5">
-                              {[
-                                { key: "M1", label: "Desc.", icon: <Percent size={10} /> },
-                                { key: "M2", label: "S/D.", icon: <ShieldOff size={10} /> },
-                                { key: "NORMAL", label: "Auto", icon: null },
-                              ].map(({ key, label, icon }) => {
-                                const active = modoActual === key;
-                                const styleActive = key === "M1"
-                                  ? { backgroundColor: acento, color: txtAcento }
-                                  : key === "M2"
-                                    ? { backgroundColor: "#e11d48", color: "#fff" }
-                                    : { backgroundColor: "#111114", color: "#fff" };
-                                return (
-                                  <button key={key} onClick={() => cambiarModo(h.id, key)}
-                                    className={`h-9 flex items-center justify-center gap-1 px-3 rounded-[10px] text-[10px] font-black transition-all duration-150 ${active ? "shadow-sm" : "text-slate-400 hover:text-slate-700 hover:bg-white"}`}
-                                    style={active ? styleActive : undefined}>
-                                    {icon}{label}
+                              {/* Selector de tarifa + acciones */}
+                              <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
+                                <div className="flex bg-slate-50 border border-slate-200 p-0.5 rounded-lg gap-0.5">
+                                  {[
+                                    { key: "M1", label: "Desc.", icon: <Percent size={10} /> },
+                                    { key: "M2", label: "S/D.", icon: <ShieldOff size={10} /> },
+                                    { key: "NORMAL", label: "Auto", icon: null },
+                                  ].map(({ key, label, icon }) => {
+                                    const active = modoActual === key;
+                                    const styleActive = key === "M1"
+                                      ? { backgroundColor: acento, color: "#fff" }
+                                      : key === "M2"
+                                        ? { backgroundColor: "#e11d48", color: "#fff" }
+                                        : { backgroundColor: "#111114", color: "#fff" };
+                                    return (
+                                      <button key={key} onClick={() => cambiarModo(h.id, key)}
+                                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[9px] font-black transition-all duration-150 ${active ? "shadow-sm" : "text-slate-400 hover:text-slate-700 hover:bg-white"}`}
+                                        style={active ? styleActive : undefined}
+                                      >
+                                        {icon}{label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <button onClick={() => verDetalles(h)} title="Ver detalle"
+                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-400 rounded-lg flex items-center justify-center transition-all active:scale-95 shadow-sm hover:text-white"
+                                    onMouseEnter={e => { e.currentTarget.style.backgroundColor = acento; e.currentTarget.style.borderColor = acento; }}
+                                    onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#fff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                                  >
+                                    <Eye size={13} />
                                   </button>
-                                );
-                              })}
+                                  <button
+                                    onClick={async () => {
+                                      if (role === "contador") return alert("Sin permiso.");
+                                      if (confirm("¿Borrar esta causación y sus deudas?")) {
+                                        await supabase.from("deudas_residentes").delete().eq("causacion_id", h.id);
+                                        await supabase.from("causaciones_globales").delete().eq("id", h.id);
+                                        cargarDatos();
+                                      }
+                                    }}
+                                    title="Eliminar"
+                                    className="w-8 h-8 bg-white border border-slate-200 text-slate-300 rounded-lg flex items-center justify-center hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95 shadow-sm">
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-
-                            <button onClick={() => verDetalles(h)} title="Ver detalle"
-                              className="w-10 h-10 shrink-0 bg-white border border-slate-200 text-slate-400 rounded-xl flex items-center justify-center transition-all active:scale-95 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white">
-                              <Eye size={15} />
-                            </button>
-                            <button
-                              onClick={async () => {
-                                if (role === "contador") return alert("Sin permiso.");
-                                if (confirm("¿Borrar esta causación y sus deudas?")) {
-                                  await supabase.from("deudas_residentes").delete().eq("causacion_id", h.id);
-                                  await supabase.from("causaciones_globales").delete().eq("id", h.id);
-                                  cargarDatos();
-                                }
-                              }}
-                              title="Eliminar"
-                              className="w-10 h-10 shrink-0 bg-white border border-slate-200 text-slate-300 rounded-xl flex items-center justify-center hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95">
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </section>
+      )}
 
       {/* ── MODAL DETALLE ─────────────────────────────────────────────── */}
       {showDetalles && (
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[500] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[92dvh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+          <div className="bg-white w-full sm:max-w-2xl rounded-t-lg sm:rounded-lg shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
-            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
-              <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
-              <div className="relative flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-                  <Eye size={17} style={{ color: txtAcento }} />
+            {/* Header modal */}
+            <div className="flex items-center justify-between px-5 sm:px-8 py-4 sm:py-5 border-b border-slate-100 flex-shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 bg-[#111114] rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Eye size={15} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-white text-sm sm:text-base leading-tight">Detalle de causación</h3>
-                  <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 truncate">{causacionActiva?.concepto_nombre}</p>
+                  <h3 className="font-black text-slate-900 text-sm leading-none">Detalle de causación</h3>
+                  <p className="text-[10px] text-slate-400 font-semibold mt-0.5 truncate">{causacionActiva?.concepto_nombre}</p>
                 </div>
               </div>
-              <div className="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-2 flex-shrink-0">
                 {causacionActiva?.tipo_cobro === "MANUAL" && role !== "contador" && (
                   <button
                     onClick={() => { setShowAgregarResidente(true); setResidentesParaAgregar(new Set()); setBusquedaAgregar(""); }}
-                    aria-label="Agregar residente"
-                    className="h-10 w-10 sm:w-auto sm:px-4 flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/10 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-violet-600 text-white rounded-lg text-[10px] sm:text-xs font-black hover:bg-violet-500 transition-all active:scale-95"
                   >
-                    <UserPlus size={15} />
-                    <span className="hidden sm:inline">Agregar</span>
+                    <UserPlus size={13} />
+                    <span>Agregar</span>
                   </button>
                 )}
                 <button
-                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad, acento)}
-                  aria-label="Imprimir"
-                  className="h-10 w-10 sm:w-auto sm:px-4 flex items-center justify-center gap-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
-                  style={{ backgroundColor: acento, color: txtAcento }}
+                  onClick={() => imprimirCausacion(causacionActiva, deudasDetalle, calcularValorDeudaHoy, config.formatoUnidad)}
+                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#111114] text-white rounded-lg text-[10px] sm:text-xs font-black hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
                 >
-                  <Printer size={15} />
-                  <span className="hidden sm:inline">Imprimir</span>
+                  <Printer size={13} />
+                  <span>Imprimir</span>
                 </button>
-                <button onClick={() => setShowDetalles(false)} aria-label="Cerrar"
-                  className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-white bg-white/10 hover:bg-white/15 rounded-xl transition-all">
+                <button onClick={() => setShowDetalles(false)}
+                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-all">
                   <X size={18} />
                 </button>
               </div>
             </div>
 
             {/* KPIs */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 border-b border-slate-100 shrink-0">
-              <div className="rounded-xl p-2.5 sm:p-3.5 border min-w-0" style={{ backgroundColor: hexToRgba(acento, 0.07), borderColor: hexToRgba(acento, 0.25) }}>
-                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Pagado</p>
-                <p className="font-black text-[13px] sm:text-xl tabular-nums leading-none truncate" style={{ color: acento }}>
+            <div className="grid grid-cols-3 border-b border-slate-100 flex-shrink-0">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 border-r border-slate-100" style={{ backgroundColor: hexToRgba(acento, 0.06) }}>
+                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Pagado</p>
+                <p className="font-black text-base sm:text-lg tabular-nums leading-none" style={{ color: acento }}>
                   {fmt(deudasDetalle.reduce((acc, d) => acc + (Number(d.monto_original) - Number(d.saldo_pendiente)), 0))}
                 </p>
               </div>
-              <div className="rounded-xl p-2.5 sm:p-3.5 border border-rose-100 bg-rose-50 min-w-0">
-                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Por cobrar</p>
-                <p className="font-black text-[13px] sm:text-xl tabular-nums leading-none text-rose-600 truncate">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 border-r border-slate-100 bg-rose-50">
+                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Por cobrar</p>
+                <p className="font-black text-base sm:text-lg tabular-nums leading-none text-rose-600">
                   {fmt(deudasDetalle.reduce((acc, d) => acc + Number(d.saldo_pendiente), 0))}
                 </p>
               </div>
-              <div className="rounded-xl p-2.5 sm:p-3.5 border border-slate-100 bg-slate-50 min-w-0">
-                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Unidades</p>
-                <p className="font-black text-[13px] sm:text-xl tabular-nums leading-none text-slate-700">{deudasDetalle.length}</p>
+              <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-50">
+                <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Unidades</p>
+                <p className="font-black text-base sm:text-lg tabular-nums leading-none text-slate-700">{deudasDetalle.length}</p>
               </div>
             </div>
 
             {/* Buscador + tabs */}
-            <div className="px-3 sm:px-4 py-3 border-b border-slate-100 space-y-2.5 shrink-0">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 space-y-2.5 flex-shrink-0">
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={13} />
                 <input
                   placeholder="Buscar unidad o nombre..."
-                  className="w-full bg-slate-50 border border-slate-200 h-11 pl-10 pr-3 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 py-2.5 pl-9 pr-3 rounded-lg sm:rounded-lg text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition-all"
                   value={busquedaDetalle}
                   onChange={e => setBusquedaDetalle(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+              <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-lg">
                 {[
-                  { key: "TODOS", label: "Todos", count: deudasDetalle.length, style: { backgroundColor: "#111114", color: "#fff" } },
-                  { key: "PENDIENTE", label: "Sin pago", count: cntPendiente, style: { backgroundColor: "#e11d48", color: "#fff" } },
-                  { key: "ABONO", label: "Abono", count: cntAbono, style: { backgroundColor: "#d97706", color: "#fff" } },
-                  { key: "PAGADO", label: "Pagados", count: cntPagado, style: { backgroundColor: acento, color: txtAcento } },
+                  { key: "TODOS", label: "Todos", count: deudasDetalle.length, style: { backgroundColor: '#111114', color: '#fff' } },
+                  { key: "PENDIENTE", label: "Sin pago", count: cntPendiente, style: { backgroundColor: '#e11d48', color: '#fff' } },
+                  { key: "ABONO", label: "Abono", count: cntAbono, style: { backgroundColor: '#d97706', color: '#fff' } },
+                  { key: "PAGADO", label: "Pagados", count: cntPagado, style: { backgroundColor: acento, color: '#fff' } },
                 ].map(({ key, label, count, style }) => (
                   <button key={key} onClick={() => setFiltroModal(key as any)}
                     className="py-2 rounded-lg text-[9px] sm:text-[10px] font-black transition-all flex items-center justify-center gap-1"
-                    style={filtroModal === key ? style : { color: "#94a3b8" }}>
+                    style={filtroModal === key ? style : { color: '#94a3b8' }}
+                  >
                     <span>{label}</span>
                     <span className={`tabular-nums ${filtroModal === key ? "opacity-70" : ""}`}>{count}</span>
                   </button>
@@ -1004,7 +869,7 @@ export default function Causacion({ role }: { role?: string }) {
               </div>
             </div>
 
-            {/* Lista (filas, sin scroll horizontal en celular) */}
+            {/* Tabla */}
             <div className="flex-1 overflow-y-auto">
               {loadingDetalle ? (
                 <div className="flex items-center justify-center h-40">
@@ -1015,81 +880,98 @@ export default function Causacion({ role }: { role?: string }) {
                   <p className="text-xs font-black text-slate-300 uppercase tracking-widest">Sin coincidencias</p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
-                  {deudasFiltradas.map(d => {
-                    const pagado = Number(d.saldo_pendiente) === 0;
-                    const abono = !pagado && Number(d.monto_original) > Number(d.saldo_pendiente);
-                    const abonadoAmt = Number(d.monto_original) - Number(d.saldo_pendiente);
-                    return (
-                      <div key={d.id} className={`flex items-center gap-3 px-4 sm:px-6 py-3 hover:bg-slate-50 transition-colors ${pagado ? "opacity-60" : ""}`}>
-                        <span className="shrink-0 min-w-[64px] text-center font-black text-[10px] sm:text-[11px] px-2.5 py-1.5 rounded-lg"
-                          style={{ backgroundColor: pagado ? acento : "#111114", color: pagado ? txtAcento : "#fff" }}>
-                          {dispUnidad(d.unidad)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-xs sm:text-sm text-slate-800 leading-tight truncate">{d.residentes?.nombre}</p>
-                          {abono && <p className="text-[9px] sm:text-[10px] font-black text-amber-500 mt-0.5">Abonó {fmt(abonadoAmt)}</p>}
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="font-black text-xs sm:text-sm tabular-nums leading-tight"
-                            style={{ color: pagado ? acento : abono ? "#d97706" : "#e11d48" }}>
-                            {pagado ? fmt(Number(d.monto_original)) : fmt(calcularValorDeudaHoy(d))}
-                          </p>
-                          <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest mt-0.5"
-                            style={{ color: pagado ? hexToRgba(acento, 0.8) : abono ? "#fbbf24" : "#fb7185" }}>
-                            {pagado ? "PAGADO" : abono ? "PARCIAL" : "PENDIENTE"}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px]">
+                    <thead>
+                      <tr className="border-b border-slate-100 bg-slate-50/80">
+                        <th className="px-4 sm:px-6 py-2.5 text-left text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">Unidad</th>
+                        <th className="px-2 py-2.5 text-left text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">Residente</th>
+                        <th className="px-4 sm:px-6 py-2.5 text-right text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50">
+                      {deudasFiltradas.map(d => {
+                        const pagado = Number(d.saldo_pendiente) === 0;
+                        const abono = !pagado && Number(d.monto_original) > Number(d.saldo_pendiente);
+                        const abonadoAmt = Number(d.monto_original) - Number(d.saldo_pendiente);
+                        return (
+                          <tr key={d.id} className={`hover:bg-slate-50 transition-colors ${pagado ? "opacity-50" : ""}`}>
+                            <td className="px-4 sm:px-6 py-3">
+                              <span
+                                className="inline-block font-black text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg text-white"
+                                style={{ backgroundColor: pagado ? acento : '#111114' }}
+                              >
+                                {dispUnidad(d.unidad)}
+                              </span>
+                            </td>
+                            <td className="px-2 py-3">
+                              <p className="font-semibold text-xs sm:text-sm text-slate-800 leading-none">{d.residentes?.nombre}</p>
+                              {abono && <p className="text-[9px] sm:text-[10px] font-black text-amber-500 mt-0.5">Abonó {fmt(abonadoAmt)}</p>}
+                            </td>
+                            <td className="px-4 sm:px-6 py-3 text-right">
+                              <span
+                                className="font-black text-xs sm:text-sm tabular-nums"
+                                style={{ color: pagado ? acento : abono ? "#d97706" : "#e11d48" }}
+                              >
+                                {pagado ? fmt(Number(d.monto_original)) : fmt(calcularValorDeudaHoy(d))}
+                              </span>
+                              <p
+                                className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest mt-0.5"
+                                style={{ color: pagado ? hexToRgba(acento, 0.7) : abono ? "#fbbf24" : "#fb7185" }}
+                              >
+                                {pagado ? "PAGADO" : abono ? "PARCIAL" : "PENDIENTE"}
+                              </p>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
+
           </div>
         </div>
       )}
 
       {/* ── MODAL AGREGAR RESIDENTE A CAUSACIÓN MANUAL ───────────────── */}
       {showAgregarResidente && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[600] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col max-h-[88dvh] sm:max-h-[85vh] overflow-hidden">
-            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
-              <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
-              <div className="relative flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-                  <UserPlus size={17} style={{ color: txtAcento }} />
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[600] flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-md border border-slate-100 animate-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100 flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-violet-100 text-violet-600 rounded-lg flex items-center justify-center">
+                  <UserPlus size={16} />
                 </div>
-                <div className="min-w-0">
-                  <p className="font-bold text-white text-sm sm:text-base leading-tight">Agregar residente</p>
-                  <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 truncate">{causacionActiva?.concepto_nombre}</p>
+                <div>
+                  <p className="font-black text-slate-900 text-[13px]">Agregar residente</p>
+                  <p className="text-[10px] text-slate-400 font-semibold truncate max-w-[200px]">{causacionActiva?.concepto_nombre}</p>
                 </div>
               </div>
-              <button onClick={() => setShowAgregarResidente(false)} aria-label="Cerrar"
-                className="relative h-10 w-10 shrink-0 flex items-center justify-center bg-white/10 hover:bg-white/15 rounded-xl text-slate-300 hover:text-white transition-colors">
+              <button onClick={() => setShowAgregarResidente(false)} className="p-2 hover:bg-slate-50 rounded-lg text-slate-300 transition-colors">
                 <X size={18} />
               </button>
             </div>
-
-            <div className="px-4 sm:px-5 pt-4 pb-3 shrink-0">
+            <div className="px-5 pt-4 pb-3 flex-shrink-0">
               <div className="relative">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Buscar por nombre, 5101 o 5-101..."
                   value={busquedaAgregar}
                   onChange={e => setBusquedaAgregar(e.target.value)}
-                  className="w-full h-11 pl-10 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-[var(--accent)] focus:bg-white transition"
+                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 outline-none focus:border-violet-400 transition"
+                  autoFocus
                 />
               </div>
               {residentesParaAgregar.size > 0 && (
-                <p className="text-[10px] font-black mt-2 ml-1" style={{ color: acento }}>
-                  {residentesParaAgregar.size} {pl(residentesParaAgregar.size, "residente seleccionado", "residentes seleccionados")}
+                <p className="text-[10px] font-black text-violet-600 mt-2 ml-1">
+                  {residentesParaAgregar.size} residente{residentesParaAgregar.size !== 1 ? "s" : ""} seleccionado{residentesParaAgregar.size !== 1 ? "s" : ""}
                 </p>
               )}
             </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 px-2">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-50 px-2">
               {(() => {
                 const yaEnCausacion = new Set(deudasDetalle.map((d: any) => d.residente_id));
                 const q = busquedaAgregar.toLowerCase().replace(/[-\s]/g, "");
@@ -1123,30 +1005,30 @@ export default function Causacion({ role }: { role?: string }) {
                         return n;
                       });
                     }}
-                      className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-colors hover:bg-slate-50"
-                      style={sel ? { backgroundColor: hexToRgba(acento, 0.1) } : undefined}>
-                      <span className="w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-all"
-                        style={sel ? { backgroundColor: acento, borderColor: acento } : { backgroundColor: "#fff", borderColor: "#cbd5e1" }}>
-                        {sel && <Check size={12} strokeWidth={3} style={{ color: txtAcento }} />}
-                      </span>
-                      <span className="text-[10px] font-black px-2 py-1 rounded-lg shrink-0 bg-[#111114] text-white">
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors
+                        ${sel ? "bg-violet-50" : "hover:bg-slate-50"}`}
+                    >
+                      <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 border transition-all
+                        ${sel ? "bg-violet-600 border-violet-600" : "border-slate-300 bg-white"}`}>
+                        {sel && <CheckCircle2 size={10} className="text-white" strokeWidth={3} />}
+                      </div>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg flex-shrink-0
+                        ${sel ? "bg-violet-600 text-white" : "bg-slate-200 text-slate-600"}`}>
                         {formatearUnidad(`T${r.torre?.slice(-1)}`, r.apartamento, config.formatoUnidad)}
                       </span>
-                      <span className="text-[12px] font-semibold text-slate-700 truncate">{r.nombre}</span>
+                      <span className="text-[11px] font-semibold text-slate-700 truncate">{r.nombre}</span>
                     </button>
                   );
                 });
               })()}
             </div>
-
-            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-t border-slate-100 flex gap-3 shrink-0">
+            <div className="px-5 py-4 border-t border-slate-100 flex gap-3 flex-shrink-0">
               <button onClick={() => setShowAgregarResidente(false)}
-                className="flex-1 h-12 rounded-xl border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
+                className="flex-1 py-3 rounded-lg border border-slate-200 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:bg-slate-50 transition active:scale-95">
                 Cancelar
               </button>
               <button onClick={agregarResidentesACausacion} disabled={agregando || residentesParaAgregar.size === 0}
-                className="flex-1 h-12 rounded-xl font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 hover:opacity-90"
-                style={{ backgroundColor: acento, color: txtAcento }}>
+                className="flex-1 py-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-black text-[11px] uppercase tracking-widest transition active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 shadow-lg shadow-violet-500/20">
                 {agregando ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
                 {agregando ? "Agregando..." : `Agregar${residentesParaAgregar.size > 0 ? ` (${residentesParaAgregar.size})` : ""}`}
               </button>
