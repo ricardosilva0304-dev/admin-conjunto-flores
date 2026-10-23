@@ -300,10 +300,10 @@ export default function PortalPQRS() {
   const resueltas = pqrsList.filter(p => p.estado === "Cerrado").length;
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
-      {/* ── HERO: contadores + acción principal ── */}
-      <Hero acento={acento}>
+      {/* ── HERO: contadores + acción principal (ancho completo en PC) ── */}
+      <Hero acento={acento} className="md:col-span-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <EtiquetaHero>PQRS</EtiquetaHero>
@@ -338,14 +338,16 @@ export default function PortalPQRS() {
       </Hero>
 
       {exito && (
-        <Aviso tono={tono.exito} icono={<CheckCircle2 size={20} />}>
-          Solicitud enviada. La administración la revisará pronto.
-        </Aviso>
+        <div className="md:col-span-2">
+          <Aviso tono={tono.exito} icono={<CheckCircle2 size={20} />}>
+            Solicitud enviada. La administración la revisará pronto.
+          </Aviso>
+        </div>
       )}
 
       {/* ── FORMULARIO ── */}
       {showForm && (
-        <Tarjeta borde={hexToRgba(acento, 0.35)}>
+        <Tarjeta borde={hexToRgba(acento, 0.35)} className="md:col-span-2">
           <EncabezadoTarjeta acento={acento} icono={<MessageSquarePlus size={21} />} titulo="Nueva solicitud" subtitulo="Cuéntanos qué necesitas"
             derecha={
               <button type="button" onClick={() => setShowForm(false)} aria-label="Cerrar formulario"
@@ -414,9 +416,10 @@ export default function PortalPQRS() {
       )}
 
       {/* ── LISTA ── */}
-      <div className="space-y-3">
+      {/* En PC la lista va en dos columnas de tarjetas */}
+      <div className="space-y-3 md:space-y-0 md:col-span-2 md:grid md:grid-cols-2 md:gap-5 md:items-start">
         {pqrsList.length === 0 ? (
-          <Tarjeta>
+          <Tarjeta className="md:col-span-2">
             <Vacio icono={<MessageSquarePlus size={30} />} titulo="Aún no tienes solicitudes" texto="Usa el botón «Nueva solicitud» para crear la primera." />
           </Tarjeta>
         ) : pqrsList.map(pqr => {

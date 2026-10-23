@@ -140,10 +140,10 @@ export default function PortalReservas() {
   const toneHero = tonosDe("oscuro");
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
       {/* ── HERO ── */}
-      <Hero acento={acento}>
+      <Hero acento={acento} className="md:col-span-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <EtiquetaHero>{proxima ? "Tu próxima reserva" : "Reservas"}</EtiquetaHero>
@@ -174,6 +174,9 @@ export default function PortalReservas() {
           </div>
         )}
       </Hero>
+
+      {/* Columna izquierda en PC: formulario */}
+      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
 
       {/* ── FORMULARIO ── */}
       <Tarjeta>
@@ -257,6 +260,11 @@ export default function PortalReservas() {
         </div>
       </Tarjeta>
 
+      </div>
+
+      {/* Columna derecha en PC: calendario y mis reservas */}
+      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+
       {/* ── CALENDARIO ── */}
       <Tarjeta>
         <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--portal-border)] flex items-center justify-between gap-3">
@@ -333,6 +341,7 @@ export default function PortalReservas() {
           </div>
         </Tarjeta>
       )}
+      </div>
     </div>
   );
 }

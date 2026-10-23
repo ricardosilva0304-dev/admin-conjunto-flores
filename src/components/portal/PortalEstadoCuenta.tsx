@@ -121,10 +121,10 @@ export default function PortalEstadoCuenta() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
-      {/* ── ESTADO DE CUENTA — hero oscuro ── */}
-      <Hero acento={acento}>
+      {/* ── ESTADO DE CUENTA — hero oscuro (ancho completo en PC) ── */}
+      <Hero acento={acento} className="md:col-span-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <EtiquetaHero>Estado de cuenta</EtiquetaHero>
@@ -159,6 +159,9 @@ export default function PortalEstadoCuenta() {
           {dia <= 10 && <Pastilla tono={toneHero.alerta} icono={<CreditCard size={12} />}>Descuento · días 1–10</Pastilla>}
         </div>
       </Hero>
+
+      {/* Columna izquierda en PC (en móvil se ve como una sola lista, en el mismo orden) */}
+      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
 
       {/* ── CÓMO PAGAR ── */}
       {!esPazYSalvo && (
@@ -218,6 +221,11 @@ export default function PortalEstadoCuenta() {
         </Tarjeta>
       )}
 
+      </div>
+
+      {/* Columna derecha en PC */}
+      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+
       {/* ── HISTORIAL DE PAGOS ── */}
       <Tarjeta>
         <EncabezadoTarjeta acento={acento} icono={<History size={21} />} titulo="Historial de pagos"
@@ -263,6 +271,8 @@ export default function PortalEstadoCuenta() {
         </div>
         <ChevronRight size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
       </button>
+
+      </div>
 
       {/* ── Recibo de un pago — el mismo componente/diseño que usa la administración ── */}
       {pagoSeleccionado && (

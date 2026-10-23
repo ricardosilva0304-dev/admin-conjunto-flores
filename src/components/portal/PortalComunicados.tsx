@@ -449,10 +449,10 @@ export default function PortalComunicados() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
       {/* ── HERO ── */}
-      <Hero acento={acento}>
+      <Hero acento={acento} className="md:col-span-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <EtiquetaHero>Comunicados</EtiquetaHero>
@@ -482,30 +482,35 @@ export default function PortalComunicados() {
       </Hero>
 
       {comunicados.length === 0 && (
-        <Tarjeta>
+        <Tarjeta className="md:col-span-2">
           <Vacio icono={<Megaphone size={30} />} titulo="Sin comunicados activos" texto="La administración publicará avisos aquí." />
         </Tarjeta>
       )}
 
+      {/* En PC cada grupo ocupa el ancho y sus avisos van en dos columnas */}
       {importantes.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-3 md:col-span-2">
           <div className="flex items-center gap-2.5 px-1" style={{ color: tono.alerta.fg }}>
             <AlertTriangle size={18} />
             <p className="text-sm font-extrabold uppercase tracking-wider">Avisos importantes</p>
           </div>
-          {importantes.map(c => renderCard(c))}
+          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+            {importantes.map(c => renderCard(c))}
+          </div>
         </div>
       )}
 
       {normales.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-3 md:col-span-2">
           {importantes.length > 0 && (
             <div className="flex items-center gap-2.5 px-1 text-[var(--portal-text-muted)]">
               <Megaphone size={18} />
               <p className="text-sm font-extrabold uppercase tracking-wider">Comunicados generales</p>
             </div>
           )}
-          {normales.map(c => renderCard(c))}
+          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+            {normales.map(c => renderCard(c))}
+          </div>
         </div>
       )}
     </div>

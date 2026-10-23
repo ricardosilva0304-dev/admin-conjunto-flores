@@ -39,7 +39,8 @@ function Seccion({
 }) {
   const { acento } = usePortalUI();
   return (
-    <Tarjeta>
+    // En PC las secciones van en dos columnas (ver el contenedor más abajo): no se parten entre columnas.
+    <Tarjeta className="md:mb-5 md:break-inside-avoid">
       <EncabezadoTarjeta acento={acento} icono={icon} titulo={titulo} subtitulo={subtitulo} />
       <div className="p-4 sm:p-5 space-y-4">{children}</div>
     </Tarjeta>
@@ -257,10 +258,11 @@ export default function PortalConfiguracion() {
   const clsBoton = "w-full h-14 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-40";
 
   return (
-    <div className="space-y-4">
+    // Móvil: una sola columna. PC: dos columnas (multicolumna) con el hero y el cierre de sesión a todo el ancho.
+    <div className="flex flex-col gap-4 md:block md:columns-2 md:gap-5">
 
       {/* ── Identidad: hero oscuro ── */}
-      <Hero acento={acento}>
+      <Hero acento={acento} className="md:column-span-all md:mb-5">
         <div className="flex items-center gap-4">
           <span className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 text-2xl font-extrabold"
             style={{ backgroundColor: acento, color: txt }}>
@@ -469,7 +471,7 @@ export default function PortalConfiguracion() {
       {/* ── CERRAR SESIÓN ── */}
       <button
         onClick={() => { if (confirm("¿Cerrar sesión del portal?")) logout(); }}
-        className="w-full h-14 flex items-center justify-center gap-2.5 bg-[var(--portal-card)] hover:bg-rose-500/10 border border-[var(--portal-border-strong)] hover:border-rose-500/30 text-[var(--portal-text-muted)] hover:text-rose-500 font-extrabold rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98]"
+        className="md:column-span-all md:mb-5 w-full h-14 flex items-center justify-center gap-2.5 bg-[var(--portal-card)] hover:bg-rose-500/10 border border-[var(--portal-border-strong)] hover:border-rose-500/30 text-[var(--portal-text-muted)] hover:text-rose-500 font-extrabold rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98]"
       >
         <LogOut size={19} /> Cerrar sesión
       </button>
