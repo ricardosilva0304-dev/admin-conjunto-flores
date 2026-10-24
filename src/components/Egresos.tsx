@@ -21,7 +21,7 @@ const MESES: Record<string, string> = {
   "09": "Septiembre", "10": "Octubre", "11": "Noviembre", "12": "Diciembre"
 };
 
-const CATEGORIAS_GASTO = [
+export const CATEGORIAS_GASTO = [
   "Administración y nómina",
   "Servicios públicos",
   "Mantenimiento y reparaciones",

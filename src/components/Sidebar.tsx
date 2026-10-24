@@ -2,7 +2,7 @@
 import {
   Wallet, Zap, ArrowLeftRight,
   LogOut, Users, MapPin, BarChart3, Settings,
-  ChevronRight, FolderOpen, Globe, Building2,
+  ChevronRight, FolderOpen, Globe, Building2, PiggyBank,
 } from "lucide-react";
 import { hexToRgba, partirNombre } from "@/lib/utils";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
@@ -14,6 +14,7 @@ const menuItems = [
   { id: "reportes", label: "Reportes Mensuales", icon: BarChart3 },
   { id: "causacion", label: "Causación Mensual", icon: Zap },
   { id: "egresos", label: "Egresos", icon: ArrowLeftRight },
+  { id: "presupuesto", label: "Presupuesto", icon: PiggyBank },
   { id: "deudores", label: "Cartera & Mora", icon: Users },
   { id: "documentos", label: "Documentos", icon: FolderOpen },
   { id: "zonas", label: "Reservas Áreas", icon: MapPin },
@@ -36,9 +37,9 @@ export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
   colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto,
 }: SidebarProps) {
-  // El rol "contador" solo ve Cartera y Reportes.
+  // El rol "contador" solo ve Cartera, Reportes y Presupuesto (este último en solo lectura).
   const filteredMenuItems = menuItems.filter(item => {
-    if (role === "contador") return ["deudores", "reportes"].includes(item.id);
+    if (role === "contador") return ["deudores", "reportes", "presupuesto"].includes(item.id);
     return true;
   });
 

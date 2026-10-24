@@ -12,6 +12,7 @@ import Causacion from "@/components/Causacion";
 import Ingresos from "@/components/Ingresos";
 import Reportes from "@/components/Reportes";
 import Egresos from "@/components/Egresos";
+import Presupuesto from "@/components/Presupuesto";
 import Deudores from "@/components/Deudores";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
@@ -21,7 +22,7 @@ import { LoginCorner } from "@/components/ui/BrandDecor";
 // --- ICONOS ---
 import {
   Lock, Loader2, Settings, MapPin, Zap,
-  Wallet, LogOut, UserCircle2, BarChart3,
+  Wallet, LogOut, UserCircle2, BarChart3, PiggyBank,
   Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
   LogIn, Building2,
 } from "lucide-react";
@@ -38,9 +39,9 @@ export default function App() {
   const [adminName, setAdminName] = useState("");
   const [userRole, setUserRole] = useState("");
 
-  // El rol "contador" solo ve Cartera y Reportes: si entra, lo llevamos a Cartera.
+  // El rol "contador" solo ve Cartera, Reportes y Presupuesto: si entra a otra sección, lo llevamos a Cartera.
   useEffect(() => {
-    if (userRole === "contador" && !["deudores", "reportes"].includes(activeTab)) {
+    if (userRole === "contador" && !["deudores", "reportes", "presupuesto"].includes(activeTab)) {
       setActiveTab("deudores");
     }
   }, [userRole, activeTab]);
@@ -132,6 +133,7 @@ export default function App() {
     ingresos: { label: "Caja de Ingresos", labelShort: "Ingresos", icon: <Wallet size={20} strokeWidth={2.5} /> },
     causacion: { label: "Causación Mensual", labelShort: "Causación", icon: <Zap size={20} strokeWidth={2.5} /> },
     egresos: { label: "Gestión de Gastos", labelShort: "Egresos", icon: <LogOut size={20} strokeWidth={2.5} /> },
+    presupuesto: { label: "Presupuesto Anual", labelShort: "Presupuesto", icon: <PiggyBank size={20} strokeWidth={2.5} /> },
     deudores: { label: "Control Cartera", labelShort: "Cartera", icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
     documentos: { label: "Documentos", labelShort: "Docs", icon: <FolderOpen size={20} strokeWidth={2.5} /> },
     zonas: { label: "Reservas Áreas", labelShort: "Zonas", icon: <MapPin size={20} strokeWidth={2.5} /> },
@@ -359,6 +361,7 @@ export default function App() {
           {activeTab === "ingresos" && <Ingresos role={userRole} />}
           {activeTab === "causacion" && <Causacion role={userRole} />}
           {activeTab === "egresos" && <Egresos role={userRole} />}
+          {activeTab === "presupuesto" && <Presupuesto role={userRole} />}
           {activeTab === "deudores" && <Deudores role={userRole} />}
           {activeTab === "documentos" && <Documentos role={userRole} />}
           {activeTab === "zonas" && <ZonasComunes />}
