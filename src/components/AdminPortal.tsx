@@ -15,6 +15,7 @@ import {
   Download, MessageCircle,
 } from "lucide-react";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 type AdminTab = "pines" | "pqrs" | "comunicados";
 
@@ -388,7 +389,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
 
   if (loading) return (
     <div className="flex justify-center py-20">
-      <Loader2 className="animate-spin" size={26} style={{ color: hexToRgba(config.colorAcento, 0.5) }} />
+      <CargandoInline acento={config.colorAcento} mensaje="Cargando portal" />
     </div>
   );
 
@@ -739,7 +740,7 @@ function GestionPQRS({ slot }: { slot: HTMLElement | null }) {
     acc[p.estado] = (acc[p.estado] || 0) + 1; return acc;
   }, {});
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin" size={26} style={{ color: hexToRgba(acento, 0.5) }} /></div>;
+  if (loading) return <div className="flex justify-center py-20"><CargandoInline acento={acento} mensaje="Cargando PQRS" /></div>;
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -1000,7 +1001,7 @@ function GestionComunicados({ slot }: { slot: HTMLElement | null }) {
 
   const cerrarForm = () => { archivosHook.reset(); setForm({ titulo: "", cuerpo: "", importante: false }); setShowForm(false); };
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin" size={26} style={{ color: hexToRgba(acento, 0.5) }} /></div>;
+  if (loading) return <div className="flex justify-center py-20"><CargandoInline acento={acento} mensaje="Cargando comunicados" /></div>;
 
   const visibles = comunicados.filter(c => c.activo).length;
   const importantes = comunicados.filter(c => c.importante).length;

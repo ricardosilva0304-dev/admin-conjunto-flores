@@ -10,6 +10,7 @@ import {
   Percent, ShieldOff, ClipboardList, Layers, Settings
 } from "lucide-react";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
@@ -534,7 +535,7 @@ export default function Causacion({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
+      <CargandoInline acento={acento} mensaje="Cargando causaciones" />
     </div>
   );
 
@@ -1008,7 +1009,7 @@ export default function Causacion({ role }: { role?: string }) {
             <div className="flex-1 overflow-y-auto">
               {loadingDetalle ? (
                 <div className="flex items-center justify-center h-40">
-                  <Loader2 className="animate-spin" size={24} style={{ color: hexToRgba(acento, 0.5) }} />
+                  <CargandoInline acento={acento} tamano={44} mensaje="Cargando detalle" />
                 </div>
               ) : deudasFiltradas.length === 0 ? (
                 <div className="py-16 text-center">

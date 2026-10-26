@@ -15,6 +15,7 @@ import {
 import { FAVICON_ICONS, FAVICON_ICON_DEFAULT, FAVICON_LOGO_ID, colorGlifoParaFondo } from "@/lib/faviconIcons";
 import { hexToRgba, formatearUnidad, mesColStr } from "@/lib/utils";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Paleta ampliada de colores para el acento de la plataforma,
 // organizada por familia de tono (2 variantes por familia = mucha más variedad)
@@ -1006,7 +1007,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(colorAcento, 0.5) }} />
+      <CargandoInline acento={colorAcento} mensaje="Cargando configuración" />
     </div>
   );
 

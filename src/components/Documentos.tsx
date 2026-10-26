@@ -15,6 +15,7 @@ import {
 import { hoyCol, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // ── TIPOS ─────────────────────────────────────────────────────────────────────
 
@@ -709,7 +710,7 @@ export default function Documentos({ role }: { role?: string }) {
                     {/* Resultados */}
                     {cargando ? (
                         <div className="flex justify-center py-16">
-                            <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
+                            <CargandoInline acento={acento} mensaje="Buscando documentos" />
                         </div>
                     ) : totalMostrados === 0 ? (
                         <div className="py-14 text-center border-2 border-dashed border-slate-200 rounded-2xl">

@@ -17,6 +17,7 @@ import {
   isSameMonth, parseISO
 } from "date-fns";
 import { es } from "date-fns/locale";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 type ModoReserva = "residente" | "externo";
 
@@ -687,7 +688,7 @@ export default function ZonasComunes() {
 
         {/* Calendario */}
         {loading ? (
-          <div className="py-24 flex items-center justify-center"><Loader2 className="animate-spin" size={30} style={{ color: hexToRgba(acento, 0.5) }} /></div>
+          <div className="py-24 flex items-center justify-center"><CargandoInline acento={acento} mensaje="Cargando reservas" /></div>
         ) : (
           <>
             <div className="grid grid-cols-7 px-3 sm:px-6 pt-5 pb-2 gap-1.5 sm:gap-2.5">

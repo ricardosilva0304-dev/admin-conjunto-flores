@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import ComprobanteEgreso from "./ComprobanteEgreso";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 const MESES: Record<string, string> = {
   "01": "Enero", "02": "Febrero", "03": "Marzo", "04": "Abril",
@@ -405,7 +406,7 @@ export default function Egresos({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-64 items-center justify-center">
-      <Loader2 className="animate-spin" size={28} style={{ color: hexToRgba(acento, 0.5) }} />
+      <CargandoInline acento={acento} mensaje="Cargando egresos" />
     </div>
   );
 

@@ -11,6 +11,7 @@ import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad, hexToRgba } from "@/lib/utils";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader y del Sidebar.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
@@ -337,7 +338,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
             <div className="overflow-y-auto flex-1 px-3 sm:px-4 py-3 space-y-2 bg-slate-50 min-h-[160px]">
               {loading ? (
                 <div className="flex h-40 items-center justify-center">
-                  <Loader2 className="animate-spin text-slate-300" size={26} />
+                  <CargandoInline acento={acento} tamano={48} mensaje="Cargando recibos" />
                 </div>
               ) : pagos.length === 0 ? (
                 <div className="py-14 text-center">
@@ -515,7 +516,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
   if (loading)
     return (
       <div className="flex h-screen items-center justify-center">
-        <Loader2 className="animate-spin text-slate-300" size={30} />
+        <CargandoInline mensaje="Cargando recibos" />
       </div>
     );
 

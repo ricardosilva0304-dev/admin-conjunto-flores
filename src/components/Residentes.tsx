@@ -7,6 +7,7 @@ import {
    Users, AtSign, ChevronDown
 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // ── ICONOS SVG ────────────────────────────────────────────────────────────────
 
@@ -153,7 +154,7 @@ export default function Residentes({ role }: { role?: string }) {
 
    if (loading) return (
       <div className="flex h-64 items-center justify-center">
-         <Loader2 className="animate-spin" style={{ color: config.colorAcento }} size={28} />
+         <CargandoInline acento={config.colorAcento} mensaje="Cargando residentes" />
       </div>
    );
 

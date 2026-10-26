@@ -2,9 +2,10 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { fechaColStr, formatearUnidad } from "@/lib/utils";
-import { Loader2, History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 interface Props { residente: any; onClose: () => void; }
 
@@ -236,7 +237,7 @@ export default function HistorialPagosAnual({ residente, onClose }: Props) {
         {/* TABLA DE RECIBOS */}
         {loading ? (
           <div className="flex justify-center py-16">
-            <Loader2 className="animate-spin text-slate-300" size={30} />
+            <CargandoInline acento={acento} tamano={52} mensaje="Cargando recibos" />
           </div>
         ) : pagosDelAnio.length === 0 ? (
           <div className="text-center py-16">

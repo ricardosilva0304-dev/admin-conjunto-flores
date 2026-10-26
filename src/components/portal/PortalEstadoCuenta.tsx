@@ -11,6 +11,7 @@ import {
   Clock, Calendar, Banknote, CreditCard, History, ChevronRight,
   FileText, Home, Copy, Check,
 } from "lucide-react";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 interface Deuda {
   id: number;
@@ -90,7 +91,7 @@ export default function PortalEstadoCuenta() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin" size={32} style={{ color: acento }} />
+      <CargandoInline acento={acento} mensaje="Cargando tu estado de cuenta" colorTexto="var(--portal-text-muted)" />
     </div>
   );
 

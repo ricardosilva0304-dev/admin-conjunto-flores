@@ -9,6 +9,7 @@ import {
   Paperclip, File, FileText, FileImage, FileVideo, FileAudio,
   Download, Eye, Smile, MessageCircle, Send,
 } from "lucide-react";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // ── Helpers de archivos (mismo patrón que PQRS) ───────────────────────────────
 function isImage(name: string) {
@@ -271,7 +272,7 @@ function RespuestasSection({
       {mostrar && (
         <div className="space-y-3">
           {loading ? (
-            <div className="flex justify-center py-4"><Loader2 size={22} className="animate-spin text-[var(--portal-text-dim)]" /></div>
+            <div className="flex justify-center py-4"><CargandoInline acento={acento} tamano={36} colorTexto="var(--portal-text-dim)" /></div>
           ) : respuestas.length === 0 ? (
             <p className="text-base text-[var(--portal-text-faint)] font-medium text-center py-2">Sé el primero en comentar.</p>
           ) : (
@@ -366,7 +367,7 @@ export default function PortalComunicados() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin" style={{ color: acento }} size={32} />
+      <CargandoInline acento={acento} mensaje="Cargando comunicados" colorTexto="var(--portal-text-muted)" />
     </div>
   );
 

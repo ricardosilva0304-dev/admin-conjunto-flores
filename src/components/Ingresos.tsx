@@ -21,6 +21,7 @@ import {
   Users, Home, Layers, Landmark,
   Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot
 } from "lucide-react";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
@@ -893,7 +894,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
   if (loading) return (
     <div className="flex h-96 items-center justify-center">
-      <Loader2 className="animate-spin" size={32} style={{ color: hexToRgba(acento, 0.5) }} />
+      <CargandoInline acento={acento} mensaje="Cargando ingresos" />
     </div>
   );
 

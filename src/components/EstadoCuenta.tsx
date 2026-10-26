@@ -2,9 +2,10 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, esVisibleEnConsulta, fechaColStr, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
-import { Loader2, Wallet, CheckCircle2 } from "lucide-react";
+import { Wallet, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 interface Props { residente: any; deudas: any[]; onClose: () => void; }
 
@@ -115,7 +116,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
 
   if (loading) return (
     <div className="fixed inset-0 bg-white/90 z-[400] flex items-center justify-center">
-      <Loader2 className="animate-spin text-slate-300" size={36} />
+      <CargandoInline acento={acento} mensaje="Preparando estado de cuenta" />
     </div>
   );
 

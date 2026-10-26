@@ -10,6 +10,7 @@ import {
   File, FileText, FileImage, FileVideo, FileAudio,
   Download, Eye, Trash2,
 } from "lucide-react";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // ── Helpers de archivos ────────────────────────────────────────────────────────
 const MAX_SIZE_MB = 20;
@@ -291,7 +292,7 @@ export default function PortalPQRS() {
 
   if (loading) return (
     <div className="flex items-center justify-center py-32">
-      <Loader2 className="animate-spin" style={{ color: acento }} size={32} />
+      <CargandoInline acento={acento} mensaje="Cargando tus PQRS" colorTexto="var(--portal-text-muted)" />
     </div>
   );
 

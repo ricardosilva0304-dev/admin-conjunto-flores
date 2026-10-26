@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, addDays } from "date-fns";
 import { es } from "date-fns/locale";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismos espacios reservables que en el panel de administración
 // (ver src/components/ZonasComunes.tsx): Salón Comunal y BBQ.
@@ -290,7 +291,7 @@ export default function PortalReservas() {
             ))}
           </div>
           {loading
-            ? <div className="flex items-center justify-center py-14"><Loader2 className="animate-spin text-[var(--portal-text-dim)]" size={26} /></div>
+            ? <div className="flex items-center justify-center py-14"><CargandoInline acento={acento} tamano={48} mensaje="Cargando calendario" colorTexto="var(--portal-text-muted)" /></div>
             : <div className="space-y-1.5 sm:space-y-2">{renderCells()}</div>
           }
         </div>

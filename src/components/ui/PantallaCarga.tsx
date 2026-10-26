@@ -23,9 +23,9 @@ const colorValido = (c?: string | null) => (c && HEX.test(c) ? c : COLOR_ACENTO_
 
 // Lectura del navegador sin estado ni efectos: en el servidor devuelve "no montado" / sin caché,
 // y en el cliente, ya hidratado, devuelve los valores reales (sin errores de hidratación).
-const sinSuscripcion = () => () => { };
+const sinSuscripcion = () => () => {};
 function leerMarcaCache(): string | null {
-    try { return window.localStorage.getItem(MARCA_CACHE_KEY); } catch { return null; }
+  try { return window.localStorage.getItem(MARCA_CACHE_KEY); } catch { return null; }
 }
 
 const CSS = `
@@ -186,111 +186,122 @@ const CSS = `
 // PANTALLA COMPLETA
 // ═════════════════════════════════════════════════════════════════════════════
 interface PantallaCargaProps {
-    /** Color de acento ya resuelto (config o preferencia del usuario). */
-    acento?: string;
-    /** Nombre completo del conjunto; se muestra abreviado. */
-    nombreConjunto?: string;
-    /** Palabra grande bajo la marca ("ADMIN", "PORTAL"). */
-    titulo?: string;
-    /** Ícono dentro de la marca. Por defecto, el edificio del login. */
-    icono?: ReactNode;
-    /** Texto bajo la barra de progreso. */
-    mensaje?: string;
-    tema?: "oscuro" | "claro";
-    /** Fondo personalizado (p. ej. "var(--portal-bg)" para seguir el tema del portal). */
-    fondo?: string;
-    /** Mientras la configuración llega de la base de datos, usa el color y nombre
-     *  guardados en el navegador en lugar de los valores por defecto. */
-    configCargando?: boolean;
+  /** Color de acento ya resuelto (config o preferencia del usuario). */
+  acento?: string;
+  /** Nombre completo del conjunto; se muestra abreviado. */
+  nombreConjunto?: string;
+  /** Palabra grande bajo la marca ("ADMIN", "PORTAL"). */
+  titulo?: string;
+  /** Ícono dentro de la marca. Por defecto, el edificio del login. */
+  icono?: ReactNode;
+  /** Texto bajo la barra de progreso. */
+  mensaje?: string;
+  tema?: "oscuro" | "claro";
+  /** Fondo personalizado (p. ej. "var(--portal-bg)" para seguir el tema del portal). */
+  fondo?: string;
+  /** Mientras la configuración llega de la base de datos, usa el color y nombre
+   *  guardados en el navegador en lugar de los valores por defecto. */
+  configCargando?: boolean;
 }
 
 export function PantallaCarga({
-    acento, nombreConjunto, titulo = "ADMIN", icono, mensaje = "Cargando",
-    tema = "oscuro", fondo, configCargando = false,
+  acento, nombreConjunto, titulo = "ADMIN", icono, mensaje = "Cargando",
+  tema = "oscuro", fondo, configCargando = false,
 }: PantallaCargaProps) {
-    const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false);
-    const cacheRaw = useSyncExternalStore(sinSuscripcion, leerMarcaCache, () => null);
-    const cache = useMemo<{ color?: string; nombre?: string } | null>(() => {
-        if (!cacheRaw) return null;
-        try {
-            const j = JSON.parse(cacheRaw);
-            return {
-                color: typeof j?.color === "string" && HEX.test(j.color) ? j.color : undefined,
-                nombre: typeof j?.nombre === "string" ? j.nombre.slice(0, 120) : undefined,
-            };
-        } catch { return null; } // dato corrupto: se usan los valores recibidos
-    }, [cacheRaw]);
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false);
+  const cacheRaw = useSyncExternalStore(sinSuscripcion, leerMarcaCache, () => null);
+  const cache = useMemo<{ color?: string; nombre?: string } | null>(() => {
+    if (!cacheRaw) return null;
+    try {
+      const j = JSON.parse(cacheRaw);
+      return {
+        color: typeof j?.color === "string" && HEX.test(j.color) ? j.color : undefined,
+        nombre: typeof j?.nombre === "string" ? j.nombre.slice(0, 120) : undefined,
+      };
+    } catch { return null; } // dato corrupto: se usan los valores recibidos
+  }, [cacheRaw]);
 
-    const claro = tema === "claro";
-    const usarCache = configCargando && cache;
-    const color = colorValido((usarCache && cache.color) || acento);
-    const nombre = nombreCorto((usarCache && cache.nombre) || nombreConjunto || "");
+  const claro = tema === "claro";
+  const usarCache = configCargando && cache;
+  const color = colorValido((usarCache && cache.color) || acento);
+  const nombre = nombreCorto((usarCache && cache.nombre) || nombreConjunto || "");
 
-    const vars: CSSProperties = {
-        ["--ld-a" as string]: color,
-        ["--ld-bg" as string]: fondo ?? (claro ? "#eef1f6" : "#0a0905"),
-        ...(claro ? {
-            ["--ld-fg" as string]: "#0f172a",
-            ["--ld-muted" as string]: "#64748b",
-            ["--ld-faint" as string]: "#94a3b8",
-            ["--ld-track" as string]: "rgba(15,23,42,.1)",
-            ["--ld-leaf" as string]: ".35",
-            ["--ld-g1" as string]: "12%", ["--ld-g2" as string]: "8%", ["--ld-g3" as string]: "6%", ["--ld-g4" as string]: "8%",
-        } : {}),
-    };
+  const vars: CSSProperties = {
+    ["--ld-a" as string]: color,
+    ["--ld-bg" as string]: fondo ?? (claro ? "#eef1f6" : "#0a0905"),
+    ...(claro ? {
+      ["--ld-fg" as string]: "#0f172a",
+      ["--ld-muted" as string]: "#64748b",
+      ["--ld-faint" as string]: "#94a3b8",
+      ["--ld-track" as string]: "rgba(15,23,42,.1)",
+      ["--ld-leaf" as string]: ".35",
+      ["--ld-g1" as string]: "12%", ["--ld-g2" as string]: "8%", ["--ld-g3" as string]: "6%", ["--ld-g4" as string]: "8%",
+    } : {}),
+  };
 
-    // Antes de montar solo se pinta el fondo: así el servidor nunca dibuja el color por defecto.
-    if (!montado) {
-        return (<><style>{CSS}</style><div className="ld-root" style={vars} aria-hidden="true" /></>);
-    }
+  // Antes de montar solo se pinta el fondo: así el servidor nunca dibuja el color por defecto.
+  if (!montado) {
+    return (<><style>{CSS}</style><div className="ld-root" style={vars} aria-hidden="true" /></>);
+  }
 
-    return (
-        <div className="ld-root" style={vars} role="status" aria-live="polite" aria-busy="true" aria-label={mensaje}>
-            <style>{CSS}</style>
-            <div className="ld-bg" aria-hidden="true" />
-            <div className="ld-leaf ld-leaf-a" aria-hidden="true"><LoginCorner color={color} /></div>
-            <div className="ld-leaf ld-leaf-b" aria-hidden="true"><LoginCorner color={color} /></div>
+  return (
+    <div className="ld-root" style={vars} role="status" aria-live="polite" aria-busy="true" aria-label={mensaje}>
+      <style>{CSS}</style>
+      <div className="ld-bg" aria-hidden="true" />
+      <div className="ld-leaf ld-leaf-a" aria-hidden="true"><LoginCorner color={color} /></div>
+      <div className="ld-leaf ld-leaf-b" aria-hidden="true"><LoginCorner color={color} /></div>
 
-            <div className="ld-stack">
-                <div className="ld-orbit" aria-hidden="true">
-                    <span className="ld-track" />
-                    <span className="ld-glow" />
-                    <span className="ld-spin-b"><span className="ld-arc" /></span>
-                    <span className="ld-spin"><span className="ld-arc" /><span className="ld-dot" /></span>
-                    <div className="ld-mark">{icono ?? <Building2 strokeWidth={1.8} />}</div>
-                </div>
-
-                <h1 className="ld-title">{titulo}<span>.</span></h1>
-                {nombre && <p className="ld-name">{nombre}</p>}
-                <div className="ld-bar" aria-hidden="true" />
-                <p className="ld-msg">{mensaje}<span className="ld-dots" aria-hidden="true"><i /><i /><i /></span></p>
-            </div>
+      <div className="ld-stack">
+        <div className="ld-orbit" aria-hidden="true">
+          <span className="ld-track" />
+          <span className="ld-glow" />
+          <span className="ld-spin-b"><span className="ld-arc" /></span>
+          <span className="ld-spin"><span className="ld-arc" /><span className="ld-dot" /></span>
+          <div className="ld-mark">{icono ?? <Building2 strokeWidth={1.8} />}</div>
         </div>
-    );
+
+        <h1 className="ld-title">{titulo}<span>.</span></h1>
+        {nombre && <p className="ld-name">{nombre}</p>}
+        <div className="ld-bar" aria-hidden="true" />
+        <p className="ld-msg">{mensaje}<span className="ld-dots" aria-hidden="true"><i /><i /><i /></span></p>
+      </div>
+    </div>
+  );
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
 // EN LÍNEA (secciones dentro de la app)
 // ═════════════════════════════════════════════════════════════════════════════
-export function CargandoInline({ acento, mensaje, tamano = 64, className = "" }: {
-    acento?: string; mensaje?: string; tamano?: number; className?: string;
+export function CargandoInline({ acento, mensaje, tamano = 64, className = "", colorTexto }: {
+  /** Color de acento. Si no se pasa, usa el de la marca guardada en el navegador. */
+  acento?: string; mensaje?: string; tamano?: number; className?: string;
+  /** Color del mensaje (p. ej. "var(--portal-text-muted)" para respetar el tema del portal). */
+  colorTexto?: string;
 }) {
-    const vars: CSSProperties = {
-        ["--ld-a" as string]: colorValido(acento),
-        ["--ld-size" as string]: `${tamano}px`,
-    };
-    return (
-        <div className={`ld-inline ${className}`} style={vars} role="status" aria-live="polite" aria-label={mensaje || "Cargando"}>
-            <style>{CSS}</style>
-            <div className="ld-orbit-i" aria-hidden="true">
-                <span className="ld-track" />
-                <span className="ld-glow" />
-                <span className="ld-spin"><span className="ld-arc" /><span className="ld-dot" /></span>
-                <span className="ld-core" />
-            </div>
-            {mensaje && <p className="ld-i-msg">{mensaje}</p>}
-        </div>
-    );
+  const cacheRaw = useSyncExternalStore(sinSuscripcion, leerMarcaCache, () => null);
+  const colorCache = useMemo(() => {
+    if (!cacheRaw) return undefined;
+    try { const j = JSON.parse(cacheRaw); return typeof j?.color === "string" && HEX.test(j.color) ? j.color : undefined; }
+    catch { return undefined; }
+  }, [cacheRaw]);
+
+  const vars: CSSProperties = {
+    ["--ld-a" as string]: colorValido(acento ?? colorCache),
+    ["--ld-size" as string]: `${tamano}px`,
+    ...(colorTexto ? { color: colorTexto } : {}),
+  };
+  return (
+    <div className={`ld-inline ${className}`} style={vars} role="status" aria-live="polite" aria-label={mensaje || "Cargando"}>
+      <style>{CSS}</style>
+      <div className="ld-orbit-i" aria-hidden="true">
+        <span className="ld-track" />
+        <span className="ld-glow" />
+        <span className="ld-spin"><span className="ld-arc" /><span className="ld-dot" /></span>
+        <span className="ld-core" />
+      </div>
+      {mensaje && <p className="ld-i-msg">{mensaje}</p>}
+    </div>
+  );
 }
 
 export default PantallaCarga;

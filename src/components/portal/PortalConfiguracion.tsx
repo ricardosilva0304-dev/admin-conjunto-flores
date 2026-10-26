@@ -11,6 +11,7 @@ import {
   LogOut, ShieldCheck, Megaphone, Receipt, MessageSquarePlus,
   Info, Palette, Moon, Sun, Check, Home,
 } from "lucide-react";
+import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Misma paleta ampliada que usa la administración en Configuración › Apariencia,
 // así el residente tiene las mismas opciones de color para su propio perfil.
@@ -402,7 +403,7 @@ export default function PortalConfiguracion() {
       {/* ── NOTIFICACIONES ── */}
       <Seccion icon={<Bell size={21} />} titulo="Notificaciones" subtitulo="Elige qué avisos quieres recibir">
         {cargandoNotif ? (
-          <div className="flex justify-center py-6"><Loader2 className="animate-spin text-[var(--portal-text-faint)]" size={24} /></div>
+          <div className="flex justify-center py-6"><CargandoInline acento={acento} tamano={40} colorTexto="var(--portal-text-faint)" /></div>
         ) : (
           <>
             {!notifDisponibles && (
