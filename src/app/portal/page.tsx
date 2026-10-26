@@ -7,6 +7,7 @@ import { LoginCorner } from "@/components/ui/BrandDecor";
 import PortalDashboard from "@/components/portal/PortalDashboard";
 import { hexToRgba, nombreVisible, nombreCorto } from "@/lib/utils";
 import { Flower2, Lock, Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { PantallaCarga } from "@/components/ui/PantallaCarga";
 
 export default function PortalPage() {
   const { residente, iniciarSesion, verificandoSesion, tema, colorAcento } = usePortal();
@@ -14,7 +15,7 @@ export default function PortalPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { config } = useConfigGlobal();
+  const { config, loading: configCargando } = useConfigGlobal();
 
   // Si el dispositivo no tiene un color elegido por el residente, el login
   // usa el color de acento del conjunto para mantener la misma marca.
@@ -26,8 +27,17 @@ export default function PortalPage() {
   // el formulario de login (evita el parpadeo de "pide PIN" -> dashboard).
   if (verificandoSesion) {
     return (
-      <main data-portal-theme={tema} className="min-h-[100dvh] bg-[var(--portal-bg)] flex items-center justify-center">
-        <Loader2 className="animate-spin" size={28} style={{ color: acento }} />
+      <main data-portal-theme={tema} className="min-h-[100dvh] bg-[var(--portal-bg)]">
+        <PantallaCarga
+          acento={acento}
+          nombreConjunto={config.nombreConjunto}
+          titulo="PORTAL"
+          icono={<Flower2 strokeWidth={1.8} />}
+          mensaje="Verificando tu sesión"
+          tema={tema === "claro" ? "claro" : "oscuro"}
+          fondo="var(--portal-bg)"
+          configCargando={configCargando && colorAcento === COLOR_ACENTO_PORTAL_DEFAULT}
+        />
       </main>
     );
   }

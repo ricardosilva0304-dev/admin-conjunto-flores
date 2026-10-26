@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { fechaColStr, hexToRgba } from "@/lib/utils";
 import { HeaderLeaves } from "./ui/BrandDecor";
+import { CargandoInline } from "./ui/PantallaCarga";
 import { CATEGORIAS_GASTO } from "./Egresos";
 import {
     PiggyBank, ChevronLeft, ChevronRight, Loader2, Lock, Unlock, Save, Check,
@@ -632,7 +633,7 @@ export default function Presupuesto({ role }: { role?: string }) {
             )}
 
             {cargando ? (
-                <div className="flex items-center justify-center py-24"><Loader2 className="animate-spin text-slate-300" size={30} /></div>
+                <div className="flex items-center justify-center py-24"><CargandoInline acento={acento} mensaje="Cargando presupuesto" /></div>
             ) : errorCarga ? (
                 <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
                     <p className="text-sm font-bold text-rose-700">{errorCarga}</p>

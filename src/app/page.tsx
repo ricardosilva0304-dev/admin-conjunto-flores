@@ -13,6 +13,7 @@ import Ingresos from "@/components/Ingresos";
 import Reportes from "@/components/Reportes";
 import Egresos from "@/components/Egresos";
 import Presupuesto from "@/components/Presupuesto";
+import { PantallaCarga, CargandoInline } from "@/components/ui/PantallaCarga";
 import Deudores from "@/components/Deudores";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
@@ -47,7 +48,7 @@ export default function App() {
   }, [userRole, activeTab]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { config, actualizarLocal } = useConfigGlobal();
+  const { config, loading: configCargando, actualizarLocal } = useConfigGlobal();
 
   // ── RESTAURAR SESIÓN AL RECARGAR ──────────────────────────────────────────
   useEffect(() => {
@@ -147,9 +148,12 @@ export default function App() {
   // ── LOADING inicial ────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <main className="min-h-screen bg-[#09090b] flex items-center justify-center">
-        <Loader2 className="animate-spin text-emerald-500" size={32} />
-      </main>
+      <PantallaCarga
+        acento={config.colorAcento}
+        nombreConjunto={config.nombreConjunto}
+        configCargando={configCargando}
+        mensaje="Verificando tu sesión"
+      />
     );
   }
 
@@ -378,8 +382,8 @@ export default function App() {
           {activeTab === "portal" && <AdminPortal />}
 
           {!sectionMeta[activeTab] && (
-            <div className="flex flex-col items-center justify-center py-40 opacity-20">
-              <Loader2 className="animate-spin text-slate-500" size={60} />
+            <div className="flex flex-col items-center justify-center py-40">
+              <CargandoInline acento={config.colorAcento} mensaje="Cargando sección" />
             </div>
           )}
         </div>

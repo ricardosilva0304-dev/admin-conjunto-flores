@@ -8,6 +8,15 @@ export const LOGO_GENERICO = "/logo-generico.svg";
 // Color de acento por defecto (verde esmeralda, el look original del panel)
 export const COLOR_ACENTO_DEFAULT = "#10b981";
 
+/** Clave de localStorage con el color y nombre del conjunto. La pantalla de carga la usa
+ *  para mostrar la marca real desde el primer instante, antes de que llegue la configuración. */
+export const MARCA_CACHE_KEY = "marca_cache_v1";
+function guardarMarcaCache(color: string, nombre: string) {
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(MARCA_CACHE_KEY, JSON.stringify({ color, nombre }));
+  } catch { /* almacenamiento no disponible: no pasa nada */ }
+}
+
 // Estructura de torres/bloques por defecto — se usa solo si en la base de
 // datos aún no hay nada configurado (primer arranque / instalación nueva).
 export const ESTRUCTURA_TORRES_DEFAULT: Record<string, string[]> = {
@@ -120,6 +129,7 @@ export function useConfigGlobal() {
         estiloReciboCaja: ESTILOS_VALIDOS.includes(data.estilo_recibo_caja) ? data.estilo_recibo_caja : ESTILO_RECIBO_DEFAULT,
         estiloComprobanteEgreso: ESTILOS_VALIDOS.includes(data.estilo_comprobante_egreso) ? data.estilo_comprobante_egreso : ESTILO_COMPROBANTE_DEFAULT,
       });
+      guardarMarcaCache(data.color_acento || COLOR_ACENTO_DEFAULT, data.nombre_conjunto || DEFAULTS.nombreConjunto);
     }
     setLoading(false);
   }
@@ -138,6 +148,9 @@ export function useConfigGlobal() {
   // Realtime (que puede no estar habilitado o tardar unos segundos).
   function actualizarLocal(cambios: Partial<ConfigGlobal>) {
     setConfig(prev => ({ ...prev, ...cambios }));
+    if (cambios.colorAcento || cambios.nombreConjunto) {
+      guardarMarcaCache(cambios.colorAcento ?? config.colorAcento, cambios.nombreConjunto ?? config.nombreConjunto);
+    }
   }
 
   return { config, loading, refrescar: cargar, actualizarLocal };
