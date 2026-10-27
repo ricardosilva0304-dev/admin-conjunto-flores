@@ -3,7 +3,8 @@ import { useState, useRef, useEffect, createContext, useContext } from "react";
 import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
-import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, ArrowDownRight, TrendingDown, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock, Wallet, Coins, CreditCard, Receipt, Building2, AlertTriangle } from "lucide-react";
+import { construirCartera, type CarteraAgrupada } from "@/lib/carteraReportes";
+import { Printer, Loader2, PieChart, Landmark, Banknote, ArrowUpRight, ArrowDownRight, TrendingDown, Check, ChevronDown, ChevronLeft, ChevronRight, Users, Car, CalendarClock, Wallet, Coins, CreditCard, Receipt, Building2, AlertTriangle, Layers } from "lucide-react";
 import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
 import { HeaderLeaves } from "./ui/BrandDecor";
 
@@ -46,7 +47,9 @@ interface ReporteVehiculosData {
   totalMotos: number;
   totalBicis: number;
 }
-type ReporteData = ReporteFinancieroData | ReporteCarteraData | ReporteCensoData | ReporteVehiculosData | null;
+interface ReporteCarteraConceptoData { tipo: 'CARTERA_CONCEPTO'; datos: CarteraAgrupada; }
+interface ReporteCarteraTorreData { tipo: 'CARTERA_TORRE'; datos: CarteraAgrupada; }
+type ReporteData = ReporteFinancieroData | ReporteCarteraData | ReporteCarteraConceptoData | ReporteCarteraTorreData | ReporteCensoData | ReporteVehiculosData | null;
 
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -57,6 +60,8 @@ const REPORTES = [
   { value: "Solo Ingresos", label: "Libro de Ingresos", desc: "Detalle de todos los pagos recibidos", icon: ArrowUpRight, categoria: "Financieros" },
   { value: "Solo Egresos", label: "Libro de Gastos", desc: "Detalle de todos los egresos realizados", icon: TrendingDown, categoria: "Financieros" },
   { value: "Estado Cartera", label: "Estado de Cartera", desc: "Residentes con saldos pendientes de pago", icon: Landmark, categoria: "Cartera" },
+  { value: "Cartera por Concepto", label: "Cartera por Concepto", desc: "Cuánto se debe por administración, parqueaderos, multas…", icon: Layers, categoria: "Cartera" },
+  { value: "Cartera por Torre", label: "Cartera por Torre", desc: "Saldo y morosidad de cada torre", icon: Building2, categoria: "Cartera" },
   { value: "Directorio Residentes", label: "Censo Residentes", desc: "Directorio completo de residentes", icon: Users, categoria: "Directorio" },
   { value: "Vehículos", label: "Reporte de Vehículos", desc: "Carros, motos y bicicletas registrados", icon: Car, categoria: "Directorio" },
 ] as const;
@@ -573,6 +578,9 @@ export default function Reportes() {
 
 
   const fmt = (n: number) => `$${Math.abs(n).toLocaleString("es-CO")}`;
+  // Porcentaje con un decimal y coma ("12,5%"); "—" si no hay con qué comparar
+  const pct1 = (parte: number, total: number) => (total > 0 ? `${((parte / total) * 100).toFixed(1).replace(".", ",")}%` : "—");
+  const anchoPct = (parte: number, total: number) => (total > 0 ? Math.min(100, (parte / total) * 100) : 0);
   const neg = (n: number) => n < 0;
 
   // Convierte "NOMBRE|$VALOR||NOMBRE|$VALOR" en una lista de items { nombre, valor }
@@ -719,6 +727,20 @@ export default function Reportes() {
           .filter(r => r.saldoReal > 0).sort((a, b) => a.torre.localeCompare(b.torre) || parseInt(a.apartamento) - parseInt(b.apartamento));
 
         setDatosReporte({ tipo: 'CARTERA', enMora, summary: { totalEnMora: enMora.reduce((acc, r) => acc + r.saldoReal, 0), unidadesEnMora: enMora.length } });
+      } else if (tipoReporte === "Cartera por Concepto" || tipoReporte === "Cartera por Torre") {
+        if (!mes) { setLoading(false); return alert("Selecciona un mes"); }
+        const [anioK, mesNumK] = mes.split("-").map(Number);
+        const ultimoDiaCorteK = `${mes}-${new Date(anioK, mesNumK, 0).getDate().toString().padStart(2, '0')}`;
+
+        // Mismos datos y mismo criterio de saldo que "Estado de Cartera" (ver lib/carteraReportes.ts),
+        // así el total de estos reportes coincide con el de ese.
+        const [resK, deudasK] = await Promise.all([
+          supabase.from("residentes").select("id, torre, apartamento, nombre").in('torre', TORRES_REQUERIDAS),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, concepto_nombre, es_interes, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro, concepto_nombre)").order("id")),
+        ]);
+        if (resK.error) throw resK.error;
+        const datos = construirCartera(deudasK, resK.data || [], ultimoDiaCorteK);
+        setDatosReporte(tipoReporte === "Cartera por Concepto" ? { tipo: 'CARTERA_CONCEPTO', datos } : { tipo: 'CARTERA_TORRE', datos });
       } else if (tipoReporte === "Directorio Residentes") {
         const { data } = await supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS).order('torre').order('apartamento');
         setDatosReporte({ tipo: 'CENSO', residentes: data || [] });
@@ -749,7 +771,7 @@ export default function Reportes() {
     finally { setLoading(false); }
   }
 
-  const needsMes = tipoReporte === "General" || tipoReporte.includes("Solo") || tipoReporte === "Estado Cartera";
+  const needsMes = tipoReporte === "General" || tipoReporte.includes("Solo") || tipoReporte === "Estado Cartera" || tipoReporte === "Cartera por Concepto" || tipoReporte === "Cartera por Torre";
 
   // Encabezado de cada reporte: cabecera del conjunto + tarjetas de resumen
   const renderEncabezado = (d: NonNullable<ReporteData>) => {
@@ -840,6 +862,45 @@ export default function Reportes() {
       );
     }
 
+    if (d.tipo === 'CARTERA_CONCEPTO') {
+      const { total, porConcepto, unidadesEnMora, obligaciones } = d.datos;
+      return (
+        <RhEncabezado tema="amber" {...comunes}>
+          <RhHero
+            icon={<Layers size={28} />}
+            label="Cartera total por concepto"
+            sub="Saldo pendiente agrupado por concepto"
+            value={fmt(total)}
+            stats={[
+              { icon: <Layers size={17} />, label: "Conceptos con deuda", value: String(porConcepto.length), tone: "amber" },
+              { icon: <Building2 size={17} />, label: "Unidades en mora", value: String(unidadesEnMora), tone: "slate" },
+              { icon: <Receipt size={17} />, label: "Obligaciones pendientes", value: String(obligaciones), tone: "red" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
+    if (d.tipo === 'CARTERA_TORRE') {
+      const { total, porTorre, unidadesEnMora, unidadesTotales } = d.datos;
+      const mayor = [...porTorre].sort((a, b) => b.saldo - a.saldo)[0];
+      return (
+        <RhEncabezado tema="amber" {...comunes}>
+          <RhHero
+            icon={<Building2 size={28} />}
+            label="Cartera total por torre"
+            sub="Saldo pendiente de cada torre"
+            value={fmt(total)}
+            stats={[
+              { icon: <AlertTriangle size={17} />, label: "Torre con mayor cartera", value: mayor && mayor.saldo > 0 ? mayor.torre : "—", tone: "red" },
+              { icon: <Building2 size={17} />, label: "Unidades en mora", value: `${unidadesEnMora} de ${unidadesTotales}`, tone: "amber" },
+              { icon: <Layers size={17} />, label: "Morosidad global", value: pct1(unidadesEnMora, unidadesTotales), tone: "slate" },
+            ]}
+          />
+        </RhEncabezado>
+      );
+    }
+
     if (d.tipo === 'CENSO') {
       return (
         <RhEncabezado tema="violet" {...comunes}>
@@ -886,6 +947,27 @@ export default function Reportes() {
         ))}
       </tr>
     </thead>
+  );
+
+  // Igual que WebTableHead, pero marca las columnas numéricas con la clase "r": en la hoja impresa
+  // solo llegan los estilos "rpt-*" (no los de Tailwind), y ahí "r" es lo que alinea a la derecha.
+  const CabeceraTabla = ({ cols }: { cols: { label: string; right?: boolean }[] }) => (
+    <thead>
+      <tr className="bg-[#111114]">
+        {cols.map((c, i) => (
+          <th key={i} className={`py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white ${c.right ? "text-right r" : ""}`}>
+            {c.label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+
+  // Barrita de participación (usa estilos en línea para que también salga al imprimir)
+  const BarraPct = ({ parte, total }: { parte: number; total: number }) => (
+    <div style={{ height: 3, marginTop: 3, marginLeft: "auto", width: "100%", maxWidth: 90, background: "#e2e8f0" }}>
+      <div style={{ height: 3, width: `${anchoPct(parte, total)}%`, background: "#111114" }} />
+    </div>
   );
 
   const SecTitle = ({ dot, children }: { dot?: "green" | "red" | "blue"; children: React.ReactNode }) => (
@@ -1357,6 +1439,145 @@ export default function Reportes() {
                   </div>
                 </section>
               )}
+
+              {/* ══════════════════════════════════════════
+                  CARTERA POR CONCEPTO
+              ══════════════════════════════════════════ */}
+              {datosReporte.tipo === 'CARTERA_CONCEPTO' && (() => {
+                const { porConcepto, total, obligaciones, unidadesEnMora } = datosReporte.datos;
+                return (
+                  <section className="space-y-5">
+                    <div>
+                      <div className="sec-title">
+                        <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
+                        Saldo pendiente por concepto
+                      </div>
+                      {porConcepto.length === 0 ? (
+                        <p className="text-center text-[9.5px] text-slate-500 italic py-6">No hay cartera pendiente a la fecha de corte.</p>
+                      ) : (
+                        <div className="overflow-x-auto -mx-1 sm:mx-0">
+                          <table className="w-full min-w-[560px] text-left border-collapse">
+                            <CabeceraTabla cols={[{ label: "Concepto" }, { label: "Obligaciones", right: true }, { label: "Unidades", right: true }, { label: "Saldo", right: true }, { label: "% del total", right: true }]} />
+                            <tbody>
+                              {porConcepto.map((f, i) => (
+                                <tr key={f.concepto} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                                  <td className="py-2 px-2 text-[9px] font-black uppercase text-slate-900">{f.concepto}</td>
+                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.obligaciones}</td>
+                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.unidades}</td>
+                                  <td className="r py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(f.saldo)}</td>
+                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">
+                                    {pct1(f.saldo, total)}
+                                    <BarraPct parte={f.saldo} total={total} />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                            <tfoot>
+                              <tr className="border-t-2 border-slate-900">
+                                <td className="py-2.5 px-2 text-[9.5px] font-black uppercase text-slate-900">Total cartera</td>
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{obligaciones}</td>
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{unidadesEnMora}</td>
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-red-900 tabular-nums text-right">{fmt(total)}</td>
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">100%</td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                    <p className="rpt-footer-note text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                      Obligaciones causadas hasta el cierre del mes elegido, con el mismo criterio de Estado de Cartera. Las unidades de la fila Total no se suman: una unidad puede deber varios conceptos.
+                    </p>
+                  </section>
+                );
+              })()}
+
+              {/* ══════════════════════════════════════════
+                  CARTERA POR TORRE
+              ══════════════════════════════════════════ */}
+              {datosReporte.tipo === 'CARTERA_TORRE' && (() => {
+                const { porTorre, porConcepto, total, unidadesEnMora, unidadesTotales } = datosReporte.datos;
+                const torres = porTorre.map((t) => t.torre);
+                return (
+                  <section className="space-y-7">
+                    <div>
+                      <div className="sec-title">
+                        <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
+                        Resumen por torre
+                      </div>
+                      <div className="overflow-x-auto -mx-1 sm:mx-0">
+                        <table className="w-full min-w-[640px] text-left border-collapse">
+                          <CabeceraTabla cols={[{ label: "Torre" }, { label: "Unidades", right: true }, { label: "En mora", right: true }, { label: "Morosidad", right: true }, { label: "Saldo", right: true }, { label: "% de la cartera", right: true }, { label: "Prom. por unidad", right: true }]} />
+                          <tbody>
+                            {porTorre.map((f, i) => (
+                              <tr key={f.torre} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                                <td className="py-2 px-2 text-[9px] font-black uppercase text-slate-900">{f.torre}</td>
+                                <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.unidadesTotales}</td>
+                                <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.unidadesEnMora}</td>
+                                <td className="r py-2 px-2 text-[9px] font-bold text-slate-800 tabular-nums text-right">{pct1(f.unidadesEnMora, f.unidadesTotales)}</td>
+                                <td className="r py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{f.saldo > 0 ? fmt(f.saldo) : "—"}</td>
+                                <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">
+                                  {pct1(f.saldo, total)}
+                                  <BarraPct parte={f.saldo} total={total} />
+                                </td>
+                                <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.unidadesEnMora > 0 ? fmt(f.saldo / f.unidadesEnMora) : "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot>
+                            <tr className="border-t-2 border-slate-900">
+                              <td className="py-2.5 px-2 text-[9.5px] font-black uppercase text-slate-900">Total</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{unidadesTotales}</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{unidadesEnMora}</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{pct1(unidadesEnMora, unidadesTotales)}</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-red-900 tabular-nums text-right">{fmt(total)}</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{total > 0 ? "100%" : "—"}</td>
+                              <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{unidadesEnMora > 0 ? fmt(total / unidadesEnMora) : "—"}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    </div>
+
+                    {porConcepto.length > 0 && (
+                      <div>
+                        <div className="sec-title">
+                          <span className="dot dot-blue w-2 h-2 rounded-full bg-blue-600" />
+                          Composición por concepto y torre
+                        </div>
+                        <div className="overflow-x-auto -mx-1 sm:mx-0">
+                          <table className="w-full min-w-[640px] text-left border-collapse">
+                            <CabeceraTabla cols={[{ label: "Concepto" }, ...torres.map((t) => ({ label: t, right: true })), { label: "Total", right: true }]} />
+                            <tbody>
+                              {porConcepto.map((f, i) => (
+                                <tr key={f.concepto} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                                  <td className="py-2 px-2 text-[9px] font-black uppercase text-slate-900">{f.concepto}</td>
+                                  {torres.map((t) => (
+                                    <td key={t} className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.porTorre[t] ? fmt(f.porTorre[t]) : "—"}</td>
+                                  ))}
+                                  <td className="r py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(f.saldo)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                            <tfoot>
+                              <tr className="border-t-2 border-slate-900">
+                                <td className="py-2.5 px-2 text-[9.5px] font-black uppercase text-slate-900">Total</td>
+                                {porTorre.map((t) => (
+                                  <td key={t.torre} className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{t.saldo > 0 ? fmt(t.saldo) : "—"}</td>
+                                ))}
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-red-900 tabular-nums text-right">{fmt(total)}</td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                    <p className="rpt-footer-note text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                      Obligaciones causadas hasta el cierre del mes elegido, con el mismo criterio de Estado de Cartera. Unidades: residentes registrados en cada torre.
+                    </p>
+                  </section>
+                );
+              })()}
 
               {/* ══════════════════════════════════════════
                   DIRECTORIO RESIDENTES (CENSO)
