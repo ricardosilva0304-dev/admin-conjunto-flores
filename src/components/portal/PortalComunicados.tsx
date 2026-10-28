@@ -60,7 +60,7 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
         <div className={`grid gap-2 ${imagenes.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
           {imagenes.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="group relative rounded-2xl overflow-hidden border border-[var(--portal-input-border)] bg-[var(--portal-input-bg)] block">
-              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-52 group-hover:opacity-90 transition-opacity" />
+              <img src={a.url} alt={a.nombre || ""} className="w-full object-contain max-h-52 md:max-h-[34rem] group-hover:opacity-90 transition-opacity" />
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
                 <Eye size={22} className="text-white" />
               </div>
@@ -331,6 +331,53 @@ function RespuestasSection({
   );
 }
 
+// ── Solo PC: pantalla ancha (menú lateral + lista + lectura) ─────────────────
+function useEsPantallaAncha(minPx = 1280) {
+  const [ancha, setAncha] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(`(min-width: ${minPx}px)`).matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${minPx}px)`);
+    const f = () => setAncha(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [minPx]);
+  return ancha;
+}
+
+// Galería para el panel de lectura en PC: la imagen se muestra GRANDE a todo el
+// ancho (sin recortarla); si hay varias, miniaturas para cambiar de una a otra.
+function GaleriaGrande({ imagenes }: { imagenes: Adjunto[] }) {
+  const { acento } = usePortalUI();
+  const [i, setI] = useState(0);
+  const actual = imagenes[Math.min(i, imagenes.length - 1)];
+  return (
+    <div className="space-y-3">
+      <a href={actual.url} target="_blank" rel="noopener noreferrer"
+        className="group relative flex items-center justify-center rounded-2xl overflow-hidden border border-[var(--portal-border-strong)] bg-[var(--portal-input-bg)] cursor-zoom-in">
+        <img src={actual.url} alt={actual.nombre || ""}
+          className="block w-full h-auto max-h-[min(74dvh,48rem)] object-contain" />
+        <span className="absolute bottom-3 right-3 inline-flex items-center gap-2 px-3.5 h-10 rounded-xl bg-black/65 text-white text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+          <Eye size={16} /> Ver en tamaño completo
+        </span>
+      </a>
+      {imagenes.length > 1 && (
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          {imagenes.map((img, idx) => (
+            <button key={idx} type="button" onClick={() => setI(idx)} aria-label={`Ver imagen ${idx + 1}`}
+              aria-current={idx === i}
+              className="shrink-0 w-28 h-20 rounded-xl overflow-hidden border-2 transition-all bg-[var(--portal-input-bg)]"
+              style={{ borderColor: idx === i ? acento : "var(--portal-border-strong)", opacity: idx === i ? 1 : 0.7 }}>
+              <img src={img.url} alt="" className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Interfaces ─────────────────────────────────────────────────────────────────
 interface Comunicado {
   id: number;
@@ -349,6 +396,7 @@ export default function PortalComunicados() {
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);
   const [loading, setLoading] = useState(true);
   const [abierto, setAbierto] = useState<number | null>(null);
+  const esPC = useEsPantallaAncha();
 
   useEffect(() => { cargar(); }, []);
 
@@ -449,67 +497,196 @@ export default function PortalComunicados() {
     );
   };
 
-  return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+  // ── Datos comunes ──
+  const adjuntosDe = (c: Comunicado): Adjunto[] =>
+    c.adjuntos || (c.imagenes_urls ? c.imagenes_urls.map(u => ({ url: u, nombre: getFileName(u) })) : []);
+  const primeraImagen = (c: Comunicado) => adjuntosDe(c).find(a => isImage(a.nombre || a.url));
+  const seleccionado = comunicados.find(c => c.id === abierto) ?? comunicados[0];
 
-      {/* ── HERO ── */}
-      <Hero acento={acento} className="md:col-span-2">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <EtiquetaHero>Comunicados</EtiquetaHero>
-            <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-white leading-tight">Avisos de la administración</p>
-            <p className="mt-1.5 text-base text-slate-300 leading-snug">
-              {comunicados.length === 0
-                ? "Aquí aparecerán los avisos del conjunto."
-                : "Entérate de lo que pasa en tu conjunto, reacciona y comenta."}
-            </p>
-          </div>
-          <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
-            <Megaphone size={26} />
+  // ── PC: fila de la lista (izquierda) ──
+  const renderItemLista = (c: Comunicado) => {
+    const sel = seleccionado?.id === c.id;
+    const img = primeraImagen(c);
+    const adj = adjuntosDe(c);
+    const fecha = new Date(c.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+    return (
+      <button key={c.id} type="button" onClick={() => setAbierto(c.id)} aria-current={sel}
+        className="w-full text-left rounded-2xl border-2 p-3.5 flex gap-3.5 items-start transition-colors hover:bg-[var(--portal-card-soft)]"
+        style={sel
+          ? { backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.6) }
+          : { backgroundColor: "var(--portal-card)", borderColor: c.importante ? tono.alerta.borde : "var(--portal-border-strong)" }}>
+        {img ? (
+          <img src={img.url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[var(--portal-border-strong)]" />
+        ) : (
+          <span className="w-16 h-16 rounded-xl flex items-center justify-center shrink-0"
+            style={c.importante
+              ? { backgroundColor: tono.alerta.bg, color: tono.alerta.fg, boxShadow: `inset 0 0 0 1px ${tono.alerta.borde}` }
+              : { backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+            {c.importante ? <Bell size={24} /> : <Megaphone size={24} />}
           </span>
-        </div>
-        {comunicados.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-lg bg-white/10 text-white border border-white/10">
-              {comunicados.length} {comunicados.length === 1 ? "comunicado" : "comunicados"}
-            </span>
-            {importantes.length > 0 && (
-              <Pastilla tono={toneHero.alerta} icono={<Pin size={11} />}>
-                {importantes.length} {importantes.length === 1 ? "importante" : "importantes"}
-              </Pastilla>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            {c.importante && <Pastilla tono={tono.alerta} icono={<Pin size={11} />}>Importante</Pastilla>}
+            <span className="text-sm font-medium text-[var(--portal-text-faint)]">{fecha}</span>
+            {adj.length > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--portal-text-faint)]">
+                <Paperclip size={12} /> {adj.length}
+              </span>
             )}
           </div>
+          <p className="mt-1 text-base font-extrabold leading-snug text-[var(--portal-text)] line-clamp-2">{c.titulo}</p>
+          <p className="mt-0.5 text-sm leading-snug text-[var(--portal-text-faint)] line-clamp-2">{c.cuerpo}</p>
+        </div>
+      </button>
+    );
+  };
+
+  // ── PC: panel de lectura (derecha) — imagen grande, texto cómodo, reacciones y comentarios ──
+  const renderDetalle = (c: Comunicado) => {
+    const adj = adjuntosDe(c);
+    const imagenes = adj.filter(a => isImage(a.nombre || a.url));
+    const otros = adj.filter(a => !isImage(a.nombre || a.url));
+    const fecha = new Date(c.created_at).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" });
+    return (
+      <Tarjeta key={c.id} borde={c.importante ? tono.alerta.borde : undefined}>
+        <div className="px-8 pt-7 pb-5" style={c.importante ? { backgroundColor: tono.alerta.bg } : undefined}>
+          <div className="flex items-center gap-3 flex-wrap">
+            {c.importante && <Pastilla tono={tono.alerta} icono={<Pin size={11} />}>Importante</Pastilla>}
+            <span className="text-base font-medium text-[var(--portal-text-faint)]">{fecha}</span>
+          </div>
+          <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[var(--portal-text)] break-words">{c.titulo}</h2>
+        </div>
+
+        {imagenes.length > 0 && (
+          <div className="px-8 pt-2"><GaleriaGrande imagenes={imagenes} /></div>
         )}
-      </Hero>
+
+        <div className="px-8 py-6 max-w-4xl">
+          {c.cuerpo.split("\n").map((parrafo, i) => (
+            <p key={i} className={`text-lg text-[var(--portal-text-secondary)] leading-relaxed break-words ${i > 0 ? "mt-4" : ""}`}>
+              {parrafo}
+            </p>
+          ))}
+        </div>
+
+        {otros.length > 0 && (
+          <div className="px-8 pb-6 -mt-3"><AdjuntosVer adjuntos={otros} /></div>
+        )}
+
+        {residente && (
+          <div className="px-8 pb-8 border-t border-[var(--portal-border)] pt-6">
+            <ReaccionesBar comunicadoId={c.id} residenteId={residente.id} token={token} />
+            <RespuestasSection comunicadoId={c.id} residenteId={residente.id} token={token} />
+          </div>
+        )}
+      </Tarjeta>
+    );
+  };
+
+  // ── HERO (igual en celular y PC) ──
+  const hero = (
+    <Hero acento={acento} className="md:col-span-2">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <EtiquetaHero>Comunicados</EtiquetaHero>
+          <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-white leading-tight">Avisos de la administración</p>
+          <p className="mt-1.5 text-base text-slate-300 leading-snug">
+            {comunicados.length === 0
+              ? "Aquí aparecerán los avisos del conjunto."
+              : "Entérate de lo que pasa en tu conjunto, reacciona y comenta."}
+          </p>
+        </div>
+        <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
+          <Megaphone size={26} />
+        </span>
+      </div>
+      {comunicados.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-lg bg-white/10 text-white border border-white/10">
+            {comunicados.length} {comunicados.length === 1 ? "comunicado" : "comunicados"}
+          </span>
+          {importantes.length > 0 && (
+            <Pastilla tono={toneHero.alerta} icono={<Pin size={11} />}>
+              {importantes.length} {importantes.length === 1 ? "importante" : "importantes"}
+            </Pastilla>
+          )}
+        </div>
+      )}
+    </Hero>
+  );
+
+  // ══ PC (pantalla ancha): lista a la izquierda + panel de lectura grande a la derecha ══
+  if (esPC && comunicados.length > 0 && seleccionado) {
+    return (
+      <div className="flex flex-col gap-6">
+        {hero}
+        {comunicados.length === 1 ? (
+          renderDetalle(seleccionado)
+        ) : (
+          <div className="grid grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)] gap-6 items-start">
+            <aside className="sticky top-0 max-h-[calc(100dvh-84px-4rem)] overflow-y-auto no-scrollbar space-y-2.5 pr-1 -mr-1">
+              {importantes.length > 0 && (
+                <>
+                  <div className="flex items-center gap-2 px-1 pt-0.5" style={{ color: tono.alerta.fg }}>
+                    <AlertTriangle size={16} />
+                    <p className="text-sm font-extrabold uppercase tracking-wider">Avisos importantes</p>
+                  </div>
+                  {importantes.map(renderItemLista)}
+                </>
+              )}
+              {normales.length > 0 && (
+                <>
+                  {importantes.length > 0 && (
+                    <div className="flex items-center gap-2 px-1 pt-3 text-[var(--portal-text-muted)]">
+                      <Megaphone size={16} />
+                      <p className="text-sm font-extrabold uppercase tracking-wider">Comunicados generales</p>
+                    </div>
+                  )}
+                  {normales.map(renderItemLista)}
+                </>
+              )}
+            </aside>
+            <div className="min-w-0">{renderDetalle(seleccionado)}</div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+
+      {hero}
 
       {comunicados.length === 0 && (
-        <Tarjeta className="md:col-span-2">
+        <Tarjeta>
           <Vacio icono={<Megaphone size={30} />} titulo="Sin comunicados activos" texto="La administración publicará avisos aquí." />
         </Tarjeta>
       )}
 
-      {/* En PC cada grupo ocupa el ancho y sus avisos van en dos columnas */}
+      {/* Celular / tablet: lista en una sola columna (en PC ancho se usa lista + panel de lectura) */}
       {importantes.length > 0 && (
-        <div className="space-y-3 md:col-span-2">
+        <div className="space-y-3">
           <div className="flex items-center gap-2.5 px-1" style={{ color: tono.alerta.fg }}>
             <AlertTriangle size={18} />
             <p className="text-sm font-extrabold uppercase tracking-wider">Avisos importantes</p>
           </div>
-          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+          <div className="space-y-3">
             {importantes.map(c => renderCard(c))}
           </div>
         </div>
       )}
 
       {normales.length > 0 && (
-        <div className="space-y-3 md:col-span-2">
+        <div className="space-y-3">
           {importantes.length > 0 && (
             <div className="flex items-center gap-2.5 px-1 text-[var(--portal-text-muted)]">
               <Megaphone size={18} />
               <p className="text-sm font-extrabold uppercase tracking-wider">Comunicados generales</p>
             </div>
           )}
-          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+          <div className="space-y-3">
             {normales.map(c => renderCard(c))}
           </div>
         </div>
