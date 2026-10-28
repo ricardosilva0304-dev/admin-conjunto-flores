@@ -10,8 +10,9 @@
 | 4. Restauración segura | Vista previa, copia previa automática, una sola transacción | Misma pantalla | Un administrador |
 | 5. Prevención y monitoreo | Auditoría/papelera, consecutivos protegidos, alertas | Tabla `backups_log` + indicadores en pantalla | Automático |
 
-Las capas 1–2 y 4–5 (monitoreo) están **activas**. La parte de auditoría/papelera y consecutivos protegidos está en
-`supabase/pendientes/respaldo_02_auditoria_consecutivos.sql` y requiere aprobación explícita antes de aplicarse.
+Las capas 2, 3, 4 y 5 están **activas** en Supabase, incluida la auditoría/papelera y los consecutivos protegidos
+(`supabase/aplicadas/respaldo_02_auditoria_consecutivos.sql`, aplicada el 28-oct-2026). La capa 1 (copia externa) se activa
+configurando los secretos de GitHub descritos abajo.
 
 ### Qué se respalda
 Las 19 tablas de datos (configuración, conceptos, tasas de mora, cuentas de administradores, residentes, accesos al
@@ -55,7 +56,7 @@ descarga. Se pone en rojo si pasan más de 30 horas sin copia, si el cron está 
 
 **Caso A — borré algo por error.** Restaurar → elige la copia (interna o archivo) → modo **"Recuperar y completar"** → marca solo
 el módulo afectado → revisa la vista previa → escribe el nombre del conjunto → *Restaurar ahora*. No elimina nada.
-(Con la fase 2 aplicada también puedes usar la **Papelera**: un clic por registro.)
+(También puedes usar la **Papelera**: recupera un registro eliminado con un clic.)
 
 **Caso B — volver exactamente a un momento anterior.** Modo **"Volver exactamente a ese momento"**. Lo creado después se elimina,
 pero antes la app guarda una copia del estado actual ("Antes de restaurar") para poder deshacerlo.
@@ -91,10 +92,10 @@ Una copia que nunca se ha restaurado no es una garantía. Cada trimestre:
 
 ## 6. Retención
 - Copias internas: 14 diarias + la primera de cada mes durante 6 meses; 10 "antes de restaurar"; 10 manuales. Las marcadas con ⭐ no se borran.
-- Bitácora `backups_log`: 18 meses. Auditoría (fase 2): 24 meses.
+- Bitácora `backups_log`: 18 meses. Auditoría: 24 meses.
 
 ## 7. Notas técnicas
-- La infraestructura de la base de datos quedó registrada como la migración `respaldo_01_infraestructura` (Supabase → *Database → Migrations*).
+- La base de datos quedó registrada con las migraciones `respaldo_01_infraestructura` y `respaldo_02_auditoria_consecutivos` (Supabase → *Database → Migrations*).
 - Una copia diaria completa pesa ~1,5 MB de datos + ~9 MB de archivos; el costo de almacenamiento es insignificante.
 - El respaldo **no** sustituye los backups propios de Supabase de tu plan. Verifica en *Database → Backups* qué incluye el tuyo
   (los diarios y el Point-in-Time Recovery dependen del plan contratado).
