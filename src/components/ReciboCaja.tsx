@@ -6,6 +6,8 @@ import { useConfigGlobal, ConfigGlobal, LOGO_GENERICO } from "@/lib/useConfigGlo
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 
 interface ReciboProps {
+  /** Color de acento de la barra de acciones. Si no se pasa, usa el del conjunto (administración). */
+  acento?: string;
   datos: {
     numero: string; fecha: string; nombre: string; unidad: string;
     valor: number; concepto: string; metodo: string; comprobante: string;
@@ -261,7 +263,7 @@ export const ReciboDocumento = ({ datos, config }: { datos: any; config: ConfigG
   );
 };
 
-export default function ReciboCaja({ datos, onClose }: ReciboProps) {
+export default function ReciboCaja({ datos, onClose, acento }: ReciboProps) {
   const { config } = useConfigGlobal();
   const printRef = useRef<HTMLDivElement>(null);
   const ANCHO_RECIBO = 896; // mismo ancho que max-w-4xl, así desktop queda idéntico
@@ -357,7 +359,7 @@ export default function ReciboCaja({ datos, onClose }: ReciboProps) {
 
       {/* BARRA DE ACCIONES (tema oscuro + color de acento) */}
       <DocumentToolbar
-        acento={config.colorAcento}
+        acento={acento ?? config.colorAcento}
         icon={<Receipt size={17} />}
         titulo="Recibo de Caja"
         subtitulo={`RC-${datos.numero} · ${datos.unidad}`}

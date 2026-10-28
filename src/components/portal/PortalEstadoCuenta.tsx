@@ -7,9 +7,9 @@ import { calcularValorDeudaHoy, esVisibleEnConsulta, formatPeriodo, hoyCol, peri
 import ReciboCaja from "../ReciboCaja";
 import HistorialPagosAnual from "../HistorialPagosAnual";
 import {
-  AlertTriangle, Loader2, Receipt, BadgeCheck,
+  AlertTriangle, Receipt, BadgeCheck,
   Clock, Calendar, Banknote, CreditCard, History, ChevronRight,
-  FileText, Home, Copy, Check,
+  FileText, Home, Copy, Check, Wallet, CalendarClock, Landmark, Hash,
 } from "lucide-react";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
@@ -98,66 +98,159 @@ export default function PortalEstadoCuenta() {
   // En el hero (siempre oscuro) se usan los tonos oscuros aunque el tema sea claro
   const toneHero = tonosDe("oscuro");
 
-  // Fila "etiqueta · valor" con botón opcional de copiar
-  const FilaDato = ({ etiqueta, valor, copiable, clave }: { etiqueta: string; valor: string; copiable?: boolean; clave?: string }) => (
-    <div className="flex items-center justify-between gap-3 min-h-[2.75rem]">
-      <span className="text-sm font-medium text-[var(--portal-text-faint)]">{etiqueta}</span>
-      <span className="flex items-center gap-2 min-w-0">
-        <span className="text-base font-bold text-[var(--portal-text)] tabular-nums text-right break-words">{valor}</span>
-        {copiable && clave && (
-          <button
-            type="button"
-            onClick={() => copiar(valor, clave)}
-            aria-label={`Copiar ${etiqueta.toLowerCase()}`}
-            className="shrink-0 h-10 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all active:scale-95"
-            style={copiado === clave
-              ? { backgroundColor: tono.exito.bg, color: tono.exito.fg, borderColor: tono.exito.borde }
-              : { backgroundColor: "var(--portal-surface)", color: "var(--portal-text-muted)", borderColor: "var(--portal-border-strong)" }}
-          >
-            {copiado === clave ? <><Check size={14} strokeWidth={3} /> Copiado</> : <><Copy size={14} /> Copiar</>}
-          </button>
-        )}
-      </span>
-    </div>
-  );
+  // Fila de dato de pago: la etiqueta va ARRIBA y el valor debajo, con el botón
+  // de copiar a la derecha en una columna de ancho fijo. Así nunca se desborda
+  // (ni en pantallas angostas ni con letra grande) y los números largos se leen completos.
+  const FilaPago = ({ icono, etiqueta, valor, nota, clave }: {
+    icono: React.ReactNode; etiqueta: string; valor: string; nota?: string; clave?: string;
+  }) => {
+    const esCopiado = clave !== undefined && copiado === clave;
+    return (
+      <div className="flex items-center gap-3.5 px-4 sm:px-5 py-3.5">
+        <span
+          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[var(--portal-surface)] text-[var(--portal-text-muted)]"
+          aria-hidden="true"
+        >
+          {icono}
+        </span>
+        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="min-w-0 flex-1 basis-[8rem]">
+            <p className="text-sm font-medium text-[var(--portal-text-faint)] leading-tight">{etiqueta}</p>
+            <p className="mt-0.5 text-lg font-extrabold text-[var(--portal-text)] tabular-nums leading-snug break-words">{valor}</p>
+            {nota && <p className="mt-0.5 text-sm text-[var(--portal-text-faint)] leading-snug">{nota}</p>}
+          </div>
+          {clave && (
+            <button
+              type="button"
+              onClick={() => copiar(valor, clave)}
+              aria-label={`Copiar ${etiqueta.toLowerCase()}`}
+              className="h-11 w-[5.75rem] shrink-0 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 border transition-all active:scale-95"
+              style={esCopiado
+                ? { backgroundColor: tono.exito.bg, color: tono.exito.fg, borderColor: tono.exito.borde }
+                : { backgroundColor: "var(--portal-surface)", color: "var(--portal-text-muted)", borderColor: "var(--portal-border-strong)" }}
+            >
+              {esCopiado ? <><Check size={15} strokeWidth={3} /> Listo</> : <><Copy size={15} /> Copiar</>}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // ── Datos del resumen ──
+  const nombreMes = (txt: string) => { const t = txt.toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const masAntigua = deudas.length > 0 ? nombreMes(formatPeriodo(deudas[deudas.length - 1])) : null;
+  const ultimoPago = pagos.length > 0 ? pagos[0] : null;
+  const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const fechaCorta = (f: string) => {
+    const [y, m, d] = f.slice(0, 10).split("-");
+    return `${parseInt(d, 10)} ${MESES_CORTOS[parseInt(m, 10) - 1] ?? ""} ${y}`;
+  };
+  const anioActual = String(hoy.getFullYear());
+  const pagosDelAnio = pagos.filter((p) => p.fecha_pago?.slice(0, 4) === anioActual);
+  const pagadoEnElAnio = pagosDelAnio.reduce((acc, p) => acc + (Number(p.monto_total) || 0), 0);
+  const diasDescuentoRestantes = dia <= 10 ? 11 - dia : 0;
 
   return (
     <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
-      {/* ── ESTADO DE CUENTA — hero oscuro (ancho completo en PC) ── */}
-      <Hero acento={acento} className="md:col-span-2">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <EtiquetaHero>Estado de cuenta</EtiquetaHero>
+      {/* ── RESUMEN DE CUENTA — hero oscuro (ancho completo en PC) ──
+          PC: monto a la izquierda y panel de datos a la derecha.
+          Celular: todo apilado, el panel se vuelve una lista de filas. */}
+      <Hero acento={acento} className="md:col-span-2 md:p-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:items-stretch">
+
+          {/* Izquierda: estado + monto */}
+          <div className="min-w-0 flex flex-col">
+            <div className="flex items-center gap-3">
+              <span
+                className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: acento, color: txt, boxShadow: `0 10px 24px -10px ${hexToRgba(acento, 0.7)}` }}
+              >
+                {esPazYSalvo ? <BadgeCheck size={25} /> : <AlertTriangle size={24} />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <EtiquetaHero>Estado de cuenta</EtiquetaHero>
+                <p className="mt-1 text-sm font-semibold text-slate-300 leading-tight truncate">{residente.nombre}</p>
+              </div>
+            </div>
+
             <p
-              className="mt-3 text-3xl sm:text-5xl font-extrabold tabular-nums leading-none break-words"
+              className="mt-5 lg:mt-auto text-[2.5rem] sm:text-6xl font-extrabold tabular-nums leading-none tracking-tight break-words"
               style={{ color: esPazYSalvo ? "#ffffff" : "#fb7185" }}
             >
               {esPazYSalvo ? "Estás al día" : `$${totalDeuda.toLocaleString("es-CO")}`}
             </p>
+            <p className="mt-3 text-base sm:text-lg text-slate-300 leading-snug">
+              {esPazYSalvo
+                ? (dia <= 10 ? "Sin obligaciones pendientes · período de descuento activo" : "No tienes obligaciones pendientes")
+                : "Total pendiente por pagar"}
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {esPazYSalvo
+                ? <Pastilla tono={toneHero.exito}>Paz y salvo</Pastilla>
+                : <Pastilla tono={toneHero.error}>{deudas.length} {deudas.length === 1 ? "obligación" : "obligaciones"}</Pastilla>}
+            </div>
           </div>
-          <span
-            className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: acento, color: txt }}
-          >
-            {esPazYSalvo ? <BadgeCheck size={26} /> : <AlertTriangle size={25} />}
-          </span>
-        </div>
 
-        <p className="mt-3 text-base text-slate-300 leading-snug">
-          {esPazYSalvo
-            ? (dia <= 10 ? "Sin obligaciones pendientes · período de descuento activo" : "No tienes obligaciones pendientes")
-            : "Total pendiente por pagar"}
-        </p>
+          {/* Derecha: datos clave + descuento */}
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] backdrop-blur-sm overflow-hidden flex flex-col">
+            <ul className="divide-y divide-white/10">
+              {masAntigua && (
+                <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><CalendarClock size={17} /></span>
+                  <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Más antigua</span>
+                  <span className="ml-auto text-base font-extrabold text-white text-right leading-tight">{masAntigua}</span>
+                </li>
+              )}
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
+                <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><History size={17} /></span>
+                <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Último pago</span>
+                {ultimoPago ? (
+                  <span className="ml-auto text-right leading-tight">
+                    <span className="block text-base font-extrabold text-white tabular-nums">${Number(ultimoPago.monto_total).toLocaleString("es-CO")}</span>
+                    <span className="block mt-0.5 text-sm text-slate-400">{fechaCorta(ultimoPago.fecha_pago)}</span>
+                  </span>
+                ) : <span className="ml-auto text-base font-bold text-slate-400">Sin pagos</span>}
+              </li>
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
+                <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><Wallet size={17} /></span>
+                <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Pagado en {anioActual}</span>
+                <span className="ml-auto text-right leading-tight">
+                  <span className="block text-base font-extrabold text-white tabular-nums">${pagadoEnElAnio.toLocaleString("es-CO")}</span>
+                  <span className="block mt-0.5 text-sm text-slate-400">{pagosDelAnio.length} {pagosDelAnio.length === 1 ? "recibo" : "recibos"}</span>
+                </span>
+              </li>
+            </ul>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-lg bg-white/10 text-white border border-white/10">
-            <Home size={12} /> {unidad}
-          </span>
-          {esPazYSalvo
-            ? <Pastilla tono={toneHero.exito}>Paz y salvo</Pastilla>
-            : <Pastilla tono={toneHero.error}>{deudas.length} {deudas.length === 1 ? "obligación" : "obligaciones"}</Pastilla>}
-          {dia <= 10 && <Pastilla tono={toneHero.alerta} icono={<CreditCard size={12} />}>Descuento · días 1–10</Pastilla>}
+            {/* Descuento por pronto pago: 10 días, los que quedan se pintan con el acento */}
+            <div
+              className="mt-auto px-4 py-3.5 border-t border-white/10"
+              style={dia <= 10 ? { backgroundColor: hexToRgba(acento, 0.12) } : undefined}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="flex items-center gap-2 text-sm font-bold text-white">
+                  <CreditCard size={16} className="shrink-0" style={{ color: dia <= 10 ? acento : "#94a3b8" }} />
+                  <span>Descuento</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-right" style={{ color: dia <= 10 ? acento : "#94a3b8" }}>
+                  {dia <= 10 ? (diasDescuentoRestantes === 1 ? "Último día" : `Quedan ${diasDescuentoRestantes} días`) : "Días 1 a 10"}
+                </span>
+              </div>
+              <div className="mt-2.5 grid grid-cols-10 gap-1" role="img"
+                aria-label={dia <= 10 ? `Descuento activo, ${diasDescuentoRestantes} días restantes` : "Descuento disponible los días 1 a 10 de cada mes"}>
+                {Array.from({ length: 10 }, (_, i) => {
+                  const diaBarra = i + 1;
+                  const vigente = dia <= 10 && diaBarra >= dia;
+                  return (
+                    <span key={diaBarra} className="h-1.5 rounded-full"
+                      style={{ backgroundColor: vigente ? acento : "rgba(255,255,255,0.12)" }} />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </Hero>
 
@@ -168,15 +261,11 @@ export default function PortalEstadoCuenta() {
       {!esPazYSalvo && (
         <Tarjeta>
           <EncabezadoTarjeta acento={acento} icono={<Banknote size={21} />} titulo="¿Cómo pagar?" subtitulo="Transferencia o pago en el banco" />
-          <div className="px-4 sm:px-5 py-3 divide-y divide-[var(--portal-border)]">
-            <div className="pb-2 space-y-1">
-              <FilaDato etiqueta="Banco" valor="Banco Caja Social" />
-              <FilaDato etiqueta="Cuenta de ahorros" valor="24511819298" copiable clave="cuenta" />
-            </div>
-            <div className="pt-2 space-y-1">
-              <FilaDato etiqueta="Convenio" valor="15939402" copiable clave="convenio" />
-              <FilaDato etiqueta="Referencia" valor="Torre + apartamento" />
-            </div>
+          <div className="divide-y divide-[var(--portal-border)]">
+            <FilaPago icono={<Landmark size={18} />} etiqueta="Banco" valor="Banco Caja Social" />
+            <FilaPago icono={<Wallet size={18} />} etiqueta="Cuenta de ahorros" valor="24511819298" clave="cuenta" />
+            <FilaPago icono={<Hash size={18} />} etiqueta="Convenio" valor="15939402" clave="convenio" />
+            <FilaPago icono={<Home size={18} />} etiqueta="Referencia" valor="Torre + apartamento" nota={`Tu unidad: ${unidad}`} />
           </div>
 
           {dia <= 10 && (
@@ -278,6 +367,7 @@ export default function PortalEstadoCuenta() {
       {/* ── Recibo de un pago — el mismo componente/diseño que usa la administración ── */}
       {pagoSeleccionado && (
         <ReciboCaja
+          acento={acento}
           datos={{
             numero: String(pagoSeleccionado.numero_recibo),
             fecha: pagoSeleccionado.fecha_pago,
@@ -297,6 +387,7 @@ export default function PortalEstadoCuenta() {
 
       {mostrarHistorialAnual && residente && (
         <HistorialPagosAnual
+          acento={acento}
           residente={residente}
           onClose={() => setMostrarHistorialAnual(false)}
         />

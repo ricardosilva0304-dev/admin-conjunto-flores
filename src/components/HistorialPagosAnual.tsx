@@ -7,7 +7,13 @@ import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
-interface Props { residente: any; onClose: () => void; }
+interface Props {
+  residente: any;
+  onClose: () => void;
+  /** Color de acento a usar. Si no se pasa, usa el del conjunto (panel de administración).
+   *  El portal de residentes pasa aquí el color que eligió el residente. */
+  acento?: string;
+}
 
 interface ConceptoLinea { nombre: string; valor: number; }
 interface Pago {
@@ -42,9 +48,9 @@ function formatFecha(fechaStr: string) {
   return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 
-export default function HistorialPagosAnual({ residente, onClose }: Props) {
+export default function HistorialPagosAnual({ residente, onClose, acento: acentoProp }: Props) {
   const { config } = useConfigGlobal();
-  const acento = config.colorAcento;
+  const acento = acentoProp ?? config.colorAcento;
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
   const anioActual = fechaColStr().slice(0, 4);

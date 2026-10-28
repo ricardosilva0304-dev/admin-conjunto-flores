@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { usePortal, hashPin, ResidentePortal, COLOR_ACENTO_PORTAL_DEFAULT } from "@/components/portal/PortalContext";
+import { usePortal, hashPin, ResidentePortal } from "@/components/portal/PortalContext";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { LoginCorner } from "@/components/ui/BrandDecor";
 import PortalDashboard from "@/components/portal/PortalDashboard";
@@ -15,11 +15,12 @@ export default function PortalPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { config, loading: configCargando } = useConfigGlobal();
+  const { config } = useConfigGlobal();
 
-  // Si el dispositivo no tiene un color elegido por el residente, el login
-  // usa el color de acento del conjunto para mantener la misma marca.
-  const acento = colorAcento === COLOR_ACENTO_PORTAL_DEFAULT ? config.colorAcento : colorAcento;
+  // El portal tiene su propio color (el que eligió el residente en este
+  // dispositivo, o el verde por defecto). NUNCA se mezcla con el color de
+  // acento que el administrador definió para el panel de administración.
+  const acento = colorAcento;
   const nombreMarca = nombreVisible(config.nombreConjunto) || "Parque de las Flores";
   const nombreBreve = nombreCorto(config.nombreConjunto) || nombreMarca;
 
@@ -36,7 +37,7 @@ export default function PortalPage() {
           mensaje="Verificando tu sesión"
           tema={tema === "claro" ? "claro" : "oscuro"}
           fondo="var(--portal-bg)"
-          configCargando={configCargando && colorAcento === COLOR_ACENTO_PORTAL_DEFAULT}
+          configCargando={false}
         />
       </main>
     );
