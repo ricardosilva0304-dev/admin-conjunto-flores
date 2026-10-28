@@ -16,6 +16,7 @@ import { FAVICON_ICONS, FAVICON_ICON_DEFAULT, FAVICON_LOGO_ID, colorGlifoParaFon
 import { hexToRgba, formatearUnidad, mesColStr } from "@/lib/utils";
 import { HeaderLeaves } from "./ui/BrandDecor";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
+import RespaldoCompleto from "@/components/RespaldoCompleto";
 
 // Paleta ampliada de colores para el acento de la plataforma,
 // organizada por familia de tono (2 variantes por familia = mucha más variedad)
@@ -2171,6 +2172,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         {/* ══════════════════════════════════════════ COPIAS DE SEGURIDAD ══ */}
         {tab === "respaldo" && (
           <>
+            <RespaldoCompleto role={role} colorAcento={colorAcento} txtAcento={txtAcento} />
+
+            {/* Formato antiguo: respaldo solo de configuración (se mantiene para poder abrir archivos viejos) */}
+            <details className="group rounded-2xl border border-slate-200 bg-white/60">
+              <summary className="cursor-pointer select-none px-4 sm:px-6 py-3.5 text-[11px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">
+                Formato antiguo · respaldo solo de configuración
+              </summary>
+              <div className="space-y-6 p-3 sm:p-4">
             {/* ── EXPORTAR ─────────────────────────────────────────── */}
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <EncabezadoSeccion icono={<Download size={19} />} titulo="Exportar Configuración" acento={colorAcento} />
@@ -2356,6 +2365,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 )}
               </div>
             </section>
+              </div>
+            </details>
           </>
         )}
 
