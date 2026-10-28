@@ -8,7 +8,7 @@ import { MAPA_NUEVAS, aNumero, pesos, type Datos } from "@/lib/plantillasDocumen
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
     ANCHO_HOJA, HojaCarta, imprimirHoja,
-    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
+    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial, EspacioFirma,
 } from "@/components/ui/DocumentoOficial";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -83,11 +83,11 @@ function Vinetas({ items, margen = "0 0 12px" }: { items: ReactNode[]; margen?: 
 }
 
 /** Saludo + espacio de firma + nombre de la administradora. */
-function FirmaAdmin({ saludo = "Atentamente,", espacio = 34, margen = "14px 0 0" }: { saludo?: string; espacio?: number; margen?: string }) {
+function FirmaAdmin({ saludo = "Atentamente,", espacio = 34, margen = "14px 0 0", url }: { saludo?: string; espacio?: number; margen?: string; url?: string | null }) {
     return (
         <div style={{ margin: margen, padding: "0 10px" }}>
             <p style={{ fontStyle: "italic", fontWeight: 500, marginBottom: "4px" }}>{saludo}</p>
-            <div style={{ height: `${espacio}px` }} />
+            <EspacioFirma url={url} alto={espacio} />
             <p style={{ fontWeight: 800, fontSize: "16px", color: COLOR_DOC.azul, textTransform: "uppercase", margin: "0 0 1px" }}>ADRIANA CONSTANZA MUÑOZ BELLO</p>
             <p style={{ margin: 0 }}>Administradora</p>
         </div>
@@ -148,7 +148,7 @@ export const HojaCartaCobro = forwardRef<HTMLDivElement, HojaProps>(function Hoj
                 <Nota><strong style={{ color: COLOR_DOC.verde }}>Observaciones:</strong> <span style={{ whiteSpace: "pre-wrap" }}>{d.observaciones}</span></Nota>
             )}
 
-            <FirmaAdmin saludo="Cordialmente," />
+            <FirmaAdmin url={config.firmaDocumentosUrl} saludo="Cordialmente," />
             <PieOficial />
         </HojaCarta>
     );
@@ -170,9 +170,9 @@ export const HojaAcuerdoPago = forwardRef<HTMLDivElement, HojaProps>(function Ho
         </p>
     );
 
-    const firma = (nombre: string, linea2: string, linea3: string) => (
+    const firma = (nombre: string, linea2: string, linea3: string, urlFirma?: string | null) => (
         <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ height: "46px" }} />
+            <EspacioFirma url={urlFirma} alto={46} />
             <div style={{ borderTop: `1.5px solid ${COLOR_DOC.azul}`, paddingTop: "5px" }}>
                 <p style={{ margin: 0, fontWeight: 800, fontSize: "14px", color: COLOR_DOC.azul, textTransform: "uppercase", overflowWrap: "anywhere" }}>{nombre}</p>
                 <p style={{ margin: 0, fontSize: "13px" }}>{linea2}</p>
@@ -221,7 +221,7 @@ export const HojaAcuerdoPago = forwardRef<HTMLDivElement, HojaProps>(function Ho
 
             <div style={{ display: "flex", gap: "40px", padding: "0 10px", marginTop: "6px" }}>
                 {firma(d.residente, `C.C. ${d.cedula}`, "EL DEUDOR")}
-                {firma("ADRIANA CONSTANZA MUÑOZ BELLO", "Administradora", "LA ADMINISTRACIÓN")}
+                {firma("ADRIANA CONSTANZA MUÑOZ BELLO", "Administradora", "LA ADMINISTRACIÓN", config.firmaDocumentosUrl)}
             </div>
 
             <PieOficial />
@@ -270,7 +270,7 @@ export const HojaCertResidencia = forwardRef<HTMLDivElement, HojaProps>(function
                 <span style={{ fontWeight: 800, ...fuerte }}>{config.telefono}</span>.
             </Nota>
 
-            <FirmaAdmin saludo="Cordialmente," espacio={44} margen="8px 0 0" />
+            <FirmaAdmin url={config.firmaDocumentosUrl} saludo="Cordialmente," espacio={44} margen="8px 0 0" />
             <PieOficial />
         </HojaCarta>
     );
@@ -326,7 +326,7 @@ export const HojaCircular = forwardRef<HTMLDivElement, HojaProps>(function HojaC
             {partes}
             <p style={{ ...parrafo, marginBottom: 0 }}>Agradecemos su atención y colaboración.</p>
 
-            <FirmaAdmin margen="18px 0 0" />
+            <FirmaAdmin url={config.firmaDocumentosUrl} margen="18px 0 0" />
             <PieOficial />
         </HojaCarta>
     );
@@ -379,7 +379,7 @@ export const HojaCitacionAsamblea = forwardRef<HTMLDivElement, HojaProps>(functi
             </Nota>
 
             <p style={{ ...parrafo, textAlign: "left" }}>{ciudadCorta(config.ciudad)}, {d.emision}</p>
-            <FirmaAdmin saludo="Cordialmente," espacio={30} margen="8px 0 0" />
+            <FirmaAdmin url={config.firmaDocumentosUrl} saludo="Cordialmente," espacio={30} margen="8px 0 0" />
             <PieOficial />
         </HojaCarta>
     );
@@ -460,7 +460,7 @@ export const HojaMultaConvivencia = forwardRef<HTMLDivElement, HojaProps>(functi
                 Se envía {evidencia} de la situación por la cual fue la multa al responsable.
             </p>
 
-            <FirmaAdmin margen="14px 0 0" espacio={28} />
+            <FirmaAdmin url={config.firmaDocumentosUrl} margen="14px 0 0" espacio={28} />
             <PieOficial />
         </HojaCarta>
     );

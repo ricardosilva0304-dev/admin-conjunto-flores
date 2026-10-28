@@ -202,9 +202,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   // ── Firmas del Recibo de Caja (administración y contador) ──
   const [firmaAdminUrl, setFirmaAdminUrl] = useState<string | null>(null);
   const [firmaContadorUrl, setFirmaContadorUrl] = useState<string | null>(null);
-  const [subiendoFirma, setSubiendoFirma] = useState<{ admin: boolean; contador: boolean }>({ admin: false, contador: false });
+  // ── Firma de los Documentos (paz y salvo, cartas, certificados, multas…) — independiente de las del recibo ──
+  const [firmaDocumentosUrl, setFirmaDocumentosUrl] = useState<string | null>(null);
+  const [subiendoFirma, setSubiendoFirma] = useState<{ admin: boolean; contador: boolean; documentos: boolean }>({ admin: false, contador: false, documentos: false });
   const firmaAdminInputRef = useRef<HTMLInputElement>(null);
   const firmaContadorInputRef = useRef<HTMLInputElement>(null);
+  const firmaDocumentosInputRef = useRef<HTMLInputElement>(null);
 
   // ── Apariencia (color de acento) ──
   const [colorAcento, setColorAcento] = useState<string>(COLOR_ACENTO_DEFAULT);
@@ -288,6 +291,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         setLogoUrl(gData.logo_url || LOGO_GENERICO);
         setFirmaAdminUrl(gData.firma_administracion_url || null);
         setFirmaContadorUrl(gData.firma_contador_url || null);
+        setFirmaDocumentosUrl(gData.firma_documentos_url || null);
         setColorAcento(gData.color_acento || COLOR_ACENTO_DEFAULT);
         setIconoFavicon(gData.icono_favicon || FAVICON_ICON_DEFAULT);
         setFormatoUnidad(gData.formato_unidad === "junto" ? "junto" : "guion");
@@ -560,9 +564,22 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   const FIRMA_CONFIG = {
     admin: { columna: "firma_administracion_url", nombreArchivo: "firma-administracion", etiqueta: "la firma de la administración", campoConfig: "firmaAdministracionUrl" },
     contador: { columna: "firma_contador_url", nombreArchivo: "firma-contador", etiqueta: "la firma del contador", campoConfig: "firmaContadorUrl" },
+    documentos: { columna: "firma_documentos_url", nombreArchivo: "firma-documentos", etiqueta: "la firma de los documentos", campoConfig: "firmaDocumentosUrl" },
   } as const;
 
-  async function subirFirma(tipo: "admin" | "contador", file: File) {
+  type TipoFirma = keyof typeof FIRMA_CONFIG;
+  const FIRMA_SETTERS: Record<TipoFirma, (url: string | null) => void> = {
+    admin: setFirmaAdminUrl,
+    contador: setFirmaContadorUrl,
+    documentos: setFirmaDocumentosUrl,
+  };
+  const FIRMA_INPUT_REFS: Record<TipoFirma, React.RefObject<HTMLInputElement | null>> = {
+    admin: firmaAdminInputRef,
+    contador: firmaContadorInputRef,
+    documentos: firmaDocumentosInputRef,
+  };
+
+  async function subirFirma(tipo: TipoFirma, file: File) {
     if (role === 'contador') return alert("No tienes permiso para modificar las firmas.");
     if (!file.type.startsWith("image/")) return alert("Selecciona un archivo de imagen (PNG recomendado, o JPG).");
     if (file.size > 2 * 1024 * 1024) return alert("La imagen no debe superar 2MB.");
@@ -577,32 +594,81 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       const urlConCache = `${pub.publicUrl}?t=${Date.now()}`;
       const { error: dbErr } = await supabase.from("configuracion_global").update({ [cfg.columna]: urlConCache }).eq("id", 1);
       if (dbErr) throw dbErr;
-      if (tipo === "admin") setFirmaAdminUrl(urlConCache); else setFirmaContadorUrl(urlConCache);
+      FIRMA_SETTERS[tipo](urlConCache);
       onConfigChange?.({ [cfg.campoConfig]: urlConCache } as Partial<ConfigGlobal>);
     } catch (e: any) {
       alert(`No se pudo subir ${cfg.etiqueta}: ` + (e.message || "revisa que el bucket 'logos' exista y que se haya ejecutado la migración de firmas."));
     } finally {
       setSubiendoFirma(s => ({ ...s, [tipo]: false }));
-      const inputRef = tipo === "admin" ? firmaAdminInputRef : firmaContadorInputRef;
+      const inputRef = FIRMA_INPUT_REFS[tipo];
       if (inputRef.current) inputRef.current.value = "";
     }
   }
 
-  async function eliminarFirma(tipo: "admin" | "contador") {
+  async function eliminarFirma(tipo: TipoFirma) {
     if (role === 'contador') return alert("No tienes permiso para modificar las firmas.");
     const cfg = FIRMA_CONFIG[tipo];
-    if (!confirm(`¿Quitar ${cfg.etiqueta}? El espacio quedará en blanco en los recibos hasta que subas una nueva.`)) return;
+    const destino = tipo === "documentos" ? "los documentos" : "los recibos";
+    if (!confirm(`¿Quitar ${cfg.etiqueta}? El espacio quedará en blanco en ${destino} hasta que subas una nueva.`)) return;
     setSubiendoFirma(s => ({ ...s, [tipo]: true }));
     try {
       const { error } = await supabase.from("configuracion_global").update({ [cfg.columna]: null }).eq("id", 1);
       if (error) throw error;
-      if (tipo === "admin") setFirmaAdminUrl(null); else setFirmaContadorUrl(null);
+      FIRMA_SETTERS[tipo](null);
       onConfigChange?.({ [cfg.campoConfig]: null } as Partial<ConfigGlobal>);
     } catch (e: any) {
       alert("No se pudo quitar la firma: " + e.message);
     } finally {
       setSubiendoFirma(s => ({ ...s, [tipo]: false }));
     }
+  }
+
+  // Tarjeta de una firma: vista previa + botones Subir/Cambiar/Quitar (se reutiliza para las 3 firmas).
+  function tarjetaFirma(tipo: TipoFirma, titulo: string, url: string | null) {
+    const subiendo = subiendoFirma[tipo];
+    const inputRef = FIRMA_INPUT_REFS[tipo];
+    return (
+      <div key={tipo} className="flex flex-col gap-3 min-w-0">
+        <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">{titulo}</p>
+
+        <div
+          className="w-full h-44 sm:h-52 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden"
+          style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}
+        >
+          {subiendo ? (
+            <Loader2 className="animate-spin text-slate-300" size={24} />
+          ) : url ? (
+            <img src={url} alt={titulo} className="w-full h-full object-contain p-4" />
+          ) : (
+            <span className="text-slate-300 text-[10px] font-black uppercase tracking-widest">Sin firma</span>
+          )}
+        </div>
+
+        <input
+          ref={inputRef} type="file" accept="image/*" className="hidden"
+          onChange={(e) => { const file = e.target.files?.[0]; if (file) subirFirma(tipo, file); }}
+        />
+        <div className="flex gap-2">
+          <button
+            type="button" disabled={subiendo || role === 'contador'}
+            onClick={() => inputRef.current?.click()}
+            className="flex items-center gap-1.5 text-[10px] font-black uppercase px-4 h-10 rounded-xl hover:opacity-90 transition-colors disabled:opacity-40"
+            style={{ backgroundColor: colorAcento, color: txtAcento }}
+          >
+            <Upload size={12} /> {url ? "Cambiar" : "Subir firma"}
+          </button>
+          {url && (
+            <button
+              type="button" disabled={subiendo || role === 'contador'}
+              onClick={() => eliminarFirma(tipo)}
+              className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-4 h-10 rounded-xl hover:bg-rose-100 transition-colors disabled:opacity-40"
+            >
+              <Trash2 size={12} /> Quitar
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   async function guardarDatosConjunto(e: React.FormEvent) {
@@ -1369,54 +1435,30 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-                {[
-                  { tipo: "admin" as const, titulo: "Firma de la administración", url: firmaAdminUrl, subiendo: subiendoFirma.admin, ref: firmaAdminInputRef },
-                  { tipo: "contador" as const, titulo: "Firma del contador", url: firmaContadorUrl, subiendo: subiendoFirma.contador, ref: firmaContadorInputRef },
-                ].map(f => (
-                  <div key={f.tipo} className="flex flex-col gap-3 min-w-0">
-                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">{f.titulo}</p>
-
-                    <div
-                      className="w-full h-44 sm:h-52 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden"
-                      style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}
-                    >
-                      {f.subiendo ? (
-                        <Loader2 className="animate-spin text-slate-300" size={24} />
-                      ) : f.url ? (
-                        <img src={f.url} alt={f.titulo} className="w-full h-full object-contain p-4" />
-                      ) : (
-                        <span className="text-slate-300 text-[10px] font-black uppercase tracking-widest">Sin firma</span>
-                      )}
-                    </div>
-
-                    <input
-                      ref={f.ref} type="file" accept="image/*" className="hidden"
-                      onChange={(e) => { const file = e.target.files?.[0]; if (file) subirFirma(f.tipo, file); }}
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button" disabled={f.subiendo || role === 'contador'}
-                        onClick={() => f.ref.current?.click()}
-                        className="flex items-center gap-1.5 text-[10px] font-black uppercase px-4 h-10 rounded-xl hover:opacity-90 transition-colors disabled:opacity-40"
-                        style={{ backgroundColor: colorAcento, color: txtAcento }}
-                      >
-                        <Upload size={12} /> {f.url ? "Cambiar" : "Subir firma"}
-                      </button>
-                      {f.url && (
-                        <button
-                          type="button" disabled={f.subiendo || role === 'contador'}
-                          onClick={() => eliminarFirma(f.tipo)}
-                          className="flex items-center gap-1.5 bg-rose-50 text-rose-500 text-[10px] font-black uppercase px-4 h-10 rounded-xl hover:bg-rose-100 transition-colors disabled:opacity-40"
-                        >
-                          <Trash2 size={12} /> Quitar
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                {tarjetaFirma("admin", "Firma de la administración", firmaAdminUrl)}
+                {tarjetaFirma("contador", "Firma del contador", firmaContadorUrl)}
               </div>
 
               <p className="text-slate-300 text-[8px] uppercase tracking-wide font-bold">PNG, JPG o SVG · máx 2MB · se usa en el recibo de caja, en pantalla, impresión y PDF</p>
+            </div>
+          </section>
+        )}
+
+        {/* ═══════════════════════════════════════ FIRMA DE LOS DOCUMENTOS ══ */}
+        {tab === "general" && (
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <EncabezadoSeccion icono={<FileCheck2 size={19} />} titulo="Firma de los Documentos" acento={colorAcento} />
+
+            <div className="p-4 sm:p-6 space-y-5">
+              <p className="text-slate-500 text-xs leading-relaxed">
+                Firma independiente de la de los recibos. Se coloca en los documentos oficiales: paz y salvo, certificado de residencia, cartas de cobro, acuerdos de pago, circulares, citaciones y multas. Si no subes ninguna, el espacio de la firma queda en blanco.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                {tarjetaFirma("documentos", "Firma de los documentos", firmaDocumentosUrl)}
+              </div>
+
+              <p className="text-slate-300 text-[8px] uppercase tracking-wide font-bold">PNG, JPG o SVG · máx 2MB · se usa en los documentos, en pantalla, impresión y PDF</p>
             </div>
           </section>
         )}

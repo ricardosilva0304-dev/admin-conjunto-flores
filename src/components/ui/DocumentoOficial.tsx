@@ -183,6 +183,24 @@ export function TituloOficial({ titulo, subtitulo, margen = "0 0 16px" }: { titu
 }
 
 /** Pie: línea verde con un brote al centro y "Página 1 de 1". */
+/**
+ * Espacio para la firma en los documentos oficiales. Si hay imagen configurada (Configuración ›
+ * Firma de los Documentos) la dibuja apoyada sobre la línea del nombre; si no, deja el espacio en
+ * blanco con la altura de siempre. Con firma, el espacio crece un poco (mínimo 52 px) para que se
+ * vea bien; la hoja ya se reduce sola si el contenido no cabe en una página.
+ */
+export function EspacioFirma({ url, alto = 34, alineacion = "flex-start" }: { url?: string | null; alto?: number; alineacion?: "flex-start" | "center" | "flex-end" }) {
+    const altoFinal = url ? Math.max(alto, 52) : alto;
+    return (
+        <div style={{ height: `${altoFinal}px`, display: "flex", alignItems: "flex-end", justifyContent: alineacion }}>
+            {url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={url} alt="Firma" style={{ maxHeight: `${altoFinal}px`, maxWidth: "230px", objectFit: "contain", display: "block" }} />
+            )}
+        </div>
+    );
+}
+
 export function PieOficial() {
     return (
         <div style={{ marginTop: "auto", paddingTop: "14px" }}>

@@ -6,7 +6,7 @@ import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
     ANCHO_HOJA, HojaCarta, imprimirHoja,
-    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
+    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial, EspacioFirma,
 } from "@/components/ui/DocumentoOficial";
 
 interface MultaMascotaProps {
@@ -127,7 +127,7 @@ export const HojaMultaMascota = forwardRef<HTMLDivElement, { datos: MultaMascota
                 {/* FIRMA */}
                 <div style={{ marginTop: "16px", padding: "0 10px" }}>
                     <p style={{ fontStyle: "italic", fontWeight: 500, marginBottom: "4px" }}>Atentamente,</p>
-                    <div style={{ height: "30px" }} />
+                    <EspacioFirma url={config.firmaDocumentosUrl} alto={30} />
                     <p style={{ fontWeight: 800, fontSize: "16px", color: COLOR_DOC.azul, textTransform: "uppercase", margin: "0 0 1px" }}>ADRIANA CONSTANZA MUÑOZ BELLO</p>
                     <p style={{ margin: 0 }}>Administradora</p>
                 </div>

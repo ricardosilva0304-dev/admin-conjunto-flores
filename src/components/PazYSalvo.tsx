@@ -6,7 +6,7 @@ import { useDocZoom } from "@/lib/useDocZoom";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
     ANCHO_HOJA, HojaCarta, imprimirHoja,
-    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial,
+    COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial, EspacioFirma,
 } from "@/components/ui/DocumentoOficial";
 
 interface PazYSalvoProps {
@@ -92,7 +92,7 @@ export const HojaPazYSalvo = forwardRef<HTMLDivElement, { datos: PazYSalvoDatos;
                 {/* FIRMA */}
                 <div style={{ padding: "0 10px" }}>
                     <p style={{ fontStyle: "italic", fontWeight: 500, marginBottom: "4px" }}>Cordialmente,</p>
-                    <div style={{ height: "40px" }} />
+                    <EspacioFirma url={config.firmaDocumentosUrl} alto={40} />
                     <p style={{ fontWeight: 800, fontSize: "16px", color: COLOR_DOC.azul, textTransform: "uppercase", margin: "0 0 1px" }}>
                         ADRIANA CONSTANZA MUÑOZ BELLO
                     </p>
