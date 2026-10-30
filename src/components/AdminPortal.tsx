@@ -12,12 +12,13 @@ import {
   ShieldCheck, ShieldOff, ExternalLink, AlertCircle,
   Bell, RefreshCw,
   Paperclip, File, FileText, FileImage, FileVideo, FileAudio,
-  Download, MessageCircle,
+  Download, MessageCircle, Receipt,
 } from "lucide-react";
 import { HeaderLeaves } from "./ui/BrandDecor";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
+import GestionPagos from "./PagosReportados";
 
-type AdminTab = "pines" | "pqrs" | "comunicados";
+type AdminTab = "pines" | "pqrs" | "comunicados" | "pagos";
 
 // Colores por estado (explícitos: no dependen de variables CSS del contenedor)
 const ESTADOS: Record<string, { bg: string; fg: string; borde: string; dot: string }> = {
@@ -1131,7 +1132,7 @@ function GestionComunicados({ slot }: { slot: HTMLElement | null }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // COMPONENTE PRINCIPAL
 // ─────────────────────────────────────────────────────────────────────────────
-export default function AdminPortal() {
+export default function AdminPortal({ onNavigate }: { onNavigate?: (tab: string) => void } = {}) {
   const { config } = useConfigGlobal();
   const acento = config.colorAcento;
   const txtAcento = textoSobre(acento);
@@ -1143,6 +1144,7 @@ export default function AdminPortal() {
     { id: "pines", label: "Acceso / PINs", labelCorto: "PINs", icon: <KeyRound size={15} /> },
     { id: "pqrs", label: "PQRS", labelCorto: "PQRS", icon: <MessageSquare size={15} /> },
     { id: "comunicados", label: "Comunicados", labelCorto: "Avisos", icon: <Megaphone size={15} /> },
+    { id: "pagos", label: "Pagos reportados", labelCorto: "Pagos", icon: <Receipt size={15} /> },
   ];
 
   return (
@@ -1171,7 +1173,7 @@ export default function AdminPortal() {
 
         <div className="relative p-3 sm:p-4 space-y-3">
           {/* Pestañas */}
-          <div className="grid grid-cols-3 gap-1 bg-black/20 border border-white/[0.07] p-1 rounded-xl">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-black/20 border border-white/[0.07] p-1 rounded-xl">
             {TABS.map(t => {
               const activo = tab === t.id;
               return (
@@ -1194,6 +1196,7 @@ export default function AdminPortal() {
       {tab === "pines" && <GestionPines slot={slotKpis} />}
       {tab === "pqrs" && <GestionPQRS slot={slotKpis} />}
       {tab === "comunicados" && <GestionComunicados slot={slotKpis} />}
+      {tab === "pagos" && <GestionPagos slot={slotKpis} onNavigate={onNavigate} />}
     </div>
   );
 }

@@ -312,7 +312,8 @@ export const MODULOS: { id: string; titulo: string; detalle: string }[] = [
   { id: "documentos", titulo: "Documentos", detalle: "Documentos oficiales generados" },
   { id: "comunicados", titulo: "Comunicados", detalle: "Comunicados, reacciones y respuestas" },
   { id: "pqrs", titulo: "PQRS", detalle: "Peticiones, quejas, reclamos y sugerencias" },
-  { id: "reservas", titulo: "Reservas", detalle: "Reservas de zonas comunes" },
+  { id: "reservas", titulo: "Reservas", detalle: "Reservas de zonas comunes y sus reglas" },
+  { id: "asamblea", titulo: "Asambleas", detalle: "Asambleas, asistencia, poderes, votaciones y resultados" },
 ];
 
 export function formatearBytes(n: number | null | undefined): string {

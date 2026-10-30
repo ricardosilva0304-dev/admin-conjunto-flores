@@ -81,6 +81,10 @@ export default function Ingresos({ role }: { role?: string }) {
     fechaTransaccion: fechaColStr(),
   });
   const [abonos, setAbonos] = useState<{ [key: string]: string }>({});
+
+  // Pago que el residente reportó desde el portal ("Ya pagué"): se precarga para registrarlo con un clic
+  const [reporte, setReporte] = useState<{ id: number; monto: number } | null>(null);
+  const reporteRef = useRef<{ id: number; monto: number } | null>(null);
   const [eliminandoId, setEliminandoId] = useState<number | null>(null);
 
   // ── CARGO MANUAL ──────────────────────────────────────────────────────────
@@ -410,6 +414,28 @@ export default function Ingresos({ role }: { role?: string }) {
   }
 
   useEffect(() => {
+    if (!residentes.length) return;
+    let raw: string | null = null;
+    try { raw = sessionStorage.getItem("ingresos_prefill"); } catch { /* sin acceso */ }
+    if (!raw) return;
+    try {
+      sessionStorage.removeItem("ingresos_prefill");
+      const p = JSON.parse(raw);
+      const res = residentes.find((r: any) => r.id === p.residenteId);
+      if (!res) return;
+      reporteRef.current = { id: p.reporteId, monto: p.monto };
+      setReporte({ id: p.reporteId, monto: p.monto });
+      cargarDeudasResidente(res, p.monto).then(() => setFormRecibo(prev => ({
+        ...prev,
+        metodo: p.metodo === "Efectivo" ? "Efectivo" : "Transferencia",
+        referencia: p.referencia ?? "",
+        fechaTransaccion: p.fecha || prev.fechaTransaccion,
+      })));
+    } catch { /* dato corrupto: se ignora */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [residentes]);
+
+  useEffect(() => {
     cargarResidentes(); cargarConceptos(); cargarUltimoRecibo(); cargarKPIs(); cargarTasasMora();
     const canal = supabase.channel("ingresos-rt")
       .on("postgres_changes", { event: "*", schema: "public", table: "deudas_residentes" }, () => {
@@ -467,7 +493,11 @@ export default function Ingresos({ role }: { role?: string }) {
     return "1";
   }
 
-  async function cargarDeudasResidente(res: any) {
+  async function cargarDeudasResidente(res: any, montoSugerido?: number) {
+    // Si el admin elige a otro residente a mano, el aviso del pago reportado deja de aplicar
+    if (reporteRef.current && resSeleccionadoRef.current?.id !== res.id && montoSugerido === undefined) {
+      reporteRef.current = null; setReporte(null);
+    }
     setResSeleccionado(res);
     resSeleccionadoRef.current = res;
     setBusqueda("");
@@ -492,6 +522,15 @@ export default function Ingresos({ role }: { role?: string }) {
       setDeudas(ordenadas);
       const init: any = {};
       ordenadas.forEach((d: any) => (init[d.id] = ""));
+      // Pago reportado: se reparte el valor empezando por la obligación más antigua
+      if (montoSugerido && montoSugerido > 0) {
+        let resto = Math.round(montoSugerido);
+        for (const d of [...ordenadas].reverse()) {
+          if (resto <= 0) break;
+          const v = Math.min(resto, maxPagoDeuda(d));
+          if (v > 0) { init[d.id] = String(v); resto -= v; }
+        }
+      }
       setAbonos(init);
     }
     await cargarAnticimposActivos(res.id);
@@ -834,6 +873,14 @@ export default function Ingresos({ role }: { role?: string }) {
         }
       }
 
+      // Si este pago salió de un reporte del residente, se marca como aprobado y queda enlazado al recibo
+      if (reporteRef.current && pagoInsertado?.id) {
+        await supabase.from("pagos_reportados")
+          .update({ estado: "APROBADO", pago_id: pagoInsertado.id, revisado_en: new Date().toISOString() })
+          .eq("id", reporteRef.current.id);
+        reporteRef.current = null; setReporte(null);
+      }
+
       setDatosRecibo({
         numero: formRecibo.numero,
         fecha: formRecibo.fecha,
@@ -1162,6 +1209,17 @@ export default function Ingresos({ role }: { role?: string }) {
       ══════════════════════════════════════════════════════════════════ */}
       {resSeleccionado && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 animate-in slide-in-from-bottom-2 duration-500">
+
+          {reporte && (
+            <div className="lg:col-span-12 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3.5">
+              <Receipt size={22} className="text-amber-600 shrink-0" />
+              <p className="flex-1 min-w-[16rem] text-sm font-semibold text-amber-900 leading-snug">
+                <b>Pago reportado por el residente: ${reporte.monto.toLocaleString("es-CO")}.</b> Repartimos el valor desde la obligación más antigua y copiamos método y referencia.
+                Revisa los abonos y pulsa el botón de registrar; el reporte quedará aprobado automáticamente.
+              </p>
+              <button onClick={() => { reporteRef.current = null; setReporte(null); }} className="h-9 px-3 rounded-lg text-xs font-bold text-amber-800 hover:bg-amber-100">Descartar aviso</button>
+            </div>
+          )}
 
           {/* ── COLUMNA IZQUIERDA — Libro de obligaciones ── */}
           <div className="lg:col-span-7 space-y-4">

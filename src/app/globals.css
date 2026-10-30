@@ -120,3 +120,13 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Llamado a votar: pulso suave (respeta "reducir movimiento") */
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.012); }
+}
+.animate-pulse-soft { animation: pulse-soft 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-soft, .animate-pulse { animation: none; }
+}

@@ -12,6 +12,7 @@ import {
   Info, Palette, Moon, Sun, Check, Home,
 } from "lucide-react";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
+import PortalAppCard from "./PortalAppCard";
 
 // Misma paleta ampliada que usa la administración en Configuración › Apariencia,
 // así el residente tiene las mismas opciones de color para su propio perfil.
@@ -399,6 +400,9 @@ export default function PortalConfiguracion() {
           </button>
         </form>
       </Seccion>
+
+      {/* ── APP EN EL CELULAR ── */}
+      <PortalAppCard />
 
       {/* ── NOTIFICACIONES ── */}
       <Seccion icon={<Bell size={21} />} titulo="Notificaciones" subtitulo="Elige qué avisos quieres recibir">

@@ -33,7 +33,7 @@ export const HojaPazYSalvo = forwardRef<HTMLDivElement, { datos: PazYSalvoDatos;
         const parrafo: React.CSSProperties = { margin: 0, padding: "0 10px", textAlign: "justify" };
         const filas: { etiqueta: string; valor: string; fuerte?: boolean }[] = [
             { etiqueta: "Propietario", valor: datos.propietario, fuerte: true },
-            { etiqueta: "No. de Cédula", valor: datos.cedula },
+            ...(datos.cedula?.trim() ? [{ etiqueta: "No. de Cédula", valor: datos.cedula }] : []),
             { etiqueta: "Inmueble", valor: `Apartamento ${datos.apartamento}, ${datos.torre}` },
             { etiqueta: "Período certificado", valor: datos.periodo },
             { etiqueta: "Cuota de administración", valor: `${datos.cuota} mensuales` },

@@ -18,6 +18,7 @@ import {
 } from "date-fns";
 import { es } from "date-fns/locale";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
+import ReglasReservas from "./ReglasReservas";
 
 type ModoReserva = "residente" | "externo";
 
@@ -355,6 +356,9 @@ export default function ZonasComunes() {
             valor={<>{countBBQ}<span className="text-sm font-bold text-slate-400"> {countBBQ === 1 ? "reserva" : "reservas"}</span></>} sub="Zona BBQ" />
         </div>
       </section>
+
+      {/* Reglas por espacio y solicitudes de los residentes */}
+      <ReglasReservas acento={acento} />
 
       {/* ══════════════════════════════════════════════════════════════
           FORMULARIO — cabecera y pie oscuros, cuerpo claro

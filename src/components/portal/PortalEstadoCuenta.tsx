@@ -6,6 +6,8 @@ import { Hero, EtiquetaHero, Tarjeta, EncabezadoTarjeta, Contador, Pastilla, Vac
 import { calcularValorDeudaHoy, esVisibleEnConsulta, formatPeriodo, hoyCol, periodoOrdenDeuda, limpiarNombreInteresDuplicado, hexToRgba } from "@/lib/utils";
 import ReciboCaja from "../ReciboCaja";
 import HistorialPagosAnual from "../HistorialPagosAnual";
+import PortalReportarPago from "./PortalReportarPago";
+import PortalPazYSalvo from "./PortalPazYSalvo";
 import {
   AlertTriangle, Receipt, BadgeCheck,
   Clock, Calendar, Banknote, CreditCard, History, ChevronRight,
@@ -277,6 +279,9 @@ export default function PortalEstadoCuenta() {
         </Tarjeta>
       )}
 
+      {/* ── REPORTAR PAGO ── */}
+      <PortalReportarPago sugerido={totalDeuda} />
+
       {/* ── OBLIGACIONES PENDIENTES ── */}
       {deudas.length > 0 && (
         <Tarjeta>
@@ -348,6 +353,9 @@ export default function PortalEstadoCuenta() {
           </div>
         )}
       </Tarjeta>
+
+      {/* ── Paz y salvo oficial ── */}
+      <PortalPazYSalvo />
 
       {/* ── Informe anual imprimible ── */}
       <button onClick={() => setMostrarHistorialAnual(true)}

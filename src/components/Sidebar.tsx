@@ -2,7 +2,7 @@
 import {
   Wallet, Zap, ArrowLeftRight,
   LogOut, Users, MapPin, BarChart3, Settings,
-  ChevronRight, FolderOpen, Globe, Building2, PiggyBank,
+  ChevronRight, FolderOpen, Globe, Building2, PiggyBank, Landmark,
 } from "lucide-react";
 import { hexToRgba, partirNombre } from "@/lib/utils";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
@@ -18,6 +18,7 @@ const menuItems = [
   { id: "deudores", label: "Cartera & Mora", icon: Users },
   { id: "documentos", label: "Documentos", icon: FolderOpen },
   { id: "zonas", label: "Reservas Áreas", icon: MapPin },
+  { id: "asamblea", label: "Asambleas", icon: Landmark },
   { id: "portal", label: "Portal Residentes", icon: Globe },
   { id: "config", label: "Configuración", icon: Settings },
 ];
@@ -31,11 +32,13 @@ interface SidebarProps {
   role: string;
   colorAcento?: string;
   nombreConjunto?: string;
+  /** Globitos de aviso por sección (pagos por revisar, solicitudes, etc.) */
+  badges?: Record<string, number>;
 }
 
 export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
-  colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto,
+  colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto, badges = {},
 }: SidebarProps) {
   // El rol "contador" solo ve Cartera, Reportes y Presupuesto (este último en solo lectura).
   const filteredMenuItems = menuItems.filter(item => {
@@ -154,6 +157,11 @@ export default function Sidebar({
                     >
                       {item.label}
                     </span>
+                    {(badges[item.id] ?? 0) > 0 && (
+                      <span className="shrink-0 min-w-[1.35rem] h-[1.35rem] px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.5)]">
+                        {badges[item.id] > 99 ? "99+" : badges[item.id]}
+                      </span>
+                    )}
                     <ChevronRight
                       size={17}
                       strokeWidth={2}

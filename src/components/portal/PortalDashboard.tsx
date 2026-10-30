@@ -6,16 +6,19 @@ import PortalReservas from "./PortalReservas";
 import PortalPQRS from "./PortalPQRS";
 import PortalComunicados from "./PortalComunicados";
 import PortalConfiguracion from "./PortalConfiguracion";
+import PortalAsamblea from "./PortalAsamblea";
+import PortalNotificaciones from "./PortalNotificaciones";
+import { supabase } from "@/lib/supabase";
 import { FONDO_HERO, textoSobre } from "./PortalUI";
 import { SidebarBottomDecor, HeaderSeam, HeaderCornerMobile, HeaderLeaves } from "../ui/BrandDecor";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { hexToRgba, nombreVisible, nombreCorto, partirNombre } from "@/lib/utils";
 import {
   Flower2, LogOut, FileText, CalendarCheck, ChevronRight,
-  MessageSquarePlus, Megaphone, Home, Settings, Clock,
+  MessageSquarePlus, Megaphone, Home, Settings, Clock, Landmark,
 } from "lucide-react";
 
-type Tab = "cuenta" | "reservas" | "pqrs" | "comunicados" | "configuracion";
+type Tab = "cuenta" | "reservas" | "pqrs" | "comunicados" | "asamblea" | "configuracion";
 
 const NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: React.ReactElement<{ size?: number }> }[] = [
   { id: "cuenta", label: "Mi cuenta", shortLabel: "Cuenta", icon: <FileText size={22} /> },
@@ -25,12 +28,15 @@ const NAV_ITEMS: { id: Tab; label: string; shortLabel: string; icon: React.React
   { id: "configuracion", label: "Configuración", shortLabel: "Ajustes", icon: <Settings size={22} /> },
 ];
 
+// La pestaña "Asamblea" solo aparece mientras hay una asamblea convocada, en curso o recién terminada.
+const NAV_ASAMBLEA = { id: "asamblea" as Tab, label: "Asamblea", shortLabel: "Asamblea", icon: <Landmark size={22} /> };
+
 // Encabezado del portal: réplica del AppHeader del panel de administración
 // (mismo fondo, hojas, título con línea de acento, reloj y hoja de calendario),
 // sin el buscador global ni el botón de menú (en celular el menú es la barra inferior).
 // El reloj vive aquí para que el segundero no re-renderice todo el portal.
-function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad, onLogout }: {
-  titulo: string; tituloCorto: string; nombreConjunto?: string; colorAcento: string; unidad: string; onLogout: () => void;
+function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad, onLogout, onNavigate }: {
+  titulo: string; tituloCorto: string; nombreConjunto?: string; colorAcento: string; unidad: string; onLogout: () => void; onNavigate: (tab: string) => void;
 }) {
   const [now, setNow] = useState<Date>(() => new Date());
   useEffect(() => {
@@ -121,6 +127,9 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
             </div>
           </div>
 
+          {/* Notificaciones */}
+          <PortalNotificaciones onNavigate={onNavigate} />
+
           {/* Cerrar sesión (solo celular: en PC está en el menú lateral) */}
           <button
             onClick={onLogout}
@@ -137,10 +146,30 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
 }
 
 export default function PortalDashboard() {
-  const { residente, logout, tema, colorAcento } = usePortal();
+  const { residente, logout, tema, colorAcento, token } = usePortal();
   const { config } = useConfigGlobal();
   const [activeTab, setActiveTab] = useState<Tab>("cuenta");
   const mainRef = useRef<HTMLElement>(null);
+  const [asm, setAsm] = useState<{ hay: boolean; votacion_abierta: boolean }>({ hay: false, votacion_abierta: false });
+
+  // ¿Hay una asamblea vigente? (muestra la pestaña y avisa si hay votación abierta)
+  useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    const revisar = async () => {
+      const { data } = await supabase.rpc("portal_asamblea_vigente", { p_token: token });
+      if (vivo && data && !data.error) setAsm({ hay: !!data.hay, votacion_abierta: !!data.votacion_abierta });
+    };
+    revisar();
+    const t = setInterval(() => { if (document.visibilityState === "visible") revisar(); }, asm.votacion_abierta ? 10000 : 30000);
+    return () => { vivo = false; clearInterval(t); };
+  }, [token, asm.votacion_abierta]);
+
+  const navItems = asm.hay
+    ? [...NAV_ITEMS.slice(0, NAV_ITEMS.length - 1), NAV_ASAMBLEA, NAV_ITEMS[NAV_ITEMS.length - 1]]
+    : NAV_ITEMS;
+  // Si la pestaña desaparece mientras está abierta, se vuelve a "Mi cuenta"
+  useEffect(() => { if (!asm.hay && activeTab === "asamblea") setActiveTab("cuenta"); }, [asm.hay, activeTab]);
 
   // Al cambiar de sección se vuelve al inicio de la página
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [activeTab]);
@@ -152,7 +181,8 @@ export default function PortalDashboard() {
   const txtAcento = textoSobre(acento);
   const nombreMarca = nombreVisible(config.nombreConjunto) || "Parque de las Flores";
   const lineasNombre = partirNombre(config.nombreConjunto || nombreMarca);
-  const seccionActual = NAV_ITEMS.find((i) => i.id === activeTab) ?? NAV_ITEMS[0];
+  const seccionActual = navItems.find((i) => i.id === activeTab) ?? navItems[0];
+  const irA = (tab: string) => { if (navItems.some(i => i.id === tab)) setActiveTab(tab as Tab); };
 
   const handleLogout = () => { if (confirm("¿Cerrar sesión del portal?")) logout(); };
 
@@ -196,7 +226,7 @@ export default function PortalDashboard() {
         <nav className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-6 pb-3">
           <p className="px-1 pb-3 text-[12px] font-bold uppercase tracking-[0.2em] text-[#7f8ea6]">Menú</p>
           <ul className="space-y-1">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <li key={item.id} className="relative">
@@ -236,6 +266,9 @@ export default function PortalDashboard() {
                     <span className={`flex-1 min-w-0 truncate text-[15px] ${isActive ? "font-semibold text-white" : "font-medium text-[#d9dee7]"}`}>
                       {item.label}
                     </span>
+                    {item.id === "asamblea" && asm.votacion_abierta && (
+                      <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wide px-2 py-1 rounded-full animate-pulse" style={{ backgroundColor: acento, color: txtAcento }}>Vota</span>
+                    )}
                     <ChevronRight
                       size={17}
                       strokeWidth={2}
@@ -293,6 +326,7 @@ export default function PortalDashboard() {
           colorAcento={acento}
           unidad={unidad}
           onLogout={handleLogout}
+          onNavigate={irA}
         />
 
         {/* ── CONTENIDO ── */}
@@ -302,13 +336,14 @@ export default function PortalDashboard() {
             {activeTab === "reservas" && <PortalReservas />}
             {activeTab === "pqrs" && <PortalPQRS />}
             {activeTab === "comunicados" && <PortalComunicados />}
+            {activeTab === "asamblea" && <PortalAsamblea onNavigate={irA} />}
             {activeTab === "configuracion" && <PortalConfiguracion />}
           </div>
         </main>
 
         {/* ── BARRA INFERIOR (móvil): único menú en pantallas pequeñas ── */}
         <nav className="md:hidden shrink-0 bg-[var(--portal-card)]/95 backdrop-blur-md border-t border-[var(--portal-border-strong)] px-1.5 pt-2 pb-1 flex safe-area-bottom z-40">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
@@ -318,12 +353,13 @@ export default function PortalDashboard() {
                 className="flex-1 flex flex-col items-center gap-1 py-1 px-0.5 rounded-2xl transition-all active:scale-95"
               >
                 <span
-                  className="flex items-center justify-center w-12 h-9 rounded-2xl transition-all"
+                  className="relative flex items-center justify-center w-12 h-9 rounded-2xl transition-all"
                   style={isActive
                     ? { backgroundColor: acento, color: txtAcento }
                     : { color: "var(--portal-text-faint)" }}
                 >
                   {item.icon}
+                  {item.id === "asamblea" && asm.votacion_abierta && <span className="absolute top-0.5 right-1.5 w-2.5 h-2.5 rounded-full animate-pulse ring-2 ring-[var(--portal-card)]" style={{ backgroundColor: "#f43f5e" }} />}
                 </span>
                 <span
                   className="text-xs leading-none"
