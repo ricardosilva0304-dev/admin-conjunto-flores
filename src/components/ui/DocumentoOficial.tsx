@@ -113,16 +113,6 @@ export const HojaCarta = forwardRef<HTMLDivElement, { id?: string; lineHeight?: 
 );
 
 // ── Bloques compartidos por todos los documentos oficiales ────────────────────
-// Hoja grande que acompaña el título (la de la derecha es el espejo de la izquierda).
-function HojaTitulo({ espejo = false }: { espejo?: boolean }) {
-    return (
-        <svg width="40" height="26" viewBox="0 0 40 26" aria-hidden="true" style={{ transform: espejo ? "scaleX(-1)" : undefined }}>
-            <path d="M2 23 C3 9 17 1 38 3 C37 18 24 27 2 23 Z" fill={COLOR_DOC.verde} />
-            <path d="M3.5 22 C13 16 24 10 34 5.5" stroke="#fff" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-        </svg>
-    );
-}
-
 // Brote de tres hojas del pie de página.
 function Brote() {
     return (
@@ -164,16 +154,14 @@ export function CabeceraOficial({ config, numero }: { config: ConfigGlobal; nume
     );
 }
 
-/** Título centrado, en mayúsculas, con una hoja a cada lado. */
+/** Título centrado y en mayúsculas. */
 export function TituloOficial({ titulo, subtitulo, margen = "0 0 16px" }: { titulo: string; subtitulo?: string; margen?: string }) {
     return (
         <div style={{ margin: margen, textAlign: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "26px" }}>
-                <HojaTitulo />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <h2 style={{ fontWeight: 800, fontSize: "28px", lineHeight: 1.15, color: COLOR_DOC.azul, textTransform: "uppercase", letterSpacing: "0.005em" }}>
                     {titulo}
                 </h2>
-                <HojaTitulo espejo />
             </div>
             {subtitulo && (
                 <p style={{ fontStyle: "italic", fontWeight: 500, fontSize: "14px", color: COLOR_DOC.texto, margin: "8px 0 0" }}>{subtitulo}</p>

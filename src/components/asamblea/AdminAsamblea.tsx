@@ -40,7 +40,7 @@ export default function AdminAsamblea() {
   const cargarLista = useCallback(async () => {
     const [{ data }, { count }] = await Promise.all([
       supabase.from("asambleas").select("*").order("fecha_inicio", { ascending: false }),
-      supabase.from("residentes").select("id", { count: "exact", head: true }).is("coeficiente", null),
+      supabase.from("residentes").select("id", { count: "exact", head: true }).neq("torre", "Torre 1").is("coeficiente", null),
     ]);
     setLista((data as AsambleaRow[]) ?? []); setSinCoef(count ?? 0);
   }, []);

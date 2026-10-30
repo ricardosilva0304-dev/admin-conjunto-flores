@@ -14,7 +14,7 @@ export default function CoeficientesModal({ acento, onClose, onGuardado }: { ace
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    supabase.from("residentes").select("id,nombre,torre,apartamento,coeficiente").order("torre").order("apartamento").then(({ data }) => {
+    supabase.from("residentes").select("id,nombre,torre,apartamento,coeficiente").neq("torre", "Torre 1").order("torre").order("apartamento").then(({ data }) => {
       const ord = (data ?? []).sort((a: any, b: any) => a.torre.localeCompare(b.torre) || a.apartamento.localeCompare(b.apartamento, "es", { numeric: true }));
       setFilas(ord.map((r: any) => ({ id: r.id, nombre: r.nombre, torre: r.torre, apartamento: r.apartamento, coeficiente: r.coeficiente == null ? "" : String(Number(r.coeficiente)) })));
       setCargando(false);
