@@ -249,3 +249,81 @@ export function HeaderSeam({ color, className = "" }: DecorProps) {
         </svg>
     );
 }
+
+/** Hojas que caen desde la esquina superior derecha del riel lateral (angosto). */
+export function RailTopLeaves({ color, className = "" }: DecorProps) {
+    const gid = useGid("rt");
+    return (
+        <svg
+            viewBox="0 0 120 130"
+            preserveAspectRatio="xMaxYMin meet"
+            className={`pointer-events-none select-none ${className}`}
+            style={{ color }}
+            fill="none"
+            aria-hidden="true"
+        >
+            <Leaves
+                gid={gid}
+                leaves={[
+                    { bx: 138, by: -14, tx: 62, ty: 108, w: 40 },
+                    { bx: 130, by: 24, tx: 30, ty: 88, w: 30, o: 0.8 },
+                    { bx: 112, by: -22, tx: 112, ty: 80, w: 26, o: 0.6 },
+                ]}
+            />
+        </svg>
+    );
+}
+
+/** Curva con punto + hojas que suben desde la esquina inferior derecha del riel. */
+export function RailBottomDecor({ color, className = "" }: DecorProps) {
+    const gid = useGid("rb");
+    return (
+        <svg
+            viewBox="0 0 120 150"
+            preserveAspectRatio="xMaxYMax meet"
+            className={`pointer-events-none select-none ${className}`}
+            style={{ color }}
+            fill="none"
+            aria-hidden="true"
+        >
+            <Leaves
+                gid={gid}
+                leaves={[
+                    { bx: 136, by: 166, tx: 86, ty: 58, w: 34 },
+                    { bx: 142, by: 160, tx: 38, ty: 122, w: 28, o: 0.8 },
+                ]}
+            />
+            <path
+                d="M-4 142 C28 150 62 128 82 94 C92 78 100 64 112 50"
+                stroke="currentColor"
+                strokeOpacity="0.55"
+                strokeWidth="1"
+            />
+            <circle cx="104" cy="60" r="7" fill="currentColor" fillOpacity="0.2" />
+            <circle cx="104" cy="60" r="3.2" fill="currentColor" />
+        </svg>
+    );
+}
+
+/** Dos hojitas que viajan dentro de la píldora activa del menú. */
+export function PillLeaves({ color, className = "" }: DecorProps) {
+    const gid = useGid("pl");
+    return (
+        <svg
+            viewBox="0 0 60 60"
+            preserveAspectRatio="xMaxYMin meet"
+            className={`pointer-events-none select-none ${className}`}
+            style={{ color }}
+            fill="none"
+            aria-hidden="true"
+        >
+            <Leaves
+                gid={gid}
+                leaves={[
+                    { bx: 68, by: -8, tx: 20, ty: 42, w: 17 },
+                    { bx: 66, by: 16, tx: 32, ty: 54, w: 12, o: 0.7 },
+                ]}
+            />
+        </svg>
+    );
+}

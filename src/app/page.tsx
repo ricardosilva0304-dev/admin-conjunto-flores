@@ -6,6 +6,7 @@ import { hexToRgba, nombreVisible, nombreCorto } from "@/lib/utils";
 
 // --- IMPORTACIÓN DE COMPONENTES ---
 import Sidebar from "@/components/Sidebar";
+import MobileTopBar from "@/components/MobileTopBar";
 import Configuracion from "@/components/Configuracion";
 import ZonasComunes from "@/components/ZonasComunes";
 import AdminAsamblea from "@/components/asamblea/AdminAsamblea";
@@ -18,14 +19,13 @@ import { PantallaCarga, CargandoInline } from "@/components/ui/PantallaCarga";
 import Deudores from "@/components/Deudores";
 import Documentos from "@/components/Documentos";
 import AdminPortal from "@/components/AdminPortal";
-import AppHeader from "@/components/AppHeader";
 import { LoginCorner } from "@/components/ui/BrandDecor";
 
 // --- ICONOS ---
 import {
   Lock, Loader2, Settings, MapPin, Zap, Landmark,
   Wallet, LogOut, UserCircle2, BarChart3, PiggyBank,
-  Info, FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
+  FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
   LogIn, Building2,
 } from "lucide-react";
 
@@ -170,8 +170,6 @@ export default function App() {
     config: { label: "Configuración", labelShort: "Config", icon: <Settings size={20} strokeWidth={2.5} /> },
     portal: { label: "Portal Residentes", labelShort: "Portal", icon: <Globe size={20} strokeWidth={2.5} /> },
   };
-
-  const currentMeta = sectionMeta[activeTab] || { label: activeTab, labelShort: activeTab, icon: <Info size={20} /> };
 
   // ── LOADING inicial ────────────────────────────────────────────────
   if (authLoading) {
@@ -372,18 +370,17 @@ export default function App() {
         badges={badges}
         colorAcento={config.colorAcento}
         nombreConjunto={config.nombreConjunto}
+        onNavigate={(t: string) => { setActiveTab(t); setIsSidebarOpen(false); }}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">
 
-        {/* ── HEADER ────────────────────────────────────────────── */}
-        <AppHeader
-          titulo={currentMeta.label}
-          tituloCorto={currentMeta.labelShort}
-          nombreConjunto={config.nombreConjunto}
+        {/* ── BARRA MÍNIMA (solo celular) ───────────────────────── */}
+        <MobileTopBar
+          nombre={nombreCorto(config.nombreConjunto) || "Panel Administrativo"}
           colorAcento={config.colorAcento}
+          hayAvisos={Object.values(badges).some(n => n > 0)}
           onOpenMenu={() => setIsSidebarOpen(true)}
-          onNavigate={(tab) => setActiveTab(tab)}
         />
 
         {/* ── CONTENIDO ─────────────────────────────────────────── */}

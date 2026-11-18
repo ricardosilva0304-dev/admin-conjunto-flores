@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { formatearUnidad } from "@/lib/utils";
@@ -78,9 +79,11 @@ function dedup<T extends { id: string }>(arr: T[]): T[] {
 
 interface GlobalSearchProps {
   onNavigate?: (tab: string) => void;
+  /** Botón propio para abrir la búsqueda (por ejemplo, el del sidebar). Si no se pasa, se usa el botón clásico. */
+  renderTrigger?: (abrir: () => void) => ReactNode;
 }
 
-export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
+export default function GlobalSearch({ onNavigate, renderTrigger }: GlobalSearchProps) {
   const { config } = useConfigGlobal();
   // Dígitos iniciales de cada torre/bloque configurado (ej: "Torre 7" -> "7")
   const torresValidas = Object.keys(config.estructuraTorres)
@@ -471,6 +474,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   const flatResults = ORDER.flatMap(t => grouped[t] || []);
 
   if (!open) {
+    if (renderTrigger) return <>{renderTrigger(() => setOpen(true))}</>;
     return (
       <button
         onClick={() => setOpen(true)}
@@ -487,7 +491,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
     );
   }
 
-  return (
+  return createPortal(
     <>
       <div className="fixed inset-0 bg-[#111114]/40 backdrop-blur-sm z-[900]" onClick={() => setOpen(false)} />
 
@@ -600,6 +604,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
           )}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
