@@ -369,8 +369,6 @@ export default function App() {
         role={userRole}
         badges={badges}
         colorAcento={config.colorAcento}
-        nombreConjunto={config.nombreConjunto}
-        onNavigate={(t: string) => { setActiveTab(t); setIsSidebarOpen(false); }}
       />
 
       <main className="flex-1 overflow-y-auto relative scroll-smooth flex flex-col min-w-0">

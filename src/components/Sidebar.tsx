@@ -4,9 +4,8 @@ import {
 } from "react";
 import {
   Wallet, Zap, ArrowLeftRight, LogOut, Users, MapPin, BarChart3, Settings,
-  FolderOpen, Globe, Building2, PiggyBank, Landmark, Search, X,
+  FolderOpen, Globe, PiggyBank, Landmark, X,
 } from "lucide-react";
-import GlobalSearch from "@/components/GlobalSearch";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 import { RailTopLeaves, RailBottomDecor, PillLeaves } from "@/components/ui/BrandDecor";
 
@@ -33,11 +32,8 @@ interface SidebarProps {
   onLogout: () => void;
   role: string;
   colorAcento?: string;
-  nombreConjunto?: string;
   /** Globitos de aviso por sección (pagos por revisar, solicitudes, etc.) */
   badges?: Record<string, number>;
-  /** Navega a una sección desde el buscador global. */
-  onNavigate?: (tab: string) => void;
 }
 
 /** Reloj del riel. Vive aparte para que el segundero no re-renderice el menú. */
@@ -68,7 +64,7 @@ function RailClock() {
 
 export default function Sidebar({
   activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
-  colorAcento = COLOR_ACENTO_DEFAULT, nombreConjunto, badges = {}, onNavigate,
+  colorAcento = COLOR_ACENTO_DEFAULT, badges = {},
 }: SidebarProps) {
   // El rol "contador" solo ve Cartera, Reportes y Presupuesto (este último en solo lectura).
   const filteredMenuItems = menuItems.filter(item => {
@@ -142,12 +138,8 @@ export default function Sidebar({
           <RailBottomDecor color={colorAcento} className="rail__leaves-bottom" />
         </div>
 
-        {/* ── CABECERA: marca + búsqueda ─────────────────────────── */}
+        {/* ── CABECERA (solo celular): botón para cerrar ─────────── */}
         <div className="rail__top">
-          <div className="rail__logo" title={nombreConjunto || "Panel Administrativo"}>
-            <Building2 size={20} strokeWidth={2} />
-          </div>
-
           <button
             onClick={() => setIsOpen(false)}
             className="rail__close"
@@ -156,19 +148,6 @@ export default function Sidebar({
             <X size={20} strokeWidth={2} />
           </button>
 
-          <GlobalSearch
-            onNavigate={onNavigate}
-            renderTrigger={(abrir) => (
-              <button
-                onClick={() => { abrir(); setIsOpen(false); }}
-                className="rail__search"
-                title="Búsqueda global (Ctrl + K)"
-                aria-label="Buscar"
-              >
-                <Search size={18} strokeWidth={2} />
-              </button>
-            )}
-          />
         </div>
 
         {/* ── NAVEGACIÓN ─────────────────────────────────────────── */}

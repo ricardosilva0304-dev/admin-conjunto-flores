@@ -144,6 +144,7 @@ body {
   --acc-hi: color-mix(in srgb, var(--acc) 58%, white);
   --ink: color-mix(in srgb, var(--acc) 16%, #a3a9b6);
   --chip: 36px;
+  --radius-tile: 12px;
 
   position: fixed;
   inset: 0 auto 0 0;
@@ -186,9 +187,7 @@ body {
   gap: 8px;
   padding: 14px 8px 8px;
 }
-.rail__logo,
-.rail__close,
-.rail__search {
+.rail__close {
   flex: none;
   width: var(--chip);
   height: var(--chip);
@@ -196,22 +195,14 @@ body {
   display: grid;
   place-items: center;
 }
-.rail__logo {
-  display: none;
-  color: #14110a;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 76%, white), var(--acc));
-  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--acc) 80%, transparent);
-}
-.rail__close,
-.rail__search {
+.rail__close {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.07);
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
-.rail__close:hover,
-.rail__search:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.rail__close:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 
 /* Navegación: una columna que reparte el alto disponible */
 .rail__nav {
@@ -245,7 +236,7 @@ body {
   gap: 5px;
   padding: 0 2px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-tile);
   background: transparent;
   color: var(--ink);
   cursor: pointer;
@@ -256,7 +247,6 @@ body {
 .rail__btn[aria-current] .rail__label { color: color-mix(in srgb, var(--acc) 38%, white); }
 .rail__btn:focus-visible,
 .rail__exit:focus-visible,
-.rail__search:focus-visible,
 .rail__close:focus-visible,
 .mobilebar__btn:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--acc) 80%, white);
@@ -300,7 +290,7 @@ body {
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
-  border-radius: 18px;
+  border-radius: var(--radius-tile);
   background: linear-gradient(155deg,
     color-mix(in srgb, var(--acc) 36%, transparent),
     color-mix(in srgb, var(--acc) 12%, transparent));
@@ -363,7 +353,7 @@ body {
   justify-content: center;
   gap: 5px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-tile);
   background: transparent;
   color: #f4a77a;
   cursor: pointer;
@@ -385,9 +375,9 @@ body {
     padding-bottom: 0;
   }
   .rail[data-open="true"] { box-shadow: none; }
-  .rail__logo { display: grid; }
-  .rail__close { display: none; }
-  .rail__top { padding-top: 16px; }
+  .rail__top { display: none; }
+  .rail__leaves-top { opacity: 0.45; }
+  .rail__nav { padding-top: 14px; }
 }
 
 /* Pantallas bajas: se compacta para seguir en una sola columna */
