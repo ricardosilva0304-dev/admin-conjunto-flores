@@ -9,7 +9,7 @@ import {
   Plus, FileText, Wallet, LayoutGrid,
   DollarSign, Calendar, ChevronRight, ChevronDown,
   History, Receipt, SlidersHorizontal,
-  UserPlus, Edit, Trash2, Phone, AtSign, ArrowUpDown, Car,
+  UserPlus, Edit, Trash2, ArrowUpDown, Car,
   Home, Clock, Layers, ShieldCheck, Building2
 } from "lucide-react";
 
@@ -83,7 +83,7 @@ function Desplegable({ icono: Icono, valor, opciones, onChange, acento, alineaci
   return (
     <div className="relative">
       <button type="button" onClick={() => setAbierto(v => !v)}
-        className="w-full h-11 flex items-center gap-2 border rounded-xl pl-3 pr-2.5 text-left transition-all hover:bg-white"
+        className="w-full h-10 flex items-center gap-2 border rounded-xl pl-3 pr-2.5 text-left transition-all hover:bg-white"
         style={{ borderColor: abierto ? acento : "#e2e8f0", backgroundColor: abierto ? "#fff" : "#f8fafc" }}>
         <Icono size={14} className="text-slate-400 shrink-0" />
         <span className="flex-1 min-w-0 truncate text-[11px] sm:text-xs font-bold text-slate-700">{actual?.label}</span>
@@ -130,20 +130,22 @@ function BotonMini({ icono: Icono, texto, titulo, onClick, acento, tinta, disabl
       disabled={disabled}
       title={titulo}
       aria-label={titulo}
-      className={`group relative overflow-hidden flex items-center gap-1.5 lg:max-[1149px]:gap-1 h-9 px-2.5 lg:max-[1149px]:px-2 rounded-lg border text-left transition-all active:scale-[0.97] ${disabled
-        ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
-        : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
+      className={`group relative overflow-hidden flex items-center justify-center gap-1 h-9 px-1.5 rounded-lg border transition-all active:scale-[0.97]
+        @[260px]:flex-col @[260px]:gap-0.5 @[260px]:h-[46px] @[260px]:px-1
+        @[400px]:flex-row @[400px]:justify-start @[400px]:gap-1.5 @[400px]:h-9 @[400px]:px-2.5 ${disabled
+          ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
+          : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
         }`}
       style={!disabled ? ({ "--tinta-fondo": hexToRgba(acento, 0.09), "--tinta-borde": hexToRgba(acento, 0.28) } as CSSProperties) : undefined}
     >
-      <HojaMini color={disabled ? "#94a3b8" : acento} className="absolute -right-6 -bottom-6 group-hover:opacity-0" />
+      <HojaMini color={disabled ? "#94a3b8" : acento} className="hidden @[400px]:block absolute -right-6 -bottom-6 group-hover:opacity-0" />
       <Icono
-        size={15}
+        size={16}
         strokeWidth={2}
         className={`shrink-0 relative z-10 ${disabled ? "" : "group-hover:!text-white transition-colors"}`}
         style={!disabled ? { color: tinta } : undefined}
       />
-      <span className="relative z-10 flex-1 min-w-0 truncate text-[10px] lg:max-[1149px]:text-[9.5px] font-black uppercase tracking-wide lg:max-[1149px]:tracking-normal">{texto}</span>
+      <span className="relative z-10 min-w-0 max-w-full truncate text-[9.5px] @[260px]:text-[9px] @[400px]:text-[10px] font-black uppercase tracking-wide">{texto}</span>
     </button>
   );
 }
@@ -161,6 +163,7 @@ export default function Deudores({ role }: { role?: string }) {
   const [montoMinimo, setMontoMinimo] = useState("");
   const [ordenarPor, setOrdenarPor] = useState("torre");
   const [showManualModal, setShowManualModal] = useState(false);
+  const [masFiltros, setMasFiltros] = useState(false); // celular: muestra/oculta torre, orden, vehículo y saldo mínimo
 
   const [residenteDetalle, setResidenteDetalle] = useState<any>(null);
   const [cobroResidente, setCobroResidente] = useState<any>(null);
@@ -322,6 +325,7 @@ export default function Deudores({ role }: { role?: string }) {
     setOrdenarPor("torre");
   }
 
+  const masActivos = [filtroTorre !== "TODAS", ordenarPor !== "torre", filtroVehiculo !== "TODOS", !!montoMinimo].filter(Boolean).length;
   const hayFiltrosActivos = !!(busqueda || filtroTorre !== "TODAS" || filtroEstado !== "TODOS" || filtroVehiculo !== "TODOS" || montoMinimo || ordenarPor !== "torre");
 
   const totalCartera = lista.reduce((acc, r) => acc + (r.saldoReal > 0 ? r.saldoReal : 0), 0);
@@ -377,7 +381,7 @@ export default function Deudores({ role }: { role?: string }) {
     { key: "FAVOR", label: "A favor", Icon: Layers },
     { key: "ALDIA", label: "Paz y salvo", Icon: ShieldCheck },
   ];
-  const campoClaro = "w-full h-11 bg-slate-50 border border-slate-200 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:font-normal";
+  const campoClaro = "w-full h-10 bg-slate-50 border border-slate-200 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:font-normal";
 
   return (
     <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
@@ -425,77 +429,102 @@ export default function Deudores({ role }: { role?: string }) {
       ══════════════════════════════════════════════════════════════ */}
       <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm z-[40]">
         <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-          <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+          <HojasMarca color={acento} className="top-0 right-0 h-[56px] sm:h-[72px] rotate-180 opacity-70" />
         </div>
 
-        <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-              <SlidersHorizontal size={22} style={{ color: acento }} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Filtros de cartera</p>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Buscar unidades</h3>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
-                  {lista.length} de {residentes.length} {pl(residentes.length, "unidad", "unidades")}
-                </p>
-                {hayFiltrosActivos && (
-                  <button onClick={limpiarFiltros}
-                    className="flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wide px-2.5 py-1 rounded-lg border transition-all active:scale-95 hover:opacity-80"
-                    style={{ color: acento, borderColor: hexToRgba(acento, 0.35), backgroundColor: hexToRgba(acento, 0.08) }}>
-                    <X size={11} /> Limpiar
-                  </button>
-                )}
+        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+
+          {/* Fila 1: título · buscador · acciones */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 sm:gap-3">
+
+            {/* Título + contador */}
+            <div className="order-1 flex-1 min-w-0 lg:flex-none lg:w-[215px] flex items-center gap-2.5">
+              <div className="hidden sm:flex w-10 h-10 rounded-xl items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                <SlidersHorizontal size={18} style={{ color: acento }} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-[15px] sm:text-base font-black text-slate-900 tracking-tight leading-tight truncate"><span className="sm:hidden">Unidades</span><span className="hidden sm:inline">Buscar unidades</span></h3>
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <p className="text-[10.5px] sm:text-[11px] text-slate-400 font-semibold truncate">
+                    {lista.length} de {residentes.length} {pl(residentes.length, "unidad", "unidades")}
+                  </p>
+                  {hayFiltrosActivos && (
+                    <button onClick={limpiarFiltros}
+                      className="shrink-0 flex items-center gap-1 text-[9px] font-black uppercase tracking-wide px-2 py-0.5 rounded-md border transition-all active:scale-95 hover:opacity-80"
+                      style={{ color: acento, borderColor: hexToRgba(acento, 0.35), backgroundColor: hexToRgba(acento, 0.08) }}>
+                      <X size={10} /> Limpiar
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Buscador + acciones */}
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1 group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={17} />
-              <input
-                placeholder="Nombre, unidad (5-101) o N° de recibo…"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                className="w-full h-12 sm:h-[52px] pl-12 pr-4 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
-              />
-            </div>
+            {/* Acciones */}
             {role !== "contador" && (
-              <div className="flex gap-2.5">
+              <div className="order-2 lg:order-3 flex gap-2 shrink-0">
                 <button onClick={abrirNuevoResidente}
-                  className="flex-1 sm:flex-initial h-12 sm:h-[52px] flex items-center justify-center gap-2 px-4 sm:px-5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl font-black uppercase tracking-wide text-[10px] transition-all active:scale-95 whitespace-nowrap">
-                  <UserPlus size={15} />
+                  className="h-9 sm:h-10 flex items-center justify-center gap-1.5 px-2.5 sm:px-4 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl font-black uppercase tracking-wide text-[10px] transition-all active:scale-95 whitespace-nowrap">
+                  <UserPlus size={14} />
                   <span className="hidden sm:inline">Nuevo residente</span>
                   <span className="sm:hidden">Residente</span>
                 </button>
                 <button onClick={() => setShowManualModal(true)}
-                  className="flex-1 sm:flex-initial h-12 sm:h-[52px] flex items-center justify-center gap-2 px-4 sm:px-5 rounded-2xl font-black uppercase tracking-wide text-[10px] transition-all active:scale-95 hover:opacity-90 whitespace-nowrap"
-                  style={{ backgroundColor: acento, color: txtAcento, boxShadow: `0 12px 24px -12px ${hexToRgba(acento, 0.6)}` }}>
-                  <Plus size={15} />
+                  className="h-9 sm:h-10 flex items-center justify-center gap-1.5 px-2.5 sm:px-4 rounded-xl font-black uppercase tracking-wide text-[10px] transition-all active:scale-95 hover:opacity-90 whitespace-nowrap"
+                  style={{ backgroundColor: acento, color: txtAcento, boxShadow: `0 10px 20px -12px ${hexToRgba(acento, 0.6)}` }}>
+                  <Plus size={14} />
                   <span className="hidden sm:inline">Cargo manual</span>
                   <span className="sm:hidden">Cargo</span>
                 </button>
               </div>
             )}
+
+            {/* Buscador (+ botón de filtros en celular) */}
+            <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 flex gap-2">
+              <div className="relative flex-1 min-w-0 group">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={16} />
+                <input
+                  placeholder="Nombre, unidad (5-101) o N° de recibo…"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  className="w-full h-11 lg:h-10 pl-10 pr-3 font-bold text-slate-900 text-[13px] sm:text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                  style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                />
+              </div>
+              <button type="button" onClick={() => setMasFiltros(v => !v)} aria-label="Más filtros" aria-expanded={masFiltros}
+                className="sm:hidden relative w-11 h-11 shrink-0 flex items-center justify-center rounded-xl border transition-all active:scale-95"
+                style={masFiltros || masActivos > 0
+                  ? { backgroundColor: hexToRgba(acento, 0.12), borderColor: hexToRgba(acento, 0.45), color: oscurecerHex(acento) }
+                  : { backgroundColor: "#f8fafc", borderColor: "#e2e8f0", color: "#64748b" }}>
+                <ArrowUpDown size={17} />
+                {masActivos > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-black leading-none"
+                    style={{ backgroundColor: acento, color: txtAcento }}>{masActivos}</span>
+                )}
+              </button>
+            </div>
+
           </div>
 
-          {/* Estado */}
-          <div>
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Estado</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+          {/* Fila 2: estado · filtros */}
+          <div className="flex flex-wrap xl:flex-nowrap items-center gap-2.5 sm:gap-3">
+
+            {/* Estado */}
+            <div className="order-4 w-full xl:w-auto flex gap-0.5 sm:gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto no-scrollbar">
               {estados.map(({ key, label, Icon }) => {
                 const activo = filtroEstado === key;
                 return (
                   <button key={key} onClick={() => setFiltroEstado(key)}
-                    className="h-11 flex items-center justify-center gap-2 px-2 rounded-lg text-[11px] sm:text-xs font-black transition-all active:scale-[0.97]"
+                    className="h-9 flex-1 xl:flex-none shrink-0 flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3.5 rounded-lg text-[10.5px] sm:text-xs font-black whitespace-nowrap transition-all active:scale-[0.97]"
                     style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
-                    <Icon size={14} className="shrink-0" />
-                    <span className="truncate">{label}</span>
-                    <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
+                    <Icon size={14} className="shrink-0 hidden sm:block" />
+                    {key === "ALDIA" ? (
+                      <>
+                        {/* En pantallas muy angostas (<380 px) se acorta para que los 4 estados quepan sin scroll */}
+                        <span className="min-[380px]:hidden">Al día</span>
+                        <span className="hidden min-[380px]:inline">{label}</span>
+                      </>
+                    ) : <span>{label}</span>}
+                    <span className="text-[10px] tabular-nums px-1 sm:px-1.5 py-0.5 rounded-md leading-none shrink-0"
                       style={activo ? { backgroundColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#e2e8f0", color: "#64748b" }}>
                       {conteoEstados[key as keyof typeof conteoEstados]}
                     </span>
@@ -503,12 +532,9 @@ export default function Deudores({ role }: { role?: string }) {
                 );
               })}
             </div>
-          </div>
 
-          {/* Más filtros */}
-          <div>
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Más filtros</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            {/* Más filtros (en celular se abren con el botón del buscador) */}
+            <div className={`order-5 w-full xl:w-auto xl:flex-1 grid-cols-2 sm:grid-cols-4 gap-2 ${masFiltros ? "grid" : "hidden sm:grid"}`}>
               <Desplegable icono={Building2} valor={filtroTorre} onChange={setFiltroTorre} acento={acento}
                 opciones={[
                   { value: "TODAS", label: "Todas las torres" },
@@ -578,9 +604,7 @@ export default function Deudores({ role }: { role?: string }) {
                   const esFavor = res.saldoReal < 0;
                   const torreNum = res.torre.replace("Torre ", "T");
                   const tinta = oscurecerHex(acento);
-                  const sinContacto = !(res.celular || res.email);
                   const esTorre1 = res.torre === "Torre 1";
-                  const bordeSuave = hexToRgba(acento, 0.18);
                   // Color por estado: mora (rojo), a favor (verde), paz y salvo (acento)
                   const tono = esMora
                     ? { fg: "#be123c", bg: "rgba(225,29,72,0.10)", dot: "#e11d48", etiqueta: "En mora" }
@@ -595,91 +619,73 @@ export default function Deudores({ role }: { role?: string }) {
 
                   return (
                     <div key={res.id}
-                      className="relative flex flex-col min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300">
-                      <HojasTarjeta color={acento} posicion="arriba-der" escala={0.65} />
+                      className="@container relative flex flex-col min-w-0 rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300">
+                      <HojasTarjeta color={acento} posicion="arriba-der" escala={0.45} />
 
-                      <div className="relative z-10 flex flex-col gap-2.5 p-3">
+                      <div className="relative z-10 flex flex-col flex-1 gap-2.5 p-3 @[300px]:p-3.5">
                         {/* Unidad + estado · acciones */}
                         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] text-white whitespace-nowrap bg-black">
+                            <span className="shrink-0 px-2.5 py-1 rounded-md font-black text-[11px] @[300px]:text-xs text-white whitespace-nowrap bg-black">
                               {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
                             </span>
-                            <span className="shrink-0 inline-flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wide px-2 py-1 rounded-lg whitespace-nowrap"
+                            <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] @[300px]:text-[10px] font-black uppercase tracking-wide px-2 @[300px]:px-2.5 py-1 rounded-md whitespace-nowrap"
                               style={{ backgroundColor: tono.bg, color: tono.fg }}>
                               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: tono.dot }} />
+                              {/* entre ~1024 y 1150 px la tarjeta es muy angosta: solo queda el punto de color */}
                               <span className="lg:max-[1149px]:hidden">{tono.etiqueta}</span>
                             </span>
                           </div>
                           {role !== "contador" && (
                             <div className="flex items-center gap-1 shrink-0 ml-auto">
                               <button title="Editar residente" aria-label="Editar residente" onClick={() => abrirEditarResidente(res)}
-                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors">
-                                <Edit size={13} />
+                                className="w-7 h-7 @[300px]:w-8 @[300px]:h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors">
+                                <Edit size={14} />
                               </button>
                               <button title="Eliminar residente" aria-label="Eliminar residente" onClick={() => eliminarResidente(res)}
-                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-rose-500 hover:border-rose-200 transition-colors">
-                                <Trash2 size={13} />
+                                className="w-7 h-7 @[300px]:w-8 @[300px]:h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-rose-500 hover:border-rose-200 transition-colors">
+                                <Trash2 size={14} />
                               </button>
                             </div>
                           )}
                         </div>
 
                         {/* Nombre (máx. 2 líneas) */}
-                        <h3 title={res.nombre} className="font-black text-[13.5px] leading-tight uppercase tracking-tight text-slate-900 line-clamp-2 min-h-[2.1rem]">
+                        <h3 title={res.nombre} className="font-black text-[13.5px] @[300px]:text-sm leading-tight uppercase tracking-tight text-slate-900 line-clamp-2">
                           {res.nombre}
                         </h3>
 
-                        {/* Saldo */}
-                        <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2" style={{ backgroundColor: tono.bg }}>
-                          <Wallet size={18} className="shrink-0" style={{ color: tono.fg }} />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[9px] font-black uppercase tracking-widest leading-none text-slate-500">Saldo actual</p>
-                            <p className="font-black tabular-nums text-[21px] leading-tight mt-0.5 truncate" style={{ color: tono.fg }}>
+                        <div className="mt-auto flex flex-col gap-2.5">
+                          {/* Saldo · vehículos */}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Wallet size={22} strokeWidth={1.8} className="hidden @[260px]:block shrink-0" style={{ color: tono.fg }} />
+                            <p title={esMora ? "Deuda" : esFavor ? "Saldo a favor" : "Paz y salvo"}
+                              className="flex-1 min-w-0 truncate font-black tabular-nums leading-none text-[18px] @[260px]:text-[22px] @[360px]:text-[26px]"
+                              style={{ color: tono.fg }}>
                               ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
                             </p>
-                          </div>
-                        </div>
-
-                        {/* Contacto + vehículos */}
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:max-[1149px]:gap-1.5 rounded-xl border bg-white/80 px-2.5 lg:max-[1149px]:px-2 py-1.5" style={{ borderColor: bordeSuave }}>
-                          <div className="min-w-0 space-y-0.5">
-                            {sinContacto ? (
-                              <p className="text-[10.5px] font-semibold italic text-slate-400 truncate">Sin datos de contacto</p>
-                            ) : (
-                              <>
-                                <p className="flex items-center gap-1.5 min-w-0 text-[11px] font-bold text-slate-700">
-                                  <Phone size={12} className="shrink-0" style={{ color: tinta }} />
-                                  <span className="truncate">{res.celular || "—"}</span>
-                                </p>
-                                <p className="flex items-center gap-1.5 min-w-0 text-[10px] font-semibold text-slate-500">
-                                  <AtSign size={12} className="shrink-0" style={{ color: tinta }} />
-                                  <span className="truncate">{res.email || "—"}</span>
-                                </p>
-                              </>
+                            {!esTorre1 && (
+                              <div className="shrink-0 self-stretch flex items-center gap-2 @[300px]:gap-3 pl-2.5 @[300px]:pl-3 border-l" style={{ borderColor: hexToRgba(acento, 0.28) }}>
+                                {vehiculos.map((v, i) => {
+                                  const activo = v.count > 0;
+                                  return (
+                                    <span key={i} title={`${v.label}: ${v.count}`} className="flex flex-col items-center gap-0.5 leading-none">
+                                      <span className={activo ? "" : "text-slate-300"} style={activo ? { color: tinta } : undefined}><v.Icon size={18} /></span>
+                                      <span className={`text-xs font-black tabular-nums ${activo ? "text-slate-800" : "text-slate-300"}`}>{v.count}</span>
+                                    </span>
+                                  );
+                                })}
+                              </div>
                             )}
                           </div>
-                          {!esTorre1 && (
-                            <div className="flex items-center gap-2 lg:max-[1149px]:gap-1.5 pl-2 lg:max-[1149px]:pl-1.5 border-l" style={{ borderColor: hexToRgba(acento, 0.18) }}>
-                              {vehiculos.map((v, i) => {
-                                const activo = v.count > 0;
-                                return (
-                                  <span key={i} title={`${v.label}: ${v.count}`} className="flex flex-col items-center gap-0.5 leading-none">
-                                    <span className={activo ? "" : "text-slate-300"} style={activo ? { color: tinta } : undefined}><v.Icon size={15} /></span>
-                                    <span className={`text-[11px] font-black tabular-nums ${activo ? "text-slate-800" : "text-slate-300"}`}>{v.count}</span>
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
 
-                        {/* Acciones */}
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <BotonMini icono={FileText} texto="Estado" titulo="Estado de cuenta" onClick={() => setResidenteDetalle(res)} acento={acento} tinta={tinta} />
-                          <BotonMini icono={DollarSign} texto="Cobro" titulo="Cuenta de cobro" onClick={() => setCobroResidente(res)} acento={acento} tinta={tinta} disabled={!esMora} />
-                          <BotonMini icono={Receipt} texto="Recibos" titulo="Historial de recibos" onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }} acento={acento} tinta={tinta} />
-                          <BotonMini icono={History} texto="Pagos" titulo="Historial de pagos" onClick={() => setHistorialResidente(res)} acento={acento} tinta={tinta} />
+                          {/* Acciones: 2×2 en tarjetas muy angostas; 4 en fila en el resto */}
+                          <div className="grid grid-cols-2 @[260px]:grid-cols-4 gap-1.5">
+                            <BotonMini icono={FileText} texto="Estado" titulo="Estado de cuenta" onClick={() => setResidenteDetalle(res)} acento={acento} tinta={tinta} />
+                            <BotonMini icono={DollarSign} texto="Cobro" titulo="Cuenta de cobro" onClick={() => setCobroResidente(res)} acento={acento} tinta={tinta} disabled={!esMora} />
+                            <BotonMini icono={Receipt} texto="Recibos" titulo="Historial de recibos" onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }} acento={acento} tinta={tinta} />
+                            <BotonMini icono={History} texto="Pagos" titulo="Historial de pagos" onClick={() => setHistorialResidente(res)} acento={acento} tinta={tinta} />
+                          </div>
                         </div>
                       </div>
                     </div>
