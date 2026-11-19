@@ -23,8 +23,10 @@ import { HojasTarjeta, HojaMini, oscurecerHex } from "./HojasDecorativas";
 import { HeaderLeaves } from "./ui/BrandDecor";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
-// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
+// Mismo oscuro del Sidebar / Centro de Recaudo de Ingresos.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro del panel superior: exactamente el mismo del sidebar.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -47,21 +49,21 @@ function textoSobre(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
 }
 
-// Tarjeta KPI del panel oscuro (icono circular · divisor · etiqueta/valor)
-function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
-  icono: ComponentType<{ size?: number }>; color: string; label: string; valor: ReactNode; sub?: string;
+// Tarjeta KPI del panel oscuro (icono circular · divisor · etiqueta/valor), versión compacta
+function KpiOscuro({ icono: Icono, color, label, valor, sub, className = "" }: {
+  icono: ComponentType<{ size?: number; className?: string }>; color: string; label: string; valor: ReactNode; sub?: string; className?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+    <div className={`rounded-xl bg-white/[0.05] border border-white/[0.07] px-2.5 py-2 sm:px-3.5 sm:py-2.5 min-w-0 flex items-center gap-2.5 sm:gap-3 ${className}`}>
+      <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-        <Icono size={18} />
+        <Icono className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
       </span>
-      <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+      <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
       <div className="min-w-0">
-        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">{label}</p>
-        <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
+        <p className="text-white font-extrabold text-[17px] sm:text-xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
+        {sub && <p className="text-[9.5px] sm:text-[10.5px] text-slate-500 font-semibold leading-tight truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -111,10 +113,12 @@ function Desplegable({ icono: Icono, valor, opciones, onChange, acento, alineaci
   );
 }
 
-// Botón de acción de la tarjeta: fila compacta (ícono · texto · flecha) con hoja de adorno
-function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = false }: {
+// Botón de acción de la tarjeta: compacto (ícono · texto corto) con hoja de adorno.
+// `titulo` es el nombre completo (se ve al pasar el mouse / lectores de pantalla).
+function BotonMini({ icono: Icono, texto, titulo, onClick, acento, tinta, disabled = false }: {
   icono: ComponentType<{ size?: number; strokeWidth?: number; className?: string; style?: CSSProperties }>;
   texto: string;
+  titulo: string;
   onClick: () => void;
   acento: string;
   tinta: string;
@@ -124,21 +128,22 @@ function BotonTarjeta({ icono: Icono, texto, onClick, acento, tinta, disabled = 
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`group relative overflow-hidden flex items-center gap-3 h-[46px] px-3.5 rounded-xl border text-left transition-all active:scale-[0.98] ${disabled
+      title={titulo}
+      aria-label={titulo}
+      className={`group relative overflow-hidden flex items-center gap-1.5 lg:max-[1149px]:gap-1 h-9 px-2.5 lg:max-[1149px]:px-2 rounded-lg border text-left transition-all active:scale-[0.97] ${disabled
         ? "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed"
         : "bg-[var(--tinta-fondo)] border-[var(--tinta-borde)] text-slate-800 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white"
         }`}
       style={!disabled ? ({ "--tinta-fondo": hexToRgba(acento, 0.09), "--tinta-borde": hexToRgba(acento, 0.28) } as CSSProperties) : undefined}
     >
-      <HojaMini color={disabled ? "#94a3b8" : acento} className="absolute -right-5 -bottom-4 group-hover:opacity-0" />
+      <HojaMini color={disabled ? "#94a3b8" : acento} className="absolute -right-6 -bottom-6 group-hover:opacity-0" />
       <Icono
-        size={18}
+        size={15}
         strokeWidth={2}
         className={`shrink-0 relative z-10 ${disabled ? "" : "group-hover:!text-white transition-colors"}`}
         style={!disabled ? { color: tinta } : undefined}
       />
-      <span className="relative z-10 flex-1 min-w-0 truncate text-[11px] font-black uppercase tracking-wide">{texto}</span>
-      <ChevronRight size={15} className="relative z-10 shrink-0 opacity-60" />
+      <span className="relative z-10 flex-1 min-w-0 truncate text-[10px] lg:max-[1149px]:text-[9.5px] font-black uppercase tracking-wide lg:max-[1149px]:tracking-normal">{texto}</span>
     </button>
   );
 }
@@ -285,6 +290,29 @@ export default function Deudores({ role }: { role?: string }) {
     });
   }, [residentes, deudas, busqueda, filtroTorre, filtroEstado, reciboMatchIds, filtroVehiculo, montoMinimo, ordenarPor]);
 
+  // Categorías por torre: "Torre 5", "Torre 6"… El orden elegido se aplica dentro de cada torre.
+  const grupos = useMemo(() => {
+    const ordenTorre = (t: string) => {
+      if (t === "Torre 1") return 9;
+      const n = parseInt(t.replace("Torre ", ""), 10);
+      return isNaN(n) ? 99 : n;
+    };
+    const mapa = new Map<string, any[]>();
+    lista.forEach(r => {
+      const k = r.torre || "Sin torre";
+      if (!mapa.has(k)) mapa.set(k, []);
+      mapa.get(k)!.push(r);
+    });
+    return [...mapa.entries()]
+      .sort((a, b) => ordenTorre(a[0]) - ordenTorre(b[0]))
+      .map(([torre, items]) => ({
+        torre,
+        items,
+        moras: items.filter(i => i.saldoReal > 0).length,
+        cartera: items.reduce((acc, i) => acc + (i.saldoReal > 0 ? i.saldoReal : 0), 0),
+      }));
+  }, [lista]);
+
   function limpiarFiltros() {
     setBusqueda("");
     setFiltroTorre("TODAS");
@@ -357,33 +385,37 @@ export default function Deudores({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════
           CARTERA EN CALLE — panel oscuro con KPIs
       ══════════════════════════════════════════════════════════════ */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <Building2 size={21} style={{ color: txtAcento }} />
+      <section className={`relative rounded-2xl overflow-hidden ring-1 ring-white/[0.08] ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+        {/* Resplandores tenues del acento (los mismos del sidebar) sobre el negro puro */}
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none"
+          style={{ background: `radial-gradient(55% 90% at 100% 0%, ${hexToRgba(acento, 0.10)}, transparent 70%), radial-gradient(45% 80% at 0% 100%, ${hexToRgba(acento, 0.08)}, transparent 70%)` }} />
+
+        <div className="relative overflow-hidden flex items-center gap-2.5 sm:gap-3.5 px-3 sm:px-5 py-2.5 sm:py-3 border-b border-white/[0.07]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-60" />
+          <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <Building2 className="w-[18px] h-[18px] sm:w-5 sm:h-5" style={{ color: txtAcento }} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-7 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0 flex-1">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Cartera en Calle</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">Resumen de la cartera y estado de las unidades</p>
+            <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight truncate">Cartera en Calle</h2>
+            <p className="hidden sm:block text-slate-400 text-xs font-medium mt-0.5 truncate">Resumen de la cartera y estado de las unidades</p>
           </div>
-          <div className="relative hidden sm:flex items-center gap-2 border px-3.5 py-2 rounded-full shrink-0"
+          <div className="relative hidden sm:flex items-center gap-2 border px-3 py-1.5 rounded-full shrink-0"
             style={{ borderColor: hexToRgba(acento, 0.4), backgroundColor: hexToRgba(acento, 0.1) }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: acento }} />
             <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>{residentes.length} unidades</span>
           </div>
         </div>
 
-        <div className="relative p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-3 gap-2.5 sm:gap-3">
-          <KpiOscuro icono={Wallet} color={acento} label="Cartera en calle"
+        <div className="relative p-2.5 sm:p-3 grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5">
+          <KpiOscuro className="col-span-2 lg:col-span-1" icono={Wallet} color={acento} label="Cartera en calle"
             valor={`$${totalCartera.toLocaleString("es-CO")}`}
             sub={hayFiltrosActivos ? "Según los filtros aplicados" : "Total por cobrar hoy"} />
           <KpiOscuro icono={Layers} color="#34d399" label="Saldos a favor"
             valor={`$${totalAnticipos.toLocaleString("es-CO")}`}
             sub="Anticipos disponibles" />
           <KpiOscuro icono={Home} color="#fb7185" label="Unidades morosas"
-            valor={<>{ctMorosos}<span className="text-sm font-bold text-slate-400"> / {residentes.length}</span></>}
+            valor={<>{ctMorosos}<span className="text-xs sm:text-sm font-bold text-slate-400"> / {residentes.length}</span></>}
             sub={`${pctMora}% de las unidades`} />
         </div>
       </section>
@@ -521,133 +553,141 @@ export default function Deudores({ role }: { role?: string }) {
           )}
         </div>
       ) : (
-        <div className="grid gap-4 sm:gap-5 grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))]">
-          {lista.map(res => {
-            const esMora = res.saldoReal > 0;
-            const esFavor = res.saldoReal < 0;
-            const torreNum = res.torre.replace("Torre ", "T");
-            const tinta = oscurecerHex(acento);
-            const sinContacto = !(res.celular || res.email);
-            const esTorre1 = res.torre === "Torre 1";
-            const bordeSuave = hexToRgba(acento, 0.18);
-            // Color por estado: mora (rojo), a favor (verde), paz y salvo (acento)
-            const tono = esMora
-              ? { fg: "#be123c", bg: "rgba(225,29,72,0.10)", dot: "#e11d48", etiqueta: "En mora", sub: "Deuda" }
-              : esFavor
-                ? { fg: "#047857", bg: "rgba(16,185,129,0.12)", dot: "#10b981", etiqueta: "Saldo a favor", sub: "A favor" }
-                : { fg: tinta, bg: hexToRgba(acento, 0.14), dot: acento, etiqueta: "Paz y salvo", sub: "Paz y salvo" };
-
-            return (
-              <div key={res.id}
-                className="relative flex flex-col h-full min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300">
-                <HojasTarjeta color={acento} posicion="arriba-der" />
-
-                {/* Unidad + estado · acciones */}
-                <div className="relative z-10 flex items-start justify-between gap-2 px-4 pt-4">
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span className="shrink-0 px-3.5 py-1.5 rounded-xl font-black text-xs text-white whitespace-nowrap bg-[#151c27]">
-                      {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
-                    </span>
-                    <span className="shrink-0 inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wide px-2.5 py-1.5 rounded-xl whitespace-nowrap"
-                      style={{ backgroundColor: tono.bg, color: tono.fg }}>
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: tono.dot }} />
-                      {tono.etiqueta}
-                    </span>
-                  </div>
-                  {role !== "contador" && (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button title="Editar residente" onClick={() => abrirEditarResidente(res)}
-                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors">
-                        <Edit size={15} />
-                      </button>
-                      <button title="Eliminar residente" onClick={() => eliminarResidente(res)}
-                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-rose-500 hover:border-rose-200 transition-colors">
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Nombre — altura fija para 2 líneas */}
-                <h3 className="relative px-4 pt-3 min-h-[3.9rem] font-black text-[18px] sm:text-[19px] leading-[1.15] uppercase tracking-tight break-words text-slate-900">
-                  {res.nombre}
-                </h3>
-
-                {/* Saldo */}
-                <div className="relative flex items-center gap-3 px-4 pt-3">
-                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: tono.bg }}>
-                    <Wallet size={22} style={{ color: tono.fg }} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-slate-500 leading-none">Saldo actual</p>
-                    <p className="font-black tabular-nums text-[26px] sm:text-[28px] leading-tight mt-1 truncate" style={{ color: tono.fg }}>
-                      ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
-                    </p>
-                    <p className="text-[9.5px] font-black uppercase tracking-widest mt-0.5" style={{ color: tono.fg }}>{tono.sub}</p>
-                  </div>
-                </div>
-
-                {/* Contacto */}
-                <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 px-4 pt-4">
-                  {sinContacto ? (
-                    <div className="col-span-2 h-[44px] flex items-center justify-center rounded-xl border border-dashed bg-white/80 text-[10.5px] font-semibold italic text-slate-400"
-                      style={{ borderColor: bordeSuave }}>
-                      Sin datos de contacto
-                    </div>
-                  ) : (
-                    <>
-                      <div className="h-[44px] flex items-center gap-2 px-3 rounded-xl border bg-white/80 min-w-0" style={{ borderColor: bordeSuave }}>
-                        <Phone size={13} className="shrink-0" style={{ color: tinta }} />
-                        <span className="text-[11px] font-bold text-slate-700 truncate">{res.celular || "—"}</span>
-                      </div>
-                      <div className="h-[44px] flex items-center gap-2 px-3 rounded-xl border bg-white/80 min-w-0" style={{ borderColor: bordeSuave }}>
-                        <AtSign size={13} className="shrink-0" style={{ color: tinta }} />
-                        <span className="text-[11px] font-semibold text-slate-500 truncate">{res.email || "—"}</span>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Vehículos */}
-                <div className="relative px-4 pt-3">
-                  {esTorre1 ? (
-                    <div className="h-[78px] flex items-center justify-center rounded-xl border border-dashed bg-white/80 text-[10.5px] font-semibold italic text-slate-400"
-                      style={{ borderColor: bordeSuave }}>
-                      Sin vehículos registrados
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] h-[78px] rounded-xl border bg-white/80 overflow-hidden" style={{ borderColor: bordeSuave }}>
-                      {[
-                        { Icon: CarIcon, count: res.carros || 0, label: "Carro" },
-                        { Icon: MotoIcon, count: res.motos || 0, label: "Moto" },
-                        { Icon: BikeIcon, count: res.bicis || 0, label: "Bicicleta" },
-                      ].map((v, i) => {
-                        const activo = v.count > 0;
-                        return (
-                          <div key={i} className="flex flex-col items-center justify-center gap-1.5"
-                            style={i > 0 ? { borderLeft: `1px solid ${hexToRgba(acento, 0.12)}` } : undefined}>
-                            <span className={activo ? "" : "text-slate-300"} style={activo ? { color: tinta } : undefined}><v.Icon size={17} /></span>
-                            <span className={`text-[8.5px] font-black uppercase tracking-wide leading-none ${activo ? "text-slate-500" : "text-slate-300"}`}>
-                              {v.label}{v.count === 1 ? "" : "s"}
-                            </span>
-                            <span className={`text-lg font-black tabular-nums leading-none ${activo ? "text-slate-800" : "text-slate-300"}`}>{v.count}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Acciones */}
-                <div className="relative mt-auto flex flex-col gap-2 px-4 pt-4 pb-4">
-                  <BotonTarjeta icono={FileText} texto="Estado de cuenta" onClick={() => setResidenteDetalle(res)} acento={acento} tinta={tinta} />
-                  <BotonTarjeta icono={DollarSign} texto="Cuenta de cobro" onClick={() => setCobroResidente(res)} acento={acento} tinta={tinta} disabled={!esMora} />
-                  <BotonTarjeta icono={Receipt} texto="Historial recibos" onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }} acento={acento} tinta={tinta} />
-                  <BotonTarjeta icono={History} texto="Historial de pagos" onClick={() => setHistorialResidente(res)} acento={acento} tinta={tinta} />
-                </div>
+        <div className="space-y-6 sm:space-y-8">
+          {grupos.map(g => (
+            <section key={g.torre} aria-label={g.torre}>
+              {/* Categoría: Torre 5, Torre 6… */}
+              <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+                <span className="w-1 h-5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-none shrink-0">{g.torre}</h2>
+                <span className="shrink-0 text-[9.5px] sm:text-[10px] font-black uppercase tracking-wide px-2 sm:px-2.5 py-1 rounded-lg"
+                  style={{ backgroundColor: hexToRgba(acento, 0.12), color: oscurecerHex(acento) }}>
+                  {g.items.length} {pl(g.items.length, "unidad", "unidades")}
+                </span>
+                {g.moras > 0 && (
+                  <span className="shrink-0 text-[9.5px] sm:text-[10px] font-black uppercase tracking-wide px-2 sm:px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600">
+                    {g.moras} en mora<span className="hidden sm:inline"> · ${g.cartera.toLocaleString("es-CO")}</span>
+                  </span>
+                )}
+                <span className="h-px flex-1 min-w-2 bg-slate-200" />
               </div>
-            );
-          })}
+
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                {g.items.map(res => {
+                  const esMora = res.saldoReal > 0;
+                  const esFavor = res.saldoReal < 0;
+                  const torreNum = res.torre.replace("Torre ", "T");
+                  const tinta = oscurecerHex(acento);
+                  const sinContacto = !(res.celular || res.email);
+                  const esTorre1 = res.torre === "Torre 1";
+                  const bordeSuave = hexToRgba(acento, 0.18);
+                  // Color por estado: mora (rojo), a favor (verde), paz y salvo (acento)
+                  const tono = esMora
+                    ? { fg: "#be123c", bg: "rgba(225,29,72,0.10)", dot: "#e11d48", etiqueta: "En mora" }
+                    : esFavor
+                      ? { fg: "#047857", bg: "rgba(16,185,129,0.12)", dot: "#10b981", etiqueta: "A favor" }
+                      : { fg: tinta, bg: hexToRgba(acento, 0.14), dot: acento, etiqueta: "Paz y salvo" };
+                  const vehiculos = [
+                    { Icon: CarIcon, count: res.carros || 0, label: "Carros" },
+                    { Icon: MotoIcon, count: res.motos || 0, label: "Motos" },
+                    { Icon: BikeIcon, count: res.bicis || 0, label: "Bicicletas" },
+                  ];
+
+                  return (
+                    <div key={res.id}
+                      className="relative flex flex-col min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300">
+                      <HojasTarjeta color={acento} posicion="arriba-der" escala={0.65} />
+
+                      <div className="relative z-10 flex flex-col gap-2.5 p-3">
+                        {/* Unidad + estado · acciones */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="shrink-0 px-2.5 py-1 rounded-lg font-black text-[11px] text-white whitespace-nowrap bg-black">
+                              {formatearUnidad(torreNum, res.apartamento, config.formatoUnidad)}
+                            </span>
+                            <span className="shrink-0 inline-flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wide px-2 py-1 rounded-lg whitespace-nowrap"
+                              style={{ backgroundColor: tono.bg, color: tono.fg }}>
+                              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: tono.dot }} />
+                              <span className="lg:max-[1149px]:hidden">{tono.etiqueta}</span>
+                            </span>
+                          </div>
+                          {role !== "contador" && (
+                            <div className="flex items-center gap-1 shrink-0 ml-auto">
+                              <button title="Editar residente" aria-label="Editar residente" onClick={() => abrirEditarResidente(res)}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors">
+                                <Edit size={13} />
+                              </button>
+                              <button title="Eliminar residente" aria-label="Eliminar residente" onClick={() => eliminarResidente(res)}
+                                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm hover:text-rose-500 hover:border-rose-200 transition-colors">
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Nombre (máx. 2 líneas) */}
+                        <h3 title={res.nombre} className="font-black text-[13.5px] leading-tight uppercase tracking-tight text-slate-900 line-clamp-2 min-h-[2.1rem]">
+                          {res.nombre}
+                        </h3>
+
+                        {/* Saldo */}
+                        <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2" style={{ backgroundColor: tono.bg }}>
+                          <Wallet size={18} className="shrink-0" style={{ color: tono.fg }} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[9px] font-black uppercase tracking-widest leading-none text-slate-500">Saldo actual</p>
+                            <p className="font-black tabular-nums text-[21px] leading-tight mt-0.5 truncate" style={{ color: tono.fg }}>
+                              ${Math.abs(res.saldoReal).toLocaleString("es-CO")}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Contacto + vehículos */}
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:max-[1149px]:gap-1.5 rounded-xl border bg-white/80 px-2.5 lg:max-[1149px]:px-2 py-1.5" style={{ borderColor: bordeSuave }}>
+                          <div className="min-w-0 space-y-0.5">
+                            {sinContacto ? (
+                              <p className="text-[10.5px] font-semibold italic text-slate-400 truncate">Sin datos de contacto</p>
+                            ) : (
+                              <>
+                                <p className="flex items-center gap-1.5 min-w-0 text-[11px] font-bold text-slate-700">
+                                  <Phone size={12} className="shrink-0" style={{ color: tinta }} />
+                                  <span className="truncate">{res.celular || "—"}</span>
+                                </p>
+                                <p className="flex items-center gap-1.5 min-w-0 text-[10px] font-semibold text-slate-500">
+                                  <AtSign size={12} className="shrink-0" style={{ color: tinta }} />
+                                  <span className="truncate">{res.email || "—"}</span>
+                                </p>
+                              </>
+                            )}
+                          </div>
+                          {!esTorre1 && (
+                            <div className="flex items-center gap-2 lg:max-[1149px]:gap-1.5 pl-2 lg:max-[1149px]:pl-1.5 border-l" style={{ borderColor: hexToRgba(acento, 0.18) }}>
+                              {vehiculos.map((v, i) => {
+                                const activo = v.count > 0;
+                                return (
+                                  <span key={i} title={`${v.label}: ${v.count}`} className="flex flex-col items-center gap-0.5 leading-none">
+                                    <span className={activo ? "" : "text-slate-300"} style={activo ? { color: tinta } : undefined}><v.Icon size={15} /></span>
+                                    <span className={`text-[11px] font-black tabular-nums ${activo ? "text-slate-800" : "text-slate-300"}`}>{v.count}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Acciones */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <BotonMini icono={FileText} texto="Estado" titulo="Estado de cuenta" onClick={() => setResidenteDetalle(res)} acento={acento} tinta={tinta} />
+                          <BotonMini icono={DollarSign} texto="Cobro" titulo="Cuenta de cobro" onClick={() => setCobroResidente(res)} acento={acento} tinta={tinta} disabled={!esMora} />
+                          <BotonMini icono={Receipt} texto="Recibos" titulo="Historial de recibos" onClick={() => { setReciboAutoAbrir(null); setRecibosResidente(res); }} acento={acento} tinta={tinta} />
+                          <BotonMini icono={History} texto="Pagos" titulo="Historial de pagos" onClick={() => setHistorialResidente(res)} acento={acento} tinta={tinta} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
