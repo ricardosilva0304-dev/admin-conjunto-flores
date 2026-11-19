@@ -7,7 +7,7 @@ import {
   FolderOpen, Globe, PiggyBank, Landmark, X,
 } from "lucide-react";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
-import { RailTopLeaves, RailBottomDecor, PillLeaves } from "@/components/ui/BrandDecor";
+import { RailBottomDecor, PillLeaves } from "@/components/ui/BrandDecor";
 
 // `label` es el nombre corto que cabe debajo del ícono; `title` es el nombre completo.
 const menuItems = [
@@ -132,9 +132,8 @@ export default function Sidebar({
         data-open={isOpen}
         style={{ ["--acc" as string]: colorAcento }}
       >
-        {/* Fondo: negro puro con hojas y un resplandor muy tenue */}
+        {/* Fondo: negro puro con hojas abajo y un resplandor muy tenue */}
         <div className="rail__bg" aria-hidden="true">
-          <RailTopLeaves color={colorAcento} className="rail__leaves-top" />
           <RailBottomDecor color={colorAcento} className="rail__leaves-bottom" />
         </div>
 
