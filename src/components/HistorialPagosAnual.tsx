@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { fechaColStr, formatearUnidad } from "@/lib/utils";
 import { History, Receipt, ChevronLeft, ChevronRight as ChevronRightIcon } from "lucide-react";
+import { cssFuenteImpresion, SCRIPT_IMPRIMIR_CON_FUENTE } from "@/lib/fuenteImpresion";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
@@ -104,7 +105,7 @@ export default function HistorialPagosAnual({ residente, onClose, acento: acento
     const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>Historial de Pagos ${anio} - ${residente.torre?.slice(-1)}${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 12mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
-      body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 8.5pt; }
+      body { background: #fff; margin: 0; padding: 0; color: #1e293b; font-size: 8.5pt; }
       .print-container { width: 100%; height: auto; }
       table { width: 100%; border-collapse: collapse; }
       th { text-align: left; padding: 5px 3px; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8; border-bottom: 1px solid #cbd5e1; }
@@ -132,11 +133,9 @@ export default function HistorialPagosAnual({ residente, onClose, acento: acento
 
       .doc-footer { margin-top: 8px !important; padding-top: 5px !important; gap: 8px !important; }
       .doc-footer p { font-size: 5.5pt !important; }
+      ${cssFuenteImpresion()}
     </style></head><body><div class="print-container">${content.innerHTML}</div>
-    <script>
-      window.onload = () => { window.focus(); window.print(); };
-      window.onafterprint = () => { window.close(); };
-    <\/script>
+    <script>${SCRIPT_IMPRIMIR_CON_FUENTE}<\/script>
     </body></html>`;
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);

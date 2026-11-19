@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { calcularValorDeudaHoy, esVisibleEnConsulta, fechaColStr, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { Wallet, CheckCircle2 } from "lucide-react";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { cssFuenteImpresion, SCRIPT_IMPRIMIR_CON_FUENTE } from "@/lib/fuenteImpresion";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
@@ -81,7 +82,7 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
     const html = `<html><head><meta charset="utf-8" /><base href="${window.location.origin}/" /><title>Estado de Cuenta - ${residente.apartamento}</title>${styles}<style>
       @page { size: letter; margin: 14mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
-      body { background: #fff; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #1e293b; }
+      body { background: #fff; margin: 0; padding: 0; color: #1e293b; }
       .doc { width: 100%; }
       .row { display: flex; justify-content: space-between; align-items: flex-start; }
       .lbl { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #94a3b8; margin: 0 0 3px 0; }
@@ -101,11 +102,9 @@ export default function EstadoCuenta({ residente, deudas, onClose }: Props) {
       .tot-row td { border-top: 1.5px solid #111114; border-bottom: none; padding-top: 7px; font-weight: 700; font-size: 10.5px; }
       .concepto-line { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: #475569; padding: 1px 0; }
       .no-print { display: none !important; }
+      ${cssFuenteImpresion()}
     </style></head><body><div class="doc">${content.innerHTML}</div>
-    <script>
-      window.onload = () => { window.focus(); window.print(); };
-      window.onafterprint = () => { window.close(); };
-    <\/script>
+    <script>${SCRIPT_IMPRIMIR_CON_FUENTE}<\/script>
     </body></html>`;
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);

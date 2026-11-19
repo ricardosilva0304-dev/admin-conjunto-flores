@@ -3,6 +3,7 @@ import React, { useMemo, useRef } from "react";
 import { hoyCol } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
+import { cssFuenteImpresion, SCRIPT_IMPRIMIR_CON_FUENTE } from "@/lib/fuenteImpresion";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import { Banknote } from "lucide-react";
 
@@ -31,11 +32,12 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
       <html>
         <head>
           <meta charset="utf-8" />
+          <base href="${window.location.origin}/" />
           <title>CuentaCobro-${residente.apartamento}</title>
           <style>
             @page { size: letter; margin: 16mm; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
-            body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #1e293b; line-height: 1.4; }
+            body { margin: 0; color: #1e293b; line-height: 1.4; }
             table.main-container { width: 100%; border-collapse: collapse; }
             thead { display: table-header-group; }
             tfoot { display: table-footer-group; }
@@ -59,6 +61,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
             .footer-instructions { border: 1px solid #e2e8f0; padding: 12px 14px; font-size: 8.5px; }
             .footer-instructions .lbl { font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #111114; display: block; margin-bottom: 5px; }
             .signature-area { margin-top: 40px; text-align: center; border-top: 1px solid #111114; width: 190px; margin-left: auto; padding-top: 5px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
+            ${cssFuenteImpresion()}
           </style>
         </head>
         <body>
@@ -130,10 +133,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
               </tr>
             </tfoot>
           </table>
-          <script>
-            window.onload = () => { window.focus(); window.print(); };
-            window.onafterprint = () => { window.close(); };
-          <\/script>
+          <script>${SCRIPT_IMPRIMIR_CON_FUENTE}<\/script>
         </body>
       </html>
     `;
