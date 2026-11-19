@@ -14,7 +14,7 @@ import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IMPRESIÓN DE RECIBOS EN LOTE
-//  1) El usuario filtra: "Hoy", "Este mes" o "Personalizado" (del recibo N° a N°).
+//  1) El usuario filtra: "Hoy" (recibos registrados hoy), "Este mes" o "Personalizado" (del recibo N° a N°).
 //  2) Puede quitar de la selección los recibos que no quiera.
 //  3) Vista previa: todos los recibos seleccionados, uno tras otro, ordenados.
 //  4) Imprimir: mismo mecanismo que el recibo individual (pestaña nueva +
@@ -254,7 +254,16 @@ export default function ImpresionRecibosLote({ onClose }: { onClose: () => void 
       let faltan: string[] = [];
 
       if (modoBusqueda === "hoy") {
-        const { data, error: e } = await supabase.from("pagos").select(SELECT_PAGOS).eq("fecha_pago", fechaColStr());
+        // "Hoy" = los recibos que se REGISTRARON hoy (created_at), sin importar la fecha de pago
+        // escrita en cada recibo. Se toma el día completo en hora de Colombia (UTC-5, sin horario de verano).
+        const hoy = fechaColStr();
+        const [y, m, d] = hoy.split("-").map(Number);
+        const sig = new Date(Date.UTC(y, m - 1, d + 1));
+        const manana = `${sig.getUTCFullYear()}-${String(sig.getUTCMonth() + 1).padStart(2, "0")}-${String(sig.getUTCDate()).padStart(2, "0")}`;
+        const { data, error: e } = await supabase
+          .from("pagos").select(SELECT_PAGOS)
+          .gte("created_at", `${hoy}T00:00:00-05:00`)
+          .lt("created_at", `${manana}T00:00:00-05:00`);
         if (e) throw e;
         lista = data || [];
       } else if (modoBusqueda === "mes") {
@@ -334,7 +343,7 @@ export default function ImpresionRecibosLote({ onClose }: { onClose: () => void 
   }
 
   const opciones: { id: Modo; titulo: string; detalle: string; icono: ReactNode }[] = [
-    { id: "hoy", titulo: "Hoy", detalle: "Recibos de hoy", icono: <Calendar size={18} /> },
+    { id: "hoy", titulo: "Hoy", detalle: "Los que registré hoy", icono: <Calendar size={18} /> },
     { id: "mes", titulo: "Este mes", detalle: "Recibos del mes", icono: <CalendarDays size={18} /> },
     { id: "rango", titulo: "Personalizado", detalle: "De N° a N°", icono: <Hash size={18} /> },
   ];

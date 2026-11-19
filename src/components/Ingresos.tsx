@@ -25,6 +25,8 @@ import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro del panel "Centro de Recaudo": exactamente el mismo del sidebar.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader dibujadas a su proporción real (150×56): así nunca se recortan,
@@ -432,7 +434,7 @@ export default function Ingresos({ role }: { role?: string }) {
         fechaTransaccion: p.fecha || prev.fechaTransaccion,
       })));
     } catch { /* dato corrupto: se ignora */ }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [residentes]);
 
   useEffect(() => {
@@ -953,154 +955,152 @@ export default function Ingresos({ role }: { role?: string }) {
       {datosRecibo && <ReciboCaja datos={datosRecibo} onClose={() => setDatosRecibo(null)} />}
 
       {/* ══════════════════════════════════════════════════════════════════
-          ENCABEZADO — CONSOLA DE TESORERÍA EN VIVO
+          ENCABEZADO — CENTRO DE RECAUDO
       ══════════════════════════════════════════════════════════════════ */}
       <section
-        className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`}
-        style={{ background: FONDO_OSCURO }}
+        className={`relative rounded-2xl overflow-hidden ring-1 ring-white/[0.08] ${SOMBRA_OSCURA}`}
+        style={{ background: FONDO_PANEL }}
       >
-        {/* Encabezado */}
-        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          {/* Hojas del AppHeader: nacen del borde inferior del encabezado */}
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-              <WalletCards size={21} className="text-[#111114]" />
+        {/* Resplandores tenues del acento (los mismos del sidebar) sobre el negro puro */}
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none"
+          style={{ background: `radial-gradient(55% 90% at 100% 0%, ${hexToRgba(acento, 0.10)}, transparent 70%), radial-gradient(45% 80% at 0% 100%, ${hexToRgba(acento, 0.08)}, transparent 70%)` }} />
+
+        {/* Encabezado compacto */}
+        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-3 sm:px-5 py-2.5 sm:py-3 border-b border-white/[0.07]">
+          {/* Hojas de la marca: nacen del borde derecho del encabezado */}
+          <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-60" />
+          <div className="relative flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+              <WalletCards className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#111114]" />
             </div>
-            <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+            <span className="w-px h-7 bg-white/10 shrink-0 hidden sm:block" />
             <div className="min-w-0">
-              <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight truncate">Centro de Recaudo</h2>
-              <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
+              <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight truncate">Centro de Recaudo</h2>
+              <p className="hidden sm:block text-slate-400 text-xs font-medium mt-0.5 truncate">Ingresos y cartera de la propiedad horizontal</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button type="button" onClick={() => setShowImpresionLote(true)}
-              className="relative z-10 flex items-center gap-2 h-9 sm:h-10 px-3 sm:px-4 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-[#111114] active:scale-[0.97] hover:brightness-110 transition shrink-0"
-              style={{ backgroundColor: acento }}>
-              <Printer size={15} className="shrink-0" />
-              <span className="hidden sm:inline">Imprimir recibos</span>
-              <span className="sm:hidden">Recibos</span>
-            </button>
-            <div className="flex items-center gap-2 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full shrink-0">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-              </span>
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-emerald-400">En vivo</span>
-            </div>
-          </div>
+          <button type="button" onClick={() => setShowImpresionLote(true)}
+            className="relative z-10 flex items-center gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-[#111114] active:scale-[0.97] hover:brightness-110 transition shrink-0"
+            style={{ backgroundColor: acento }}>
+            <Printer size={15} className="shrink-0" />
+            <span className="hidden sm:inline">Imprimir recibos</span>
+            <span className="sm:hidden">Recibos</span>
+          </button>
         </div>
 
-        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+        <div className="relative p-2.5 sm:p-3 space-y-2 sm:space-y-2.5">
           {/* KPIs del día */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-2.5">
             {/* Recaudado hoy */}
-            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
-              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center ring-1"
+            <div className="rounded-xl bg-white/[0.05] border border-white/[0.07] px-2.5 py-2 sm:px-3.5 sm:py-2.5 min-w-0 flex items-center gap-2.5 sm:gap-3">
+              <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
                 style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
-                <Coins size={18} />
+                <Coins className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </span>
-              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
-              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recaudado hoy</p>
-              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+              <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Recaudado hoy</p>
                 {kpiLoading
-                  ? <div className="h-6 w-24 bg-white/10 rounded animate-pulse" />
-                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
+                  ? <div className="h-5 w-20 bg-white/10 rounded animate-pulse mt-1" />
+                  : <p className="text-[14px] sm:text-lg font-black text-white tabular-nums truncate leading-tight mt-0.5">${kpi.recaudadoHoy.toLocaleString("es-CO")}</p>}
               </div>
             </div>
 
             {/* Recibos hoy */}
-            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
-              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
-                <ReceiptText size={18} />
+            <div className="rounded-xl bg-white/[0.05] border border-white/[0.07] px-2.5 py-2 sm:px-3.5 sm:py-2.5 min-w-0 flex items-center gap-2.5 sm:gap-3">
+              <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                <ReceiptText className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </span>
-              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
-              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Recibos hoy</p>
-              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+              <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Recibos hoy</p>
                 {kpiLoading
-                  ? <div className="h-6 w-10 bg-white/10 rounded animate-pulse" />
-                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums">{kpi.recibosHoy}</p>}
+                  ? <div className="h-5 w-10 bg-white/10 rounded animate-pulse mt-1" />
+                  : <p className="text-[14px] sm:text-lg font-black text-white tabular-nums leading-tight mt-0.5">{kpi.recibosHoy}</p>}
               </div>
             </div>
 
             {/* Cartera pendiente */}
-            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
-              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
-                <Wallet size={18} />
+            <div className="rounded-xl bg-white/[0.05] border border-white/[0.07] px-2.5 py-2 sm:px-3.5 sm:py-2.5 min-w-0 flex items-center gap-2.5 sm:gap-3">
+              <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                <Wallet className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </span>
-              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
-              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Cartera pendiente</p>
-              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+              <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Cartera<span className="hidden sm:inline"> pendiente</span></p>
                 {kpiLoading
-                  ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse" />
-                  : <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
+                  ? <div className="h-5 w-24 bg-white/10 rounded animate-pulse mt-1" />
+                  : <p className="text-[14px] sm:text-lg font-black text-white tabular-nums truncate leading-tight mt-0.5">${kpi.carteraTotal.toLocaleString("es-CO")}</p>}
               </div>
             </div>
 
             {/* Último recibo */}
-            <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 grid grid-cols-[auto_1fr] sm:grid-cols-[auto_auto_1fr] items-center gap-x-2.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
-              <span className="row-start-1 col-start-1 sm:row-span-2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40">
-                <FileDigit size={18} />
+            <div className="rounded-xl bg-white/[0.05] border border-white/[0.07] px-2.5 py-2 sm:px-3.5 sm:py-2.5 min-w-0 flex items-center gap-2.5 sm:gap-3">
+              <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40">
+                <FileDigit className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </span>
-              <span className="hidden sm:block sm:col-start-2 sm:row-start-1 sm:row-span-2 w-px h-9 bg-white/10" />
-              <p className="col-start-2 row-start-1 sm:col-start-3 text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Último recibo</p>
-              <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-3 min-w-0">
+              <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Último recibo</p>
                 {ultimoRecibo ? (
                   <>
-                    <p className="text-[15px] sm:text-lg font-black text-white tabular-nums truncate leading-tight">N° {ultimoRecibo.numero}</p>
-                    <p className="text-[9.5px] sm:text-[10.5px] text-slate-400 font-semibold truncate mt-0.5">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
+                    <p className="text-[14px] sm:text-lg font-black text-white tabular-nums truncate leading-tight mt-0.5">N° {ultimoRecibo.numero}</p>
+                    <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold truncate leading-tight">{ultimoRecibo.nombre} · ${ultimoRecibo.monto.toLocaleString("es-CO")}</p>
                   </>
-                ) : <p className="text-[11px] text-slate-500 font-bold">Sin registros aún</p>}
+                ) : <p className="text-[11px] text-slate-500 font-bold mt-0.5">Sin registros aún</p>}
               </div>
             </div>
           </div>
 
           {/* Ingresos del mes en curso (automático, sin filtro) */}
-          <div className="relative overflow-hidden rounded-2xl bg-white/[0.05] border border-white/[0.07] px-3.5 sm:px-5 py-3.5 sm:py-4">
+          <div className="relative overflow-hidden rounded-xl bg-white/[0.05] border border-white/[0.07] px-3 sm:px-4 py-2.5 sm:py-3">
             <div className="absolute -bottom-12 -left-12 w-40 h-40 pointer-events-none"
-              style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.28)}, transparent 65%)` }} />
-            <div className="relative flex items-center gap-2.5 mb-3 sm:mb-4">
-              <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-              <p className="text-[12px] sm:text-sm font-bold text-white tracking-normal truncate">Ingresos de {nombreMesActual}</p>
+              style={{ background: `radial-gradient(circle at 35% 65%, ${hexToRgba(acento, 0.22)}, transparent 65%)` }} />
+            <div className="relative flex items-center gap-2.5 mb-1.5 sm:mb-2.5">
+              <span className="w-1 h-3.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[12px] sm:text-[13px] font-bold text-white tracking-normal truncate">Ingresos de {nombreMesActual}</p>
             </div>
 
             <div className="relative grid grid-cols-1 sm:grid-cols-3 divide-y divide-white/[0.07] sm:divide-y-0 sm:divide-x">
-              <div className="flex items-center gap-3 py-3 first:pt-0 sm:py-0 sm:pr-5 min-w-0">
-                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
-                  <Coins size={20} />
+              {/* Total */}
+              <div className="flex items-center gap-2.5 sm:gap-3 py-2 first:pt-0 sm:py-0 sm:pr-4 min-w-0">
+                <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: "#111114" }}>
+                  <Coins className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
-                <span className="w-px h-9 bg-white/10 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Total ingresos del mes</p>
+                <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+                <div className="min-w-0 flex-1 flex items-center justify-between gap-2 sm:block">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Total ingresos del mes</p>
                   {kpiLoading
-                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
-                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.totalMes.toLocaleString("es-CO")}</p>}
+                    ? <div className="h-5 w-24 bg-white/10 rounded animate-pulse sm:mt-1" />
+                    : <p className="text-[15px] sm:text-xl font-black text-white tabular-nums truncate shrink-0 sm:mt-0.5 leading-tight">${kpi.totalMes.toLocaleString("es-CO")}</p>}
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 py-3 sm:py-0 sm:px-5 min-w-0">
-                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
-                  <ArrowLeftRight size={20} />
+              {/* Transferencias */}
+              <div className="flex items-center gap-2.5 sm:gap-3 py-2 sm:py-0 sm:px-4 min-w-0">
+                <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+                  <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
-                <span className="w-px h-9 bg-white/10 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por transferencias</p>
+                <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+                <div className="min-w-0 flex-1 flex items-center justify-between gap-2 sm:block">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Por transferencias</p>
                   {kpiLoading
-                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
-                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
+                    ? <div className="h-5 w-24 bg-white/10 rounded animate-pulse sm:mt-1" />
+                    : <p className="text-[15px] sm:text-xl font-black text-white tabular-nums truncate shrink-0 sm:mt-0.5 leading-tight">${kpi.transferenciasMes.toLocaleString("es-CO")}</p>}
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 py-3 last:pb-0 sm:py-0 sm:pl-5 min-w-0">
-                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
-                  <Banknote size={20} />
+              {/* Efectivo */}
+              <div className="flex items-center gap-2.5 sm:gap-3 py-2 last:pb-0 sm:py-0 sm:pl-4 min-w-0">
+                <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/35">
+                  <Banknote className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>
-                <span className="w-px h-9 bg-white/10 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Por efectivo</p>
+                <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
+                <div className="min-w-0 flex-1 flex items-center justify-between gap-2 sm:block">
+                  <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">Por efectivo</p>
                   {kpiLoading
-                    ? <div className="h-6 w-28 bg-white/10 rounded animate-pulse mt-1.5" />
-                    : <p className="text-xl sm:text-2xl font-black text-white tabular-nums truncate mt-0.5">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
+                    ? <div className="h-5 w-24 bg-white/10 rounded animate-pulse sm:mt-1" />
+                    : <p className="text-[15px] sm:text-xl font-black text-white tabular-nums truncate shrink-0 sm:mt-0.5 leading-tight">${kpi.efectivoMes.toLocaleString("es-CO")}</p>}
                 </div>
               </div>
             </div>
