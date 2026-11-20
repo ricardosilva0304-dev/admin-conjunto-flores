@@ -58,6 +58,8 @@ function formatMiles(valorCrudo: string): string {
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro (Centro de Egresos y cabeceras de mes), igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -85,16 +87,16 @@ function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
   icono: ComponentType<{ size?: number }>; color: string; label: string; valor: ReactNode; sub?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+    <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-        <Icono size={18} />
+        <Icono size={16} />
       </span>
-      <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+      <span className="hidden lg:block w-px h-8 bg-white/10 shrink-0" />
       <div className="min-w-0">
-        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">{label}</p>
-        <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
+        <p className="text-white font-extrabold text-[15px] sm:text-lg tabular-nums leading-tight truncate">{valor}</p>
+        {sub && <p className="text-[9.5px] sm:text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -635,21 +637,21 @@ export default function Egresos({ role }: { role?: string }) {
           {/* ══════════════════════════════════════════════════════════
               CENTRO DE EGRESOS — panel oscuro con KPIs
           ══════════════════════════════════════════════════════════ */}
-          <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-            <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-              <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-              <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-                <TrendingDown size={21} style={{ color: txtAcento }} />
+          <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+            <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+              <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+              <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+                <TrendingDown size={19} style={{ color: txtAcento }} />
               </div>
-              <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+              <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
               <div className="relative min-w-0 flex-1">
-                <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Centro de Egresos</h2>
-                <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 truncate">Gastos y proveedores de la propiedad horizontal</p>
+                <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Centro de Egresos</h2>
+                <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Gastos y proveedores de la propiedad horizontal</p>
               </div>
               <button
                 onClick={() => { setShowForm(true); sugerirSiguienteEgreso(); }}
                 aria-label="Registrar gasto"
-                className="relative shrink-0 h-10 w-10 sm:h-11 sm:w-auto sm:px-5 rounded-xl flex items-center justify-center gap-2 font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 hover:opacity-90"
+                className="relative shrink-0 h-10 w-10 sm:w-auto sm:px-4 rounded-xl flex items-center justify-center gap-2 font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 hover:opacity-90"
                 style={{ backgroundColor: acento, color: txtAcento, boxShadow: `0 12px 24px -12px ${hexToRgba(acento, 0.6)}` }}
               >
                 <Plus size={17} strokeWidth={2.5} />
@@ -657,7 +659,7 @@ export default function Egresos({ role }: { role?: string }) {
               </button>
             </div>
 
-            <div className="relative p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="relative p-2.5 sm:p-3 grid grid-cols-2 lg:grid-cols-4 gap-2">
               <KpiOscuro icono={TrendingDown} color="#fb7185" label="Total egresos"
                 valor={`$${totalFiltrado.toLocaleString("es-CO")}`}
                 sub={hayFiltros ? "Según los filtros aplicados" : "Todo el historial"} />
@@ -678,19 +680,19 @@ export default function Egresos({ role }: { role?: string }) {
           ══════════════════════════════════════════════════════════ */}
           <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm z-[40]">
             <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-              <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+              <HojasMarca color={acento} className="top-0 right-0 h-[52px] sm:h-[64px] rotate-180 opacity-70" />
             </div>
 
-            <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
-              <div className="flex items-start gap-3 sm:gap-4">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-                  <SlidersHorizontal size={22} style={{ color: acento }} />
+            <div className="relative p-3 sm:p-4 space-y-2.5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                  <SlidersHorizontal size={19} style={{ color: acento }} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Filtros de gastos</p>
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Buscar egresos</h3>
-                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                  <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">Buscar egresos</h3>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
                     <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
                       {egresosFiltrados.length} de {egresos.length} {pl(egresos.length, "egreso", "egresos")}
                     </p>
@@ -705,22 +707,20 @@ export default function Egresos({ role }: { role?: string }) {
                 </div>
               </div>
 
-              {/* Buscador */}
-              <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={17} />
-                <input
-                  placeholder="Buscar beneficiario o concepto…"
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  className="w-full h-12 sm:h-[52px] pl-12 pr-4 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-                  style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
-                />
-              </div>
+              {/* Buscador + método de pago (en una fila en pantallas grandes) */}
+              <div className="flex flex-col lg:flex-row gap-2">
+                <div className="relative group flex-1 min-w-0">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={16} />
+                  <input
+                    placeholder="Buscar beneficiario o concepto…"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    className="w-full h-10 pl-10 pr-3 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                    style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
+                  />
+                </div>
 
-              {/* Método de pago */}
-              <div>
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Método de pago</p>
-                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl lg:w-[400px] shrink-0">
                   {([
                     { key: "TODOS", label: "Todos" },
                     { key: "Efectivo", label: "Efectivo" },
@@ -729,7 +729,7 @@ export default function Egresos({ role }: { role?: string }) {
                     const activo = filtroMetodo === key;
                     return (
                       <button key={key} onClick={() => setFiltroMetodo(key)}
-                        className="h-11 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all active:scale-[0.97]"
+                        className="h-8 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all active:scale-[0.97]"
                         style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
                         <span className="truncate">{label}</span>
                         <span className="hidden sm:inline text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
@@ -744,20 +744,19 @@ export default function Egresos({ role }: { role?: string }) {
 
               {/* Más filtros */}
               <div>
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 px-0.5">Más filtros</p>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                   <div className="relative">
                     <Calendar className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                     <input type="month" value={filtroMes} onChange={(e) => setFiltroMes(e.target.value)}
-                      className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-2 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all" />
+                      className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-2 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all" />
                   </div>
 
                   {categoriasDisponibles.length > 0 && (
-                    <Desplegable icono={Tag} valor={filtroCategoria} onChange={setFiltroCategoria} acento={acento} alineacion="der"
+                    <Desplegable icono={Tag} valor={filtroCategoria} onChange={setFiltroCategoria} acento={acento} alineacion="der" altura="h-10"
                       opciones={[{ value: "TODAS", label: "Todas las categorías" }, ...categoriasDisponibles.map((c: string) => ({ value: c, label: c }))]} />
                   )}
 
-                  <Desplegable icono={ArrowUpDown} valor={ordenarPor} onChange={(v) => setOrdenarPor(v as any)} acento={acento}
+                  <Desplegable icono={ArrowUpDown} valor={ordenarPor} onChange={(v) => setOrdenarPor(v as any)} acento={acento} altura="h-10"
                     alineacion={categoriasDisponibles.length > 0 ? "izq" : "der"}
                     opciones={[
                       { value: "fecha_desc", label: "Más reciente" }, { value: "fecha_asc", label: "Más antiguo" },
@@ -773,7 +772,7 @@ export default function Egresos({ role }: { role?: string }) {
                         <DollarSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                         <input type="number" inputMode="numeric" placeholder={ph} value={val}
                           onChange={(e) => set(e.target.value)}
-                          className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-2 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:font-normal" />
+                          className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-2 text-[11px] sm:text-xs font-bold text-slate-700 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:text-slate-400 placeholder:font-normal" />
                       </div>
                     ))}
                   </div>
@@ -812,7 +811,7 @@ export default function Egresos({ role }: { role?: string }) {
                 {/* Cabecera del mes */}
                 <button onClick={() => toggleMes(clave)}
                   className="relative w-full overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 text-left"
-                  style={{ background: FONDO_OSCURO }}>
+                  style={{ background: FONDO_PANEL }}>
                   <HojasMarca color={acento} className="bottom-0 right-14 h-full opacity-40" />
                   <div className="relative flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span className="w-1 h-6 rounded-full shrink-0" style={{ backgroundColor: acento }} />
