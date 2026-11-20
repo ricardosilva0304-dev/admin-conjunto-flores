@@ -44,7 +44,8 @@ interface FormData {
 // ── ESTILO COMPARTIDO ─────────────────────────────────────────────────────────
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -72,16 +73,16 @@ function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
     icono: React.ComponentType<{ size?: number }>; color: string; label: string; valor: React.ReactNode; sub?: string;
 }) {
     return (
-        <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-            <span className="hidden sm:flex w-11 h-11 rounded-full items-center justify-center shrink-0 ring-1"
+        <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+            <span className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center shrink-0 ring-1"
                 style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-                <Icono size={18} />
+                <Icono size={16} />
             </span>
-            <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+            <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
             <div className="min-w-0">
                 <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
-                <p className="text-white font-extrabold text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-                {sub && <p className="hidden sm:block text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+                <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight truncate">{valor}</p>
+                {sub && <p className="hidden sm:block text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
             </div>
         </div>
     );
@@ -567,22 +568,22 @@ export default function Documentos({ role }: { role?: string }) {
             {/* ══════════════════════════════════════════════════════════════
                 CENTRO DE DOCUMENTOS — panel oscuro con KPIs
             ══════════════════════════════════════════════════════════════ */}
-            <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-                <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-                    <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-                        <FileText size={21} style={{ color: txtAcento }} />
+            <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+                <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+                    <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+                    <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+                        <FileText size={19} style={{ color: txtAcento }} />
                     </div>
-                    <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+                    <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
                     <div className="relative min-w-0 flex-1">
-                        <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Centro de Documentos</h2>
-                        <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">
+                        <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Centro de Documentos</h2>
+                        <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">
                             Genera, imprime y consulta certificados y requerimientos
                         </p>
                     </div>
                 </div>
 
-                <div className="relative p-3 sm:p-4 grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="relative p-2.5 sm:p-3 grid grid-cols-3 gap-2">
                     <KpiOscuro icono={FileText} color={acento} label="Total" valor={totalDocs} sub="Documentos generados" />
                     <KpiOscuro icono={PawPrint} color="#fbbf24" label="Multas" valor={totalMultas} sub="Multa Mascota" />
                     <KpiOscuro icono={ShieldCheck} color="#34d399" label="Paz y Salvo" valor={totalPaz} sub="Certificados" />
@@ -595,44 +596,44 @@ export default function Documentos({ role }: { role?: string }) {
             {soloAdmin && (
                 <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm">
                     <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-                        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+                        <HojasMarca color={acento} className="top-0 right-0 h-[52px] sm:h-[64px] rotate-180 opacity-70" />
                     </div>
 
-                    <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
-                        <div className="flex items-start gap-3 sm:gap-4">
-                            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-                                <FilePlus2 size={22} style={{ color: acento }} />
+                    <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                                <FilePlus2 size={19} style={{ color: acento }} />
                             </div>
                             <div className="min-w-0">
                                 <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Nuevo documento</p>
-                                <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Plantillas disponibles</h3>
-                                <div className="flex items-center gap-2 mt-1.5">
-                                    <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                                <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">Plantillas disponibles</h3>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
                                     <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">Elige una plantilla para generarlo</p>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
                             {PLANTILLAS.map((p) => (
                                 <button key={p.id} onClick={() => abrirFormulario(p.id)}
-                                    className="group text-left rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 hover:shadow-lg hover:border-[var(--accent)] transition-all active:scale-[0.98] flex items-start gap-4">
-                                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+                                    className="group text-left rounded-xl border border-slate-200 bg-white p-3 hover:shadow-md hover:border-[var(--accent)] transition-all active:scale-[0.98] flex items-start gap-3">
+                                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
                                         {p.icono}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="font-black text-slate-900 text-[14px] leading-tight">{p.label}</p>
-                                        <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">{p.descripcion}</p>
-                                        <span className="inline-flex items-center gap-1 mt-3 text-[10px] font-black uppercase tracking-widest transition-transform group-hover:translate-x-0.5" style={{ color: acento }}>
+                                        <p className="font-black text-slate-900 text-[13px] leading-tight">{p.label}</p>
+                                        <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2">{p.descripcion}</p>
+                                        <span className="inline-flex items-center gap-1 mt-1.5 text-[10px] font-black uppercase tracking-widest transition-transform group-hover:translate-x-0.5" style={{ color: acento }}>
                                             Generar documento <ChevronRight size={13} />
                                         </span>
                                     </div>
                                 </button>
                             ))}
 
-                            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-4 sm:p-5 flex items-center gap-4 opacity-60">
-                                <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center shrink-0">
-                                    <Plus size={22} />
+                            <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-3 flex items-center gap-3 opacity-60">
+                                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center shrink-0">
+                                    <Plus size={19} />
                                 </div>
                                 <div>
                                     <p className="font-black text-slate-500 text-[12px]">Más plantillas</p>
@@ -649,19 +650,19 @@ export default function Documentos({ role }: { role?: string }) {
             ══════════════════════════════════════════════════════════════ */}
             <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm">
                 <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-                    <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+                    <HojasMarca color={acento} className="top-0 right-0 h-[52px] sm:h-[64px] rotate-180 opacity-70" />
                 </div>
 
-                <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
-                    <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-                            <History size={22} style={{ color: acento }} />
+                <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+                            <History size={19} style={{ color: acento }} />
                         </div>
                         <div className="min-w-0">
                             <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Registro</p>
-                            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">Historial de documentos</h3>
-                            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                                <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+                            <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">Historial de documentos</h3>
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
                                 <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
                                     {totalMostrados} de {totalDocs} {totalDocs === 1 ? "documento" : "documentos"}
                                 </p>
@@ -678,13 +679,13 @@ export default function Documentos({ role }: { role?: string }) {
 
                     {/* Buscador */}
                     <div className="relative group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={17} />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={16} />
                         <input
                             type="text"
                             placeholder="Buscar por residente, torre, motivo…"
                             value={busqueda}
                             onChange={(e) => setBusqueda(e.target.value)}
-                            className="w-full h-12 sm:h-[52px] pl-12 pr-4 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                            className="w-full h-10 pl-10 pr-3 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
                             style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
                         />
                     </div>
@@ -695,7 +696,7 @@ export default function Documentos({ role }: { role?: string }) {
                             const activo = filtroTipo === key;
                             return (
                                 <button key={key} onClick={() => setFiltroTipo(key)}
-                                    className="h-11 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all active:scale-[0.97]"
+                                    className="h-8 flex items-center justify-center gap-1.5 px-1.5 rounded-md text-[10px] sm:text-xs font-black transition-all active:scale-[0.97]"
                                     style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
                                     <span className="truncate">{label}</span>
                                     <span className="hidden sm:inline text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
@@ -728,7 +729,7 @@ export default function Documentos({ role }: { role?: string }) {
                             {mostrarMulta && docsMulta.length > 0 && (
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                                     {filtroTipo === "TODOS" && (
-                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_PANEL }}>
                                             <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
                                             <PawPrint size={13} className="text-slate-300" />
                                             <p className="text-[10px] font-black uppercase tracking-widest text-white">Multa Mascota</p>
@@ -802,7 +803,7 @@ export default function Documentos({ role }: { role?: string }) {
                             {mostrarPaz && docsPaz.length > 0 && (
                                 <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                                     {filtroTipo === "TODOS" && (
-                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                        <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_PANEL }}>
                                             <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
                                             <ShieldCheck size={13} className="text-slate-300" />
                                             <p className="text-[10px] font-black uppercase tracking-widest text-white">Paz y Salvo</p>
@@ -885,7 +886,7 @@ export default function Documentos({ role }: { role?: string }) {
                                 return (
                                     <div key={def.id} className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
                                         {filtroTipo === "TODOS" && (
-                                            <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_OSCURO }}>
+                                            <div className="px-4 sm:px-5 py-3 flex items-center gap-2 border-b border-slate-100" style={{ background: FONDO_PANEL }}>
                                                 <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
                                                 <span className="text-slate-300">{def.icono(13)}</span>
                                                 <p className="text-[10px] font-black uppercase tracking-widest text-white">{def.label}</p>
@@ -973,7 +974,7 @@ export default function Documentos({ role }: { role?: string }) {
                     <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
                         {/* Cabecera oscura */}
-                        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
+                        <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_PANEL }}>
                             <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
                             <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
                                 <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txtAcento }}>
