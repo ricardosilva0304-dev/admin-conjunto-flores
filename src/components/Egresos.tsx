@@ -414,7 +414,7 @@ export default function Egresos({ role }: { role?: string }) {
 
   const txtAcento = textoSobre(acento);
   const pl = (n: number, s: string, p: string) => (n === 1 ? s : p);
-  const campoClaro = "w-full h-12 bg-slate-50 border rounded-xl px-3.5 outline-none text-sm transition-all placeholder:text-slate-400 placeholder:font-normal";
+  const campoClaro = "w-full h-10 bg-slate-50 border rounded-lg px-3 outline-none text-sm transition-all placeholder:text-slate-400 placeholder:font-normal";
   const clsOk = "border-slate-200 focus:bg-white focus:border-[var(--accent)]";
   const clsError = "border-rose-400 ring-2 ring-rose-100 bg-white";
   const labelForm = "text-[10px] font-black text-slate-500 uppercase tracking-widest";
@@ -435,51 +435,51 @@ export default function Egresos({ role }: { role?: string }) {
         ══════════════════════════════════════════════════════════════ */
         <section className={`relative z-[40] rounded-2xl bg-white border border-slate-200 ${SOMBRA_OSCURA}`}>
 
-          <div className="relative overflow-hidden rounded-t-2xl flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
-            <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-            <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-                {editandoId ? <Pencil size={20} style={{ color: txtAcento }} /> : <Receipt size={21} style={{ color: txtAcento }} />}
+          <div className="relative overflow-hidden rounded-t-2xl flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]" style={{ background: FONDO_PANEL }}>
+            <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+            <div className="relative flex items-center gap-3 sm:gap-3.5 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+                {editandoId ? <Pencil size={18} style={{ color: txtAcento }} /> : <Receipt size={19} style={{ color: txtAcento }} />}
               </div>
-              <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+              <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
               <div className="min-w-0">
-                <h3 className="text-white font-bold text-[16px] sm:text-xl leading-tight truncate">
+                <h3 className="text-white font-bold text-[15px] sm:text-lg leading-tight truncate">
                   {editandoId ? `Editar egreso Nº ${form.recibo_n}` : "Registrar nuevo gasto"}
                 </h3>
-                <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5">
+                <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">
                   {editandoId ? "Los cambios se reflejarán en el comprobante" : "Completa los datos del egreso"}
                 </p>
               </div>
             </div>
             <button onClick={resetForm} aria-label="Cerrar formulario"
-              className="relative h-10 w-10 shrink-0 flex items-center justify-center bg-white/10 hover:bg-white/15 rounded-xl text-slate-300 hover:text-white transition-colors">
-              <X size={18} />
+              className="relative h-9 w-9 shrink-0 flex items-center justify-center bg-white/10 hover:bg-white/15 rounded-lg text-slate-300 hover:text-white transition-colors">
+              <X size={17} />
             </button>
           </div>
 
-          <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+          <div className="p-3 sm:p-4 space-y-3">
 
             {hayErrores && (
-              <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
                 <AlertCircle size={16} className="shrink-0" />
                 <p className="text-[11px] sm:text-xs font-bold">Completa los campos resaltados en rojo para continuar.</p>
               </div>
             )}
 
             {/* Número + fecha + proveedor */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="space-y-1">
                 <label className={labelForm}>Egreso No.</label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400 pointer-events-none">CE-</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400 pointer-events-none">CE-</span>
                   <input
-                    className={`${campoClaro} ${clsOk} pl-10 font-black text-slate-900 tabular-nums`}
+                    className={`${campoClaro} ${clsOk} pl-9 font-black text-slate-900 tabular-nums`}
                     value={form.recibo_n}
                     onChange={(e) => setForm({ ...form, recibo_n: e.target.value })}
                   />
                 </div>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label className={labelForm}>Fecha</label>
                 <input type="date"
                   className={`${campoClaro} ${clsOk} font-bold text-slate-700`}
@@ -487,7 +487,7 @@ export default function Egresos({ role }: { role?: string }) {
                   onChange={(e) => setForm({ ...form, fecha: e.target.value })}
                 />
               </div>
-              <div className="col-span-2 space-y-1.5">
+              <div className="col-span-2 space-y-1">
                 <label className={labelForm}>Proveedor / Beneficiario</label>
                 <input
                   list="lista-proveedores"
@@ -499,51 +499,49 @@ export default function Egresos({ role }: { role?: string }) {
               </div>
             </div>
 
-            {/* Método de pago */}
-            <div className="space-y-1.5">
-              <label className={labelForm}>Método de pago</label>
-              <div className="grid grid-cols-2 gap-2">
-                {["Transferencia", "Efectivo"].map((metodo) => {
-                  const activo = form.metodo_pago === metodo;
-                  return (
-                    <button key={metodo} type="button"
-                      onClick={() => setForm({ ...form, metodo_pago: metodo, referencia: "" })}
-                      className="h-12 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all border flex items-center justify-center gap-2 active:scale-[0.98]"
-                      style={activo
-                        ? { backgroundColor: acento, color: txtAcento, borderColor: acento }
-                        : { backgroundColor: "#f8fafc", color: "#64748b", borderColor: "#e2e8f0" }}>
-                      {metodo === "Transferencia" ? <Landmark size={14} /> : <Wallet size={14} />}
-                      {metodo}
-                    </button>
-                  );
-                })}
+            {/* Método de pago + categoría + notas (una sola fila en pantallas grandes) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-2.5">
+              <div className="space-y-1 lg:col-span-4">
+                <label className={labelForm}>Método de pago</label>
+                <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+                  {["Transferencia", "Efectivo"].map((metodo) => {
+                    const activo = form.metodo_pago === metodo;
+                    return (
+                      <button key={metodo} type="button"
+                        onClick={() => setForm({ ...form, metodo_pago: metodo, referencia: "" })}
+                        className="h-8 rounded-md font-black text-[10px] sm:text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                        style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
+                        {metodo === "Transferencia" ? <Landmark size={13} /> : <Wallet size={13} />}
+                        {metodo}
+                      </button>
+                    );
+                  })}
+                </div>
+                {form.metodo_pago === "Transferencia" && (
+                  <input
+                    className={`${campoClaro} ${clsOk} font-bold text-slate-700 animate-in fade-in slide-in-from-top-1 duration-200`}
+                    placeholder="Nº referencia / soporte"
+                    value={form.referencia}
+                    onChange={(e) => setForm({ ...form, referencia: e.target.value })}
+                  />
+                )}
               </div>
-              {form.metodo_pago === "Transferencia" && (
-                <input
-                  className={`${campoClaro} ${clsOk} font-bold text-slate-700 animate-in fade-in slide-in-from-top-1 duration-200`}
-                  placeholder="Nº referencia / soporte"
-                  value={form.referencia}
-                  onChange={(e) => setForm({ ...form, referencia: e.target.value })}
-                />
-              )}
-            </div>
 
-            {/* Información adicional */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 sm:p-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl">
-              <div className="space-y-1.5">
+              <div className="space-y-1 lg:col-span-4">
                 <label className={`${labelForm} flex items-center gap-1.5`}>
                   <Tag size={11} /> Categoría <span className="font-semibold normal-case tracking-normal text-slate-400">(opcional)</span>
                 </label>
-                <Desplegable icono={Tag} valor={form.categoria} acento={acento} altura="h-12" fondo="#fff"
+                <Desplegable icono={Tag} valor={form.categoria} acento={acento} altura="h-10" fondo="#f8fafc"
                   onChange={(v) => setForm({ ...form, categoria: v })}
                   opciones={[{ value: "", label: "Sin categorizar" }, ...CATEGORIAS_GASTO.map(c => ({ value: c, label: c }))]} />
               </div>
-              <div className="space-y-1.5">
+
+              <div className="space-y-1 md:col-span-2 lg:col-span-4">
                 <label className={`${labelForm} flex items-center gap-1.5`}>
                   <StickyNote size={11} /> Notas <span className="font-semibold normal-case tracking-normal text-slate-400">(opcional)</span>
                 </label>
                 <input
-                  className={`${campoClaro} ${clsOk} bg-white font-semibold text-slate-700`}
+                  className={`${campoClaro} ${clsOk} font-semibold text-slate-700`}
                   placeholder="Ej: corresponde a la cuota 2 de 3…"
                   value={form.notas}
                   onChange={(e) => setForm({ ...form, notas: e.target.value })}
@@ -552,7 +550,7 @@ export default function Egresos({ role }: { role?: string }) {
             </div>
 
             {/* Desglose */}
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className={`${labelForm} flex items-center gap-1.5`}>
                   <span className="w-1 h-3.5 rounded-full" style={{ backgroundColor: acento }} /> Desglose de gastos
@@ -567,7 +565,7 @@ export default function Egresos({ role }: { role?: string }) {
               {items.map((item, index) => {
                 const errorItem = erroresForm.items?.[index];
                 return (
-                  <div key={index} className="flex flex-wrap sm:flex-nowrap gap-2 p-2.5 sm:p-0 bg-slate-50 sm:bg-transparent border border-slate-100 sm:border-0 rounded-2xl">
+                  <div key={index} className="flex flex-wrap sm:flex-nowrap gap-2 p-2 sm:p-0 bg-slate-50 sm:bg-transparent border border-slate-100 sm:border-0 rounded-xl">
                     <input
                       list="lista-conceptos"
                       className={`basis-full sm:basis-auto sm:flex-1 min-w-0 ${campoClaro} ${errorItem ? clsError : clsOk} font-bold uppercase text-slate-900 placeholder:normal-case`}
@@ -576,7 +574,7 @@ export default function Egresos({ role }: { role?: string }) {
                       onChange={(e) => actualizarItem(index, "concepto", e.target.value)}
                     />
                     <div className="relative flex-1 sm:flex-none sm:w-44 min-w-0">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-sm text-slate-400 pointer-events-none">$</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-sm text-slate-400 pointer-events-none">$</span>
                       <input
                         type="text" inputMode="numeric"
                         className={`${campoClaro} ${errorItem ? clsError : clsOk} pl-8 font-black text-slate-900 tabular-nums`}
@@ -586,12 +584,12 @@ export default function Egresos({ role }: { role?: string }) {
                       />
                     </div>
                     <button type="button" onClick={() => duplicarItem(index)} title="Duplicar línea" aria-label="Duplicar línea"
-                      className="h-12 w-12 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-[var(--accent)] hover:border-[var(--accent)] transition-all active:scale-95">
+                      className="h-10 w-10 shrink-0 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-[var(--accent)] hover:border-[var(--accent)] transition-all active:scale-95">
                       <Copy size={15} />
                     </button>
                     {items.length > 1 && (
                       <button type="button" onClick={() => eliminarItem(index)} title="Eliminar línea" aria-label="Eliminar línea"
-                        className="h-12 w-12 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-rose-300 hover:text-white hover:bg-rose-500 hover:border-rose-500 transition-all active:scale-95">
+                        className="h-10 w-10 shrink-0 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-rose-300 hover:text-white hover:bg-rose-500 hover:border-rose-500 transition-all active:scale-95">
                         <Trash2 size={15} />
                       </button>
                     )}
@@ -600,32 +598,32 @@ export default function Egresos({ role }: { role?: string }) {
               })}
 
               <button type="button" onClick={agregarItem}
-                className="w-full h-12 border-2 border-dashed border-slate-200 rounded-xl text-[11px] font-black text-slate-400 uppercase tracking-widest hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all flex items-center justify-center gap-2">
+                className="w-full h-10 border-2 border-dashed border-slate-200 rounded-lg text-[11px] font-black text-slate-400 uppercase tracking-widest hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all flex items-center justify-center gap-2">
                 <ListPlus size={15} /> Añadir línea
               </button>
             </div>
           </div>
 
           {/* Pie oscuro: total + acciones */}
-          <div className="relative overflow-hidden rounded-b-2xl px-4 sm:px-6 py-4 sm:py-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4" style={{ background: FONDO_OSCURO }}>
+          <div className="relative overflow-hidden rounded-b-2xl px-3.5 sm:px-5 py-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4" style={{ background: FONDO_PANEL }}>
             <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-40" />
             <div className="relative flex items-center gap-3 min-w-0">
-              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+              <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
                 style={{ backgroundColor: "rgba(251,113,133,0.16)", color: "#fb7185", ["--tw-ring-color" as any]: "rgba(251,113,133,0.35)" }}>
-                <TrendingDown size={18} />
+                <TrendingDown size={16} />
               </span>
               <div className="min-w-0">
                 <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Total egreso</p>
-                <p className="text-white font-extrabold text-2xl sm:text-3xl tabular-nums leading-tight truncate">${totalGasto.toLocaleString("es-CO")}</p>
+                <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight truncate">${totalGasto.toLocaleString("es-CO")}</p>
               </div>
             </div>
             <div className="relative flex gap-2 w-full sm:w-auto">
               <button type="button" onClick={resetForm}
-                className="h-12 px-5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95">
+                className="h-10 px-4 sm:px-5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95">
                 Cancelar
               </button>
               <button onClick={guardarEgreso} disabled={procesando || totalGasto === 0}
-                className="flex-1 sm:flex-none h-12 px-7 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:opacity-90"
+                className="flex-1 sm:flex-none h-10 px-6 sm:px-7 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:opacity-90"
                 style={{ backgroundColor: acento, color: txtAcento, boxShadow: totalGasto > 0 ? `0 12px 24px -10px ${hexToRgba(acento, 0.55)}` : undefined }}>
                 {procesando ? <Loader2 className="animate-spin" size={16} /> : (editandoId ? "Guardar cambios" : "Procesar")}
               </button>
