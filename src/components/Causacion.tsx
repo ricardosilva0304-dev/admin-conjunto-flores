@@ -14,6 +14,8 @@ import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro (motor de causación y encabezados de mes), igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -37,15 +39,15 @@ function textoSobre(hex: string): string {
 }
 
 // Tarjeta de cada paso del generador (1, 2, 3). Se marca con ✓ cuando ya tiene valor.
-function PasoOscuro({ n, label, listo, acento, children }: { n: number; label: string; listo: boolean; acento: string; children: React.ReactNode }) {
+function PasoOscuro({ n, label, listo, acento, children, className = "" }: { n: number; label: string; listo: boolean; acento: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0">
-      <div className="flex items-center gap-2.5 mb-2.5">
-        <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 transition-colors"
+    <div className={`rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 ${className}`}>
+      <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+        <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 transition-colors"
           style={listo ? { backgroundColor: acento, color: textoSobre(acento) } : { backgroundColor: "rgba(255,255,255,0.08)", color: "#94a3b8" }}>
-          {listo ? <Check size={13} strokeWidth={3} /> : n}
+          {listo ? <Check size={11} strokeWidth={3} /> : n}
         </span>
-        <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide">{label}</span>
+        <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide truncate">{label}</span>
       </div>
       {children}
     </div>
@@ -550,7 +552,7 @@ export default function Causacion({ role }: { role?: string }) {
 
   const txtAcento = textoSobre(acento);
   const conceptoSel = conceptos.find(c => String(c.id) === conceptoId);
-  const campoOscuro = "h-11 sm:h-12 rounded-xl bg-black/20 border border-white/10 px-3 flex items-center gap-2 focus-within:border-[var(--accent)] transition-colors";
+  const campoOscuro = "h-10 rounded-lg bg-white/[0.04] border border-white/10 px-3 flex items-center gap-2 focus-within:border-[var(--accent)] transition-colors";
   const pl = (n: number, s: string, p: string) => (n === 1 ? s : p);
   const faltante = !conceptoId ? "Elige un concepto"
     : !mesDeuda ? "Elige el periodo a causar"
@@ -565,32 +567,32 @@ export default function Causacion({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════
           MOTOR DE CAUSACIÓN — panel oscuro, flujo en 3 pasos
       ══════════════════════════════════════════════════════════════ */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
+      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
 
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <Layers size={21} style={{ color: txtAcento }} strokeWidth={2.3} />
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <Layers size={19} style={{ color: txtAcento }} strokeWidth={2.3} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0 flex-1">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Motor de Causación</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">
+            <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Motor de Causación</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">
               Genera cobros masivos en tres pasos · los anticipos se aplican solos
             </p>
           </div>
         </div>
 
-        <div className="relative p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+        <div className="relative p-2.5 sm:p-3 space-y-2">
 
-          {/* Los 3 pasos */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-            <PasoOscuro n={1} label="Concepto" listo={!!conceptoId} acento={acento}>
+          {/* Los 3 pasos: concepto arriba y periodo + fecha lado a lado en celular */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            <PasoOscuro n={1} label="Concepto" listo={!!conceptoId} acento={acento} className="col-span-2 md:col-span-1">
               <div className="relative">
                 <button type="button" onClick={() => setMenuConceptos(v => !v)}
                   className={`${campoOscuro} w-full text-left cursor-pointer`}
                   style={menuConceptos ? { borderColor: acento } : undefined}>
-                  <span className={`min-w-0 flex-1 truncate text-sm font-bold ${conceptoSel ? "text-white" : "text-slate-400"}`}>
+                  <span className={`min-w-0 flex-1 truncate text-[13px] font-bold ${conceptoSel ? "text-white" : "text-slate-400"}`}>
                     {conceptoSel ? conceptoSel.nombre : "Seleccionar…"}
                   </span>
                   <ChevronDown size={15} className={`text-slate-400 shrink-0 transition-transform ${menuConceptos ? "rotate-180" : ""}`} />
@@ -600,7 +602,7 @@ export default function Causacion({ role }: { role?: string }) {
                   <>
                     <div className="fixed inset-0 z-20" onClick={() => setMenuConceptos(false)} />
                     <div className="absolute z-30 left-0 right-0 mt-2 rounded-xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150"
-                      style={{ background: "#171f2b" }}>
+                      style={{ background: "#0d1117" }}>
                       <div className="max-h-64 overflow-y-auto py-1.5">
                         {conceptos.length === 0 ? (
                           <p className="text-center py-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Sin conceptos</p>
@@ -635,7 +637,7 @@ export default function Causacion({ role }: { role?: string }) {
             <PasoOscuro n={2} label="Periodo a causar" listo={!!mesDeuda} acento={acento}>
               <div className={campoOscuro}>
                 <input type="month" value={mesDeuda} onChange={e => setMesDeuda(e.target.value)}
-                  className="min-w-0 w-full h-full bg-transparent text-sm font-bold text-white outline-none"
+                  className="min-w-0 w-full h-full bg-transparent text-[13px] font-bold text-white outline-none"
                   style={{ colorScheme: "dark" }} />
               </div>
             </PasoOscuro>
@@ -643,22 +645,22 @@ export default function Causacion({ role }: { role?: string }) {
             <PasoOscuro n={3} label="Fecha límite" listo={!!fechaLimite} acento={acento}>
               <div className={campoOscuro}>
                 <input type="date" value={fechaLimite} onChange={e => setFechaLimite(e.target.value)}
-                  className="min-w-0 w-full h-full bg-transparent text-sm font-bold text-white outline-none"
+                  className="min-w-0 w-full h-full bg-transparent text-[13px] font-bold text-white outline-none"
                   style={{ colorScheme: "dark" }} />
               </div>
             </PasoOscuro>
           </div>
 
           {/* Aplicar a */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4">
-            <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2.5">Aplicar a</p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+          <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3">
+            <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1.5 sm:mb-2">Aplicar a</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
               {filtroTabs.map(({ key, label, icon, count }) => {
                 const activo = filtroTipo === key;
                 return (
                   <button key={key}
                     onClick={() => { setFiltroTipo(key); setResidentesSeleccionados(new Set()); }}
-                    className="h-12 flex items-center justify-between gap-2 px-3 sm:px-3.5 rounded-xl font-black text-[11px] sm:text-xs border transition-all active:scale-[0.97]"
+                    className="h-10 flex items-center justify-between gap-2 px-2.5 sm:px-3 rounded-lg font-black text-[11px] sm:text-xs border transition-all active:scale-[0.97]"
                     style={activo
                       ? { backgroundColor: hexToRgba(acento, 0.2), borderColor: acento, color: "#fff" }
                       : { backgroundColor: "rgba(255,255,255,0.04)", borderColor: "rgba(255,255,255,0.08)", color: "#cbd5e1" }}
@@ -678,20 +680,20 @@ export default function Causacion({ role }: { role?: string }) {
           </div>
 
           {/* Selección manual */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] overflow-hidden">
+          <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] overflow-hidden">
             <button
               onClick={() => { setModoSeleccion(!modoSeleccion); setResidentesSeleccionados(new Set()); }}
-              className="w-full flex items-center gap-3 p-3 sm:p-4 text-left"
+              className="w-full flex items-center gap-3 px-2.5 sm:px-3 py-2 sm:py-2.5 text-left"
             >
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ring-1"
+              <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ring-1"
                 style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
-                <UserCheck size={17} />
+                <UserCheck size={16} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] sm:text-sm font-bold text-white leading-tight">
                   {modoSeleccion ? "Selección manual activa" : "¿Elegir residentes específicos?"}
                 </span>
-                <span className="block text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 leading-snug">
+                <span className="block text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 leading-snug truncate">
                   {modoSeleccion ? "Incluye todas las torres, también la Torre 1" : "Por defecto se cobra a todas las unidades (sin Torre 1)"}
                 </span>
               </span>
@@ -699,7 +701,7 @@ export default function Causacion({ role }: { role?: string }) {
             </button>
 
             {modoSeleccion && (
-              <div className="border-t border-white/[0.06] p-3 sm:p-4 space-y-2.5 animate-in slide-in-from-top-2 duration-300">
+              <div className="border-t border-white/[0.08] p-2.5 sm:p-3 space-y-2 animate-in slide-in-from-top-2 duration-300">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-300">
                     {residentesSeleccionados.size === 0 ? "Ninguno seleccionado" : `${residentesSeleccionados.size} ${pl(residentesSeleccionados.size, "seleccionado", "seleccionados")}`}
@@ -751,16 +753,16 @@ export default function Causacion({ role }: { role?: string }) {
           </div>
 
           {/* Resumen + procesar */}
-          <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+          <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+              <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
                 style={{ backgroundColor: hexToRgba(acento, 0.18), color: acento, ["--tw-ring-color" as any]: hexToRgba(acento, 0.35) }}>
-                <ClipboardList size={18} />
+                <ClipboardList size={16} />
               </span>
-              <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+              <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Se generarán cobros para</p>
-                <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight mt-0.5">
+                <p className="text-white font-extrabold text-lg sm:text-xl tabular-nums leading-tight">
                   {residentesAfectados.length}{" "}
                   <span className="text-xs sm:text-sm font-bold text-slate-400">{pl(residentesAfectados.length, "unidad", "unidades")}</span>
                 </p>
@@ -773,7 +775,7 @@ export default function Causacion({ role }: { role?: string }) {
             <button
               onClick={generarCausacion}
               disabled={generando || !listoParaGenerar}
-              className="h-12 w-full sm:w-auto px-6 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0 transition-all hover:opacity-90"
+              className="h-11 w-full sm:w-auto px-5 sm:px-6 rounded-xl font-black text-[11px] sm:text-xs uppercase tracking-widest active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0 transition-all hover:opacity-90"
               style={{ backgroundColor: acento, color: txtAcento, boxShadow: listoParaGenerar ? `0 12px 24px -10px ${hexToRgba(acento, 0.55)}` : undefined }}
             >
               {generando
@@ -824,7 +826,7 @@ export default function Causacion({ role }: { role?: string }) {
                 <button
                   onClick={() => setMesesAbiertos(prev => ({ ...prev, [mesKey]: !prev[mesKey] }))}
                   className="relative w-full overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 text-left"
-                  style={{ background: FONDO_OSCURO }}
+                  style={{ background: FONDO_PANEL }}
                 >
                   <HojasMarca color={acento} className="bottom-0 right-10 h-full opacity-40" />
                   <div className="relative flex items-center gap-2.5 sm:gap-3 min-w-0">
