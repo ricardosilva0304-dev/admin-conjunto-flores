@@ -62,6 +62,25 @@ function ModalEncabezado({ acento, icono, titulo, subtitulo, onClose }: {
   );
 }
 
+// Chip de filtro (año / concepto) del modal de intereses.
+function ChipFiltro({ activo, onClick, acento, cuenta, children }: {
+  activo: boolean; onClick: () => void; acento: string; cuenta?: number; children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`shrink-0 h-8 px-3.5 rounded-full text-[11px] font-black uppercase tracking-wide border transition-all active:scale-95 flex items-center gap-1.5 whitespace-nowrap ${activo ? "" : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800"}`}
+      style={activo ? { backgroundColor: acento, borderColor: acento, color: "#111114" } : undefined}
+    >
+      {children}
+      {cuenta !== undefined && (
+        <span className={`text-[9.5px] tabular-nums ${activo ? "opacity-60" : "text-slate-400"}`}>{cuenta}</span>
+      )}
+    </button>
+  );
+}
+
 export default function Ingresos({ role }: { role?: string }) {
   const { config } = useConfigGlobal();
   const acento = config.colorAcento;
@@ -160,16 +179,48 @@ export default function Ingresos({ role }: { role?: string }) {
     return Array.from(set).sort((a, b) => b.localeCompare(a));
   }, [deudasConMora, anioDeuda]);
 
+  const nombreConceptoDeuda = useCallback(
+    (d: any) => conceptoBaseIntereses(d.causaciones_globales?.concepto_nombre || d.concepto_nombre),
+    [conceptoBaseIntereses]
+  );
+
+  // Más recientes primero (igual que la Cuenta de Cobro).
   const deudasConMoraFiltradas = useMemo(() => {
-    return deudasConMora.filter(d => {
-      if (filtroConceptoIntereses !== "TODOS") {
-        const nombre = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
-        if (conceptoBaseIntereses(nombre) !== filtroConceptoIntereses) return false;
-      }
-      if (filtroAnioIntereses !== "TODOS" && anioDeuda(d) !== filtroAnioIntereses) return false;
-      return true;
+    return deudasConMora
+      .filter(d => {
+        if (filtroConceptoIntereses !== "TODOS" && nombreConceptoDeuda(d) !== filtroConceptoIntereses) return false;
+        if (filtroAnioIntereses !== "TODOS" && anioDeuda(d) !== filtroAnioIntereses) return false;
+        return true;
+      })
+      .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
+  }, [deudasConMora, filtroConceptoIntereses, filtroAnioIntereses, nombreConceptoDeuda, anioDeuda]);
+
+  // Contadores de los chips: cada grupo cuenta según el OTRO filtro activo.
+  const conteoPorAnioIntereses = useMemo(() => {
+    const m: Record<string, number> = {};
+    deudasConMora.forEach(d => {
+      if (filtroConceptoIntereses !== "TODOS" && nombreConceptoDeuda(d) !== filtroConceptoIntereses) return;
+      const a = anioDeuda(d); if (a) m[a] = (m[a] || 0) + 1;
     });
-  }, [deudasConMora, filtroConceptoIntereses, filtroAnioIntereses, conceptoBaseIntereses, anioDeuda]);
+    return m;
+  }, [deudasConMora, filtroConceptoIntereses, nombreConceptoDeuda, anioDeuda]);
+
+  const conteoPorConceptoIntereses = useMemo(() => {
+    const m: Record<string, number> = {};
+    deudasConMora.forEach(d => {
+      if (filtroAnioIntereses !== "TODOS" && anioDeuda(d) !== filtroAnioIntereses) return;
+      const c = nombreConceptoDeuda(d); m[c] = (m[c] || 0) + 1;
+    });
+    return m;
+  }, [deudasConMora, filtroAnioIntereses, nombreConceptoDeuda, anioDeuda]);
+
+  // Días transcurridos desde el vencimiento (informativo en cada fila).
+  const diasEnMora = useCallback((d: any) => {
+    if (!d.fecha_vencimiento) return 0;
+    const hoy = hoyCol(); hoy.setHours(0, 0, 0, 0);
+    const venc = new Date(d.fecha_vencimiento + "T00:00:00");
+    return Math.max(0, Math.floor((hoy.getTime() - venc.getTime()) / 86400000));
+  }, []);
 
   function abrirModalIntereses() {
     const init: Record<number, boolean> = {};
@@ -198,15 +249,17 @@ export default function Ingresos({ role }: { role?: string }) {
     });
   }
 
-  const totalInteresesSeleccionado = deudasConMora.reduce((acc, d) => {
-    if (!seleccionIntereses[d.id]) return acc;
-    return acc + (calculosIntereses[d.id]?.total || 0);
-  }, 0);
+  // Lo que se ve en la lista es lo que se agrega: solo cuentan las marcadas
+  // que están visibles con el filtro actual.
+  const seleccionablesIntereses = deudasConMoraFiltradas.filter(d => (calculosIntereses[d.id]?.total || 0) > 0);
+  const seleccionadasIntereses = seleccionablesIntereses.filter(d => seleccionIntereses[d.id]);
+  const todasMarcadasIntereses = seleccionablesIntereses.length > 0 && seleccionadasIntereses.length === seleccionablesIntereses.length;
+  const totalInteresesSeleccionado = seleccionadasIntereses.reduce((acc, d) => acc + (calculosIntereses[d.id]?.total || 0), 0);
 
   async function aplicarInteresesSeleccionados() {
     if (role === 'contador') return alert("No tienes permiso para aplicar intereses.");
     if (!resSeleccionado) return;
-    const aplicar = deudasConMora.filter(d => seleccionIntereses[d.id] && (calculosIntereses[d.id]?.total || 0) > 0);
+    const aplicar = seleccionadasIntereses;
     if (aplicar.length === 0) return;
 
     setGuardandoIntereses(true);
@@ -1656,11 +1709,11 @@ export default function Ingresos({ role }: { role?: string }) {
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-          MODAL INTERESES DE MORA — selector mes por mes
+          MODAL INTERESES DE MORA — lista con filtros por año y concepto
       ══════════════════════════════════════════════════════════════════ */}
       {showInteresesModal && resSeleccionado && (
         <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+          <div className="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
             <ModalEncabezado
               acento={acento}
               icono={<Percent size={18} />}
@@ -1669,149 +1722,136 @@ export default function Ingresos({ role }: { role?: string }) {
               onClose={() => setShowInteresesModal(false)}
             />
 
-            {/* Filtros: por concepto y por año, para ubicar rápido lo que
-                debe el residente (ej: solo Administración, solo Parqueadero
-                Carro, solo deudas de 2025). */}
-            {deudasConMora.length > 0 && (
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-1 shrink-0 space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Concepto</label>
-                    <div className="relative">
-                      <select
-                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] appearance-none transition-all cursor-pointer"
-                        value={filtroConceptoIntereses}
-                        onChange={e => setFiltroConceptoIntereses(e.target.value)}
-                      >
-                        <option value="TODOS">Todos los conceptos</option>
-                        {conceptosDisponiblesIntereses.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            {/* Filtros rápidos: año y concepto */}
+            {deudasConMora.length > 0 && (aniosDisponiblesIntereses.length > 1 || conceptosDisponiblesIntereses.length > 1) && (
+              <div className="px-4 sm:px-5 pt-3.5 pb-3 shrink-0 space-y-2.5 border-b border-slate-100">
+                {aniosDisponiblesIntereses.length > 1 && (
+                  <div className="flex items-center gap-3">
+                    <span className="w-16 shrink-0 text-[9px] font-black text-slate-400 uppercase tracking-widest">Año</span>
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                      <ChipFiltro acento={acento} activo={filtroAnioIntereses === "TODOS"} onClick={() => setFiltroAnioIntereses("TODOS")}
+                        cuenta={Object.values(conteoPorAnioIntereses).reduce((a, b) => a + b, 0)}>Todos</ChipFiltro>
+                      {aniosDisponiblesIntereses.map(a => (
+                        <ChipFiltro key={a} acento={acento} activo={filtroAnioIntereses === a} onClick={() => setFiltroAnioIntereses(a)}
+                          cuenta={conteoPorAnioIntereses[a] || 0}>{a}</ChipFiltro>
+                      ))}
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Año</label>
-                    <div className="relative">
-                      <select
-                        className="w-full bg-white border border-slate-200 pl-3 pr-9 py-2.5 rounded-xl font-bold text-[12px] text-slate-800 outline-none focus:border-[var(--accent)] focus:ring-4 focus:ring-[color:var(--accent-ring)] appearance-none transition-all cursor-pointer"
-                        value={filtroAnioIntereses}
-                        onChange={e => setFiltroAnioIntereses(e.target.value)}
-                      >
-                        <option value="TODOS">Todos los años</option>
-                        {aniosDisponiblesIntereses.map(a => (
-                          <option key={a} value={a}>{a}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-                {(filtroConceptoIntereses !== "TODOS" || filtroAnioIntereses !== "TODOS") && (
-                  <div className="flex items-center justify-between gap-2 pt-1 pb-0.5">
-                    <span className="text-[9px] font-black uppercase tracking-wide px-2 py-1 rounded-lg" style={{ color: tintaAcento, backgroundColor: hexToRgba(acento, 0.12) }}>
-                      {deudasConMoraFiltradas.length} obligación{deudasConMoraFiltradas.length !== 1 ? "es" : ""} filtrada{deudasConMoraFiltradas.length !== 1 ? "s" : ""}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <button type="button" onClick={() => toggleSeleccionFiltradas(true)} className="text-[9px] font-black uppercase tracking-wide hover:underline" style={{ color: tintaAcento }}>
-                        Marcar visibles
-                      </button>
-                      <button type="button" onClick={() => toggleSeleccionFiltradas(false)} className="text-[9px] font-black text-slate-400 uppercase tracking-wide hover:underline">
-                        Desmarcar visibles
-                      </button>
+                )}
+                {conceptosDisponiblesIntereses.length > 1 && (
+                  <div className="flex items-center gap-3">
+                    <span className="w-16 shrink-0 text-[9px] font-black text-slate-400 uppercase tracking-widest">Concepto</span>
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                      <ChipFiltro acento={acento} activo={filtroConceptoIntereses === "TODOS"} onClick={() => setFiltroConceptoIntereses("TODOS")}
+                        cuenta={Object.values(conteoPorConceptoIntereses).reduce((a, b) => a + b, 0)}>Todos</ChipFiltro>
+                      {conceptosDisponiblesIntereses.map(c => (
+                        <ChipFiltro key={c} acento={acento} activo={filtroConceptoIntereses === c} onClick={() => setFiltroConceptoIntereses(c)}
+                          cuenta={conteoPorConceptoIntereses[c] || 0}>{c}</ChipFiltro>
+                      ))}
                     </div>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="overflow-y-auto flex-1 p-4 sm:p-5 space-y-3">
-              {deudasConMora.length === 0 ? (
-                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
-                  Esta unidad no tiene obligaciones vencidas.
-                </p>
-              ) : deudasConMoraFiltradas.length === 0 ? (
-                <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-8">
-                  Ninguna obligación coincide con el filtro seleccionado.
-                </p>
-              ) : (
-                deudasConMoraFiltradas.map(d => {
-                  const calc = calculosIntereses[d.id];
-                  const capital = calcularValorDeudaHoy(d);
-                  const sinTasa = !!calc && calc.mesesFaltantes.length > 0;
-                  const seleccionado = !!seleccionIntereses[d.id];
-                  const conceptoOriginal = d.causaciones_globales?.concepto_nombre || d.concepto_nombre;
-                  return (
-                    <label
-                      key={d.id}
-                      className={`block rounded-xl border p-3.5 transition-all cursor-pointer ${sinTasa
-                        ? "border-amber-200 bg-amber-50/60"
-                        : seleccionado
-                          ? ""
-                          : "border-slate-200 bg-slate-50/60 hover:bg-white"
-                        }`}
-                      style={!sinTasa && seleccionado ? { borderColor: hexToRgba(acento, 0.5), backgroundColor: hexToRgba(acento, 0.07) } : undefined}
-                    >
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          className="mt-1 w-4 h-4 shrink-0"
-                          style={{ accentColor: acento }}
-                          checked={seleccionado}
-                          disabled={!calc || calc.total <= 0}
-                          onChange={e => setSeleccionIntereses(prev => ({ ...prev, [d.id]: e.target.checked }))}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-[11.5px] font-black text-slate-800 uppercase leading-tight break-words">
-                              {conceptoOriginal}
-                            </h4>
-                            <span className="shrink-0 text-[9px] font-black text-slate-400 uppercase">{formatPeriodo(d)}</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 font-bold mt-1">
-                            Capital vencido: ${capital.toLocaleString("es-CO")}
-                          </p>
-                          {calc && calc.tramos.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-1">
-                              {calc.tramos.map(t => (
-                                <span key={t.mes} className="text-[8.5px] font-bold text-slate-500 bg-white border border-slate-200 rounded-lg px-2 py-0.5">
-                                  {t.mes}: {t.dias}d · {t.tasaEA}% EA · ${t.valor.toLocaleString("es-CO")}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          {sinTasa && (
-                            <p className="text-[9px] font-black text-amber-600 uppercase mt-1.5 flex items-center gap-1">
-                              <AlertTriangle size={10} /> Falta tasa de {calc!.mesesFaltantes.join(", ")} — no se puede calcular completo
-                            </p>
-                          )}
-                          <p className="text-right text-sm font-black tabular-nums mt-1.5" style={{ color: (calc?.total || 0) > 0 ? tintaAcento : "#94a3b8" }}>
-                            + ${(calc?.total || 0).toLocaleString("es-CO")}
-                          </p>
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })
-              )}
-            </div>
-
-            {deudasConMora.length > 0 && (
-              <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
-                <div className="flex items-center justify-between rounded-xl px-4 py-3.5" style={{ background: FONDO_OSCURO }}>
-                  <span className="text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
-                  <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
+            {deudasConMora.length === 0 ? (
+              <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-12 px-4">
+                Esta unidad no tiene obligaciones vencidas.
+              </p>
+            ) : (
+              <>
+                {/* Barra: marcar/quitar todos + contador */}
+                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-100 shrink-0">
+                  <label className={`flex items-center gap-3 select-none ${seleccionablesIntereses.length === 0 ? "opacity-40" : "cursor-pointer"}`}>
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 shrink-0"
+                      style={{ accentColor: acento }}
+                      checked={todasMarcadasIntereses}
+                      disabled={seleccionablesIntereses.length === 0}
+                      onChange={e => toggleSeleccionFiltradas(e.target.checked)}
+                    />
+                    <span className="text-[11px] font-black text-slate-700 uppercase tracking-wide">
+                      {todasMarcadasIntereses ? "Quitar todos" : "Marcar todos"}
+                    </span>
+                  </label>
+                  <span className="text-[11px] font-bold text-slate-400">
+                    {deudasConMoraFiltradas.length} encontrada{deudasConMoraFiltradas.length !== 1 ? "s" : ""}
+                  </span>
                 </div>
-                <button
-                  onClick={aplicarInteresesSeleccionados}
-                  disabled={guardandoIntereses || totalInteresesSeleccionado <= 0}
-                  className="w-full font-black py-4 rounded-xl uppercase tracking-widest text-[11px] transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-30 flex items-center justify-center gap-2"
-                  style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}
-                >
-                  {guardandoIntereses ? <Loader2 className="animate-spin" size={16} /> : <>Agregar a Obligaciones <ChevronRight size={14} /></>}
-                </button>
-              </div>
+
+                <div className="overflow-y-auto flex-1 min-h-0">
+                  {deudasConMoraFiltradas.length === 0 ? (
+                    <p className="text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest py-12 px-4">
+                      Ninguna obligación coincide con el filtro seleccionado.
+                    </p>
+                  ) : (
+                    deudasConMoraFiltradas.map(d => {
+                      const calc = calculosIntereses[d.id];
+                      const capital = calcularValorDeudaHoy(d);
+                      const interes = calc?.total || 0;
+                      const sinTasa = !!calc && calc.mesesFaltantes.length > 0;
+                      const seleccionable = interes > 0;
+                      const seleccionado = !!seleccionIntereses[d.id] && seleccionable;
+                      const [vy, vm, vd] = (d.fecha_vencimiento || "").split("-");
+                      const vence = vy ? `${vd}/${vm}/${vy}` : "—";
+                      const dias = diasEnMora(d);
+                      return (
+                        <label
+                          key={d.id}
+                          className={`flex items-start gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100 last:border-b-0 transition-colors ${seleccionable ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${seleccionado ? "" : seleccionable ? "hover:bg-slate-50" : ""}`}
+                          style={seleccionado ? { backgroundColor: hexToRgba(acento, 0.07) } : undefined}
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 w-4 h-4 shrink-0"
+                            style={{ accentColor: acento }}
+                            checked={seleccionado}
+                            disabled={!seleccionable}
+                            onChange={e => setSeleccionIntereses(prev => ({ ...prev, [d.id]: e.target.checked }))}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[12px] font-black text-slate-800 uppercase leading-tight break-words">
+                              {nombreConceptoDeuda(d)} <span className="text-slate-400 font-bold">· {formatPeriodo(d)}</span>
+                            </p>
+                            <p className="text-[10.5px] font-semibold text-slate-400 mt-0.5">
+                              Vence {vence} · {dias} día{dias !== 1 ? "s" : ""} en mora · Capital ${capital.toLocaleString("es-CO")}
+                            </p>
+                            {sinTasa && (
+                              <p className="text-[9.5px] font-black text-amber-600 uppercase mt-1 flex items-center gap-1">
+                                <AlertTriangle size={10} className="shrink-0" /> Falta tasa de {calc!.mesesFaltantes.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                          <span className="shrink-0 text-[13px] font-black tabular-nums" style={{ color: interes > 0 ? tintaAcento : "#94a3b8" }}>
+                            +${interes.toLocaleString("es-CO")}
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="p-4 sm:p-5 border-t border-slate-100 space-y-3 shrink-0">
+                  <div className="flex items-center justify-between rounded-xl px-4 py-3.5" style={{ background: FONDO_OSCURO }}>
+                    <div>
+                      <span className="block text-slate-400 text-[9px] font-black uppercase tracking-widest">Total a agregar</span>
+                      <span className="block text-slate-500 text-[10px] font-bold mt-0.5">
+                        {seleccionadasIntereses.length} seleccionada{seleccionadasIntereses.length !== 1 ? "s" : ""}
+                      </span>
+                    </div>
+                    <span className="text-white text-lg font-black tabular-nums">${totalInteresesSeleccionado.toLocaleString("es-CO")}</span>
+                  </div>
+                  <button
+                    onClick={aplicarInteresesSeleccionados}
+                    disabled={guardandoIntereses || totalInteresesSeleccionado <= 0}
+                    className="w-full font-black py-4 rounded-xl uppercase tracking-widest text-[11px] transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-30 flex items-center justify-center gap-2"
+                    style={{ backgroundColor: acento, color: "#111114", boxShadow: `0 10px 20px -8px ${hexToRgba(acento, 0.5)}` }}
+                  >
+                    {guardandoIntereses ? <Loader2 className="animate-spin" size={16} /> : <>Agregar a Obligaciones <ChevronRight size={14} /></>}
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </div>
