@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef, type ComponentType, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import { hashPin } from "./portal/PortalContext";
@@ -29,9 +29,41 @@ const ESTADOS: Record<string, { bg: string; fg: string; borde: string; dot: stri
 
 // ── ESTILO COMPARTIDO ─────────────────────────────────────────────────────────
 
-// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
+
+
+// ── ÚLTIMO INGRESO AL PORTAL ──────────────────────────────────────────────────
+// La fecha la registra la función `portal_login` en la fila de `sesiones_portal`.
+// Se detecta el nombre de la columna entre los más comunes (ver
+// supabase/pendientes/portal_01_ultimo_acceso.sql si aún no existe).
+const CAMPOS_ULTIMO_ACCESO = ["ultimo_acceso", "ultimo_ingreso", "ultimo_login", "ultima_conexion", "ultima_sesion", "last_login", "last_access", "last_seen"];
+
+function detectarCampoUltimoAcceso(sesiones: any[]): string | null {
+  for (const s of sesiones) {
+    for (const c of CAMPOS_ULTIMO_ACCESO) if (c in s) return c;
+  }
+  return null;
+}
+
+// "Ahora", "hace 5 min", "hace 3 h", "hace 2 d" y, pasada una semana, la fecha corta.
+function haceCuanto(iso: string): string {
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return "—";
+  const min = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `hace ${d} d`;
+  return new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function fechaCompleta(iso: string): string {
+  return new Date(iso).toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
 function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
@@ -58,16 +90,16 @@ function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
   icono: ComponentType<{ size?: number }>; color: string; label: string; valor: ReactNode; sub?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="hidden sm:flex w-11 h-11 rounded-full items-center justify-center shrink-0 ring-1"
+    <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <span className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-        <Icono size={18} />
+        <Icono size={16} />
       </span>
-      <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+      <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
       <div className="min-w-0">
         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
-        <p className="text-white font-extrabold text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="hidden sm:block text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight truncate">{valor}</p>
+        {sub && <p className="hidden sm:block text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -305,6 +337,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
   const [nuevoPin, setNuevoPin] = useState<Record<number, string>>({});
   const [guardando, setGuardando] = useState<number | null>(null);
   const [exito, setExito] = useState<number | null>(null);
+  const [filtroIngreso, setFiltroIngreso] = useState<"todos" | "ingresaron" | "nunca">("todos");
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -321,6 +354,13 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
   useEffect(() => { cargar(); }, [cargar]);
 
   const getSesion = (resId: number) => sesiones.find(s => s.residente_id === resId);
+
+  // Columna donde `portal_login` guarda el último ingreso (null si aún no existe)
+  const campoAcceso = useMemo(() => detectarCampoUltimoAcceso(sesiones), [sesiones]);
+  const ultimoIngreso = (resId: number): string | null => {
+    const ses = getSesion(resId);
+    return campoAcceso && ses ? (ses[campoAcceso] ?? null) : null;
+  };
 
   async function guardarPin(resId: number) {
     const pin = nuevoPin[resId]?.trim();
@@ -366,6 +406,11 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
   }
 
   const filtrados = residentes.filter(r => {
+    if (campoAcceso && filtroIngreso !== "todos") {
+      const ingreso = ultimoIngreso(r.id);
+      if (filtroIngreso === "ingresaron" && !ingreso) return false;
+      if (filtroIngreso === "nunca" && (ingreso || !getSesion(r.id))) return false;
+    }
     if (!busqueda.trim()) return true;
     const raw = busqueda.trim().toLowerCase();
     const norm = raw.replace(/[-\sT]/gi, "");
@@ -387,6 +432,8 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
 
   const totalActivos = sesiones.filter(s => s.activo && residentes.some(r => r.id === s.residente_id)).length;
   const totalSinAcceso = residentes.filter(r => !getSesion(r.id)).length;
+  const totalIngresaron = campoAcceso ? residentes.filter(r => ultimoIngreso(r.id)).length : 0;
+  const totalNuncaIngresaron = campoAcceso ? residentes.filter(r => getSesion(r.id) && !ultimoIngreso(r.id)).length : 0;
 
   if (loading) return (
     <div className="flex justify-center py-20">
@@ -408,54 +455,85 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
       {/* ── CONTROL DE ACCESO ── */}
       <section className="relative bg-white rounded-2xl border border-slate-200 shadow-sm">
         <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-          <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+          <HojasMarca color={acento} className="top-0 right-0 h-[52px] sm:h-[64px] rotate-180 opacity-70" />
         </div>
 
-        <div className="relative p-4 sm:p-6 space-y-4 sm:space-y-5">
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-              <KeyRound size={22} style={{ color: acento }} />
+        <div className="relative p-3 sm:p-4 space-y-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+              <KeyRound size={19} style={{ color: acento }} />
             </div>
             <div className="min-w-0">
               <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Control de acceso</p>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5">PINs del portal</h3>
-              <div className="flex items-center gap-2 mt-1.5">
-                <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">PINs del portal</h3>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
                 <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">Letras y números · mínimo 4 caracteres · Torre 1 excluida</p>
               </div>
             </div>
           </div>
 
-          <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={17} />
-            <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
-              placeholder="Buscar por nombre, apartamento o torre…"
-              className="w-full h-12 sm:h-[52px] pl-12 pr-12 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-              style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} />
-            {busqueda && (
-              <button onClick={() => setBusqueda("")} aria-label="Limpiar búsqueda"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-                <X size={15} />
-              </button>
+          <div className="flex flex-col lg:flex-row gap-2">
+            <div className="relative group flex-1 min-w-0">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={16} />
+              <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
+                placeholder="Buscar por nombre, apartamento o torre…"
+                className="w-full h-10 pl-10 pr-11 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} />
+              {busqueda && (
+                <button onClick={() => setBusqueda("")} aria-label="Limpiar búsqueda"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            {/* Filtro por ingreso al portal (solo si ya se registra el último acceso) */}
+            {campoAcceso && (
+              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl lg:w-[420px] shrink-0">
+                {([
+                  { key: "todos", label: "Todos", n: residentes.length },
+                  { key: "ingresaron", label: "Ya ingresaron", n: totalIngresaron },
+                  { key: "nunca", label: "Nunca ingresaron", n: totalNuncaIngresaron },
+                ] as const).map(({ key, label, n }) => {
+                  const activo = filtroIngreso === key;
+                  return (
+                    <button key={key} type="button" onClick={() => setFiltroIngreso(key)}
+                      className="h-8 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black transition-all active:scale-[0.97]"
+                      style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
+                      <span className="truncate">{label}</span>
+                      <span className="hidden sm:inline text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
+                        style={activo ? { backgroundColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#e2e8f0", color: "#64748b" }}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
+          {!campoAcceso && sesiones.length > 0 && (
+            <p className="flex items-start gap-1.5 text-[10.5px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-snug">
+              <AlertCircle size={13} className="shrink-0 mt-px" />
+              Para ver cuándo ingresó cada propietario falta registrar la fecha en el inicio de sesión del portal (ver supabase/pendientes/portal_01_ultimo_acceso.sql).
+            </p>
+          )}
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 sm:p-3">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <p className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest">
                 <span className="w-1 h-3.5 rounded-full" style={{ backgroundColor: acento }} /> Acceso masivo
               </p>
               <span className="text-[10px] text-slate-400 font-semibold text-right">Solo unidades con PIN asignado</span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => toggleTodos(true)} disabled={aplicandoTodos}
-                className="h-12 flex items-center justify-center gap-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 hover:opacity-90"
+                className="h-10 flex items-center justify-center gap-2 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 hover:opacity-90"
                 style={{ backgroundColor: acento, color: txtAcento }}>
                 {aplicandoTodos ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                 Activar todos
               </button>
               <button type="button" onClick={() => toggleTodos(false)} disabled={aplicandoTodos}
-                className="h-12 flex items-center justify-center gap-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+                className="h-10 flex items-center justify-center gap-2 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
                 {aplicandoTodos ? <Loader2 size={14} className="animate-spin" /> : <ShieldOff size={14} />}
                 Desactivar todos
               </button>
@@ -478,7 +556,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
         const activos = residRes.filter(r => getSesion(r.id)?.activo).length;
         return (
           <section key={torre} className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
-            <div className="px-4 sm:px-5 py-3 flex items-center gap-2.5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+            <div className="px-4 sm:px-5 py-2.5 flex items-center gap-2.5 border-b border-white/[0.08]" style={{ background: FONDO_PANEL }}>
               <span className="w-1 h-4 rounded-full" style={{ backgroundColor: acento }} />
               <p className="text-[11px] font-black uppercase tracking-widest text-white">{torre}</p>
               <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">{residRes.length}</span>
@@ -487,7 +565,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
               </span>
             </div>
 
-            <div className="p-3 sm:p-4 bg-slate-50/60 grid gap-2.5 sm:gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))]">
+            <div className="p-2.5 sm:p-3 bg-slate-50/60 grid gap-2 sm:gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(100%,215px),1fr))]">
               {residRes.map(r => {
                 const ses = getSesion(r.id);
                 const tieneAcceso = !!ses;
@@ -497,7 +575,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                 const esExito = exito === r.id;
                 return (
                   <div key={r.id}
-                    className="bg-white rounded-2xl border p-3.5 transition-all"
+                    className="bg-white rounded-xl border p-3 transition-all"
                     style={
                       esExito ? { borderColor: hexToRgba(acento, 0.5), boxShadow: `0 0 0 3px ${hexToRgba(acento, 0.14)}` }
                         : tieneAcceso && !activo ? { opacity: 0.6, borderColor: "#e2e8f0" }
@@ -505,24 +583,36 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                             : { borderColor: "#e2e8f0" }
                     }
                   >
-                    <div className="flex items-center gap-2.5 mb-2.5">
-                      <span className="px-2.5 py-1.5 rounded-lg text-[10.5px] font-black text-white bg-[#151c27] whitespace-nowrap leading-none">{unidad}</span>
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <span className="px-2.5 py-1.5 rounded-lg text-[10.5px] font-black text-white bg-black whitespace-nowrap leading-none">{unidad}</span>
                       <p className="flex-1 min-w-0 text-[12px] font-black text-slate-900 truncate uppercase leading-tight">{r.nombre.split(" ").slice(0, 2).join(" ")}</p>
                       {tieneAcceso && (
                         <Interruptor activo={activo} onChange={() => toggleActivo(r.id)} acento={acento} etiqueta="Activar o desactivar acceso" />
                       )}
                     </div>
 
-                    <div className="mb-2.5 h-4 flex items-center">
+                    <div className="mb-2 min-h-4 flex items-center justify-between gap-2">
                       {esExito ? (
                         <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-700">
                           <CheckCircle2 size={11} style={{ color: acento }} /> PIN actualizado
                         </span>
                       ) : tieneAcceso ? (
-                        <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: activo ? "#10b981" : "#cbd5e1" }} />
-                          {activo ? "Acceso activo" : "Desactivado"}
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-slate-500 shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: activo ? "#10b981" : "#cbd5e1" }} />
+                            {activo ? "Acceso activo" : "Desactivado"}
+                          </span>
+                          {campoAcceso && (() => {
+                            const ingreso = ultimoIngreso(r.id);
+                            if (!ingreso) return <span className="text-[9.5px] font-bold text-slate-400 italic truncate" title="Aún no ha entrado al portal">Nunca ingresó</span>;
+                            const reciente = Date.now() - new Date(ingreso).getTime() < 24 * 3600 * 1000;
+                            return (
+                              <span className="text-[9.5px] font-bold tabular-nums truncate" style={{ color: reciente ? "#059669" : "#94a3b8" }} title={`Último ingreso: ${fechaCompleta(ingreso)}`}>
+                                Ingresó {haceCuanto(ingreso)}
+                              </span>
+                            );
+                          })()}
+                        </>
                       ) : (
                         <span className="text-[10px] font-bold text-slate-400 italic">Sin PIN asignado</span>
                       )}
@@ -534,7 +624,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                       setNuevoPin(prev => ({ ...prev, [r.id]: pin }));
                       setShowPin(prev => ({ ...prev, [r.id]: true }));
                     }}
-                      className="w-full mb-2 h-9 rounded-xl border border-dashed border-slate-300 text-[10px] font-black uppercase tracking-wide text-slate-500 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] hover:bg-slate-50 hover:border-[var(--accent)] hover:text-[var(--accent)]">
+                      className="w-full mb-1.5 h-8 rounded-lg border border-dashed border-slate-300 text-[10px] font-black uppercase tracking-wide text-slate-500 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] hover:bg-slate-50 hover:border-[var(--accent)] hover:text-[var(--accent)]">
                       <RefreshCw size={11} /> PIN aleatorio
                     </button>
 
@@ -545,16 +635,16 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                           value={nuevoPin[r.id] || ""}
                           onChange={e => setNuevoPin(prev => ({ ...prev, [r.id]: e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() }))}
                           onKeyDown={e => { if (e.key === "Enter" && nuevoPin[r.id]) guardarPin(r.id); }}
-                          className="w-full h-10 bg-slate-50 border border-slate-200 pl-3 pr-9 rounded-xl text-[13px] font-black tracking-widest text-slate-800 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:tracking-normal placeholder:font-semibold placeholder:text-[11px] placeholder:text-slate-400" />
+                          className="w-full h-9 bg-slate-50 border border-slate-200 pl-3 pr-9 rounded-lg text-[13px] font-black tracking-widest text-slate-800 outline-none focus:bg-white focus:border-[var(--accent)] transition-all placeholder:tracking-normal placeholder:font-semibold placeholder:text-[11px] placeholder:text-slate-400" />
                         <button type="button" onClick={() => setShowPin(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
                           aria-label={mostrarPin ? "Ocultar PIN" : "Mostrar PIN"}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700">
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700">
                           {mostrarPin ? <EyeOff size={13} /> : <Eye size={13} />}
                         </button>
                       </div>
                       <button onClick={() => guardarPin(r.id)} disabled={!nuevoPin[r.id] || guardando === r.id}
                         aria-label="Guardar PIN"
-                        className="h-10 w-10 rounded-xl disabled:opacity-30 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center flex-shrink-0"
+                        className="h-9 w-9 rounded-lg disabled:opacity-30 hover:opacity-90 active:scale-95 transition-all flex items-center justify-center flex-shrink-0"
                         style={{ backgroundColor: acento, color: txtAcento }}>
                         {guardando === r.id ? <Loader2 size={14} className="animate-spin" /> : esExito ? <CheckCircle2 size={14} /> : <KeyRound size={14} />}
                       </button>
@@ -1023,7 +1113,7 @@ function GestionComunicados({ slot }: { slot: HTMLElement | null }) {
       {showForm ? (
         /* ── FORMULARIO: cabecera y pie oscuros, cuerpo claro ── */
         <form onSubmit={guardar} className={`relative rounded-2xl bg-white border border-slate-200 ${SOMBRA_OSCURA}`}>
-          <div className="relative overflow-hidden rounded-t-2xl flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+          <div className="relative overflow-hidden rounded-t-2xl flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]" style={{ background: FONDO_PANEL }}>
             <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
             <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
               <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
@@ -1070,7 +1160,7 @@ function GestionComunicados({ slot }: { slot: HTMLElement | null }) {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-b-2xl px-4 sm:px-6 py-4 sm:py-5 border-t border-white/[0.06] flex gap-2.5" style={{ background: FONDO_OSCURO }}>
+          <div className="relative overflow-hidden rounded-b-2xl px-4 sm:px-6 py-4 sm:py-5 border-t border-white/[0.06] flex gap-2.5" style={{ background: FONDO_PANEL }}>
             <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-40" />
             <button type="button" onClick={cerrarForm}
               className="relative h-12 px-5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95">
@@ -1153,34 +1243,34 @@ export default function AdminPortal({ onNavigate }: { onNavigate?: (tab: string)
       {/* ══════════════════════════════════════════════════════════════
           PORTAL DE RESIDENTES — panel oscuro: cabecera, pestañas y KPIs
       ══════════════════════════════════════════════════════════════ */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <KeyRound size={21} style={{ color: txtAcento }} />
+      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <KeyRound size={19} style={{ color: txtAcento }} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0 flex-1">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Portal de Residentes</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 truncate">Administración del portal público</p>
+            <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Portal de Residentes</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Administración del portal público</p>
           </div>
           <a href="/portal" target="_blank" rel="noopener noreferrer" aria-label="Ver portal"
-            className="relative shrink-0 h-10 w-10 sm:h-11 sm:w-auto sm:px-5 rounded-xl flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/10 text-white text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
+            className="relative shrink-0 h-10 w-10 sm:w-auto sm:px-4 rounded-xl flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/10 text-white text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
             <ExternalLink size={15} />
             <span className="hidden sm:inline">Ver portal</span>
           </a>
         </div>
 
-        <div className="relative p-3 sm:p-4 space-y-3">
+        <div className="relative p-2.5 sm:p-3 space-y-2">
           {/* Pestañas */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-black/20 border border-white/[0.07] p-1 rounded-xl">
+          <div className="grid grid-cols-4 gap-1 bg-white/[0.04] border border-white/[0.08] p-1 rounded-xl">
             {TABS.map(t => {
               const activo = tab === t.id;
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}
-                  className="h-11 flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wide transition-all active:scale-[0.97]"
+                  className="h-9 flex items-center justify-center gap-1 sm:gap-2 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wide transition-all active:scale-[0.97]"
                   style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#94a3b8" }}>
-                  {t.icon}
+                  <span className="hidden min-[420px]:inline-flex">{t.icon}</span>
                   <span className="sm:hidden">{t.labelCorto}</span>
                   <span className="hidden sm:inline">{t.label}</span>
                 </button>
@@ -1189,7 +1279,7 @@ export default function AdminPortal({ onNavigate }: { onNavigate?: (tab: string)
           </div>
 
           {/* KPIs de la pestaña activa */}
-          <div ref={setSlotKpis} className="grid grid-cols-3 gap-2 sm:gap-3 empty:hidden" />
+          <div ref={setSlotKpis} className="grid grid-cols-3 gap-2 empty:hidden" />
         </div>
       </section>
 
