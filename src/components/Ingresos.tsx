@@ -1954,6 +1954,7 @@ export default function Ingresos({ role }: { role?: string }) {
               acento={acento}
               icono={<Plus size={19} />}
               titulo="Cargo Extraordinario"
+              fondo={FONDO_PANEL}
               subtitulo={`${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)} · ${resSeleccionado.nombre}`}
               onClose={() => setShowManualModal(false)}
             />
@@ -2016,6 +2017,7 @@ export default function Ingresos({ role }: { role?: string }) {
               acento={acento}
               icono={<Clock size={18} />}
               titulo="Pagos Anticipados"
+              fondo={FONDO_PANEL}
               subtitulo={`${resSeleccionado.nombre} · ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}`}
               onClose={() => setShowAnticipoModal(false)}
             />

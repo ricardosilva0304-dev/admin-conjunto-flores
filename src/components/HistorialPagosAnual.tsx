@@ -155,6 +155,7 @@ export default function HistorialPagosAnual({ residente, onClose, acento: acento
         subtitulo={formatearUnidad(`T${residente.torre?.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
         onPrint={handlePrint}
         onClose={onClose}
+        fondo="#000"
         extra={
           <div className="flex items-center justify-center gap-1 bg-white/10 border border-white/10 rounded-xl px-1 h-11">
             <button

@@ -13,6 +13,8 @@ interface DocumentToolbarProps {
   onClose: () => void;
   /** Controles extra (ej. selector de año) que se muestran antes del botón Imprimir. */
   extra?: React.ReactNode;
+  /** Fondo del panel (por defecto el oscuro de siempre). */
+  fondo?: string;
 }
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Documentos.
@@ -39,14 +41,14 @@ function textoSobre(hex: string): string {
  * (más fácil de tocar). PC: todo en una sola fila.
  */
 export default function DocumentToolbar({
-  acento, icon, titulo, subtitulo, onPrint, onClose, extra,
+  acento, icon, titulo, subtitulo, onPrint, onClose, extra, fondo = FONDO_OSCURO,
 }: DocumentToolbarProps) {
   const txt = textoSobre(acento);
 
   return (
     <div
       className="no-print relative overflow-hidden shrink-0 w-full max-w-4xl sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
-      style={{ background: FONDO_OSCURO }}
+      style={{ background: fondo }}
     >
       {/* Hojas de la marca (misma proporción 150×56 del AppHeader, nunca se recortan) */}
       <div

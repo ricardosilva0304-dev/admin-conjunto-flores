@@ -14,7 +14,8 @@ import { HeaderLeaves } from "./ui/BrandDecor";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader y del Sidebar.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que el panel de Recaudo y el modal de Intereses.
+const FONDO_PANEL = "#000";
 
 interface HistorialRecibosProps {
   // Si se pasa un residente, el componente se renderiza como un modal
@@ -294,7 +295,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
             className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera */}
-            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_PANEL }}>
               <div aria-hidden="true" className="absolute bottom-0 right-0 h-full aspect-[150/56] pointer-events-none select-none opacity-60">
                 <HeaderLeaves color={acento} className="w-full h-full" />
               </div>
@@ -702,7 +703,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
             className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera — sólida, sin degradado de marca */}
-            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+            <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_PANEL }}>
               <div aria-hidden="true" className="absolute bottom-0 right-0 h-full aspect-[150/56] pointer-events-none select-none opacity-60">
                 <HeaderLeaves color={acento} className="w-full h-full" />
               </div>

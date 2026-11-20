@@ -155,6 +155,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         subtitulo={formatearUnidad(`T${residente.torre.slice(-1)}`, residente.apartamento, config.formatoUnidad)}
         onPrint={handlePrint}
         onClose={onClose}
+        fondo="#000"
       />
 
       {/* ── DOCUMENTO — estilo factura formal, minimalista ── */}
