@@ -1251,27 +1251,27 @@ export default function Ingresos({ role }: { role?: string }) {
       {/* ══════════════════════════════════════════════════════════════════
           BUSCADOR DE UNIDAD
       ══════════════════════════════════════════════════════════════════ */}
-      <section className="relative bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
-        <HojasMarca color={acento} className="top-0 right-0 h-[72px] sm:h-[96px] rotate-180 opacity-70" />
+      <section className="relative bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm overflow-hidden z-[40]">
+        <HojasMarca color={acento} className="top-0 right-0 h-[52px] sm:h-[64px] rotate-180 opacity-70" />
 
-        <div className="relative flex items-start gap-3 sm:gap-4 mb-5">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
-            <Users size={22} style={{ color: acento }} />
+        <div className="relative flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16) }}>
+            <Users size={19} style={{ color: acento }} />
           </div>
           <div className="min-w-0">
-            <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Unidad responsable del pago</p>
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight mt-0.5 truncate">Buscar unidad o responsable</h3>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="w-5 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
-              <p className="text-[11px] sm:text-xs text-slate-400 font-semibold truncate">Escribe el número de unidad o el nombre del responsable para continuar</p>
+            <p className="text-[8.5px] sm:text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Unidad responsable del pago</p>
+            <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5 truncate">Buscar unidad o responsable</h3>
+            <div className="hidden sm:flex items-center gap-2 mt-1">
+              <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
+              <p className="text-[11px] text-slate-400 font-semibold truncate">Escribe el número de unidad o el nombre del responsable para continuar</p>
             </div>
           </div>
         </div>
 
         <div className="relative group">
-          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="w-full bg-slate-50 border border-slate-200 pl-12 pr-12 py-3.5 sm:py-4 rounded-2xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal"
+            className="w-full bg-slate-50 border border-slate-200 pl-10 pr-11 py-2.5 rounded-xl outline-none font-bold text-slate-900 text-sm focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal"
             style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }}
             placeholder="Nombre o Unidad (ej: 1101)"
             value={resSeleccionado
@@ -1282,9 +1282,9 @@ export default function Ingresos({ role }: { role?: string }) {
           {(busqueda || resSeleccionado) && (
             <button
               onClick={() => { setBusqueda(""); setResSeleccionado(null); }}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-500 border border-slate-200 hover:border-rose-200 bg-white rounded-full transition-all"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-slate-400 hover:text-rose-500 border border-slate-200 hover:border-rose-200 bg-white rounded-full transition-all"
             >
-              <X size={15} />
+              <X size={14} />
             </button>
           )}
         </div>
@@ -1366,7 +1366,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
 
               {/* Header */}
-              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: FONDO_OSCURO }}>
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-4" style={{ background: FONDO_PANEL }}>
                 <HojasMarca color={acento} className="top-0 right-0 h-[64px] sm:h-[84px] rotate-180 opacity-50" />
 
                 {/* Fila 1: título + total */}
@@ -1393,7 +1393,7 @@ export default function Ingresos({ role }: { role?: string }) {
                   </span>
                 </div>
 
-                <div className="relative h-px bg-white/[0.08]" />
+                <div className="relative h-px bg-white/[0.12]" />
 
                 {/* Fila 2: acciones (cuadrícula en celular, fila en pantallas grandes) */}
                 <div className="relative grid grid-cols-4 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-4">
@@ -1669,7 +1669,7 @@ export default function Ingresos({ role }: { role?: string }) {
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm lg:sticky lg:top-6">
 
               {/* Header */}
-              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: FONDO_OSCURO }}>
+              <div className="relative overflow-hidden px-4 py-4 sm:px-6 sm:py-5 flex items-center gap-3" style={{ background: FONDO_PANEL }}>
                 <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
                 <span className="relative w-1 h-8 rounded-full shrink-0" style={{ backgroundColor: acento }} />
                 <span className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-white/90 flex items-center justify-center shrink-0 text-white">
@@ -2243,12 +2243,12 @@ function AccionTile({ icon, label, onClick, acento, variant = "normal" }: {
   return (
     <button type="button" onClick={onClick} className="flex flex-col items-center gap-2 group min-w-0 sm:w-[68px]">
       <span
-        className={`relative overflow-hidden w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.07] border border-white/[0.06] group-hover:bg-white/[0.11]" : ""}`}
+        className={`relative overflow-hidden w-full max-w-[64px] h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-active:scale-90 ${variant === "normal" ? "bg-white/[0.09] border border-white/[0.12] group-hover:bg-white/[0.16] group-hover:border-white/[0.2]" : ""}`}
         style={tileStyle}>
-        <HojasMarca color={variant === "primary" ? "#14110a" : acento} className={`bottom-0 left-0 w-full ${variant === "primary" ? "opacity-40" : "opacity-90"}`} />
+        <HojasMarca color={variant === "primary" ? "#14110a" : acento} className={`bottom-0 left-0 w-full ${variant === "primary" ? "opacity-40" : "opacity-60"}`} />
         <span className="relative z-10 flex items-center justify-center">{icon}</span>
       </span>
-      <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight whitespace-nowrap ${variant === "primary" ? "text-white" : "text-slate-300"}`}>
+      <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-center leading-tight whitespace-nowrap ${variant === "primary" ? "text-white" : "text-slate-200"}`}>
         {label}
       </span>
     </button>
