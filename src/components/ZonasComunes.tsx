@@ -30,8 +30,8 @@ function capitalizar(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -59,16 +59,16 @@ function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
   icono: ComponentType<{ size?: number }>; color: string; label: string; valor: ReactNode; sub?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+    <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-        <Icono size={18} />
+        <Icono size={16} />
       </span>
-      <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+      <span className="hidden lg:block w-px h-8 bg-white/10 shrink-0" />
       <div className="min-w-0">
-        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">{label}</p>
-        <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
+        <p className="text-white font-extrabold text-lg sm:text-xl tabular-nums leading-tight truncate">{valor}</p>
+        {sub && <p className="text-[9.5px] sm:text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -89,12 +89,12 @@ function Segmentado<T extends string>({ opciones, valor, onChange, acento, txtAc
   valor: T; onChange: (v: T) => void; acento: string; txtAcento: string;
 }) {
   return (
-    <div className="grid gap-1 bg-slate-100 p-1 rounded-xl" style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
+    <div className="grid gap-1 bg-slate-100 p-1 rounded-lg" style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
       {opciones.map(o => {
         const activo = o.value === valor;
         return (
           <button key={o.value} type="button" onClick={() => onChange(o.value)}
-            className="h-10 flex items-center justify-center gap-1.5 px-2 rounded-lg text-[10px] sm:text-xs font-black uppercase tracking-wide transition-all active:scale-[0.97]"
+            className="h-8 flex items-center justify-center gap-1.5 px-2 rounded-md text-[10px] sm:text-xs font-black uppercase tracking-wide transition-all active:scale-[0.97]"
             style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
             {o.icon}<span className="truncate">{o.label}</span>
           </button>
@@ -313,7 +313,7 @@ export default function ZonasComunes() {
     setFiltroZona("Todas"); setFiltroJornada("Todas");
     setSoloConReservas(false); setSoloDisponibles(false); setBusquedaLista("");
   };
-  const campo = "w-full h-12 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal";
+  const campo = "w-full h-10 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-800 outline-none focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all placeholder:text-slate-400 placeholder:font-normal";
   const ringStyle = { ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) };
   // Separa "T5-101 · NOTA: texto" en unidad y nota (se guardan juntas en residente_unidad)
   const partirUnidad = (txt: string) => {
@@ -327,33 +327,33 @@ export default function ZonasComunes() {
       {/* ══════════════════════════════════════════════════════════════
           CENTRO DE RESERVAS — panel oscuro con KPIs del mes
       ══════════════════════════════════════════════════════════════ */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <CalendarDays size={21} style={{ color: txtAcento }} />
+      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <CalendarDays size={19} style={{ color: txtAcento }} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0 flex-1">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Centro de Reservas</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">Salón comunal y zona BBQ de la propiedad horizontal</p>
+            <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Centro de Reservas</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Salón comunal y zona BBQ de la propiedad horizontal</p>
           </div>
-          <div className="relative hidden sm:flex items-center gap-2 border px-3.5 py-2 rounded-full shrink-0"
+          <div className="relative hidden sm:flex items-center gap-2 border px-3 py-1.5 rounded-full shrink-0"
             style={{ borderColor: hexToRgba(acento, 0.4), backgroundColor: hexToRgba(acento, 0.1) }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: acento }} />
             <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: acento }}>{mesLabel}</span>
           </div>
         </div>
 
-        <div className="relative p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="relative p-2.5 sm:p-3 grid grid-cols-2 lg:grid-cols-4 gap-2">
           <KpiOscuro icono={DollarSign} color={acento} label="Recaudo del mes"
             valor={`$${totalRecaudado.toLocaleString("es-CO")}`} sub="Costo de uso de las reservas" />
           <KpiOscuro icono={CalendarDays} color="#a78bfa" label="Reservas del mes"
             valor={reservasDelMesTodas.length} sub={mesLabel} />
           <KpiOscuro icono={Building2} color="#38bdf8" label="Uso del salón"
-            valor={<>{countSalon}<span className="text-sm font-bold text-slate-400"> {countSalon === 1 ? "evento" : "eventos"}</span></>} sub="Salón comunal" />
+            valor={<>{countSalon}<span className="text-xs font-bold text-slate-400"> {countSalon === 1 ? "evento" : "eventos"}</span></>} sub="Salón comunal" />
           <KpiOscuro icono={Flame} color="#fbbf24" label="Uso de BBQ"
-            valor={<>{countBBQ}<span className="text-sm font-bold text-slate-400"> {countBBQ === 1 ? "reserva" : "reservas"}</span></>} sub="Zona BBQ" />
+            valor={<>{countBBQ}<span className="text-xs font-bold text-slate-400"> {countBBQ === 1 ? "reserva" : "reservas"}</span></>} sub="Zona BBQ" />
         </div>
       </section>
 
@@ -365,97 +365,99 @@ export default function ZonasComunes() {
       ══════════════════════════════════════════════════════════════ */}
       <form onSubmit={manejarReserva} className={`relative z-[40] rounded-2xl bg-white border border-slate-200 ${SOMBRA_OSCURA}`}>
 
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <CalendarClock size={21} style={{ color: txtAcento }} />
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]" style={{ background: FONDO_PANEL }}>
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <CalendarClock size={19} style={{ color: txtAcento }} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0">
-            <h3 className="text-white font-bold text-[16px] sm:text-xl leading-tight">Agendar reserva</h3>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5">Elige quién reserva, el espacio y la fecha</p>
+            <h3 className="text-white font-bold text-[15px] sm:text-lg leading-tight">Agendar reserva</h3>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Elige quién reserva, el espacio y la fecha</p>
           </div>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="p-3 sm:p-4 space-y-3">
 
-          {/* Quién reserva */}
-          <div className="space-y-1.5">
-            <Etiqueta icon={UserRound}>Quién reserva</Etiqueta>
-            <Segmentado
-              valor={modoReserva} acento={acento} txtAcento={txtAcento}
-              onChange={(m) => {
-                setModoReserva(m);
-                if (m === "residente") { setExternoNombre(""); setExternoDetalle(""); }
-                else { setResSeleccionado(null); setSearchRes(""); }
-              }}
-              opciones={[
-                { value: "residente", label: "Residente", icon: <Home size={14} /> },
-                { value: "externo", label: "Persona externa", icon: <UserRound size={14} /> },
-              ]}
-            />
-            {modoReserva === "externo" && (
-              <p className="text-[11px] font-medium text-slate-400 ml-0.5">Para invitados, contratistas o eventos de terceros</p>
+          {/* Quién reserva + responsable / datos del externo (una fila en pantallas grandes) */}
+          <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-2.5 items-start">
+            <div className="space-y-1">
+              <Etiqueta icon={UserRound}>Quién reserva</Etiqueta>
+              <Segmentado
+                valor={modoReserva} acento={acento} txtAcento={txtAcento}
+                onChange={(m) => {
+                  setModoReserva(m);
+                  if (m === "residente") { setExternoNombre(""); setExternoDetalle(""); }
+                  else { setResSeleccionado(null); setSearchRes(""); }
+                }}
+                opciones={[
+                  { value: "residente", label: "Residente", icon: <Home size={14} /> },
+                  { value: "externo", label: "Persona externa", icon: <UserRound size={14} /> },
+                ]}
+              />
+              {modoReserva === "externo" && (
+                <p className="text-[10.5px] font-medium text-slate-400 ml-0.5 hidden lg:block">Para invitados, contratistas o eventos de terceros</p>
+              )}
+            </div>
+
+            {modoReserva === "residente" ? (
+              <div className="space-y-1">
+                <Etiqueta icon={Search}>Responsable de la unidad</Etiqueta>
+                <div className="relative">
+                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    placeholder="Buscar por nombre, T5-101 o 5101…"
+                    className={`${campo} pl-10 pr-11`}
+                    style={ringStyle}
+                    value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
+                    onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
+                  />
+                  {resSeleccionado && (
+                    <button type="button" aria-label="Quitar residente" onClick={() => { setResSeleccionado(null); setSearchRes(""); }}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors">
+                      <X size={15} />
+                    </button>
+                  )}
+
+                  {sugerencias.length > 0 && (
+                    <div className="absolute top-full mt-2 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[150] overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+                      {sugerencias.map(r => (
+                        <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }}
+                          className="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 transition-colors">
+                          <span className="uppercase truncate text-xs font-black text-slate-800">{r.nombre}</span>
+                          <span className="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black text-white bg-[#151c27]">
+                            {formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {searchRes.trim().length >= 2 && sugerencias.length === 0 && !resSeleccionado && (
+                    <div className="absolute top-full mt-2 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[150] p-3.5 flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+                      <AlertCircle size={14} /> Sin coincidencias para &quot;{searchRes.trim()}&quot;
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <Etiqueta icon={UserRound}>Nombre completo</Etiqueta>
+                  <input placeholder="Nombre del visitante o contratista" className={`${campo} px-3`} style={ringStyle}
+                    value={externoNombre} onChange={(e) => setExternoNombre(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Etiqueta icon={FileText}>Referencia (opcional)</Etiqueta>
+                  <input placeholder="Ej: Evento familiar, teléfono…" className={`${campo} px-3`} style={ringStyle}
+                    value={externoDetalle} onChange={(e) => setExternoDetalle(e.target.value)} />
+                </div>
+              </div>
             )}
           </div>
 
-          {modoReserva === "residente" ? (
-            <div className="space-y-1.5">
-              <Etiqueta icon={Search}>Responsable de la unidad</Etiqueta>
-              <div className="relative">
-                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  placeholder="Buscar por nombre, T5-101 o 5101…"
-                  className={`${campo} pl-11 pr-11`}
-                  style={ringStyle}
-                  value={resSeleccionado ? `${resSeleccionado.nombre} | ${formatearUnidad(`T${resSeleccionado.torre.slice(-1)}`, resSeleccionado.apartamento, config.formatoUnidad)}` : searchRes}
-                  onChange={(e) => { setSearchRes(e.target.value); setResSeleccionado(null); }}
-                />
-                {resSeleccionado && (
-                  <button type="button" aria-label="Quitar residente" onClick={() => { setResSeleccionado(null); setSearchRes(""); }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors">
-                    <X size={15} />
-                  </button>
-                )}
-
-                {sugerencias.length > 0 && (
-                  <div className="absolute top-full mt-2 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[150] overflow-hidden py-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
-                    {sugerencias.map(r => (
-                      <button key={r.id} type="button" onClick={() => { setResSeleccionado(r); setSearchRes(""); }}
-                        className="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 transition-colors">
-                        <span className="uppercase truncate text-xs font-black text-slate-800">{r.nombre}</span>
-                        <span className="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-black text-white bg-[#151c27]">
-                          {formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {searchRes.trim().length >= 2 && sugerencias.length === 0 && !resSeleccionado && (
-                  <div className="absolute top-full mt-2 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[150] p-3.5 flex items-center gap-2 text-[11px] font-semibold text-slate-400">
-                    <AlertCircle size={14} /> Sin coincidencias para &quot;{searchRes.trim()}&quot;
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Etiqueta icon={UserRound}>Nombre completo</Etiqueta>
-                <input placeholder="Nombre del visitante o contratista" className={`${campo} px-4`} style={ringStyle}
-                  value={externoNombre} onChange={(e) => setExternoNombre(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Etiqueta icon={FileText}>Referencia (opcional)</Etiqueta>
-                <input placeholder="Ej: Evento familiar, teléfono…" className={`${campo} px-4`} style={ringStyle}
-                  value={externoDetalle} onChange={(e) => setExternoDetalle(e.target.value)} />
-              </div>
-            </div>
-          )}
-
           {/* Espacio, horario, fecha, costo */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="space-y-1">
               <Etiqueta icon={MapPin}>Zona</Etiqueta>
               <Segmentado
                 valor={zona as "Salón Comunal" | "BBQ"} acento={acento} txtAcento={txtAcento} onChange={(z) => setZona(z)}
@@ -463,7 +465,7 @@ export default function ZonasComunes() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Etiqueta icon={Clock}>Horario</Etiqueta>
               {zona === "Salón Comunal" ? (
                 <Segmentado
@@ -474,21 +476,21 @@ export default function ZonasComunes() {
                   ]}
                 />
               ) : (
-                <div className="h-12 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex items-center justify-center gap-2 text-[11px] font-bold text-slate-400">
+                <div className="h-10 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 flex items-center justify-center gap-2 text-[11px] font-bold text-slate-400">
                   <Flame size={13} className="text-amber-500" /> Día completo
                 </div>
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Etiqueta icon={CalendarDays}>Fecha de la reserva</Etiqueta>
-              <input type="date" className={`${campo} px-3.5`} style={ringStyle} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+              <input type="date" className={`${campo} px-3`} style={ringStyle} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Etiqueta icon={DollarSign}>Costo de uso</Etiqueta>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-sm text-slate-400 pointer-events-none">$</span>
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-sm text-slate-400 pointer-events-none">$</span>
                 <input type="number" inputMode="numeric" placeholder="0" className={`${campo} pl-8 pr-3 tabular-nums font-black`} style={ringStyle}
                   value={costo} onChange={(e) => setCosto(e.target.value)} />
               </div>
@@ -496,12 +498,12 @@ export default function ZonasComunes() {
           </div>
 
           {/* Notas */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <Etiqueta icon={FileText}>Notas u observaciones <span className="font-semibold normal-case tracking-normal text-slate-400">(opcional)</span></Etiqueta>
             <textarea
               placeholder="Ej: Requiere sonido, sillas adicionales…"
-              rows={2}
-              className={`${campo} h-auto px-4 py-3 font-semibold text-[13px] resize-none`}
+              rows={1}
+              className={`${campo} h-auto min-h-10 px-3 py-2 font-semibold text-[13px] resize-y`}
               style={ringStyle}
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
@@ -510,21 +512,21 @@ export default function ZonasComunes() {
         </div>
 
         {/* Pie oscuro: disponibilidad en vivo + acción */}
-        <div className="relative overflow-hidden rounded-b-2xl px-4 sm:px-6 py-4 sm:py-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4" style={{ background: FONDO_OSCURO }}>
+        <div className="relative overflow-hidden rounded-b-2xl px-3.5 sm:px-5 py-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4" style={{ background: FONDO_PANEL }}>
           <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-40" />
           <div className="relative flex items-center gap-3 min-w-0">
             {!fecha ? (
               <>
-                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1 bg-white/[0.06] text-slate-400 ring-white/10"><CalendarDays size={18} /></span>
+                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1 bg-white/[0.06] text-slate-400 ring-white/10"><CalendarDays size={16} /></span>
                 <div className="min-w-0">
                   <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight">Disponibilidad</p>
-                  <p className="text-slate-300 text-sm font-bold mt-0.5">Selecciona una fecha</p>
+                  <p className="text-slate-300 text-sm font-bold">Selecciona una fecha</p>
                 </div>
               </>
             ) : conflictoFormulario ? (
               <>
-                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1 text-rose-300"
-                  style={{ backgroundColor: "rgba(251,113,133,0.16)", ["--tw-ring-color" as any]: "rgba(251,113,133,0.35)" }}><AlertCircle size={18} /></span>
+                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1 text-rose-300"
+                  style={{ backgroundColor: "rgba(251,113,133,0.16)", ["--tw-ring-color" as any]: "rgba(251,113,133,0.35)" }}><AlertCircle size={16} /></span>
                 <div className="min-w-0">
                   <p className="text-[9px] sm:text-[10px] font-bold text-rose-300 uppercase tracking-wide leading-tight">Espacio ocupado</p>
                   <p className="text-white text-sm font-bold mt-0.5 truncate uppercase">{conflictoFormulario.residente_nombre}</p>
@@ -532,8 +534,8 @@ export default function ZonasComunes() {
               </>
             ) : (
               <>
-                <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1 text-emerald-300"
-                  style={{ backgroundColor: "rgba(52,211,153,0.16)", ["--tw-ring-color" as any]: "rgba(52,211,153,0.35)" }}><CheckCircle2 size={18} /></span>
+                <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1 text-emerald-300"
+                  style={{ backgroundColor: "rgba(52,211,153,0.16)", ["--tw-ring-color" as any]: "rgba(52,211,153,0.35)" }}><CheckCircle2 size={16} /></span>
                 <div className="min-w-0">
                   <p className="text-[9px] sm:text-[10px] font-bold text-emerald-300 uppercase tracking-wide leading-tight">Disponibilidad</p>
                   <p className="text-white text-sm font-bold mt-0.5">Espacio disponible</p>
@@ -543,7 +545,7 @@ export default function ZonasComunes() {
           </div>
 
           <button type="submit" disabled={guardando}
-            className="relative h-12 w-full sm:w-auto px-8 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:opacity-90 shrink-0"
+            className="relative h-10 w-full sm:w-auto px-7 rounded-lg font-black text-[11px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:opacity-90 shrink-0"
             style={{ backgroundColor: acento, color: txtAcento, boxShadow: `0 12px 24px -10px ${hexToRgba(acento, 0.55)}` }}>
             {guardando ? <Loader2 className="animate-spin" size={16} /> : <><CalendarDays size={15} /> Agendar</>}
           </button>
@@ -556,38 +558,38 @@ export default function ZonasComunes() {
       <section className="relative z-[30] rounded-2xl bg-white border border-slate-200 shadow-sm">
 
         {/* Cabecera de mes (las hojas van en su propio contenedor con overflow, así el selector no se recorta) */}
-        <div className="relative rounded-t-2xl flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+        <div className="relative rounded-t-2xl flex flex-wrap items-center justify-between gap-2.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]" style={{ background: FONDO_PANEL }}>
           <div className="absolute inset-0 overflow-hidden rounded-t-2xl pointer-events-none">
             <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
           </div>
 
-          <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-              <CalendarDays size={21} style={{ color: txtAcento }} />
+          <div className="relative flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+              <CalendarDays size={19} style={{ color: txtAcento }} />
             </div>
-            <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+            <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
             <div className="min-w-0">
               <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-[0.18em] leading-none">Disponibilidad de zonas</p>
-              <h2 className="text-white font-bold text-[17px] sm:text-xl leading-tight mt-1.5 truncate">{mesLabel}</h2>
+              <h2 className="text-white font-bold text-base sm:text-lg leading-tight mt-1 truncate">{mesLabel}</h2>
             </div>
           </div>
 
           <div className="relative flex items-center justify-between sm:justify-start w-full sm:w-auto bg-white/5 p-1 rounded-full border border-white/10 shrink-0">
             <button onClick={irMesAnterior} aria-label="Mes anterior"
-              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-all text-slate-300 hover:text-white"><ChevronLeft size={19} /></button>
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/10 rounded-full transition-all text-slate-300 hover:text-white"><ChevronLeft size={19} /></button>
             <button onClick={() => setSelectorMesAbierto(v => !v)}
-              className="h-10 px-3.5 hover:bg-white/10 rounded-full transition-all text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
+              className="h-9 px-3.5 hover:bg-white/10 rounded-full transition-all text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 flex-1 sm:flex-none"
               style={{ color: acento }}>
               {mesLabel}
               <ChevronDown size={13} className={`transition-transform ${selectorMesAbierto ? "rotate-180" : ""}`} />
             </button>
             <button onClick={irMesSiguiente} aria-label="Mes siguiente"
-              className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-full transition-all text-slate-300 hover:text-white"><ChevronRight size={19} /></button>
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/10 rounded-full transition-all text-slate-300 hover:text-white"><ChevronRight size={19} /></button>
 
             {selectorMesAbierto && (
               <>
                 <div className="fixed inset-0 z-[150]" onClick={() => setSelectorMesAbierto(false)} />
-                <div className="absolute top-full mt-2 right-0 left-0 sm:left-auto z-[160] sm:w-72 rounded-2xl border border-white/10 shadow-2xl p-3 animate-in fade-in slide-in-from-top-1 duration-150" style={{ background: "#171f2b" }}>
+                <div className="absolute top-full mt-2 right-0 left-0 sm:left-auto z-[160] sm:w-72 rounded-2xl border border-white/10 shadow-2xl p-3 animate-in fade-in slide-in-from-top-1 duration-150" style={{ background: "#0d1117" }}>
                   <div className="grid grid-cols-3 gap-1.5 mb-3">
                     {NOMBRES_MES.map((nombre, idx) => {
                       const activo = idx === currentMonth.getMonth();
@@ -626,7 +628,7 @@ export default function ZonasComunes() {
         </div>
 
         {/* Filtros */}
-        <div className="relative px-4 sm:px-6 py-4 sm:py-5 space-y-3.5 border-b border-slate-100">
+        <div className="relative px-3.5 sm:px-5 py-3 space-y-2.5 border-b border-slate-100">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <HojasMarca color={acento} className="top-0 right-0 h-[60px] sm:h-[80px] rotate-180 opacity-50" />
           </div>
@@ -645,25 +647,25 @@ export default function ZonasComunes() {
           </div>
 
           <div className="relative group">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" />
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" />
             <input
               value={busquedaLista}
               onChange={(e) => setBusquedaLista(e.target.value)}
               placeholder="Buscar residente o unidad en el mes…"
-              className="w-full h-12 pl-11 pr-4 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-2xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
+              className="w-full h-10 pl-10 pr-3 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
               style={ringStyle}
             />
           </div>
 
-          <div className="relative grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          <div className="relative grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div className="space-y-1">
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-0.5">Zona</p>
               <Segmentado
                 valor={filtroZona} acento={acento} txtAcento={txtAcento} onChange={setFiltroZona}
                 opciones={[{ value: "Todas", label: "Todas" }, { value: "Salón Comunal", label: "Salón" }, { value: "BBQ", label: "BBQ" }]}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest px-0.5">Jornada</p>
               <Segmentado
                 valor={filtroJornada} acento={acento} txtAcento={txtAcento} onChange={setFiltroJornada}
@@ -678,12 +680,12 @@ export default function ZonasComunes() {
 
           <div className="relative flex items-center gap-2 flex-wrap">
             <button onClick={() => { setSoloConReservas(v => !v); if (!soloConReservas) setSoloDisponibles(false); }}
-              className="h-10 flex items-center justify-center gap-2 px-4 rounded-xl text-[10px] font-black uppercase tracking-wide transition-all border active:scale-95"
+              className="h-9 flex items-center justify-center gap-2 px-3.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all border active:scale-95"
               style={soloConReservas ? { backgroundColor: hexToRgba(acento, 0.12), color: acento, borderColor: hexToRgba(acento, 0.4) } : { backgroundColor: "#f8fafc", color: "#64748b", borderColor: "#e2e8f0" }}>
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} /> Sólo días con reservas
             </button>
             <button onClick={() => { setSoloDisponibles(v => !v); if (!soloDisponibles) setSoloConReservas(false); }}
-              className="h-10 flex items-center justify-center gap-2 px-4 rounded-xl text-[10px] font-black uppercase tracking-wide transition-all border active:scale-95"
+              className="h-9 flex items-center justify-center gap-2 px-3.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-all border active:scale-95"
               style={soloDisponibles ? { backgroundColor: "#ecfdf5", color: "#047857", borderColor: "#a7f3d0" } : { backgroundColor: "#f8fafc", color: "#64748b", borderColor: "#e2e8f0" }}>
               <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500" /> Sólo días disponibles
             </button>
