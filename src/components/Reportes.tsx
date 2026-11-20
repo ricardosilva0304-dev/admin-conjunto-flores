@@ -10,6 +10,8 @@ import { HeaderLeaves } from "./ui/BrandDecor";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro del panel de controles del Centro de Reportes (igual que Recaudo).
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -983,23 +985,23 @@ export default function Reportes() {
     <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={{ ["--accent" as any]: acento }}>
 
       {/* ── PANEL DE CONTROLES ── */}
-      <section className={`no-print relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
+      <section className={`no-print relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
         {/* Encabezado (las hojas nacen del borde inferior, igual que en Ingresos) */}
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
-            <PieChart size={21} className="text-[#111114]" />
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+            <PieChart size={19} className="text-[#111114]" />
           </div>
-          <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0">
-            <h2 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight truncate">Centro de Reportes</h2>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">Informes y estadísticas de la propiedad horizontal</p>
+            <h2 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight truncate">Centro de Reportes</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Informes y estadísticas de la propiedad horizontal</p>
           </div>
         </div>
 
         {/* Filtros */}
-        <div className="relative p-3 sm:p-4">
-          <div className="flex flex-col gap-2.5 sm:gap-2 sm:flex-row">
+        <div className="relative p-2.5 sm:p-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
             {/* ── Selector de tipo de reporte (personalizado) ── */}
             <div className="relative w-full sm:flex-1" ref={selectorRef} onKeyDown={onKeyDownSelector}>
               <button
@@ -1007,7 +1009,7 @@ export default function Reportes() {
                 onClick={() => setSelectorAbierto((v) => !v)}
                 aria-haspopup="listbox"
                 aria-expanded={selectorAbierto}
-                className="w-full h-12 sm:h-11 bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.07] text-white px-3.5 sm:px-3 rounded-xl text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
+                className="w-full h-11 sm:h-10 bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.07] text-white px-3.5 sm:px-3 rounded-xl text-xs font-black outline-none focus:ring-2 transition-all flex items-center gap-2.5"
                 style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.5) }}
               >
                 <span className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
@@ -1019,7 +1021,7 @@ export default function Reportes() {
               </button>
 
               {selectorAbierto && (
-                <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]" style={{ background: "#171f2b" }}>
+                <div className="absolute z-30 mt-2 w-full sm:min-w-[340px] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-[fadeIn_0.12s_ease-out]" style={{ background: "#0d1117" }}>
                   <div role="listbox" className="max-h-80 overflow-y-auto py-1.5">
                     {REPORTES.map((r, idx) => {
                       const activo = idx === indiceActivo;
@@ -1057,61 +1059,63 @@ export default function Reportes() {
               )}
             </div>
 
-            {needsMes && (
-              <div className="relative w-full sm:w-auto" ref={mesPickerRef}>
-                <button
-                  type="button"
-                  onClick={abrirSelectorMes}
-                  aria-haspopup="dialog"
-                  aria-expanded={selectorMesAbierto}
-                  className="w-full sm:w-auto h-12 sm:h-11 flex items-center justify-center gap-2 px-4 sm:px-5 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: acento, color: "#111114" }}
-                >
-                  <CalendarClock size={15} />
-                  {mes ? periodoLabel(mes) : "Elegir mes"}
-                </button>
+            <div className="flex gap-2 sm:contents">
+              {needsMes && (
+                <div className="relative flex-1 sm:flex-none" ref={mesPickerRef}>
+                  <button
+                    type="button"
+                    onClick={abrirSelectorMes}
+                    aria-haspopup="dialog"
+                    aria-expanded={selectorMesAbierto}
+                    className="w-full sm:w-auto h-11 sm:h-10 flex items-center justify-center gap-2 px-3 sm:px-5 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-widest active:scale-95 transition-opacity hover:opacity-90 whitespace-nowrap"
+                    style={{ backgroundColor: acento, color: "#111114" }}
+                  >
+                    <CalendarClock size={15} />
+                    {mes ? periodoLabel(mes) : "Elegir mes"}
+                  </button>
 
-                {selectorMesAbierto && (
-                  <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]" style={{ background: "#171f2b" }}>
-                    <div className="flex items-center justify-between mb-3 px-1">
-                      <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
-                        <ChevronLeft size={16} />
-                      </button>
-                      <span className="text-white font-black text-sm tabular-nums">{pickerAnio}</span>
-                      <button type="button" onClick={() => setPickerAnio((a) => a + 1)}
-                        className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
-                        <ChevronRight size={16} />
-                      </button>
+                  {selectorMesAbierto && (
+                    <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]" style={{ background: "#0d1117" }}>
+                      <div className="flex items-center justify-between mb-3 px-1">
+                        <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                          <ChevronLeft size={16} />
+                        </button>
+                        <span className="text-white font-black text-sm tabular-nums">{pickerAnio}</span>
+                        <button type="button" onClick={() => setPickerAnio((a) => a + 1)}
+                          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                          <ChevronRight size={16} />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {MESES.map((m, i) => {
+                          const valor = `${pickerAnio}-${String(i + 1).padStart(2, "0")}`;
+                          const seleccionado = mes === valor;
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => elegirMes(i)}
+                              className="py-2 rounded-lg text-[10px] font-black uppercase transition-colors"
+                              style={seleccionado ? { backgroundColor: acento, color: "#111114" } : { backgroundColor: "rgba(255,255,255,0.05)", color: "#cbd5e1" }}
+                              onMouseEnter={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.25); }}
+                              onMouseLeave={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
+                            >
+                              {m.slice(0, 3)}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {MESES.map((m, i) => {
-                        const valor = `${pickerAnio}-${String(i + 1).padStart(2, "0")}`;
-                        const seleccionado = mes === valor;
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => elegirMes(i)}
-                            className="py-2 rounded-lg text-[10px] font-black uppercase transition-colors"
-                            style={seleccionado ? { backgroundColor: acento, color: "#111114" } : { backgroundColor: "rgba(255,255,255,0.05)", color: "#cbd5e1" }}
-                            onMouseEnter={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = hexToRgba(acento, 0.25); }}
-                            onMouseLeave={(e) => { if (!seleccionado) e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"; }}
-                          >
-                            {m.slice(0, 3)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            <button onClick={generarReporte} disabled={loading}
-              className="w-full sm:w-auto h-12 sm:h-11 text-slate-900 px-6 rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
-              style={{ backgroundColor: acento }}>
-              {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
-            </button>
+                  )}
+                </div>
+              )}
+              <button onClick={generarReporte} disabled={loading}
+                className="flex-1 sm:flex-none sm:w-auto h-11 sm:h-10 text-slate-900 px-5 sm:px-6 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-widest active:scale-95 disabled:opacity-30 flex items-center justify-center gap-2 transition-opacity hover:opacity-90"
+                style={{ backgroundColor: acento }}>
+                {loading ? <Loader2 className="animate-spin" size={16} /> : "GENERAR"}
+              </button>
+            </div>
           </div>
         </div>
       </section>
