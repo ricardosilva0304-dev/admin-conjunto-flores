@@ -23,6 +23,8 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro (encabezado y KPIs), igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 const MESES_CORTO = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -135,15 +137,15 @@ function HojasMarca({ color, className = "" }: { color: string; className?: stri
 
 function KpiOscuro({ icono, color, label, valor, sub }: { icono: ReactNode; color: string; label: string; valor: string; sub?: string }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ring-1"
+    <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
         {icono}
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold text-slate-400 leading-tight">{label}</p>
-        <p className="text-white font-extrabold text-lg sm:text-xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 leading-tight truncate">{label}</p>
+        <p className="text-white font-extrabold text-[15px] sm:text-lg tabular-nums leading-tight truncate">{valor}</p>
+        {sub && <p className="text-[9.5px] sm:text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -578,17 +580,17 @@ export default function Presupuesto({ role }: { role?: string }) {
   return (
     <div className="w-full max-w-none space-y-4 sm:space-y-5 pb-28 font-sans text-slate-800">
       {/* Encabezado */}
-      <section className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-        <div className="relative overflow-hidden flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5">
-          <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txtAcento }}>
-              <PiggyBank size={21} />
+      <section className={`relative rounded-2xl overflow-hidden ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+        <div className="relative overflow-hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 sm:px-5 py-3 sm:py-3.5">
+          <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txtAcento }}>
+              <PiggyBank size={19} />
             </div>
-            <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+            <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
             <div className="min-w-0">
-              <h2 className="text-white font-bold text-[16px] sm:text-xl leading-tight truncate">Presupuesto {anio}</h2>
-              <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1.5 truncate">
+              <h2 className="text-white font-bold text-[15px] sm:text-lg leading-tight truncate">Presupuesto {anio}</h2>
+              <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">
                 {puedeEditar ? "Planea y controla los ingresos y gastos del año" : "Consulta del presupuesto del año (solo lectura)"}
               </p>
             </div>
@@ -605,19 +607,19 @@ export default function Presupuesto({ role }: { role?: string }) {
                 <Eye size={12} />Solo lectura
               </span>
             )}
-            <div className="flex items-center rounded-xl bg-white/[0.06] ring-1 ring-white/[0.07]">
-              <button type="button" onClick={() => cambiarAnio(anio - 1)} aria-label="Año anterior" className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white"><ChevronLeft size={16} /></button>
+            <div className="flex items-center rounded-xl bg-white/[0.06] ring-1 ring-white/[0.08]">
+              <button type="button" onClick={() => cambiarAnio(anio - 1)} aria-label="Año anterior" className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-slate-300 hover:text-white"><ChevronLeft size={16} /></button>
               <span className="px-1 text-white font-black text-sm tabular-nums min-w-[3rem] text-center">{anio}</span>
-              <button type="button" onClick={() => cambiarAnio(anio + 1)} aria-label="Año siguiente" className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white"><ChevronRight size={16} /></button>
+              <button type="button" onClick={() => cambiarAnio(anio + 1)} aria-label="Año siguiente" className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-slate-300 hover:text-white"><ChevronRight size={16} /></button>
             </div>
           </div>
         </div>
 
         {anual && (
-          <div className="relative flex gap-1.5 px-3 sm:px-5 pb-3 sm:pb-4">
+          <div className="relative flex gap-1 px-3 sm:px-4 pb-2.5 sm:pb-3 overflow-x-auto no-scrollbar">
             {pestanas.map((p) => (
               <button key={p.id} type="button" onClick={() => setPestana(p.id)}
-                className={`h-9 px-4 rounded-xl text-[12px] font-bold transition ${pestana === p.id ? "" : "text-slate-300 hover:text-white hover:bg-white/[0.07]"}`}
+                className={`h-8 px-3.5 sm:px-4 rounded-lg text-[12px] font-bold transition whitespace-nowrap ${pestana === p.id ? "" : "text-slate-300 hover:text-white hover:bg-white/[0.07]"}`}
                 style={pestana === p.id ? { backgroundColor: acento, color: txtAcento } : undefined}>
                 {p.label}
               </button>
@@ -677,8 +679,8 @@ export default function Presupuesto({ role }: { role?: string }) {
           {/* ═══════════════ RESUMEN ═══════════════ */}
           {pestana === "resumen" && (
             <div className="space-y-4 sm:space-y-5">
-              <section className={`rounded-2xl p-3 sm:p-4 ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+              <section className={`rounded-2xl p-2.5 sm:p-3 ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                   <KpiOscuro icono={<TrendingDown size={18} />} color={acento} label="Gastos presupuestados" valor={fmtMoneda(totGastoPres)} sub={`Disponible: ${fmtMoneda(totGastoPres - totGastoReal)}`} />
                   <KpiOscuro icono={<TrendingDown size={18} />} color="#f59e0b" label="Gastado en el año" valor={fmtMoneda(totGastoReal)} sub={totGastoPres > 0 ? `${pct(totGastoReal, totGastoPres)}% del presupuesto anual` : "Sin presupuesto de gastos"} />
                   <KpiOscuro icono={<TrendingUp size={18} />} color={acento} label="Ingresos presupuestados" valor={fmtMoneda(totIngPres)} sub={`Faltan: ${fmtMoneda(Math.max(0, totIngPres - totIngReal))}`} />
