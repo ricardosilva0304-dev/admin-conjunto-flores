@@ -1,6 +1,6 @@
 "use client";
 import {
-  useCallback, useEffect, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useRef,
 } from "react";
 import {
   Wallet, Zap, ArrowLeftRight, LogOut, Users, MapPin, BarChart3, Settings,
@@ -34,32 +34,6 @@ interface SidebarProps {
   colorAcento?: string;
   /** Globitos de aviso por sección (pagos por revisar, solicitudes, etc.) */
   badges?: Record<string, number>;
-}
-
-/** Reloj del riel. Vive aparte para que el segundero no re-renderice el menú. */
-function RailClock() {
-  const [now, setNow] = useState<Date>(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  const hh = now.getHours().toString().padStart(2, "0");
-  const mm = now.getMinutes().toString().padStart(2, "0");
-  const ss = now.getSeconds().toString().padStart(2, "0");
-  const dia = now.toLocaleDateString("es-CO", { weekday: "short" }).replace(".", "");
-  const mes = now.toLocaleDateString("es-CO", { month: "short" }).replace(".", "");
-
-  return (
-    <div className="rail__clock" suppressHydrationWarning aria-label={`${hh}:${mm}`}>
-      <span className="rail__hh">{hh}</span>
-      <span className="rail__mm">
-        {mm}
-        <sup className="rail__ss">{ss}</sup>
-      </span>
-      <span className="rail__date">{dia} {now.getDate()} {mes}</span>
-    </div>
-  );
 }
 
 export default function Sidebar({
@@ -189,9 +163,8 @@ export default function Sidebar({
           </ul>
         </nav>
 
-        {/* ── PIE: reloj + salir ─────────────────────────────────── */}
+        {/* ── PIE: salir ─────────────────────────────────────────── */}
         <div className="rail__foot">
-          <RailClock />
           <button onClick={onLogout} className="rail__exit" title="Cerrar sesión">
             <LogOut size={21} strokeWidth={1.8} />
             <span className="rail__label">Salir</span>

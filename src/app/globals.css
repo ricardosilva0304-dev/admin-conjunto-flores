@@ -160,6 +160,10 @@ body {
   --ink: color-mix(in srgb, var(--acc) 16%, #a3a9b6);
   --chip: 36px;
   --radius-tile: 12px;
+  /* Alto de cada sección: se reparte el alto disponible (11 secciones), con un mínimo que
+     nunca aprieta ícono y etiqueta; si aun así no cabe, el menú hace scroll. */
+  --item-gap: 4px;
+  --item-h: clamp(48px, calc((100dvh - 150px) / 11), 68px);
 
   position: fixed;
   inset: 0 auto 0 0;
@@ -254,19 +258,18 @@ body {
 }
 
 .rail__list {
-  flex: 1 1 auto;
+  flex: none;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--item-gap);
 }
 
 .rail__item {
-  flex: 1 1 0;
-  min-height: 44px;
-  max-height: 72px;
+  flex: none;
+  height: var(--item-h);
 }
 
 .rail__btn {
@@ -375,66 +378,21 @@ body {
   opacity: 0.95;
 }
 
-/* Pie: reloj + salir */
+/* Pie: salir */
 .rail__foot {
   position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 10px 8px 12px;
+  padding: 8px 8px 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.rail__clock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-  line-height: 0.95;
-}
-
-.rail__hh,
-.rail__mm {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.rail__hh {
-  color: #fff;
-}
-
-.rail__mm {
-  position: relative;
-  color: color-mix(in srgb, var(--acc) 62%, #c9ced8);
-}
-
-.rail__ss {
-  position: absolute;
-  left: 100%;
-  bottom: 3px;
-  margin-left: 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--acc);
-}
-
-.rail__date {
-  margin-top: 7px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.42);
-  white-space: nowrap;
 }
 
 .rail__exit {
   position: relative;
   width: 80px;
-  height: 56px;
+  height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -494,12 +452,9 @@ body {
     padding: 10px 8px 6px;
   }
 
-  .rail__list {
-    gap: 2px;
-  }
-
-  .rail__item {
-    min-height: 44px;
+  .rail {
+    --item-gap: 2px;
+    --item-h: clamp(46px, calc((100dvh - 130px) / 11), 68px);
   }
 
   .rail__btn {
@@ -515,18 +470,8 @@ body {
     height: 20px;
   }
 
-  .rail__hh,
-  .rail__mm {
-    font-size: 24px;
-  }
-
-  .rail__date {
-    display: none;
-  }
-
   .rail__foot {
-    padding: 8px 8px 8px;
-    gap: 2px;
+    padding: 6px 8px 8px;
   }
 
   .rail__exit {
@@ -535,17 +480,18 @@ body {
   }
 }
 
-@media (max-height: 700px) {
-  .rail__item {
-    min-height: 42px;
-  }
-}
-
 /* Pantallas muy bajas: el menú hace scroll (sin barra) y se desvanece abajo como pista */
 @media (max-height: 640px) {
   .rail__nav {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  }
+}
+
+/* Celular (cajón): lleva la cabecera con el botón cerrar, así que se descuenta más alto */
+@media (max-width: 767px) {
+  .rail {
+    --item-h: clamp(46px, calc((100dvh - 215px) / 11), 64px);
   }
 }
 
