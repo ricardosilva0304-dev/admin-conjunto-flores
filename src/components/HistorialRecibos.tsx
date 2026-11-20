@@ -2,10 +2,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  Search, Printer, FileText, Loader2, Hash,
+  Search, Printer, FileText, Loader2,
   FolderOpen, Building2,
-  Calendar, Trash2, AlertTriangle, X,
-  Wallet, ArrowRightLeft, Receipt, ChevronRight
+  Trash2, AlertTriangle, X,
+  Receipt, ChevronRight
 } from "lucide-react";
 import ReciboCaja from "./ReciboCaja";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
@@ -40,6 +40,97 @@ function parsearConceptosRecibo(texto?: string | null): { nombre: string; valor:
     const valor = parseInt(partes[1].replace(/[^\d]/g, ""), 10);
     return nombre ? { nombre, valor: isNaN(valor) ? 0 : valor } : null;
   }).filter(Boolean) as { nombre: string; valor: number }[];
+}
+
+// ── Tabla de recibos: RECIBO · UNIDAD · TITULAR · CONCEPTO · MONTO (+ acciones) ──
+// Encabezado negro, filas alternas y el desglose de conceptos en líneas, cada una con su valor.
+// En pantallas angostas la tabla se desplaza horizontalmente en vez de apretarse.
+const COLUMNAS_RECIBOS = "grid grid-cols-[118px_64px_minmax(120px,1fr)_minmax(230px,2.4fr)_92px_68px] gap-x-4 px-4 sm:px-5";
+
+function TablaRecibos({ pagos, acento, formatoUnidad, onVer, onEliminar, reciboDestacado, registrarRef }: {
+  pagos: any[];
+  acento: string;
+  formatoUnidad: any;
+  onVer: (p: any) => void;
+  onEliminar: (p: any) => void;
+  reciboDestacado?: string | null;
+  registrarRef?: (numero: string, el: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div className="overflow-auto flex-1 min-h-0">
+      <div className="min-w-[840px]">
+        <div className={`${COLUMNAS_RECIBOS} sticky top-0 z-10 py-3 bg-black text-white text-[9px] font-black uppercase tracking-[0.14em]`}>
+          <span>Recibo</span>
+          <span>Unidad</span>
+          <span>Titular</span>
+          <span>Concepto</span>
+          <span className="text-right">Monto</span>
+          <span className="text-right">Acciones</span>
+        </div>
+
+        {pagos.map((p, i) => {
+          const items = parsearConceptosRecibo(p.concepto_texto);
+          const destacado = !!reciboDestacado && String(p.numero_recibo) === String(reciboDestacado);
+          const unidad = p.residentes
+            ? formatearUnidad(p.residentes.torre, p.residentes.apartamento, formatoUnidad)
+            : (p.unidad || "—");
+          return (
+            <div
+              key={p.id}
+              ref={el => registrarRef?.(String(p.numero_recibo), el)}
+              className={`${COLUMNAS_RECIBOS} py-3 items-center text-[10.5px] border-b border-slate-100 transition-colors ${i % 2 === 1 ? "bg-slate-50" : "bg-white"} hover:bg-slate-100/70`}
+              style={destacado ? { boxShadow: `inset 3px 0 0 ${acento}` } : undefined}
+            >
+              <div className="min-w-0">
+                <p className="font-black text-slate-800 tabular-nums whitespace-nowrap">RC-{p.numero_recibo}</p>
+                <p className="text-[9.5px] font-semibold text-slate-400 mt-0.5 truncate" title={`${p.fecha_pago} · ${p.metodo_pago}`}>
+                  {p.fecha_pago} · {p.metodo_pago}
+                </p>
+              </div>
+
+              <span className="font-black text-slate-800 tabular-nums whitespace-nowrap">{unidad}</span>
+
+              <span className="uppercase text-slate-600 font-medium leading-snug break-words min-w-0">
+                {p.residentes?.nombre || "—"}
+              </span>
+
+              <div className="space-y-1 min-w-0">
+                {items.length > 0 ? items.map((c, k) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4">
+                    <span className="uppercase text-slate-500 leading-snug break-words min-w-0">{c.nombre}</span>
+                    <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                  </div>
+                )) : (
+                  <span className="text-[10px] font-semibold text-slate-400 italic">Sin desglose disponible</span>
+                )}
+              </div>
+
+              <span className="text-right font-black tabular-nums text-blue-900 text-[11px] whitespace-nowrap">
+                ${Number(p.monto_total).toLocaleString("es-CO")}
+              </span>
+
+              <div className="flex justify-end gap-1">
+                <button
+                  onClick={() => onVer(p)}
+                  title="Ver recibo"
+                  className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:bg-[#151c27] hover:border-[#151c27] hover:text-white transition-colors"
+                >
+                  <Printer size={13} />
+                </button>
+                <button
+                  onClick={() => onEliminar(p)}
+                  title="Eliminar recibo"
+                  className="p-1.5 rounded-lg bg-white border border-slate-200 text-rose-300 hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-colors"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export default function HistorialRecibos({ residente, onClose, reciboDestacado }: HistorialRecibosProps = {}) {
@@ -292,7 +383,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera */}
             <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_PANEL }}>
@@ -335,111 +426,27 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
               </div>
             </div>
 
-            {/* Lista de recibos */}
-            <div className="overflow-y-auto flex-1 px-3 sm:px-4 py-3 space-y-2 bg-slate-50 min-h-[160px]">
-              {loading ? (
-                <div className="flex h-40 items-center justify-center">
-                  <CargandoInline acento={acento} tamano={48} mensaje="Cargando recibos" />
-                </div>
-              ) : pagos.length === 0 ? (
-                <div className="py-14 text-center">
-                  <Receipt className="mx-auto text-slate-200 mb-2" size={32} />
-                  <p className="text-xs font-bold text-slate-300 uppercase tracking-widest">Sin recibos registrados</p>
-                </div>
-              ) : (
-                pagos
-                  .slice()
-                  .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
-                  .map((p: any) => {
-                    const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
-                    const estaDestacado = reciboDestacado && String(p.numero_recibo) === String(reciboDestacado);
-                    const items = parsearConceptosRecibo(p.concepto_texto);
-                    return (
-                      <div
-                        key={p.id}
-                        ref={el => { recibosRefs.current[String(p.numero_recibo)] = el; }}
-                        className="bg-white rounded-lg border overflow-hidden transition-all"
-                        style={estaDestacado
-                          ? { borderColor: acento, boxShadow: `0 0 0 3px ${hexToRgba(acento, 0.15)}` }
-                          : { borderColor: "#f1f5f9" }}
-                      >
-                        <div className="p-3.5 sm:p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                              {esTransferencia ? <ArrowRightLeft size={16} /> : <Wallet size={16} />}
-                            </div>
-                            <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                              <Hash size={12} className="text-slate-300 shrink-0" />
-                              <p className="text-[13.5px] sm:text-sm font-black uppercase truncate">Recibo #{p.numero_recibo}</p>
-                            </div>
-                            <p className="text-base sm:text-lg font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
-                              ${Number(p.monto_total).toLocaleString("es-CO")}
-                            </p>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 mt-2.5 pl-[3.25rem] sm:pl-[3.5rem]">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
-                                <Calendar size={10} /> {p.fecha_pago}
-                              </p>
-                              <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
-                                {p.metodo_pago}
-                              </span>
-                            </div>
-                            <div className="flex gap-1 shrink-0">
-                              <button
-                                onClick={() => setReciboSeleccionado(p)}
-                                title="Ver recibo"
-                                className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#151c27] hover:text-white transition-colors"
-                              >
-                                <Printer size={13} />
-                              </button>
-                              <button
-                                onClick={() => setPagoAEliminar(p)}
-                                title="Eliminar recibo"
-                                className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Desglose de conceptos pagados en este recibo — siempre visible, sin necesidad de clic */}
-                        <div className="bg-slate-50/60 border-t border-slate-100">
-                          <div className="flex items-center justify-between px-3.5 sm:px-4 pt-2.5 pb-1.5">
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Conceptos pagados</p>
-                            {items.length > 0 && (
-                              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{items.length} ítem{items.length !== 1 ? "s" : ""}</p>
-                            )}
-                          </div>
-                          <div className="divide-y divide-slate-100">
-                            {items.length > 0 ? items.map((c, i) => (
-                              <div key={i} className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                                  <span className="text-[11.5px] sm:text-[12px] font-black text-slate-900 uppercase truncate">{c.nombre}</span>
-                                </div>
-                                <span className="text-[12px] sm:text-[12.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>${c.valor.toLocaleString("es-CO")}</span>
-                              </div>
-                            )) : (
-                              <div className="px-3.5 sm:px-4 py-3 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
-                            )}
-                          </div>
-                          {items.length > 0 && (
-                            <div
-                              className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-t"
-                              style={{ borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }}
-                            >
-                              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total recibo</span>
-                              <span className="text-[13px] font-black tabular-nums" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
+            {/* Tabla de recibos */}
+            {loading ? (
+              <div className="flex h-40 items-center justify-center flex-1">
+                <CargandoInline acento={acento} tamano={48} mensaje="Cargando recibos" />
+              </div>
+            ) : pagos.length === 0 ? (
+              <div className="py-14 text-center flex-1">
+                <Receipt className="mx-auto text-slate-200 mb-2" size={32} />
+                <p className="text-xs font-bold text-slate-300 uppercase tracking-widest">Sin recibos registrados</p>
+              </div>
+            ) : (
+              <TablaRecibos
+                pagos={pagos.slice().sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())}
+                acento={acento}
+                formatoUnidad={config.formatoUnidad}
+                reciboDestacado={reciboDestacado}
+                registrarRef={(num, el) => { recibosRefs.current[num] = el; }}
+                onVer={setReciboSeleccionado}
+                onEliminar={setPagoAEliminar}
+              />
+            )}
 
             {/* Footer */}
             <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
@@ -700,7 +707,7 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="bg-white w-full max-w-lg sm:max-w-xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+            className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-in zoom-in-95 slide-in-from-bottom-2 duration-200"
           >
             {/* Cabecera — sólida, sin degradado de marca */}
             <div className="relative overflow-hidden px-5 sm:px-7 pt-6 pb-5 shrink-0 border-b border-white/[0.07]" style={{ background: FONDO_PANEL }}>
@@ -744,101 +751,14 @@ export default function HistorialRecibos({ residente, onClose, reciboDestacado }
               </div>
             </div>
 
-            {/* Lista de recibos */}
-            <div className="overflow-y-auto flex-1 px-3 sm:px-4 py-3 space-y-2 bg-slate-50">
-              {grupoModal.pagos
-                .slice()
-                .sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())
-                .map((p: any) => {
-                  const esTransferencia = p.metodo_pago?.toLowerCase().includes("transfer");
-                  const items = parsearConceptosRecibo(p.concepto_texto);
-                  return (
-                    <div
-                      key={p.id}
-                      className="bg-white rounded-lg border border-slate-100 overflow-hidden transition-all"
-                    >
-                      <div className="p-3.5 sm:p-4">
-                        {/* Fila superior: icono + número de recibo + monto */}
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                            {esTransferencia ? <ArrowRightLeft size={16} /> : <Wallet size={16} />}
-                          </div>
-
-                          <div className="min-w-0 flex-1 flex items-center gap-1.5 text-slate-900">
-                            <Hash size={12} className="text-slate-300 shrink-0" />
-                            <p className="text-[13.5px] sm:text-sm font-black uppercase truncate">Recibo #{p.numero_recibo}</p>
-                          </div>
-
-                          <p className="text-base sm:text-lg font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>
-                            ${Number(p.monto_total).toLocaleString("es-CO")}
-                          </p>
-                        </div>
-
-                        {/* Fila inferior: fecha + método + acciones */}
-                        <div className="flex items-center justify-between gap-2 mt-2.5 pl-[3.25rem] sm:pl-[3.5rem]">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <p className="text-[10.5px] font-bold text-slate-400 flex items-center gap-1 whitespace-nowrap shrink-0">
-                              <Calendar size={10} /> {p.fecha_pago}
-                            </p>
-                            <span className="text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-500">
-                              {p.metodo_pago}
-                            </span>
-                          </div>
-
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              onClick={() => setReciboSeleccionado(p)}
-                              title="Ver recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-slate-400 hover:bg-[#151c27] hover:text-white transition-colors"
-                            >
-                              <Printer size={13} />
-                            </button>
-                            <button
-                              onClick={() => setPagoAEliminar(p)}
-                              title="Eliminar recibo"
-                              className="p-1.5 rounded-lg bg-slate-50 text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Desglose de conceptos pagados en este recibo — siempre visible, sin necesidad de clic */}
-                      <div className="bg-slate-50/60 border-t border-slate-100">
-                        <div className="flex items-center justify-between px-3.5 sm:px-4 pt-2.5 pb-1.5">
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Conceptos pagados</p>
-                          {items.length > 0 && (
-                            <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{items.length} ítem{items.length !== 1 ? "s" : ""}</p>
-                          )}
-                        </div>
-                        <div className="divide-y divide-slate-100">
-                          {items.length > 0 ? items.map((c, i) => (
-                            <div key={i} className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                                <span className="text-[11.5px] sm:text-[12px] font-black text-slate-900 uppercase truncate">{c.nombre}</span>
-                              </div>
-                              <span className="text-[12px] sm:text-[12.5px] font-black tabular-nums shrink-0 whitespace-nowrap" style={{ color: acento }}>${c.valor.toLocaleString("es-CO")}</span>
-                            </div>
-                          )) : (
-                            <div className="px-3.5 sm:px-4 py-3 text-[11px] font-semibold text-slate-400 italic">Sin desglose disponible</div>
-                          )}
-                        </div>
-                        {items.length > 0 && (
-                          <div
-                            className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-t"
-                            style={{ borderColor: hexToRgba(acento, 0.15), backgroundColor: hexToRgba(acento, 0.06) }}
-                          >
-                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total recibo</span>
-                            <span className="text-[13px] font-black tabular-nums" style={{ color: acento }}>${Number(p.monto_total).toLocaleString("es-CO")}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
+            {/* Tabla de recibos */}
+            <TablaRecibos
+              pagos={grupoModal.pagos.slice().sort((a: any, b: any) => new Date(b.fecha_pago).getTime() - new Date(a.fecha_pago).getTime())}
+              acento={acento}
+              formatoUnidad={config.formatoUnidad}
+              onVer={setReciboSeleccionado}
+              onEliminar={setPagoAEliminar}
+            />
 
             {/* Footer */}
             <div className="px-5 py-3.5 bg-white border-t border-slate-100 shrink-0">
