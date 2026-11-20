@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import ReciboCaja from "./ReciboCaja";
 import CuentaCobro from "./CuentaCobro";
@@ -19,7 +20,7 @@ import {
   AlertTriangle, Percent, XCircle,
   ScrollText, FileText, History, ChevronDown,
   Users, Home, Layers, Landmark,
-  Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot
+  Coins, ArrowLeftRight, ReceiptText, FileDigit, WalletCards, Info, RefreshCcwDot, Check
 } from "lucide-react";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
@@ -40,11 +41,11 @@ function HojasMarca({ color, className = "" }: { color: string; className?: stri
 }
 
 // Encabezado oscuro de los modales (mismo oscuro y hojas del AppHeader / Sidebar).
-function ModalEncabezado({ acento, icono, titulo, subtitulo, onClose }: {
-  acento: string; icono: React.ReactNode; titulo: string; subtitulo?: string; onClose: () => void;
+function ModalEncabezado({ acento, icono, titulo, subtitulo, onClose, fondo = FONDO_OSCURO }: {
+  acento: string; icono: React.ReactNode; titulo: string; subtitulo?: string; onClose: () => void; fondo?: string;
 }) {
   return (
-    <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+    <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/[0.07]" style={{ background: fondo }}>
       <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-60" />
       <span className="relative w-1 h-9 rounded-full shrink-0" style={{ backgroundColor: acento }} />
       <span className="relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white/[0.06] ring-1 ring-white/[0.07]" style={{ color: acento }}>
@@ -62,22 +63,108 @@ function ModalEncabezado({ acento, icono, titulo, subtitulo, onClose }: {
   );
 }
 
-// Chip de filtro (año / concepto) del modal de intereses.
-function ChipFiltro({ activo, onClick, acento, cuenta, children }: {
-  activo: boolean; onClick: () => void; acento: string; cuenta?: number; children: React.ReactNode;
+// Menú desplegable personalizado (año / concepto) del modal de intereses.
+// El panel se dibuja en un portal con posición fija para que el modal
+// (overflow-hidden) no lo recorte; se abre hacia arriba si abajo no cabe.
+interface OpcionFiltro { valor: string; etiqueta: string; cuenta?: number }
+
+function SelectFiltro({ caption, valor, opciones, onChange, tinta, className = "" }: {
+  caption: string; valor: string; opciones: OpcionFiltro[]; onChange: (v: string) => void; tinta: string; className?: string;
 }) {
+  const [abierto, setAbierto] = useState(false);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxH: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const calcular = useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const ancho = Math.min(Math.max(r.width, 230), vw - 16);
+    const left = Math.min(Math.max(8, r.left), vw - ancho - 8);
+    const abajo = vh - r.bottom - 12, arriba = r.top - 12;
+    const haciaArriba = abajo < 220 && arriba > abajo;
+    const maxH = Math.max(160, Math.min(320, haciaArriba ? arriba : abajo));
+    setPos(haciaArriba
+      ? { bottom: vh - r.top + 6, left, width: ancho, maxH }
+      : { top: r.bottom + 6, left, width: ancho, maxH });
+  }, []);
+
+  useEffect(() => {
+    if (!abierto) return;
+    calcular();
+    const cerrarFuera = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (btnRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setAbierto(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setAbierto(false); } };
+    window.addEventListener("resize", calcular);
+    window.addEventListener("scroll", calcular, true);
+    document.addEventListener("pointerdown", cerrarFuera);
+    document.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("resize", calcular);
+      window.removeEventListener("scroll", calcular, true);
+      document.removeEventListener("pointerdown", cerrarFuera);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [abierto, calcular]);
+
+  const actual = opciones.find(o => o.valor === valor) || opciones[0];
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 h-8 px-3.5 rounded-full text-[11px] font-black uppercase tracking-wide border transition-all active:scale-95 flex items-center gap-1.5 whitespace-nowrap ${activo ? "" : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-800"}`}
-      style={activo ? { backgroundColor: acento, borderColor: acento, color: "#111114" } : undefined}
-    >
-      {children}
-      {cuenta !== undefined && (
-        <span className={`text-[9.5px] tabular-nums ${activo ? "opacity-60" : "text-slate-400"}`}>{cuenta}</span>
+    <div className={className}>
+      <button
+        ref={btnRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        onClick={() => setAbierto(a => !a)}
+        className={`w-full flex items-center gap-2 text-left bg-white border rounded-xl pl-3.5 pr-3 py-2 transition-all active:scale-[0.99] ${abierto ? "border-slate-800 shadow-sm" : "border-slate-200 hover:border-slate-300"}`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[8.5px] font-black text-slate-400 uppercase tracking-[0.16em] leading-none">{caption}</span>
+          <span className="block text-[12.5px] font-black text-slate-800 uppercase leading-tight mt-1 truncate">{actual?.etiqueta}</span>
+        </span>
+        {actual?.cuenta !== undefined && (
+          <span className="shrink-0 text-[10px] font-black text-slate-500 bg-slate-100 rounded-md px-1.5 py-0.5 tabular-nums">{actual.cuenta}</span>
+        )}
+        <ChevronDown size={15} className={`shrink-0 text-slate-400 transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} />
+      </button>
+
+      {abierto && pos && typeof document !== "undefined" && createPortal(
+        <div
+          ref={panelRef}
+          role="listbox"
+          className="fixed z-[700] bg-white border border-slate-200 rounded-2xl shadow-[0_20px_40px_-12px_rgba(15,23,42,0.35)] p-1.5 overflow-y-auto animate-in fade-in zoom-in-95 duration-150"
+          style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxH }}
+        >
+          {opciones.map(o => {
+            const activa = o.valor === valor;
+            return (
+              <button
+                key={o.valor}
+                type="button"
+                role="option"
+                aria-selected={activa}
+                onClick={() => { onChange(o.valor); setAbierto(false); }}
+                className="w-full flex items-center gap-2.5 text-left rounded-xl px-3 py-2.5 hover:bg-slate-50 active:bg-slate-100 transition-colors"
+              >
+                <span className="w-4 shrink-0 flex items-center justify-center" style={{ color: tinta }}>
+                  {activa && <Check size={15} strokeWidth={3} />}
+                </span>
+                <span className={`min-w-0 flex-1 text-[12px] uppercase leading-tight break-words ${activa ? "font-black text-slate-900" : "font-bold text-slate-600"}`}>{o.etiqueta}</span>
+                {o.cuenta !== undefined && (
+                  <span className="shrink-0 text-[10.5px] font-bold text-slate-400 tabular-nums">{o.cuenta}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>,
+        document.body
       )}
-    </button>
+    </div>
   );
 }
 
@@ -1718,38 +1805,39 @@ export default function Ingresos({ role }: { role?: string }) {
               acento={acento}
               icono={<Percent size={18} />}
               titulo="Intereses de Mora"
+              fondo={FONDO_PANEL}
               subtitulo={`${resSeleccionado.nombre} · ${formatearUnidad(resSeleccionado.torre, resSeleccionado.apartamento, config.formatoUnidad)}`}
               onClose={() => setShowInteresesModal(false)}
             />
 
-            {/* Filtros rápidos: año y concepto */}
+            {/* Filtros: año y concepto (menús desplegables) */}
             {deudasConMora.length > 0 && (aniosDisponiblesIntereses.length > 1 || conceptosDisponiblesIntereses.length > 1) && (
-              <div className="px-4 sm:px-5 pt-3.5 pb-3 shrink-0 space-y-2.5 border-b border-slate-100">
+              <div className="grid grid-cols-2 gap-2.5 px-4 sm:px-5 py-3.5 shrink-0 border-b border-slate-100">
                 {aniosDisponiblesIntereses.length > 1 && (
-                  <div className="flex items-center gap-3">
-                    <span className="w-16 shrink-0 text-[9px] font-black text-slate-400 uppercase tracking-widest">Año</span>
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                      <ChipFiltro acento={acento} activo={filtroAnioIntereses === "TODOS"} onClick={() => setFiltroAnioIntereses("TODOS")}
-                        cuenta={Object.values(conteoPorAnioIntereses).reduce((a, b) => a + b, 0)}>Todos</ChipFiltro>
-                      {aniosDisponiblesIntereses.map(a => (
-                        <ChipFiltro key={a} acento={acento} activo={filtroAnioIntereses === a} onClick={() => setFiltroAnioIntereses(a)}
-                          cuenta={conteoPorAnioIntereses[a] || 0}>{a}</ChipFiltro>
-                      ))}
-                    </div>
-                  </div>
+                  <SelectFiltro
+                    className={conceptosDisponiblesIntereses.length > 1 ? "" : "col-span-2"}
+                    caption="Año"
+                    tinta={tintaAcento}
+                    valor={filtroAnioIntereses}
+                    onChange={setFiltroAnioIntereses}
+                    opciones={[
+                      { valor: "TODOS", etiqueta: "Todos los años", cuenta: Object.values(conteoPorAnioIntereses).reduce((a, b) => a + b, 0) },
+                      ...aniosDisponiblesIntereses.map(a => ({ valor: a, etiqueta: a, cuenta: conteoPorAnioIntereses[a] || 0 })),
+                    ]}
+                  />
                 )}
                 {conceptosDisponiblesIntereses.length > 1 && (
-                  <div className="flex items-center gap-3">
-                    <span className="w-16 shrink-0 text-[9px] font-black text-slate-400 uppercase tracking-widest">Concepto</span>
-                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                      <ChipFiltro acento={acento} activo={filtroConceptoIntereses === "TODOS"} onClick={() => setFiltroConceptoIntereses("TODOS")}
-                        cuenta={Object.values(conteoPorConceptoIntereses).reduce((a, b) => a + b, 0)}>Todos</ChipFiltro>
-                      {conceptosDisponiblesIntereses.map(c => (
-                        <ChipFiltro key={c} acento={acento} activo={filtroConceptoIntereses === c} onClick={() => setFiltroConceptoIntereses(c)}
-                          cuenta={conteoPorConceptoIntereses[c] || 0}>{c}</ChipFiltro>
-                      ))}
-                    </div>
-                  </div>
+                  <SelectFiltro
+                    className={aniosDisponiblesIntereses.length > 1 ? "" : "col-span-2"}
+                    caption="Concepto"
+                    tinta={tintaAcento}
+                    valor={filtroConceptoIntereses}
+                    onChange={setFiltroConceptoIntereses}
+                    opciones={[
+                      { valor: "TODOS", etiqueta: "Todos los conceptos", cuenta: Object.values(conteoPorConceptoIntereses).reduce((a, b) => a + b, 0) },
+                      ...conceptosDisponiblesIntereses.map(c => ({ valor: c, etiqueta: c, cuenta: conteoPorConceptoIntereses[c] || 0 })),
+                    ]}
+                  />
                 )}
               </div>
             )}
@@ -1799,8 +1887,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       return (
                         <label
                           key={d.id}
-                          className={`flex items-start gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100 last:border-b-0 transition-colors ${seleccionable ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${seleccionado ? "" : seleccionable ? "hover:bg-slate-50" : ""}`}
-                          style={seleccionado ? { backgroundColor: hexToRgba(acento, 0.07) } : undefined}
+                          className={`flex items-start gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100 last:border-b-0 transition-colors ${seleccionable ? "cursor-pointer" : "cursor-not-allowed opacity-60"} ${seleccionable ? "hover:bg-slate-50" : ""}`}
                         >
                           <input
                             type="checkbox"
