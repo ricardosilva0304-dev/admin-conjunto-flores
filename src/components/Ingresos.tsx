@@ -1290,7 +1290,7 @@ export default function Ingresos({ role }: { role?: string }) {
         </div>
 
         {filteredRes.length > 0 && (
-          <div className="relative mt-3 max-h-[420px] overflow-y-auto space-y-2 sm:space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-200 pr-0.5">
+          <div className="relative mt-2.5 max-h-[420px] overflow-y-auto space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200 pr-0.5">
             {filteredRes.map(r => {
               const deudaTotal = deudasPorResidente[r.id];
               const unidad = formatearUnidad(`T${r.torre.slice(-1)}`, r.apartamento, config.formatoUnidad);
@@ -1298,21 +1298,21 @@ export default function Ingresos({ role }: { role?: string }) {
               const tinta = oscurecerHex(acento);
               return (
                 <button key={r.id} onClick={() => cargarDeudasResidente(r)}
-                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-4 rounded-2xl border px-3.5 sm:px-5 py-3 sm:py-3.5 text-left shadow-sm hover:shadow-md transition-all duration-300 active:scale-[0.99] group"
+                  className="relative overflow-hidden w-full flex items-center gap-3 sm:gap-3.5 rounded-xl border px-3 sm:px-4 py-2.5 text-left shadow-sm hover:shadow-md transition-all duration-300 active:scale-[0.99] group"
                   style={{ borderColor: "#e2e8f0" }}
                 >
                   <HojasMarca color={acento} className="top-0 right-0 h-full rotate-180 opacity-60" />
-                  <span className="relative z-10 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
-                    <Home size={20} />
+                  <span className="relative z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.16), color: tinta }}>
+                    <Home size={17} />
                   </span>
-                  <div className="relative z-10 min-w-0 flex-1">
+                  <div className="relative z-10 min-w-0 flex-1 flex items-center gap-2.5 sm:gap-3">
                     <span
-                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-lg text-white whitespace-nowrap"
+                      className="inline-block font-black text-[10px] sm:text-[11px] tracking-wide px-2.5 py-1 rounded-lg text-white whitespace-nowrap shrink-0"
                       style={{ backgroundColor: tinta }}
                     >
                       {unidad}
                     </span>
-                    <p className="font-black text-[12.5px] sm:text-sm uppercase truncate mt-1 transition-colors" style={{ color: tinta }}>
+                    <p className="font-black text-[12.5px] sm:text-[13px] uppercase truncate transition-colors" style={{ color: tinta }}>
                       {r.nombre}
                     </p>
                   </div>
@@ -1321,7 +1321,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       <div className="w-20 h-7 bg-slate-100 rounded-xl animate-pulse" />
                     ) : tieneDeuda ? (
                       <span
-                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide tabular-nums whitespace-nowrap"
+                        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wide tabular-nums whitespace-nowrap"
                         style={{ backgroundColor: hexToRgba(acento, 0.14), color: tinta }}
                       >
                         <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: acento }} />
@@ -1329,7 +1329,7 @@ export default function Ingresos({ role }: { role?: string }) {
                       </span>
                     ) : (
                       <span
-                        className="px-2.5 sm:px-3 py-1.5 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-wide whitespace-nowrap"
+                        className="px-2.5 sm:px-3 py-1 rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wide whitespace-nowrap"
                         style={{ backgroundColor: "#f1f5f9", color: "#94a3b8" }}
                       >
                         Al día ✓
