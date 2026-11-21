@@ -29,8 +29,8 @@ export default function PortalPazYSalvo() {
   return (
     <>
       <button onClick={pedir} disabled={cargando}
-        className="w-full flex items-center gap-3.5 bg-[var(--portal-card)] hover:bg-[var(--portal-card-soft)] border border-[var(--portal-border-strong)] rounded-3xl px-4 sm:px-5 py-4 transition-all active:scale-[0.99] text-left disabled:opacity-70">
-        <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txt }}>
+        className="w-full flex items-center gap-3.5 bg-[var(--portal-card)] hover:bg-[var(--portal-card-soft)] border border-[var(--portal-border-strong)] rounded-2xl px-4 sm:px-5 py-4 transition-all active:scale-[0.99] text-left disabled:opacity-70">
+        <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txt }}>
           {cargando ? <Loader2 size={20} className="animate-spin" /> : <BadgeCheck size={21} />}
         </span>
         <div className="flex-1 min-w-0">

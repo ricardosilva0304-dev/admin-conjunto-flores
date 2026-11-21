@@ -73,7 +73,7 @@ export default function PortalNotificaciones({ onNavigate }: { onNavigate: (tab:
         <>
           <div className="fixed inset-0 z-[90] bg-black/40 md:bg-transparent" onClick={() => setAbierto(false)} />
           <section role="dialog" aria-label="Notificaciones"
-            className="fixed z-[100] inset-x-0 bottom-0 max-h-[78dvh] md:inset-auto md:top-[88px] md:right-6 md:w-[26rem] md:max-h-[34rem] flex flex-col rounded-t-3xl md:rounded-3xl border border-[var(--portal-border-strong)] bg-[var(--portal-popover)] text-[var(--portal-text)] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+            className="fixed z-[100] inset-x-0 bottom-0 max-h-[78dvh] md:inset-auto md:top-[88px] md:right-6 md:w-[26rem] md:max-h-[34rem] flex flex-col rounded-t-3xl md:rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-popover)] text-[var(--portal-text)] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
             <header className="shrink-0 px-5 py-4 flex items-center gap-3 border-b border-[var(--portal-border)]">
               <h2 className="flex-1 text-lg font-extrabold">Notificaciones</h2>
               {noLeidas > 0 && (
@@ -85,14 +85,14 @@ export default function PortalNotificaciones({ onNavigate }: { onNavigate: (tab:
             </header>
             <div className="overflow-y-auto overscroll-contain divide-y divide-[var(--portal-border)]">
               {items.length === 0 ? (
-                <div className="py-14 px-6 text-center">
-                  <div className="w-16 h-16 rounded-3xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-4 text-[var(--portal-text-dim)]"><Bell size={28} /></div>
+                <div className="py-10 px-6 text-center">
+                  <div className="w-14 h-12 rounded-2xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-4 text-[var(--portal-text-dim)]"><Bell size={28} /></div>
                   <p className="font-extrabold text-[var(--portal-text-muted)]">Todo al día</p>
                   <p className="text-sm text-[var(--portal-text-faint)] mt-1">Aquí verás avisos de pagos, reservas, comunicados y la asamblea.</p>
                 </div>
               ) : items.map(n => (
                 <button key={n.id} onClick={() => abrirNotif(n)} className="w-full text-left px-5 py-4 flex gap-3.5 hover:bg-[var(--portal-surface)] transition-colors active:bg-[var(--portal-surface-hover)]">
-                  <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
                     style={{ backgroundColor: hexToRgba(acento, n.leida ? 0.08 : 0.18), color: n.leida ? "var(--portal-text-faint)" : acento }}>{ICONOS[n.tipo] ?? ICONOS.sistema}</span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[0.95rem] leading-snug ${n.leida ? "font-semibold text-[var(--portal-text-secondary)]" : "font-extrabold text-[var(--portal-text)]"}`}>{n.titulo}</span>

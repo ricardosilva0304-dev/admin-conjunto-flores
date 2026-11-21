@@ -91,12 +91,12 @@ export default function PortalAsamblea({ onNavigate }: { onNavigate?: (tab: stri
   const propia = data.mis_unidades.find(u => u.es_propia);
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-5">
+    <div className="flex flex-col gap-4 lg:gap-4">
       <HeroAsamblea data={data} ahora={ahora()} acento={acento} txt={txt} />
 
       {/* Aviso en vivo de la administración */}
       {a.aviso && (enCurso || a.estado === "CONVOCADA") && (
-        <div className="flex items-start gap-3 rounded-3xl px-4 py-4 border-2" style={{ backgroundColor: tono.info.bg, borderColor: tono.info.borde, color: tono.info.fg }}>
+        <div className="flex items-start gap-3 rounded-2xl px-4 py-4 border-2" style={{ backgroundColor: tono.info.bg, borderColor: tono.info.borde, color: tono.info.fg }}>
           <Megaphone size={22} className="shrink-0 mt-0.5" />
           <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-wider opacity-80">Aviso de la administración{a.aviso_en ? ` · ${fmtHora(a.aviso_en)}` : ""}</p>
             <p className="text-base font-bold leading-snug mt-0.5 whitespace-pre-line">{a.aviso}</p></div>
@@ -106,18 +106,18 @@ export default function PortalAsamblea({ onNavigate }: { onNavigate?: (tab: stri
       {/* Votación abierta: llamado grande */}
       {votAbierta && (
         <button onClick={() => document.getElementById("votacion-abierta")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="w-full flex items-center gap-3.5 rounded-3xl px-4 py-4 text-left active:scale-[0.99] transition-transform animate-pulse-soft"
+          className="w-full flex items-center gap-3.5 rounded-2xl px-4 py-4 text-left active:scale-[0.99] transition-transform animate-pulse-soft"
           style={{ backgroundColor: acento, color: txt, boxShadow: `0 18px 40px -16px ${hexToRgba(acento, 0.8)}` }}>
-          <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: "rgba(255,255,255,0.22)" }}><Vote size={24} /></span>
+          <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: "rgba(255,255,255,0.22)" }}><Vote size={24} /></span>
           <span className="min-w-0 flex-1"><span className="block text-xs font-extrabold uppercase tracking-wider opacity-80">Votación abierta</span>
             <span className="block text-lg font-extrabold leading-tight truncate">{votAbierta.titulo}</span></span>
           <ChevronRight size={22} />
         </button>
       )}
 
-      <div className="grid gap-4 lg:gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-4 lg:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start">
         {/* ── Columna principal ── */}
-        <div className="flex flex-col gap-4 lg:gap-5 min-w-0">
+        <div className="flex flex-col gap-4 lg:gap-4 min-w-0">
           <ParticipacionCard data={data} token={token!} acento={acento} txt={txt} tono={tono} onRefrescar={cargar} onNavigate={onNavigate}
             hayPendienteAsistir={hayPendienteAsistir} hayPresente={hayPresente} />
 
@@ -128,8 +128,8 @@ export default function PortalAsamblea({ onNavigate }: { onNavigate?: (tab: stri
           )}
 
           {enCurso && !votAbierta && data.votaciones.length === 0 && (
-            <Tarjeta><div className="p-6 text-center">
-              <div className="w-14 h-14 rounded-3xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-3 text-[var(--portal-text-dim)]"><Vote size={26} /></div>
+            <Tarjeta><div className="p-5 text-center">
+              <div className="w-12 h-11 rounded-2xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-3 text-[var(--portal-text-dim)]"><Vote size={26} /></div>
               <p className="text-base font-extrabold text-[var(--portal-text-muted)]">Aún no hay votaciones abiertas</p>
               <p className="text-sm text-[var(--portal-text-faint)] mt-1">Cuando se abra una, te avisaremos y aparecerá aquí.</p>
             </div></Tarjeta>
@@ -148,7 +148,7 @@ export default function PortalAsamblea({ onNavigate }: { onNavigate?: (tab: stri
         </div>
 
         {/* ── Columna lateral ── */}
-        <div className="flex flex-col gap-4 lg:gap-5 min-w-0">
+        <div className="flex flex-col gap-4 lg:gap-4 min-w-0">
           <QuorumCard q={data.quorum} acento={acento} tono={tono} enCurso={enCurso} modo={a.modo_peso} />
           {enCurso && <PalabraCard data={data} token={token!} acento={acento} txt={txt} tono={tono} onRefrescar={cargar} />}
           {data.documentos.length > 0 && (
@@ -157,7 +157,7 @@ export default function PortalAsamblea({ onNavigate }: { onNavigate?: (tab: stri
               <div className="divide-y divide-[var(--portal-border)]">
                 {data.documentos.map(d => (
                   <a key={d.id} href={d.url} target="_blank" rel="noopener noreferrer" className="px-4 sm:px-5 py-3.5 flex items-center gap-3 hover:bg-[var(--portal-surface)] transition-colors">
-                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}><FileText size={19} /></span>
+                    <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}><FileText size={19} /></span>
                     <span className="min-w-0 flex-1"><span className="block text-base font-bold text-[var(--portal-text)] leading-snug break-words">{d.titulo}</span>
                       {d.tamano ? <span className="block text-xs text-[var(--portal-text-faint)]">{(d.tamano / 1048576).toFixed(1)} MB</span> : null}</span>
                     <Download size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
@@ -181,7 +181,7 @@ function HeroAsamblea({ data, ahora, acento, txt }: { data: Estado; ahora: numbe
   const faltan = new Date(a.fecha_inicio).getTime() - ahora;
   const enCurso = a.estado === "EN_CURSO";
   return (
-    <Hero acento={acento} className="md:p-8">
+    <Hero acento={acento} className="md:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide px-3 py-1.5 rounded-full" style={{ backgroundColor: hexToRgba(meta.color, 0.2), color: "#fff", border: `1px solid ${hexToRgba(meta.color, 0.55)}` }}>
           {enCurso ? <span className="relative flex w-2.5 h-2.5"><span className="absolute inset-0 rounded-full animate-ping" style={{ backgroundColor: meta.color }} /><span className="relative w-2.5 h-2.5 rounded-full" style={{ backgroundColor: meta.color }} /></span> : <span className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color }} />}
@@ -198,17 +198,17 @@ function HeroAsamblea({ data, ahora, acento, txt }: { data: Estado; ahora: numbe
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {a.estado === "CONVOCADA" && (
-          <span className="inline-flex items-center gap-2 px-4 h-12 rounded-2xl text-base font-extrabold" style={{ backgroundColor: "rgba(255,255,255,0.1)", color: "#fff" }}>
+          <span className="inline-flex items-center gap-2 px-4 h-11 rounded-2xl text-base font-extrabold" style={{ backgroundColor: "rgba(255,255,255,0.1)", color: "#fff" }}>
             <Clock size={18} /> {faltan > 0 ? `Empieza en ${cuentaRegresiva(faltan)}` : "Por comenzar"}
           </span>
         )}
         {a.enlace_virtual && (a.estado === "CONVOCADA" || enCurso) && a.modalidad !== "Presencial" && (
-          <a href={a.enlace_virtual} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 h-12 rounded-2xl text-sm font-extrabold uppercase tracking-wide active:scale-[0.98]" style={{ backgroundColor: acento, color: txt }}>
+          <a href={a.enlace_virtual} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 h-11 rounded-2xl text-sm font-extrabold uppercase tracking-wide active:scale-[0.98]" style={{ backgroundColor: acento, color: txt }}>
             <Video size={18} /> Unirme a la reunión
           </a>
         )}
         {a.estado === "CONVOCADA" && (
-          <button onClick={() => descargarIcs(a)} className="inline-flex items-center gap-2 px-4 h-12 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white border border-white/10 active:scale-[0.98]">
+          <button onClick={() => descargarIcs(a)} className="inline-flex items-center gap-2 px-4 h-11 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/15 text-white border border-white/10 active:scale-[0.98]">
             <CalendarPlus size={18} /> Agregar al calendario
           </button>
         )}
@@ -264,14 +264,14 @@ function ParticipacionCard({ data, token, acento, txt, tono, onRefrescar, onNavi
       <div className="divide-y divide-[var(--portal-border)]">
         {data.mis_unidades.map(u => (
           <div key={u.residente_id} className="px-4 sm:px-5 py-4 flex items-center gap-3.5">
-            <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-sm font-extrabold" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>{u.unidad.replace("T", "T")}</span>
+            <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-sm font-extrabold" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>{u.unidad.replace("T", "T")}</span>
             <div className="min-w-0 flex-1">
               <p className="text-base font-extrabold text-[var(--portal-text)] leading-tight">{u.es_propia ? "Tu unidad" : `Representas a ${u.unidad}`}</p>
               <p className="text-sm text-[var(--portal-text-faint)] truncate">{u.es_propia ? u.nombre : `Por poder · ${u.nombre}`}</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {u.poder_otorgado ? <Pastilla tono={tono.violeta}>Poder en {u.poder_a}</Pastilla>
                   : u.presente ? <Pastilla tono={tono.exito} icono={<CheckCircle2 size={12} />}>Presente</Pastilla>
-                  : <Pastilla tono={tono.alerta}>Sin registrar</Pastilla>}
+                    : <Pastilla tono={tono.alerta}>Sin registrar</Pastilla>}
                 {!u.habilitado && a.restringir_mora && <Pastilla tono={tono.error} icono={<Lock size={12} />}>Sin voto</Pastilla>}
               </div>
             </div>
@@ -289,14 +289,14 @@ function ParticipacionCard({ data, token, acento, txt, tono, onRefrescar, onNavi
         {a.estado === "CONVOCADA" && <p className="text-sm text-[var(--portal-text-muted)] leading-snug flex gap-2"><Info size={17} className="shrink-0 mt-0.5" /> Podrás registrar tu asistencia en cuanto comience la asamblea. Si no puedes asistir, entrega un poder (columna derecha).</p>}
         {a.estado === "EN_CURSO" && a.puede_registrar && hayPendienteAsistir && (
           <button onClick={() => accion("portal_asamblea_registrar_asistencia")} disabled={trabajando}
-            className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 disabled:opacity-60" style={estiloBotonPrimario(acento, txt)}>
+            className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 disabled:opacity-60" style={estiloBotonPrimario(acento, txt)}>
             {trabajando ? <Loader2 className="animate-spin" size={19} /> : <UserCheck size={19} />} Registrar mi asistencia
           </button>
         )}
         {a.estado === "EN_CURSO" && !a.puede_registrar && !hayPresente && <p className="text-sm text-[var(--portal-text-muted)] leading-snug flex gap-2"><Info size={17} className="shrink-0 mt-0.5" /> En esta asamblea la asistencia se registra en la entrada. Cuando te registren verás tu unidad como presente.</p>}
         {a.estado === "EN_CURSO" && hayPresente && a.puede_registrar && (
           <button onClick={() => confirm("¿Retirarte de la asamblea? Tu unidad dejará de contar para el quórum.") && accion("portal_asamblea_salir")} disabled={trabajando}
-            className="w-full h-12 rounded-2xl text-sm font-bold bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-muted)] flex items-center justify-center gap-2"><LogOut size={17} /> Retirarme de la asamblea</button>
+            className="w-full h-11 rounded-2xl text-sm font-bold bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-muted)] flex items-center justify-center gap-2"><LogOut size={17} /> Retirarme de la asamblea</button>
         )}
         {msg && <Aviso tono={tono.error} icono={<AlertCircle size={20} />}>{msg}</Aviso>}
       </div>
@@ -351,7 +351,7 @@ function VotacionCard({ v, data, token, acento, txt, tono, ahora, onRefrescar }:
   return (
     <Tarjeta borde={hexToRgba(acento, 0.6)} className="shadow-[0_20px_50px_-24px_rgba(0,0,0,0.6)]">
       <div className="px-4 sm:px-5 py-4 flex items-start gap-3.5" style={{ backgroundColor: hexToRgba(acento, 0.1) }}>
-        <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}><Vote size={24} /></span>
+        <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}><Vote size={24} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-extrabold uppercase tracking-wider" style={{ color: acento }}>Votación abierta{restante != null && restante > 0 ? ` · cierra en ${cuentaRegresiva(restante)}` : ""}</p>
           <h3 className="text-xl font-extrabold text-[var(--portal-text)] leading-tight mt-0.5 text-balance">{v.titulo}</h3>
@@ -371,7 +371,7 @@ function VotacionCard({ v, data, token, acento, txt, tono, ahora, onRefrescar }:
               {unidades.map(u => {
                 const act = unidad?.residente_id === u.residente_id; const yv = !!yaVoto(u.residente_id);
                 return <button key={u.residente_id} onClick={() => { setUnidadId(u.residente_id); setSel([]); setError(""); }}
-                  className="h-12 px-4 rounded-2xl text-sm font-extrabold border-2 flex items-center gap-2 active:scale-[0.97]"
+                  className="h-11 px-4 rounded-2xl text-sm font-extrabold border-2 flex items-center gap-2 active:scale-[0.97]"
                   style={act ? { backgroundColor: acento, color: txt, borderColor: acento } : { backgroundColor: "var(--portal-input-bg)", color: "var(--portal-text-muted)", borderColor: "var(--portal-input-border)" }}>
                   {yv && <CheckCircle2 size={16} />}{u.unidad}{!u.es_propia && <span className="font-semibold opacity-75">· poder</span>}
                 </button>;
@@ -409,7 +409,7 @@ function VotacionCard({ v, data, token, acento, txt, tono, ahora, onRefrescar }:
               </div>
               {error && <Aviso tono={tono.error} icono={<AlertCircle size={20} />}>{error}</Aviso>}
               <button onClick={() => setConfirmar(true)} disabled={!puede || sel.length === 0}
-                className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5" style={estiloBotonPrimario(acento, txt)}>
+                className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5" style={estiloBotonPrimario(acento, txt)}>
                 <Vote size={19} /> Emitir mi voto
               </button>
             </>
@@ -427,7 +427,7 @@ function VotacionCard({ v, data, token, acento, txt, tono, ahora, onRefrescar }:
 
       {confirmar && (
         <div className="fixed inset-0 z-[120] flex items-end md:items-center justify-center bg-[var(--portal-overlay)] backdrop-blur-sm" onClick={() => !enviando && setConfirmar(false)}>
-          <div onClick={e => e.stopPropagation()} role="alertdialog" className="w-full md:max-w-md rounded-t-3xl md:rounded-3xl bg-[var(--portal-card)] border border-[var(--portal-border-strong)] p-6 space-y-4 shadow-2xl">
+          <div onClick={e => e.stopPropagation()} role="alertdialog" className="w-full md:max-w-md rounded-t-3xl md:rounded-2xl bg-[var(--portal-card)] border border-[var(--portal-border-strong)] p-5 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3"><Vote size={26} style={{ color: acento }} className="shrink-0" />
               <div><h4 className="text-xl font-extrabold text-[var(--portal-text)]">Confirma tu voto</h4>
                 <p className="text-sm text-[var(--portal-text-muted)] mt-0.5">Unidad {unidad?.unidad}</p></div></div>
@@ -436,8 +436,8 @@ function VotacionCard({ v, data, token, acento, txt, tono, ahora, onRefrescar }:
             </div>
             <p className="text-sm font-semibold flex gap-2" style={{ color: tono.alerta.fg }}><AlertCircle size={17} className="shrink-0 mt-0.5" /> Una vez emitido, el voto no se puede cambiar.</p>
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setConfirmar(false)} disabled={enviando} className="h-14 rounded-2xl font-bold bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)]">Volver</button>
-              <button onClick={emitir} disabled={enviando} className="h-14 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60" style={estiloBotonPrimario(acento, txt)}>
+              <button onClick={() => setConfirmar(false)} disabled={enviando} className="h-12 rounded-2xl font-bold bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)]">Volver</button>
+              <button onClick={emitir} disabled={enviando} className="h-12 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-60" style={estiloBotonPrimario(acento, txt)}>
                 {enviando ? <Loader2 className="animate-spin" size={18} /> : <CheckCircle2 size={18} />} Confirmar
               </button>
             </div>
@@ -485,7 +485,7 @@ function ResultadoVotacion({ v, unidades, acento, tono }: { v: Votacion; unidade
   return (
     <div>
       <button onClick={() => setAbierto(a => !a)} className="w-full px-4 sm:px-5 py-4 flex items-center gap-3 text-left hover:bg-[var(--portal-surface)] transition-colors">
-        <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}><ListChecks size={20} /></span>
+        <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}><ListChecks size={20} /></span>
         <span className="min-w-0 flex-1"><span className="block text-base font-extrabold text-[var(--portal-text)] leading-snug">{v.titulo}</span>
           <span className="block mt-1">{ve ? <Pastilla tono={ve.tipo === "ok" ? tono.exito : ve.tipo === "no" ? tono.error : tono.info}>{ve.texto}</Pastilla> : <span className="text-sm text-[var(--portal-text-faint)]">Resultados no disponibles aún</span>}</span></span>
         <ChevronRight size={18} className={`shrink-0 text-[var(--portal-text-dim)] transition-transform ${abierto ? "rotate-90" : ""}`} />
@@ -573,7 +573,7 @@ function PalabraCard({ data, token, acento, txt, tono, onRefrescar }: { data: Es
       <EncabezadoTarjeta acento={acento} icono={<Hand size={21} />} titulo="Pedir la palabra" subtitulo="Envía tu pregunta o comentario" />
       <div className="p-4 sm:p-5 space-y-3">
         <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={3} maxLength={500} placeholder="Escribe tu pregunta o comentario…" className={`${CLASE_CAMPO} py-3 resize-none`} style={estiloFoco(acento)} />
-        <button onClick={enviar} disabled={enviando || texto.trim().length < 3} className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-40" style={estiloBotonPrimario(acento, txt)}>
+        <button onClick={enviar} disabled={enviando || texto.trim().length < 3} className="w-full h-11 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-40" style={estiloBotonPrimario(acento, txt)}>
           {enviando ? <Loader2 className="animate-spin" size={17} /> : <Send size={17} />} Enviar
         </button>
         {msg && <Aviso tono={msg.ok ? tono.exito : tono.error} icono={msg.ok ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}>{msg.t}</Aviso>}
@@ -637,10 +637,10 @@ function PoderesCard({ data, token, acento, txt, tono, onRefrescar, propia }: { 
           <div className="space-y-3">
             <p className="text-sm text-[var(--portal-text-muted)] leading-snug">Escribe la torre y el apartamento de quien votará por tu unidad. {data.asamblea.max_poderes > 0 && `Cada persona puede representar hasta ${data.asamblea.max_poderes} unidades.`}</p>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><EtiquetaCampo>Torre</EtiquetaCampo><input value={torre} onChange={e => setTorre(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" placeholder="Ej. 5" className={`${CLASE_CAMPO} h-14`} style={estiloFoco(acento)} /></div>
-              <div className="space-y-1.5"><EtiquetaCampo>Apartamento</EtiquetaCampo><input value={apto} onChange={e => setApto(e.target.value.slice(0, 6))} placeholder="Ej. 402" className={`${CLASE_CAMPO} h-14`} style={estiloFoco(acento)} /></div>
+              <div className="space-y-1.5"><EtiquetaCampo>Torre</EtiquetaCampo><input value={torre} onChange={e => setTorre(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" placeholder="Ej. 5" className={`${CLASE_CAMPO} h-12`} style={estiloFoco(acento)} /></div>
+              <div className="space-y-1.5"><EtiquetaCampo>Apartamento</EtiquetaCampo><input value={apto} onChange={e => setApto(e.target.value.slice(0, 6))} placeholder="Ej. 402" className={`${CLASE_CAMPO} h-12`} style={estiloFoco(acento)} /></div>
             </div>
-            <button onClick={dar} disabled={enviando || !torre || !apto} className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-40" style={estiloBotonPrimario(acento, txt)}>
+            <button onClick={dar} disabled={enviando || !torre || !apto} className="w-full h-11 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-40" style={estiloBotonPrimario(acento, txt)}>
               {enviando ? <Loader2 className="animate-spin" size={17} /> : <Hand size={17} />} Dar poder
             </button>
           </div>

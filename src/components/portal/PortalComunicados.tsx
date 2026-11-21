@@ -73,7 +73,7 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
               className="flex items-center gap-3 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] hover:border-[var(--portal-border-strong)] hover:bg-[var(--portal-surface)] rounded-2xl px-3.5 py-3 transition-all group">
-              <div className="w-11 h-11 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
@@ -185,10 +185,10 @@ function ReaccionesBar({
           <span>{miReaccion ? "Cambiar" : "Reaccionar"}</span>
         </button>
         {showPicker && (
-          <div className="absolute bottom-full left-0 mb-2 bg-[var(--portal-popover)] border border-[var(--portal-border-strong)] rounded-3xl shadow-2xl p-2 flex gap-1 z-50">
+          <div className="absolute bottom-full left-0 mb-2 bg-[var(--portal-popover)] border border-[var(--portal-border-strong)] rounded-2xl shadow-2xl p-2 flex gap-1 z-50">
             {EMOJIS.map(({ key, label }) => (
               <button key={key} onClick={() => reaccionar(key)} title={label} aria-label={label}
-                className="w-12 h-12 flex items-center justify-center rounded-2xl text-2xl transition-all hover:bg-[var(--portal-surface-hover)] hover:scale-110"
+                className="w-11 h-11 flex items-center justify-center rounded-2xl text-2xl transition-all hover:bg-[var(--portal-surface-hover)] hover:scale-110"
                 style={miReaccion === key ? { backgroundColor: tono.alerta.bg } : undefined}>
                 {key}
               </button>
@@ -291,7 +291,7 @@ function RespuestasSection({
                       {unidad.slice(0, 3)}
                     </div>
                     <div className={`max-w-[80%] ${esMio ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                      <div className={`px-4 py-3 rounded-3xl text-base leading-relaxed break-words ${esMio ? "rounded-tr-lg" : "rounded-tl-lg"}`}
+                      <div className={`px-4 py-3 rounded-2xl text-base leading-relaxed break-words ${esMio ? "rounded-tr-lg" : "rounded-tl-lg"}`}
                         style={esMio
                           ? { backgroundColor: acento, color: txt }
                           : { backgroundColor: "var(--portal-surface-hover)", color: "var(--portal-text-secondary)" }}>
@@ -320,7 +320,7 @@ function RespuestasSection({
               style={estiloFoco(acento)}
             />
             <button onClick={enviar} disabled={enviando || !texto.trim()} aria-label="Enviar comentario"
-              className="w-12 h-12 rounded-2xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0 hover:brightness-105"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center disabled:opacity-30 transition-all active:scale-95 flex-shrink-0 hover:brightness-105"
               style={{ backgroundColor: acento, color: txt }}>
               {enviando ? <Loader2 size={19} className="animate-spin" /> : <Send size={19} />}
             </button>
@@ -434,13 +434,13 @@ export default function PortalComunicados() {
     const tieneAdjuntos = adjuntos && adjuntos.length > 0;
 
     return (
-      <div key={c.id} className="bg-[var(--portal-card)] rounded-3xl border overflow-hidden transition-all"
+      <div key={c.id} className="bg-[var(--portal-card)] rounded-2xl border overflow-hidden transition-all"
         style={{ borderColor: c.importante ? tono.alerta.borde : "var(--portal-border-strong)" }}>
 
         <button onClick={() => setAbierto(isOpen ? null : c.id)} aria-expanded={isOpen}
           className="w-full text-left px-4 sm:px-5 py-4 flex items-start gap-3.5 transition-colors hover:bg-[var(--portal-card-soft)]"
           style={isOpen && c.importante ? { backgroundColor: tono.alerta.bg } : undefined}>
-          <span className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
+          <span className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
             style={c.importante
               ? { backgroundColor: tono.alerta.bg, color: tono.alerta.fg, boxShadow: `inset 0 0 0 1px ${tono.alerta.borde}` }
               : { backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
@@ -516,9 +516,9 @@ export default function PortalComunicados() {
           ? { backgroundColor: hexToRgba(acento, 0.1), borderColor: hexToRgba(acento, 0.6) }
           : { backgroundColor: "var(--portal-card)", borderColor: c.importante ? tono.alerta.borde : "var(--portal-border-strong)" }}>
         {img ? (
-          <img src={img.url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[var(--portal-border-strong)]" />
+          <img src={img.url} alt="" className="w-14 h-12 rounded-xl object-cover shrink-0 border border-[var(--portal-border-strong)]" />
         ) : (
-          <span className="w-16 h-16 rounded-xl flex items-center justify-center shrink-0"
+          <span className="w-14 h-12 rounded-xl flex items-center justify-center shrink-0"
             style={c.importante
               ? { backgroundColor: tono.alerta.bg, color: tono.alerta.fg, boxShadow: `inset 0 0 0 1px ${tono.alerta.borde}` }
               : { backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
@@ -597,7 +597,7 @@ export default function PortalComunicados() {
               : "Entérate de lo que pasa en tu conjunto, reacciona y comenta."}
           </p>
         </div>
-        <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
+        <span className="w-12 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
           <Megaphone size={26} />
         </span>
       </div>

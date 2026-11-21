@@ -98,7 +98,7 @@ export default function PortalReportarPago({ sugerido = 0 }: { sugerido?: number
         <EncabezadoTarjeta acento={acento} icono={<Send size={21} />} titulo="¿Ya pagaste?" subtitulo="Avísanos y adjunta tu comprobante"
           derecha={pendientes > 0 ? <Pastilla tono={tono.alerta} icono={<Clock size={12} />}>{pendientes} en revisión</Pastilla> : undefined} />
         <div className="p-4 sm:p-5">
-          <button onClick={abrir} className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 flex items-center justify-center gap-2.5"
+          <button onClick={abrir} className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 flex items-center justify-center gap-2.5"
             style={estiloBotonPrimario(acento, txt)}><Send size={18} /> Reportar mi pago</button>
         </div>
         {reportes.length > 0 && (
@@ -120,34 +120,34 @@ export default function PortalReportarPago({ sugerido = 0 }: { sugerido?: number
       {abierto && (
         <div className="fixed inset-0 z-[120] flex items-end md:items-center justify-center bg-[var(--portal-overlay)] backdrop-blur-sm p-0 md:p-6" onClick={() => !enviando && setAbierto(false)}>
           <div role="dialog" aria-label="Reportar pago" onClick={e => e.stopPropagation()}
-            className="w-full md:max-w-lg max-h-[94dvh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-[var(--portal-card)] border border-[var(--portal-border-strong)] shadow-2xl">
+            className="w-full md:max-w-lg max-h-[94dvh] overflow-y-auto rounded-t-3xl md:rounded-2xl bg-[var(--portal-card)] border border-[var(--portal-border-strong)] shadow-2xl">
             <div className="sticky top-0 z-10 bg-[var(--portal-card)] px-5 py-4 flex items-center gap-3 border-b border-[var(--portal-border)]">
               <h2 className="flex-1 text-lg font-extrabold text-[var(--portal-text)]">Reportar mi pago</h2>
-              <button onClick={() => setAbierto(false)} disabled={enviando} aria-label="Cerrar" className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--portal-text-muted)] hover:bg-[var(--portal-surface-hover)]"><X size={20} /></button>
+              <button onClick={() => setAbierto(false)} disabled={enviando} aria-label="Cerrar" className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--portal-text-muted)] hover:bg-[var(--portal-surface-hover)]"><X size={20} /></button>
             </div>
 
             {exito ? (
-              <div className="p-6 text-center space-y-4">
+              <div className="p-5 text-center space-y-4">
                 <div className="w-20 h-20 rounded-full mx-auto flex items-center justify-center" style={{ backgroundColor: tono.exito.bg, color: tono.exito.fg }}><CheckCircle2 size={44} /></div>
                 <h3 className="text-xl font-extrabold text-[var(--portal-text)]">¡Recibimos tu reporte!</h3>
                 <p className="text-base text-[var(--portal-text-muted)] leading-snug">La administración validará tu pago y te avisaremos aquí en cuanto esté registrado.</p>
-                <button onClick={() => setAbierto(false)} className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest" style={estiloBotonPrimario(acento, txt)}>Listo</button>
+                <button onClick={() => setAbierto(false)} className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest" style={estiloBotonPrimario(acento, txt)}>Listo</button>
               </div>
             ) : (
-              <div className="p-5 space-y-5">
+              <div className="p-4 space-y-3.5">
                 <div className="space-y-2">
                   <EtiquetaCampo icono={<Banknote size={14} />}>Valor pagado</EtiquetaCampo>
                   <input inputMode="numeric" value={monto ? Number(monto.replace(/\D/g, "")).toLocaleString("es-CO") : ""} onChange={e => setMonto(e.target.value.replace(/\D/g, ""))}
-                    placeholder="$ 0" className={`${CLASE_CAMPO} h-14 text-xl font-extrabold tabular-nums`} style={estiloFoco(acento)} />
+                    placeholder="$ 0" className={`${CLASE_CAMPO} h-12 text-xl font-extrabold tabular-nums`} style={estiloFoco(acento)} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <EtiquetaCampo icono={<Calendar size={14} />}>Fecha del pago</EtiquetaCampo>
-                    <input type="date" value={fecha} max={fechaColStr()} onChange={e => setFecha(e.target.value)} className={`${CLASE_CAMPO} h-14`} style={estiloFoco(acento)} />
+                    <input type="date" value={fecha} max={fechaColStr()} onChange={e => setFecha(e.target.value)} className={`${CLASE_CAMPO} h-12`} style={estiloFoco(acento)} />
                   </div>
                   <div className="space-y-2">
                     <EtiquetaCampo icono={<Hash size={14} />}>Referencia</EtiquetaCampo>
-                    <input value={referencia} onChange={e => setReferencia(e.target.value.toUpperCase())} maxLength={40} placeholder="N° de aprobación" className={`${CLASE_CAMPO} h-14`} style={estiloFoco(acento)} />
+                    <input value={referencia} onChange={e => setReferencia(e.target.value.toUpperCase())} maxLength={40} placeholder="N° de aprobación" className={`${CLASE_CAMPO} h-12`} style={estiloFoco(acento)} />
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -156,7 +156,7 @@ export default function PortalReportarPago({ sugerido = 0 }: { sugerido?: number
                     {METODOS.map(m => {
                       const activo = metodo === m;
                       return <button key={m} type="button" onClick={() => setMetodo(m)} aria-pressed={activo}
-                        className="h-12 rounded-2xl text-sm font-bold border-2 transition-all active:scale-[0.97]"
+                        className="h-11 rounded-2xl text-sm font-bold border-2 transition-all active:scale-[0.97]"
                         style={activo ? { backgroundColor: acento, color: txt, borderColor: acento } : { backgroundColor: "var(--portal-input-bg)", color: "var(--portal-text-muted)", borderColor: "var(--portal-input-border)" }}>{m}</button>;
                     })}
                   </div>
@@ -166,10 +166,10 @@ export default function PortalReportarPago({ sugerido = 0 }: { sugerido?: number
                   <input ref={inputRef} type="file" accept="image/*,application/pdf" onChange={elegir} className="hidden" />
                   {archivo ? (
                     <div className="flex items-center gap-3 rounded-2xl p-3 border-2" style={{ borderColor: hexToRgba(acento, 0.4), backgroundColor: hexToRgba(acento, 0.08) }}>
-                      {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="Comprobante" className="w-16 h-16 rounded-xl object-cover" />
-                        : <span className="w-16 h-16 rounded-xl flex items-center justify-center bg-[var(--portal-surface)]"><FileText size={26} /></span>}
+                      {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="Comprobante" className="w-14 h-12 rounded-xl object-cover" />
+                        : <span className="w-14 h-12 rounded-xl flex items-center justify-center bg-[var(--portal-surface)]"><FileText size={26} /></span>}
                       <p className="flex-1 min-w-0 text-sm font-bold truncate text-[var(--portal-text)]">{archivo.name}</p>
-                      <button onClick={() => { setArchivo(null); setPreview(null); }} aria-label="Quitar" className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ color: tono.error.fg }}><Trash2 size={18} /></button>
+                      <button onClick={() => { setArchivo(null); setPreview(null); }} aria-label="Quitar" className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ color: tono.error.fg }}><Trash2 size={18} /></button>
                     </div>
                   ) : (
                     <button type="button" onClick={() => inputRef.current?.click()}
@@ -185,7 +185,7 @@ export default function PortalReportarPago({ sugerido = 0 }: { sugerido?: number
                 </div>
                 {error && <Aviso tono={tono.error} icono={<AlertCircle size={20} />}>{error}</Aviso>}
                 <button onClick={enviar} disabled={enviando}
-                  className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2.5"
+                  className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2.5"
                   style={estiloBotonPrimario(acento, txt)}>
                   {enviando ? <><Loader2 className="animate-spin" size={19} /> Enviando...</> : <><Send size={18} /> Enviar reporte</>}
                 </button>

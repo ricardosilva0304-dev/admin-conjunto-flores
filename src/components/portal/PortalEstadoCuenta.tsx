@@ -154,19 +154,19 @@ export default function PortalEstadoCuenta() {
   const diasDescuentoRestantes = dia <= 10 ? 11 - dia : 0;
 
   return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-4 md:items-start">
 
       {/* ── RESUMEN DE CUENTA — hero oscuro (ancho completo en PC) ──
           PC: monto a la izquierda y panel de datos a la derecha.
           Celular: todo apilado, el panel se vuelve una lista de filas. */}
-      <Hero acento={acento} className="md:col-span-2 md:p-8">
+      <Hero acento={acento} className="md:col-span-2 md:p-6">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:items-stretch">
 
           {/* Izquierda: estado + monto */}
           <div className="min-w-0 flex flex-col">
             <div className="flex items-center gap-3">
               <span
-                className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
                 style={{ backgroundColor: acento, color: txt, boxShadow: `0 10px 24px -10px ${hexToRgba(acento, 0.7)}` }}
               >
                 {esPazYSalvo ? <BadgeCheck size={25} /> : <AlertTriangle size={24} />}
@@ -257,118 +257,118 @@ export default function PortalEstadoCuenta() {
       </Hero>
 
       {/* Columna izquierda en PC (en móvil se ve como una sola lista, en el mismo orden) */}
-      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+      <div className="contents md:flex md:flex-col md:gap-4 md:min-w-0">
 
-      {/* ── CÓMO PAGAR ── */}
-      {!esPazYSalvo && (
-        <Tarjeta>
-          <EncabezadoTarjeta acento={acento} icono={<Banknote size={21} />} titulo="¿Cómo pagar?" subtitulo="Transferencia o pago en el banco" />
-          <div className="divide-y divide-[var(--portal-border)]">
-            <FilaPago icono={<Landmark size={18} />} etiqueta="Banco" valor="Banco Caja Social" />
-            <FilaPago icono={<Wallet size={18} />} etiqueta="Cuenta de ahorros" valor="24511819298" clave="cuenta" />
-            <FilaPago icono={<Hash size={18} />} etiqueta="Convenio" valor="15939402" clave="convenio" />
-            <FilaPago icono={<Home size={18} />} etiqueta="Referencia" valor="Torre + apartamento" nota={`Tu unidad: ${unidad}`} />
-          </div>
-
-          {dia <= 10 && (
-            <div className="flex items-center gap-2.5 px-4 sm:px-5 py-3.5 border-t border-[var(--portal-border)]" style={{ backgroundColor: hexToRgba(acento, 0.08) }}>
-              <span className="shrink-0" style={{ color: acento }}><CreditCard size={17} /></span>
-              <p className="text-sm font-bold text-[var(--portal-text)]">Estás en período de descuento (días 1–10) ✓</p>
+        {/* ── CÓMO PAGAR ── */}
+        {!esPazYSalvo && (
+          <Tarjeta>
+            <EncabezadoTarjeta acento={acento} icono={<Banknote size={21} />} titulo="¿Cómo pagar?" subtitulo="Transferencia o pago en el banco" />
+            <div className="divide-y divide-[var(--portal-border)]">
+              <FilaPago icono={<Landmark size={18} />} etiqueta="Banco" valor="Banco Caja Social" />
+              <FilaPago icono={<Wallet size={18} />} etiqueta="Cuenta de ahorros" valor="24511819298" clave="cuenta" />
+              <FilaPago icono={<Hash size={18} />} etiqueta="Convenio" valor="15939402" clave="convenio" />
+              <FilaPago icono={<Home size={18} />} etiqueta="Referencia" valor="Torre + apartamento" nota={`Tu unidad: ${unidad}`} />
             </div>
-          )}
-        </Tarjeta>
-      )}
 
-      {/* ── REPORTAR PAGO ── */}
-      <PortalReportarPago sugerido={totalDeuda} />
+            {dia <= 10 && (
+              <div className="flex items-center gap-2.5 px-4 sm:px-5 py-3.5 border-t border-[var(--portal-border)]" style={{ backgroundColor: hexToRgba(acento, 0.08) }}>
+                <span className="shrink-0" style={{ color: acento }}><CreditCard size={17} /></span>
+                <p className="text-sm font-bold text-[var(--portal-text)]">Estás en período de descuento (días 1–10) ✓</p>
+              </div>
+            )}
+          </Tarjeta>
+        )}
 
-      {/* ── OBLIGACIONES PENDIENTES ── */}
-      {deudas.length > 0 && (
-        <Tarjeta>
-          <EncabezadoTarjeta acento={acento} icono={<Receipt size={21} />} titulo="Obligaciones pendientes"
-            subtitulo="Lo que debes a hoy" derecha={<Contador acento={acento}>{deudas.length}</Contador>} />
-          <div className="divide-y divide-[var(--portal-border)]">
-            {deudas.map((d) => {
-              const valorHoy = calcularValorDeudaHoy(d);
-              return (
-                <div key={d.id} className="px-4 sm:px-5 py-4 flex items-center gap-3.5">
-                  <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
-                    <Receipt size={19} />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-bold leading-snug break-words text-[var(--portal-text)]">{d.concepto_nombre}</p>
-                    <p className="text-sm mt-0.5 flex items-center gap-1.5 text-[var(--portal-text-faint)]">
-                      <Calendar size={13} className="shrink-0" />{formatPeriodo(d)}
+        {/* ── REPORTAR PAGO ── */}
+        <PortalReportarPago sugerido={totalDeuda} />
+
+        {/* ── OBLIGACIONES PENDIENTES ── */}
+        {deudas.length > 0 && (
+          <Tarjeta>
+            <EncabezadoTarjeta acento={acento} icono={<Receipt size={21} />} titulo="Obligaciones pendientes"
+              subtitulo="Lo que debes a hoy" derecha={<Contador acento={acento}>{deudas.length}</Contador>} />
+            <div className="divide-y divide-[var(--portal-border)]">
+              {deudas.map((d) => {
+                const valorHoy = calcularValorDeudaHoy(d);
+                return (
+                  <div key={d.id} className="px-4 sm:px-5 py-4 flex items-center gap-3.5">
+                    <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: hexToRgba(acento, 0.12), color: acento }}>
+                      <Receipt size={19} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-bold leading-snug break-words text-[var(--portal-text)]">{d.concepto_nombre}</p>
+                      <p className="text-sm mt-0.5 flex items-center gap-1.5 text-[var(--portal-text-faint)]">
+                        <Calendar size={13} className="shrink-0" />{formatPeriodo(d)}
+                      </p>
+                    </div>
+                    <p className="text-base font-extrabold tabular-nums shrink-0" style={{ color: tono.error.fg }}>
+                      ${valorHoy.toLocaleString("es-CO")}
                     </p>
                   </div>
-                  <p className="text-base font-extrabold tabular-nums shrink-0" style={{ color: tono.error.fg }}>
-                    ${valorHoy.toLocaleString("es-CO")}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-          <div className="px-4 sm:px-5 py-4 border-t flex justify-between items-center gap-3"
-            style={{ backgroundColor: tono.error.bg, borderColor: tono.error.borde }}>
-            <span className="text-sm font-extrabold uppercase tracking-wide" style={{ color: tono.error.fg }}>Total a pagar</span>
-            <span className="text-xl font-extrabold tabular-nums" style={{ color: tono.error.fg }}>${totalDeuda.toLocaleString("es-CO")}</span>
-          </div>
-        </Tarjeta>
-      )}
+                );
+              })}
+            </div>
+            <div className="px-4 sm:px-5 py-4 border-t flex justify-between items-center gap-3"
+              style={{ backgroundColor: tono.error.bg, borderColor: tono.error.borde }}>
+              <span className="text-sm font-extrabold uppercase tracking-wide" style={{ color: tono.error.fg }}>Total a pagar</span>
+              <span className="text-xl font-extrabold tabular-nums" style={{ color: tono.error.fg }}>${totalDeuda.toLocaleString("es-CO")}</span>
+            </div>
+          </Tarjeta>
+        )}
 
       </div>
 
       {/* Columna derecha en PC */}
-      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+      <div className="contents md:flex md:flex-col md:gap-4 md:min-w-0">
 
-      {/* ── HISTORIAL DE PAGOS ── */}
-      <Tarjeta>
-        <EncabezadoTarjeta acento={acento} icono={<History size={21} />} titulo="Historial de pagos"
-          subtitulo="Toca un pago para ver e imprimir el recibo" derecha={<Contador acento={acento}>{pagos.length}</Contador>} />
+        {/* ── HISTORIAL DE PAGOS ── */}
+        <Tarjeta>
+          <EncabezadoTarjeta acento={acento} icono={<History size={21} />} titulo="Historial de pagos"
+            subtitulo="Toca un pago para ver e imprimir el recibo" derecha={<Contador acento={acento}>{pagos.length}</Contador>} />
 
-        {pagos.length === 0 ? (
-          <Vacio icono={<Clock size={28} />} titulo="Sin pagos registrados" />
-        ) : (
-          <div className="divide-y divide-[var(--portal-border)]">
-            {pagos.map((p) => {
-              const fecha = new Date(p.fecha_pago + "T12:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
-              return (
-                <button key={p.id} onClick={() => setPagoSeleccionado(p)}
-                  className="w-full px-4 sm:px-5 py-4 flex items-center gap-3.5 text-left hover:bg-[var(--portal-card-soft)] active:bg-[var(--portal-surface)] transition-colors">
-                  <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: tono.exito.bg, color: tono.exito.fg }}>
-                    <Receipt size={19} />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-bold text-[var(--portal-text)]">Recibo #{p.numero_recibo}</p>
-                    <p className="text-sm text-[var(--portal-text-faint)] mt-0.5">{fecha} · {p.metodo_pago}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-base font-extrabold tabular-nums" style={{ color: tono.exito.fg }}>${Number(p.monto_total).toLocaleString("es-CO")}</p>
-                    <p className="text-xs font-semibold text-[var(--portal-text-dim)] mt-0.5">Pagado</p>
-                  </div>
-                  <ChevronRight size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
-                </button>
-              );
-            })}
+          {pagos.length === 0 ? (
+            <Vacio icono={<Clock size={28} />} titulo="Sin pagos registrados" />
+          ) : (
+            <div className="divide-y divide-[var(--portal-border)]">
+              {pagos.map((p) => {
+                const fecha = new Date(p.fecha_pago + "T12:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+                return (
+                  <button key={p.id} onClick={() => setPagoSeleccionado(p)}
+                    className="w-full px-4 sm:px-5 py-4 flex items-center gap-3.5 text-left hover:bg-[var(--portal-card-soft)] active:bg-[var(--portal-surface)] transition-colors">
+                    <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: tono.exito.bg, color: tono.exito.fg }}>
+                      <Receipt size={19} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-bold text-[var(--portal-text)]">Recibo #{p.numero_recibo}</p>
+                      <p className="text-sm text-[var(--portal-text-faint)] mt-0.5">{fecha} · {p.metodo_pago}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-base font-extrabold tabular-nums" style={{ color: tono.exito.fg }}>${Number(p.monto_total).toLocaleString("es-CO")}</p>
+                      <p className="text-xs font-semibold text-[var(--portal-text-dim)] mt-0.5">Pagado</p>
+                    </div>
+                    <ChevronRight size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Tarjeta>
+
+        {/* ── Paz y salvo oficial ── */}
+        <PortalPazYSalvo />
+
+        {/* ── Informe anual imprimible ── */}
+        <button onClick={() => setMostrarHistorialAnual(true)}
+          className="w-full flex items-center gap-3.5 bg-[var(--portal-card)] hover:bg-[var(--portal-card-soft)] border border-[var(--portal-border-strong)] rounded-2xl px-4 sm:px-5 py-4 transition-all active:scale-[0.99] text-left">
+          <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
+            <FileText size={20} />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-base font-extrabold text-[var(--portal-text)]">Resumen anual de pagos</p>
+            <p className="text-sm text-[var(--portal-text-faint)] mt-0.5 leading-snug">Ver todo el año en un solo documento e imprimirlo</p>
           </div>
-        )}
-      </Tarjeta>
-
-      {/* ── Paz y salvo oficial ── */}
-      <PortalPazYSalvo />
-
-      {/* ── Informe anual imprimible ── */}
-      <button onClick={() => setMostrarHistorialAnual(true)}
-        className="w-full flex items-center gap-3.5 bg-[var(--portal-card)] hover:bg-[var(--portal-card-soft)] border border-[var(--portal-border-strong)] rounded-3xl px-4 sm:px-5 py-4 transition-all active:scale-[0.99] text-left">
-        <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
-          <FileText size={20} />
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-base font-extrabold text-[var(--portal-text)]">Resumen anual de pagos</p>
-          <p className="text-sm text-[var(--portal-text-faint)] mt-0.5 leading-snug">Ver todo el año en un solo documento e imprimirlo</p>
-        </div>
-        <ChevronRight size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
-      </button>
+          <ChevronRight size={18} className="shrink-0 text-[var(--portal-text-dim)]" />
+        </button>
 
       </div>
 

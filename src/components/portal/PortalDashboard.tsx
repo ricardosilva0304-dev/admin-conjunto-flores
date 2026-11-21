@@ -61,7 +61,7 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
         <div
           aria-hidden="true"
           className="hidden md:block absolute left-0 inset-y-0 w-32 pointer-events-none"
-          style={{ background: "linear-gradient(90deg, #0e141c 0%, rgba(14,20,28,0.7) 40%, rgba(14,20,28,0) 100%)" }}
+          style={{ background: "linear-gradient(90deg, #000 0%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0) 100%)" }}
         />
         <HeaderSeam color={colorAcento} className="hidden md:block absolute left-0 top-0 h-full w-[130px]" />
         <HeaderLeaves color={colorAcento} className="hidden xl:block absolute bottom-0 right-[260px] h-full w-40 opacity-60" />
@@ -70,7 +70,7 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
         <HeaderCornerMobile color={colorAcento} className="md:hidden absolute left-0 bottom-0 h-full w-[120px]" />
         <HeaderLeaves color={colorAcento} className="xl:hidden absolute bottom-0 right-0 h-full w-20 opacity-60" />
 
-        <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[62px] md:h-[84px] pl-4 pr-3 min-[400px]:pr-4 md:pl-[132px] md:pr-8">
+        <div className="relative flex items-center gap-2.5 min-[400px]:gap-3 h-[56px] md:h-[68px] pl-4 pr-3 min-[400px]:pr-4 md:pl-[132px] md:pr-6">
 
           {/* Título */}
           <div className="flex-1 min-w-0">
@@ -79,7 +79,7 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
               <span className="hidden md:inline xl:hidden">{nombreBreve} · Portal</span>
               <span className="hidden xl:inline">{nombreLargo} · Portal de residentes</span>
             </p>
-            <h1 className="mt-1 flex items-center min-w-0 text-white font-bold tracking-normal leading-[1.3] text-[16px] min-[400px]:text-[18px] md:text-[22px]">
+            <h1 className="mt-1 flex items-center min-w-0 text-white font-bold tracking-normal leading-[1.3] text-[16px] min-[400px]:text-[17px] md:text-[20px]">
               <span className="truncate py-0.5">
                 <span className="min-[380px]:hidden">{tituloCorto}</span>
                 <span className="hidden min-[380px]:inline">{titulo}</span>
@@ -94,13 +94,13 @@ function PortalTopbar({ titulo, tituloCorto, nombreConjunto, colorAcento, unidad
           </div>
 
           {/* Divisor */}
-          <span className="hidden min-[400px]:block shrink-0 w-px h-9 md:h-10 bg-white/10" />
+          <span className="hidden min-[400px]:block shrink-0 w-px h-8 md:h-9 bg-white/10" />
 
           {/* Hora */}
           <div className="flex shrink-0 items-center gap-2" suppressHydrationWarning>
             <Clock size={22} strokeWidth={2} className="hidden min-[400px]:block md:w-6 md:h-6" style={{ color: colorAcento }} />
             <div className="flex items-baseline gap-1 text-white">
-              <span className="text-[15px] min-[400px]:text-[17px] md:text-[22px] font-bold tabular-nums tracking-tight leading-none">{hora}</span>
+              <span className="text-[15px] min-[400px]:text-[16px] md:text-[20px] font-bold tabular-nums tracking-tight leading-none">{hora}</span>
               <span className="text-[10px] md:text-[12px] font-semibold tabular-nums leading-none" style={{ color: colorAcento }}>{segundos}</span>
             </div>
           </div>
@@ -192,30 +192,32 @@ export default function PortalDashboard() {
       style={{ ["--portal-accent" as any]: acento }}
       className="flex h-[100dvh] bg-[var(--portal-bg)] overflow-hidden"
     >
-      {/* ── MENÚ LATERAL (solo PC): mismo diseño que el sidebar del panel de administración ── */}
+      {/* ── MENÚ LATERAL (solo PC): negro puro, compacto, con el acento del conjunto ──
+          El alto de cada opción se calcula con el alto de la ventana: al hacer zoom se reparte
+          el espacio sin apretar (mínimo 44 px) y, si aun así no cabe, el menú hace scroll. */}
       <aside
-        className="hidden md:flex w-[288px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] shadow-[0_0_40px_-10px_rgba(2,6,23,0.6)]"
-        style={{ background: "linear-gradient(180deg, #0e141c 0%, #0b1017 100%)" }}
+        className="hidden md:flex md:w-[232px] lg:w-[256px] shrink-0 flex-col overflow-hidden bg-black border-r border-white/[0.08] shadow-[0_0_40px_-10px_rgba(2,6,23,0.6)]"
+        style={{ ["--item-h" as any]: "clamp(44px, calc((100dvh - 270px) / 6.5), 54px)" }}
       >
         {/* Encabezado del menú */}
-        <div className="relative shrink-0 h-[84px] flex items-center px-5 border-b border-white/[0.07] overflow-hidden">
-          <div className="relative flex items-center gap-3.5 min-w-0 w-full">
+        <div className="relative shrink-0 h-[68px] flex items-center px-4 border-b border-white/[0.08] overflow-hidden">
+          <div className="relative flex items-center gap-3 min-w-0 w-full">
             <div
-              className="w-[48px] h-[48px] rounded-2xl flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{
                 background: `linear-gradient(160deg, color-mix(in srgb, ${acento} 78%, white), ${acento})`,
-                boxShadow: `0 10px 24px -10px ${hexToRgba(acento, 0.65)}`,
+                boxShadow: `0 8px 20px -10px ${hexToRgba(acento, 0.65)}`,
               }}
             >
-              <Flower2 size={24} strokeWidth={2} className="text-[#14110a]" />
+              <Flower2 size={20} strokeWidth={2} className="text-[#14110a]" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-white text-[18px] font-extrabold tracking-tight leading-none">
+              <h1 className="text-white text-[16px] font-extrabold tracking-tight leading-none">
                 PORTAL<span style={{ color: acento }}>.</span>
               </h1>
-              <p className="mt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] leading-[1.5] text-[#7f8ea6]">
+              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.12em] leading-[1.4] text-[#7f8ea6]">
                 {lineasNombre.map((linea, i) => (
-                  <span key={i} className="block">{linea}</span>
+                  <span key={i} className="block truncate">{linea}</span>
                 ))}
               </p>
             </div>
@@ -223,8 +225,8 @@ export default function PortalDashboard() {
         </div>
 
         {/* Navegación */}
-        <nav className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 pt-6 pb-3">
-          <p className="px-1 pb-3 text-[12px] font-bold uppercase tracking-[0.2em] text-[#7f8ea6]">Menú</p>
+        <nav className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 pt-4 pb-2">
+          <p className="px-1 pb-2 text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#7f8ea6]">Menú</p>
           <ul className="space-y-1">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -233,7 +235,7 @@ export default function PortalDashboard() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute -left-[9px] top-1/2 -translate-y-1/2 h-9 w-[4px] rounded-full"
+                      className="absolute -left-[9px] top-1/2 -translate-y-1/2 h-7 w-[4px] rounded-full"
                       style={{ backgroundColor: acento, boxShadow: `0 0 12px ${hexToRgba(acento, 0.6)}` }}
                     />
                   )}
@@ -241,36 +243,36 @@ export default function PortalDashboard() {
                     onClick={() => setActiveTab(item.id)}
                     aria-current={isActive ? "page" : undefined}
                     className={`
-                      group w-full flex items-center gap-3.5 p-1.5 pr-3.5 rounded-2xl border text-left
+                      group w-full h-[var(--item-h)] flex items-center gap-3 px-1.5 pr-3 rounded-xl border text-left
                       transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2
-                      ${isActive ? "" : "border-transparent hover:bg-white/[0.035]"}
+                      ${isActive ? "" : "border-transparent hover:bg-white/[0.05]"}
                     `}
                     style={
                       isActive
                         ? {
-                          background: `linear-gradient(90deg, ${hexToRgba(acento, 0.22)}, ${hexToRgba(acento, 0.07)})`,
-                          borderColor: hexToRgba(acento, 0.38),
+                          background: hexToRgba(acento, 0.12),
+                          borderColor: hexToRgba(acento, 0.4),
                           ["--tw-ring-color" as string]: hexToRgba(acento, 0.5),
                         }
                         : { ["--tw-ring-color" as string]: hexToRgba(acento, 0.5) }
                     }
                   >
                     <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${isActive ? "" : "bg-white/[0.06] border-white/[0.04] text-[#d3d9e3] group-hover:text-white"}`}
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border transition-colors ${isActive ? "" : "bg-white/[0.07] border-white/[0.06] text-[#d3d9e3] group-hover:text-white"}`}
                       style={isActive
-                        ? { backgroundColor: hexToRgba(acento, 0.24), borderColor: hexToRgba(acento, 0.3), color: acento }
+                        ? { backgroundColor: hexToRgba(acento, 0.22), borderColor: hexToRgba(acento, 0.32), color: acento }
                         : undefined}
                     >
-                      {cloneElement(item.icon, { size: 19 })}
+                      {cloneElement(item.icon, { size: 18 })}
                     </span>
-                    <span className={`flex-1 min-w-0 truncate text-[15px] ${isActive ? "font-semibold text-white" : "font-medium text-[#d9dee7]"}`}>
+                    <span className={`flex-1 min-w-0 truncate text-[14px] ${isActive ? "font-semibold text-white" : "font-medium text-[#d9dee7]"}`}>
                       {item.label}
                     </span>
                     {item.id === "asamblea" && asm.votacion_abierta && (
-                      <span className="shrink-0 text-[10px] font-extrabold uppercase tracking-wide px-2 py-1 rounded-full animate-pulse" style={{ backgroundColor: acento, color: txtAcento }}>Vota</span>
+                      <span className="shrink-0 text-[9.5px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full animate-pulse" style={{ backgroundColor: acento, color: txtAcento }}>Vota</span>
                     )}
                     <ChevronRight
-                      size={17}
+                      size={15}
                       strokeWidth={2}
                       className={`shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${isActive ? "" : "text-[#6d7a8e]"}`}
                       style={isActive ? { color: acento } : undefined}
@@ -282,35 +284,35 @@ export default function PortalDashboard() {
           </ul>
         </nav>
 
-        {/* Unidad del residente */}
-        <div className="shrink-0 px-3.5 pb-3.5">
-          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.04] p-3.5 flex items-center gap-3">
+        {/* Unidad del residente (se oculta en pantallas bajas / con zoom alto para dar espacio al menú) */}
+        <div className="shrink-0 px-3 pb-3 [@media(max-height:640px)]:hidden">
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5 flex items-center gap-2.5">
             <span
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
               style={{ backgroundColor: hexToRgba(acento, 0.2), color: acento }}
             >
-              <Home size={18} />
+              <Home size={17} />
             </span>
             <div className="min-w-0">
-              <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#7f8ea6]">Tu unidad</p>
-              <p className="text-white font-extrabold text-base leading-tight truncate">{unidad}</p>
-              <p className="text-xs font-medium text-[#7f8ea6] truncate">{residente.nombre}</p>
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#7f8ea6] leading-none">Tu unidad</p>
+              <p className="text-white font-extrabold text-[15px] leading-tight truncate mt-0.5">{unidad}</p>
+              <p className="text-[11px] font-medium text-[#7f8ea6] truncate leading-tight">{residente.nombre}</p>
             </div>
           </div>
         </div>
 
         {/* Cerrar sesión */}
-        <div className="relative shrink-0 border-t border-white/[0.07] px-3.5 py-3.5 overflow-hidden">
-          <SidebarBottomDecor color={acento} className="absolute bottom-0 right-0 w-[200px] h-auto opacity-90" />
+        <div className="relative shrink-0 border-t border-white/[0.08] px-3 py-2.5 overflow-hidden">
+          <SidebarBottomDecor color={acento} className="absolute bottom-0 right-0 w-[170px] h-auto opacity-90" />
           <button
             onClick={handleLogout}
-            className="group relative w-full flex items-center gap-3.5 p-1.5 pr-3.5 rounded-2xl text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2"
+            className="group relative w-full h-11 flex items-center gap-3 px-1.5 pr-3 rounded-xl text-left transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2"
             style={{ ["--tw-ring-color" as string]: hexToRgba(acento, 0.5) }}
           >
-            <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white/[0.06] border border-white/[0.04] text-[#d3d9e3] transition-colors group-hover:text-rose-300">
-              <LogOut size={19} strokeWidth={1.9} />
+            <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-white/[0.07] border border-white/[0.06] text-[#d3d9e3] transition-colors group-hover:text-rose-300">
+              <LogOut size={17} strokeWidth={1.9} />
             </span>
-            <span className="text-[15px] font-medium text-[#d9dee7]">Cerrar sesión</span>
+            <span className="text-[14px] font-medium text-[#d9dee7]">Cerrar sesión</span>
           </button>
         </div>
       </aside>
@@ -331,7 +333,7 @@ export default function PortalDashboard() {
 
         {/* ── CONTENIDO ── */}
         <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto">
-          <div className="p-4 sm:p-6 md:p-8 max-w-3xl md:max-w-none w-full mx-auto pb-28 md:pb-10">
+          <div className="p-3 sm:p-5 md:p-6 max-w-3xl md:max-w-none w-full mx-auto pb-6 md:pb-8">
             {activeTab === "cuenta" && <PortalEstadoCuenta />}
             {activeTab === "reservas" && <PortalReservas />}
             {activeTab === "pqrs" && <PortalPQRS />}
@@ -341,8 +343,8 @@ export default function PortalDashboard() {
           </div>
         </main>
 
-        {/* ── BARRA INFERIOR (móvil): único menú en pantallas pequeñas ── */}
-        <nav className="md:hidden shrink-0 bg-[var(--portal-card)]/95 backdrop-blur-md border-t border-[var(--portal-border-strong)] px-1.5 pt-2 pb-1 flex safe-area-bottom z-40">
+        {/* ── BARRA INFERIOR (móvil): único menú en pantallas pequeñas, negra como el menú de PC ── */}
+        <nav className="md:hidden shrink-0 bg-black border-t border-white/[0.1] px-1 pt-1.5 pb-1 flex safe-area-bottom z-40">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -350,22 +352,22 @@ export default function PortalDashboard() {
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 aria-current={isActive ? "page" : undefined}
-                className="flex-1 flex flex-col items-center gap-1 py-1 px-0.5 rounded-2xl transition-all active:scale-95"
+                className="flex-1 min-w-0 flex flex-col items-center gap-0.5 py-0.5 px-0.5 rounded-xl transition-all active:scale-95"
               >
                 <span
-                  className="relative flex items-center justify-center w-12 h-9 rounded-2xl transition-all"
+                  className="relative flex items-center justify-center w-11 h-8 rounded-xl transition-all"
                   style={isActive
                     ? { backgroundColor: acento, color: txtAcento }
-                    : { color: "var(--portal-text-faint)" }}
+                    : { color: "#94a3b8" }}
                 >
-                  {item.icon}
-                  {item.id === "asamblea" && asm.votacion_abierta && <span className="absolute top-0.5 right-1.5 w-2.5 h-2.5 rounded-full animate-pulse ring-2 ring-[var(--portal-card)]" style={{ backgroundColor: "#f43f5e" }} />}
+                  {cloneElement(item.icon, { size: 20 })}
+                  {item.id === "asamblea" && asm.votacion_abierta && <span className="absolute top-0 right-0.5 w-2.5 h-2.5 rounded-full animate-pulse ring-2 ring-black" style={{ backgroundColor: "#f43f5e" }} />}
                 </span>
                 <span
-                  className="text-xs leading-none"
+                  className="max-w-full truncate text-[10.5px] leading-none"
                   style={isActive
-                    ? { color: "var(--portal-text)", fontWeight: 800 }
-                    : { color: "var(--portal-text-faint)", fontWeight: 600 }}
+                    ? { color: "#ffffff", fontWeight: 800 }
+                    : { color: "#94a3b8", fontWeight: 600 }}
                 >
                   {item.shortLabel}
                 </span>

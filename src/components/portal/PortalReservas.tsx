@@ -54,7 +54,7 @@ export default function PortalReservas() {
       setCurrentMonth(m => (loading ? parseDia(data.hoy) : m));
     }
     setLoading(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -150,7 +150,7 @@ export default function PortalReservas() {
   if (loading) return <div className="flex items-center justify-center py-24"><CargandoInline acento={acento} tamano={48} mensaje="Cargando reservas" colorTexto="var(--portal-text-muted)" /></div>;
 
   return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-4 md:items-start">
       <Hero acento={acento} className="md:col-span-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -169,7 +169,7 @@ export default function PortalReservas() {
               </>
             )}
           </div>
-          <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}><CalendarCheck size={26} /></span>
+          <span className="w-12 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}><CalendarCheck size={26} /></span>
         </div>
         {mias.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -179,10 +179,10 @@ export default function PortalReservas() {
         )}
       </Hero>
 
-      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+      <div className="contents md:flex md:flex-col md:gap-4 md:min-w-0">
         <Tarjeta>
           <EncabezadoTarjeta acento={acento} icono={<CalendarCheck size={21} />} titulo="Nueva reserva" subtitulo="Elige el espacio, la jornada y el día" />
-          <div className="p-4 sm:p-5 space-y-5">
+          <div className="p-4 sm:p-5 space-y-3.5">
             <div className="space-y-2.5">
               <p className="text-xs font-extrabold text-[var(--portal-text-muted)] uppercase tracking-wider">1 · Espacio</p>
               <div className="grid grid-cols-2 gap-2.5">
@@ -257,7 +257,7 @@ export default function PortalReservas() {
             {msg && <Aviso tono={msg.ok ? tono.exito : tono.error} icono={msg.ok ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}>{msg.texto}</Aviso>}
 
             <button type="button" onClick={reservar} disabled={!fecha || guardando || bloqueadaPorMora || zonaInactiva}
-              className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5"
+              className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5"
               style={estiloBotonPrimario(acento, txt)}>
               {guardando ? <><Loader2 className="animate-spin" size={19} /> Reservando...</> : <><CalendarCheck size={19} /> {regla?.requiere_aprobacion ? "Solicitar reserva" : "Confirmar reserva"}</>}
             </button>
@@ -265,13 +265,13 @@ export default function PortalReservas() {
         </Tarjeta>
       </div>
 
-      <div className="contents md:flex md:flex-col md:gap-5 md:min-w-0">
+      <div className="contents md:flex md:flex-col md:gap-4 md:min-w-0">
         <Tarjeta>
           <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--portal-border)] flex items-center justify-between gap-3">
             <h3 className="text-lg font-extrabold text-[var(--portal-text)] capitalize">{format(currentMonth, "MMMM yyyy", { locale: es })}</h3>
             <div className="flex items-center gap-1.5">
-              <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} aria-label="Mes anterior" className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] active:scale-95"><ChevronLeft size={22} /></button>
-              <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} aria-label="Mes siguiente" className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] active:scale-95"><ChevronRight size={22} /></button>
+              <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} aria-label="Mes anterior" className="w-11 h-11 rounded-2xl flex items-center justify-center bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] active:scale-95"><ChevronLeft size={22} /></button>
+              <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} aria-label="Mes siguiente" className="w-11 h-11 rounded-2xl flex items-center justify-center bg-[var(--portal-surface)] hover:bg-[var(--portal-surface-hover)] text-[var(--portal-text-secondary)] active:scale-95"><ChevronRight size={22} /></button>
             </div>
           </div>
           <div className="p-3 sm:p-4">
@@ -300,7 +300,7 @@ export default function PortalReservas() {
                 const dias = differenceInCalendarDays(f, parseDia(hoy));
                 return (
                   <div key={r.id} className="px-4 sm:px-5 py-4 flex items-center gap-3.5">
-                    <div className="w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 leading-none" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
+                    <div className="w-12 h-11 rounded-2xl flex flex-col items-center justify-center shrink-0 leading-none" style={{ backgroundColor: hexToRgba(acento, 0.14), color: acento }}>
                       <span className="text-xl font-extrabold">{f.toLocaleDateString("es-CO", { day: "2-digit" })}</span>
                       <span className="text-[0.7rem] font-extrabold mt-1">{f.toLocaleDateString("es-CO", { month: "short" }).replace(".", "").toUpperCase()}</span>
                     </div>
@@ -314,7 +314,7 @@ export default function PortalReservas() {
                     </div>
                     {r.puede_cancelar ? (
                       <button onClick={() => cancelar(r)} disabled={cancelando === r.id} aria-label="Cancelar reserva"
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-colors active:scale-95 disabled:opacity-50"
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors active:scale-95 disabled:opacity-50"
                         style={{ backgroundColor: tono.error.bg, color: tono.error.fg }}>
                         {cancelando === r.id ? <Loader2 className="animate-spin" size={19} /> : <Trash2 size={19} />}
                       </button>

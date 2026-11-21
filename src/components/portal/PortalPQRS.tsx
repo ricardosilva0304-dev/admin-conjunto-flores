@@ -131,9 +131,9 @@ function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }
           {hook.archivos.map((f, i) => (
             <div key={i} className="flex items-center gap-3 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] rounded-2xl px-3.5 py-3">
               {hook.previews[i] ? (
-                <img src={hook.previews[i]!} className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-[var(--portal-input-border)]" alt="" />
+                <img src={hook.previews[i]!} className="w-11 h-11 rounded-xl object-cover flex-shrink-0 border border-[var(--portal-input-border)]" alt="" />
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                   {getFileIcon(f.name)}
                 </div>
               )}
@@ -142,7 +142,7 @@ function ArchivosUpload({ hook }: { hook: ReturnType<typeof useArchivosPortal> }
                 <p className="text-xs text-[var(--portal-text-faint)]">{formatBytes(f.size)}</p>
               </div>
               <button type="button" onClick={() => hook.quitar(i)} aria-label="Quitar archivo"
-                className="w-11 h-11 flex items-center justify-center text-[var(--portal-text-faint)] hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors flex-shrink-0">
+                className="w-10 h-10 flex items-center justify-center text-[var(--portal-text-faint)] hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors flex-shrink-0">
                 <Trash2 size={17} />
               </button>
             </div>
@@ -197,7 +197,7 @@ function AdjuntosVer({ adjuntos }: { adjuntos?: Adjunto[] | string[] | null }) {
           {otros.map((a, i) => (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" download={a.nombre}
               className="flex items-center gap-3 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] hover:border-[var(--portal-border-strong)] hover:bg-[var(--portal-surface-hover)] rounded-2xl px-3.5 py-3 transition-all group">
-              <div className="w-11 h-11 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--portal-surface)] border border-[var(--portal-input-border)] flex items-center justify-center flex-shrink-0">
                 {getFileIcon(a.nombre || a.url)}
               </div>
               <div className="flex-1 min-w-0">
@@ -301,7 +301,7 @@ export default function PortalPQRS() {
   const resueltas = pqrsList.filter(p => p.estado === "Cerrado").length;
 
   return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-4 md:items-start">
 
       {/* ── HERO: contadores + acción principal (ancho completo en PC) ── */}
       <Hero acento={acento} className="md:col-span-2">
@@ -311,7 +311,7 @@ export default function PortalPQRS() {
             <p className="mt-3 text-2xl sm:text-3xl font-extrabold text-white leading-tight">Peticiones, quejas y reclamos</p>
             <p className="mt-1.5 text-base text-slate-300 leading-snug">Escríbele a la administración; la respuesta aparece aquí.</p>
           </div>
-          <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
+          <span className="w-12 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: txt }}>
             <MessageSquarePlus size={26} />
           </span>
         </div>
@@ -331,7 +331,7 @@ export default function PortalPQRS() {
 
         {!showForm && (
           <button onClick={() => setShowForm(true)}
-            className="mt-5 w-full h-14 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105"
+            className="mt-5 w-full h-12 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105"
             style={estiloBotonPrimario(acento, txt)}>
             <Plus size={20} strokeWidth={2.6} /> Nueva solicitud
           </button>
@@ -352,12 +352,12 @@ export default function PortalPQRS() {
           <EncabezadoTarjeta acento={acento} icono={<MessageSquarePlus size={21} />} titulo="Nueva solicitud" subtitulo="Cuéntanos qué necesitas"
             derecha={
               <button type="button" onClick={() => setShowForm(false)} aria-label="Cerrar formulario"
-                className="w-12 h-12 flex items-center justify-center rounded-2xl text-[var(--portal-text-muted)] hover:bg-[var(--portal-surface-hover)] transition-colors">
+                className="w-11 h-11 flex items-center justify-center rounded-2xl text-[var(--portal-text-muted)] hover:bg-[var(--portal-surface-hover)] transition-colors">
                 <X size={20} />
               </button>
             } />
 
-          <form onSubmit={handleEnviar} className="p-4 sm:p-5 space-y-5">
+          <form onSubmit={handleEnviar} className="p-4 sm:p-5 space-y-3.5">
             {/* Tipo */}
             <div className="space-y-2.5">
               <EtiquetaCampo>Tipo de solicitud</EtiquetaCampo>
@@ -384,7 +384,7 @@ export default function PortalPQRS() {
               <EtiquetaCampo>Asunto</EtiquetaCampo>
               <input value={form.asunto} onChange={e => setForm({ ...form, asunto: e.target.value })} maxLength={120}
                 placeholder="Describe brevemente tu solicitud"
-                className={`${CLASE_CAMPO} h-14`} style={estiloFoco(acento)} required />
+                className={`${CLASE_CAMPO} h-12`} style={estiloFoco(acento)} required />
             </div>
 
             {/* Descripción */}
@@ -400,7 +400,7 @@ export default function PortalPQRS() {
 
             <div className="flex gap-3">
               <button type="submit" disabled={guardando}
-                className="flex-1 h-14 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all disabled:opacity-40 active:scale-[0.98] hover:brightness-105"
+                className="flex-1 h-12 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all disabled:opacity-40 active:scale-[0.98] hover:brightness-105"
                 style={estiloBotonPrimario(acento, txt)}>
                 {guardando
                   ? <><Loader2 size={19} className="animate-spin" /> {archivosHook.subiendo ? "Subiendo archivos..." : "Enviando..."}</>
@@ -408,7 +408,7 @@ export default function PortalPQRS() {
                 }
               </button>
               <button type="button" onClick={() => setShowForm(false)}
-                className="px-6 h-14 rounded-2xl bg-[var(--portal-surface)] text-[var(--portal-text-secondary)] font-bold text-base hover:bg-[var(--portal-surface-hover)] transition-all active:scale-[0.98]">
+                className="px-6 h-12 rounded-2xl bg-[var(--portal-surface)] text-[var(--portal-text-secondary)] font-bold text-base hover:bg-[var(--portal-surface-hover)] transition-all active:scale-[0.98]">
                 Cancelar
               </button>
             </div>
@@ -418,7 +418,7 @@ export default function PortalPQRS() {
 
       {/* ── LISTA ── */}
       {/* En PC la lista va en dos columnas de tarjetas */}
-      <div className="space-y-3 md:space-y-0 md:col-span-2 md:grid md:grid-cols-2 md:gap-5 md:items-start">
+      <div className="space-y-3 md:space-y-0 md:col-span-2 md:grid md:grid-cols-2 md:gap-4 md:items-start">
         {pqrsList.length === 0 ? (
           <Tarjeta className="md:col-span-2">
             <Vacio icono={<MessageSquarePlus size={30} />} titulo="Aún no tienes solicitudes" texto="Usa el botón «Nueva solicitud» para crear la primera." />
@@ -437,7 +437,7 @@ export default function PortalPQRS() {
             (pqr.respuesta_imagenes_urls ? pqr.respuesta_imagenes_urls.map((u: string) => ({ url: u, nombre: getFileName(u) })) : null);
 
           return (
-            <div key={pqr.id} className="bg-[var(--portal-card)] rounded-3xl border overflow-hidden transition-shadow"
+            <div key={pqr.id} className="bg-[var(--portal-card)] rounded-2xl border overflow-hidden transition-shadow"
               style={{ borderColor: pqr.estado === "Cerrado" ? toneEstado.borde : "var(--portal-border-strong)" }}>
               <button onClick={() => setAbierta(isOpen ? null : pqr.id)} aria-expanded={isOpen}
                 className="w-full px-4 sm:px-5 py-4 flex items-center gap-3.5 hover:bg-[var(--portal-card-soft)] transition-colors text-left">

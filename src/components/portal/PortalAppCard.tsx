@@ -33,7 +33,7 @@ export default function PortalAppCard() {
       <div className="p-4 sm:p-5 space-y-3">
         {inst.instalada && <Aviso tono={tono.exito} icono={<CheckCircle2 size={20} />}>Ya estás usando la app instalada.</Aviso>}
         {inst.puedeInstalar && (
-          <button onClick={inst.instalar} className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-widest flex items-center justify-center gap-2.5 active:scale-[0.98]" style={estiloBotonPrimario(colorAcento, txt)}>
+          <button onClick={inst.instalar} className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-widest flex items-center justify-center gap-2.5 active:scale-[0.98]" style={estiloBotonPrimario(colorAcento, txt)}>
             <Download size={18} /> Instalar la app
           </button>
         )}
@@ -49,7 +49,7 @@ export default function PortalAppCard() {
             <Aviso tono={tono.alerta} icono={<BellOff size={20} />}>Bloqueaste las notificaciones de este sitio. Actívalas desde los ajustes del navegador para recibir avisos.</Aviso>
           ) : (
             <button onClick={alternarPush} disabled={trab}
-              className="w-full h-14 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2.5 active:scale-[0.98] border-2 disabled:opacity-60"
+              className="w-full h-12 rounded-2xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2.5 active:scale-[0.98] border-2 disabled:opacity-60"
               style={push === "activo" ? { borderColor: "var(--portal-input-border)", color: "var(--portal-text-muted)", backgroundColor: "var(--portal-input-bg)" } : estiloBotonPrimario(colorAcento, txt)}>
               {trab ? <Loader2 size={18} className="animate-spin" /> : push === "activo" ? <BellOff size={18} /> : <BellRing size={18} />}
               {push === "activo" ? "Desactivar avisos en este celular" : "Activar avisos en este celular"}

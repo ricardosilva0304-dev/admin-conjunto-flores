@@ -97,18 +97,18 @@ function Stepper({ label, icon, valor, onDec, onInc, acento }: {
 }) {
   return (
     <div className="flex items-center gap-3 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] rounded-2xl px-4 py-3">
-      <span className="w-11 h-11 rounded-xl bg-[var(--portal-surface)] flex items-center justify-center flex-shrink-0 text-[var(--portal-text-secondary)]">
+      <span className="w-10 h-10 rounded-xl bg-[var(--portal-surface)] flex items-center justify-center flex-shrink-0 text-[var(--portal-text-secondary)]">
         {icon}
       </span>
       <span className="flex-1 text-base font-bold text-[var(--portal-text-secondary)]">{label}</span>
       <div className="flex items-center gap-2.5">
         <button type="button" onClick={onDec} disabled={valor <= 0} aria-label={`Quitar ${label}`}
-          className="w-12 h-12 rounded-2xl bg-[var(--portal-surface)] text-[var(--portal-text-secondary)] flex items-center justify-center hover:bg-[var(--portal-surface-hover)] active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+          className="w-11 h-11 rounded-2xl bg-[var(--portal-surface)] text-[var(--portal-text-secondary)] flex items-center justify-center hover:bg-[var(--portal-surface-hover)] active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
           <Minus size={20} />
         </button>
         <span className="w-7 text-center text-xl font-extrabold text-[var(--portal-text)] tabular-nums">{valor}</span>
         <button type="button" onClick={onInc} aria-label={`Agregar ${label}`}
-          className="w-12 h-12 rounded-2xl flex items-center justify-center active:scale-95 transition-all"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center active:scale-95 transition-all"
           style={{ backgroundColor: hexToRgba(acento, 0.16), color: acento }}>
           <Plus size={20} />
         </button>
@@ -254,19 +254,19 @@ export default function PortalConfiguracion() {
   if (!residente) return null;
   const unidad = `T${residente.torre.slice(-1)}-${residente.apartamento}`;
   const iniciales = residente.nombre.split(" ").slice(0, 2).map(n => n[0]).join("").toUpperCase();
-  const inputCls = `${CLASE_CAMPO} h-14`;
+  const inputCls = `${CLASE_CAMPO} h-12`;
 
   // Botón principal de cada formulario (acento del residente)
-  const clsBoton = "w-full h-14 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-40";
+  const clsBoton = "w-full h-12 flex items-center justify-center gap-2.5 rounded-2xl text-sm font-extrabold uppercase tracking-widest transition-all active:scale-[0.98] hover:brightness-105 disabled:opacity-40";
 
   return (
     // Móvil: una sola columna. PC: dos columnas (multicolumna) con el hero y el cierre de sesión a todo el ancho.
-    <div className="flex flex-col gap-4 md:block md:columns-2 md:gap-5">
+    <div className="flex flex-col gap-4 md:block md:columns-2 md:gap-4">
 
       {/* ── Identidad: hero oscuro ── */}
       <Hero acento={acento} className="md:column-span-all md:mb-5">
         <div className="flex items-center gap-4">
-          <span className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 text-2xl font-extrabold"
+          <span className="w-14 h-12 rounded-2xl flex items-center justify-center shrink-0 text-2xl font-extrabold"
             style={{ backgroundColor: acento, color: txt }}>
             {iniciales}
           </span>
@@ -316,7 +316,7 @@ export default function PortalConfiguracion() {
               const activo = tema === op.id;
               return (
                 <button key={op.id} type="button" onClick={() => setTema(op.id)} aria-pressed={activo}
-                  className="flex flex-col items-center gap-2.5 py-5 rounded-3xl border-2 transition-all active:scale-[0.98]"
+                  className="flex flex-col items-center gap-2.5 py-5 rounded-2xl border-2 transition-all active:scale-[0.98]"
                   style={{
                     backgroundColor: op.bg, color: op.fg,
                     borderColor: activo ? acento : "transparent",
@@ -356,17 +356,17 @@ export default function PortalConfiguracion() {
           {/* Color personalizado */}
           <div className="flex items-center gap-2.5 pt-2 flex-wrap">
             <p className="text-xs font-extrabold text-[var(--portal-text-faint)] uppercase tracking-wider mr-1">Otro color</p>
-            <div className="relative w-12 h-12 flex-shrink-0">
+            <div className="relative w-11 h-11 flex-shrink-0">
               <input type="color" value={acento} onChange={e => setColorAcento(e.target.value)} aria-label="Elegir otro color"
-                className="absolute inset-0 w-12 h-12 rounded-2xl cursor-pointer border-2 border-dashed border-[var(--portal-input-border)] bg-[var(--portal-input-bg)]" />
+                className="absolute inset-0 w-11 h-11 rounded-2xl cursor-pointer border-2 border-dashed border-[var(--portal-input-border)] bg-[var(--portal-input-bg)]" />
             </div>
             <input type="text" value={acento}
               onChange={(e) => /^#[0-9A-Fa-f]{6}$/.test(e.target.value) && setColorAcento(e.target.value)}
               aria-label="Código del color"
-              className="w-32 h-12 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text)] px-3 rounded-2xl font-bold text-base uppercase tabular-nums outline-none focus:border-[var(--portal-accent)]" />
+              className="w-32 h-11 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text)] px-3 rounded-2xl font-bold text-base uppercase tabular-nums outline-none focus:border-[var(--portal-accent)]" />
             {acento !== COLOR_ACENTO_PORTAL_DEFAULT && (
               <button type="button" onClick={() => setColorAcento(COLOR_ACENTO_PORTAL_DEFAULT)}
-                className="h-12 px-2 text-sm font-bold text-[var(--portal-text-muted)] hover:text-[var(--portal-text)] underline underline-offset-2">
+                className="h-11 px-2 text-sm font-bold text-[var(--portal-text-muted)] hover:text-[var(--portal-text)] underline underline-offset-2">
                 Restablecer
               </button>
             )}
@@ -384,7 +384,7 @@ export default function PortalConfiguracion() {
                 placeholder="Mínimo 4 caracteres" className={`${inputCls} pr-16 tracking-[0.3em]`} style={focusStyle} />
               <button type="button" onClick={() => setVerPin(v => !v)} tabIndex={-1}
                 aria-label={verPin ? "Ocultar PIN" : "Mostrar PIN"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl flex items-center justify-center text-[var(--portal-text-faint)] hover:text-[var(--portal-text-secondary)] hover:bg-[var(--portal-surface)]">
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl flex items-center justify-center text-[var(--portal-text-faint)] hover:text-[var(--portal-text-secondary)] hover:bg-[var(--portal-surface)]">
                 {verPin ? <EyeOff size={21} /> : <Eye size={21} />}
               </button>
             </div>
@@ -425,7 +425,7 @@ export default function PortalConfiguracion() {
                 { icono: <MessageSquarePlus size={20} />, t: tono.violeta, texto: "Respuestas a mis PQRS", valor: notifPqrs, set: () => setNotifPqrs(v => !v) },
               ].map(n => (
                 <div key={n.texto} className="flex items-center gap-3.5 bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] rounded-2xl px-4 py-3.5">
-                  <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: n.t.bg, color: n.t.fg }}>{n.icono}</span>
+                  <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: n.t.bg, color: n.t.fg }}>{n.icono}</span>
                   <span className="flex-1 text-base font-bold text-[var(--portal-text-secondary)] leading-snug">{n.texto}</span>
                   <Switch activo={n.valor} onChange={n.set} disabled={!notifDisponibles} acento={acento} etiqueta={n.texto} />
                 </div>
@@ -476,7 +476,7 @@ export default function PortalConfiguracion() {
       {/* ── CERRAR SESIÓN ── */}
       <button
         onClick={() => { if (confirm("¿Cerrar sesión del portal?")) logout(); }}
-        className="md:column-span-all md:mb-5 w-full h-14 flex items-center justify-center gap-2.5 bg-[var(--portal-card)] hover:bg-rose-500/10 border border-[var(--portal-border-strong)] hover:border-rose-500/30 text-[var(--portal-text-muted)] hover:text-rose-500 font-extrabold rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98]"
+        className="md:column-span-all md:mb-5 w-full h-12 flex items-center justify-center gap-2.5 bg-[var(--portal-card)] hover:bg-rose-500/10 border border-[var(--portal-border-strong)] hover:border-rose-500/30 text-[var(--portal-text-muted)] hover:text-rose-500 font-extrabold rounded-2xl text-sm uppercase tracking-widest transition-all active:scale-[0.98]"
       >
         <LogOut size={19} /> Cerrar sesión
       </button>

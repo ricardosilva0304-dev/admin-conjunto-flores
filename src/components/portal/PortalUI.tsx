@@ -15,8 +15,8 @@ import { hexToRgba } from "@/lib/utils";
 //  · Botones y zonas táctiles de al menos 3rem (h-12) de alto.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Fondo oscuro de marca (mismo del encabezado y el Centro de Recaudo del panel).
-export const FONDO_HERO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Fondo de marca: negro puro (igual que el panel de administración).
+export const FONDO_HERO = "#000";
 
 // Hojas del encabezado a su proporción real (150×56) para que nunca se recorten.
 export function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
@@ -73,7 +73,7 @@ export function usePortalUI() {
 export function Hero({ acento, children, className = "" }: { acento: string; children: ReactNode; className?: string }) {
     return (
         <section
-            className={`relative overflow-hidden rounded-3xl border border-white/10 p-5 sm:p-6 shadow-[0_14px_36px_-16px_rgba(0,0,0,0.55)] ${className}`}
+            className={`relative overflow-hidden rounded-2xl border border-white/10 p-4 sm:p-5 shadow-[0_14px_36px_-16px_rgba(0,0,0,0.55)] ${className}`}
             style={{ background: FONDO_HERO }}
         >
             <HojasMarca color={acento} className="top-0 right-0 w-44 sm:w-56 opacity-60" />
@@ -91,7 +91,7 @@ export function EtiquetaHero({ children }: { children: ReactNode }) {
 export function Tarjeta({ children, className = "", borde }: { children: ReactNode; className?: string; borde?: string }) {
     return (
         <section
-            className={`bg-[var(--portal-card)] rounded-3xl border border-[var(--portal-border-strong)] overflow-hidden ${className}`}
+            className={`bg-[var(--portal-card)] rounded-2xl border border-[var(--portal-border-strong)] overflow-hidden ${className}`}
             style={borde ? { borderColor: borde } : undefined}
         >
             {children}
@@ -104,9 +104,9 @@ export function EncabezadoTarjeta({ acento, icono, titulo, subtitulo, derecha }:
     acento: string; icono: ReactNode; titulo: string; subtitulo?: string; derecha?: ReactNode;
 }) {
     return (
-        <div className="px-4 sm:px-5 py-4 border-b border-[var(--portal-border)] flex items-center gap-3.5">
+        <div className="px-4 sm:px-5 py-3 border-b border-[var(--portal-border)] flex items-center gap-3">
             <span
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                 style={{ backgroundColor: hexToRgba(acento, 0.16), color: acento }}
             >
                 {icono}
@@ -124,7 +124,7 @@ export function EncabezadoTarjeta({ acento, icono, titulo, subtitulo, derecha }:
 export function Contador({ acento, children }: { acento: string; children: ReactNode }) {
     return (
         <span
-            className="min-w-[1.75rem] h-7 px-2 rounded-full text-sm font-extrabold tabular-nums flex items-center justify-center"
+            className="min-w-[1.5rem] h-6 px-2 rounded-full text-sm font-extrabold tabular-nums flex items-center justify-center"
             style={{ backgroundColor: hexToRgba(acento, 0.16), color: acento }}
         >
             {children}
@@ -150,7 +150,7 @@ export function Aviso({ tono, icono, children }: { tono: Tono; icono: ReactNode;
     return (
         <div
             role="status"
-            className="flex items-start gap-3 rounded-2xl px-4 py-3.5 border"
+            className="flex items-start gap-3 rounded-xl px-3.5 py-3 border"
             style={{ backgroundColor: tono.bg, borderColor: tono.borde, color: tono.fg }}
         >
             <span className="shrink-0 mt-0.5">{icono}</span>
@@ -162,8 +162,8 @@ export function Aviso({ tono, icono, children }: { tono: Tono; icono: ReactNode;
 // Estado vacío
 export function Vacio({ icono, titulo, texto }: { icono: ReactNode; titulo: string; texto?: string }) {
     return (
-        <div className="py-14 px-6 text-center">
-            <div className="w-16 h-16 rounded-3xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-4 text-[var(--portal-text-dim)]">
+        <div className="py-10 px-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-3 text-[var(--portal-text-dim)]">
                 {icono}
             </div>
             <p className="text-base font-extrabold text-[var(--portal-text-muted)]">{titulo}</p>
@@ -174,7 +174,7 @@ export function Vacio({ icono, titulo, texto }: { icono: ReactNode; titulo: stri
 
 // ── Campos de formulario ─────────────────────────────────────────────────────
 export const CLASE_CAMPO =
-    "w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text)] font-semibold text-base px-4 rounded-2xl outline-none transition-all placeholder:text-[var(--portal-text-dim)] placeholder:font-normal focus:border-[var(--portal-accent)] focus:ring-4";
+    "w-full bg-[var(--portal-input-bg)] border-2 border-[var(--portal-input-border)] text-[var(--portal-text)] font-semibold text-base px-3.5 rounded-xl outline-none transition-all placeholder:text-[var(--portal-text-dim)] placeholder:font-normal focus:border-[var(--portal-accent)] focus:ring-4";
 
 // Color del aro de enfoque (usa el acento del residente)
 export function estiloFoco(acento: string): React.CSSProperties {
