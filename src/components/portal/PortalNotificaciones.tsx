@@ -22,8 +22,12 @@ function hace(iso: string): string {
   return new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
 }
 
-/** Campana del encabezado del portal: avisos de pagos, PQRS, comunicados, reservas y asamblea. */
-export default function PortalNotificaciones({ onNavigate }: { onNavigate: (tab: string) => void }) {
+/**
+ * Campana de notificaciones del portal: avisos de pagos, PQRS, comunicados, reservas y asamblea.
+ *  · variante "rail"  → botón del menú lateral (PC); el panel se abre junto al menú.
+ *  · variante "barra" → ícono de la barra superior del celular; el panel sube desde abajo.
+ */
+export default function PortalNotificaciones({ onNavigate, variante = "barra" }: { onNavigate: (tab: string) => void; variante?: "rail" | "barra" }) {
   const { token, colorAcento } = usePortal();
   const acento = colorAcento;
   const [abierto, setAbierto] = useState(false);
@@ -60,20 +64,32 @@ export default function PortalNotificaciones({ onNavigate }: { onNavigate: (tab:
 
   return (
     <>
-      <button onClick={() => { setAbierto(v => !v); if (!abierto) cargar(); }} aria-label={`Notificaciones${noLeidas ? `, ${noLeidas} sin leer` : ""}`}
-        className="relative shrink-0 w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all">
-        <Bell size={21} />
-        {noLeidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[0.65rem] font-extrabold flex items-center justify-center ring-2 ring-[#151c27]"
-            style={{ backgroundColor: acento, color: textoSobre(acento) }}>{noLeidas > 9 ? "9+" : noLeidas}</span>
-        )}
-      </button>
+      {variante === "rail" ? (
+        <button onClick={() => { setAbierto(v => !v); if (!abierto) cargar(); }}
+          aria-label={`Notificaciones${noLeidas ? `, ${noLeidas} sin leer` : ""}`} aria-expanded={abierto} title="Notificaciones"
+          className="rail__notif">
+          <span className="rail__icon">
+            <Bell size={22} strokeWidth={1.8} />
+            {noLeidas > 0 && <span className="rail__badge">{noLeidas > 9 ? "9+" : noLeidas}</span>}
+          </span>
+          <span className="rail__label">Alertas</span>
+        </button>
+      ) : (
+        <button onClick={() => { setAbierto(v => !v); if (!abierto) cargar(); }} aria-label={`Notificaciones${noLeidas ? `, ${noLeidas} sin leer` : ""}`}
+          className="relative shrink-0 w-10 h-10 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all">
+          <Bell size={21} />
+          {noLeidas > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[0.65rem] font-extrabold flex items-center justify-center ring-2 ring-black"
+              style={{ backgroundColor: acento, color: textoSobre(acento) }}>{noLeidas > 9 ? "9+" : noLeidas}</span>
+          )}
+        </button>
+      )}
 
       {abierto && (
         <>
           <div className="fixed inset-0 z-[90] bg-black/40 md:bg-transparent" onClick={() => setAbierto(false)} />
           <section role="dialog" aria-label="Notificaciones"
-            className="fixed z-[100] inset-x-0 bottom-0 max-h-[78dvh] md:inset-auto md:top-[88px] md:right-6 md:w-[26rem] md:max-h-[34rem] flex flex-col rounded-t-3xl md:rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-popover)] text-[var(--portal-text)] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+            className="fixed z-[100] inset-x-0 bottom-0 max-h-[78dvh] md:inset-x-auto md:left-[108px] md:bottom-3 md:w-[26rem] md:max-h-[min(34rem,calc(100dvh-1.5rem))] flex flex-col rounded-t-3xl md:rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-popover)] text-[var(--portal-text)] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
             <header className="shrink-0 px-5 py-4 flex items-center gap-3 border-b border-[var(--portal-border)]">
               <h2 className="flex-1 text-lg font-extrabold">Notificaciones</h2>
               {noLeidas > 0 && (

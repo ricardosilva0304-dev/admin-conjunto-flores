@@ -411,6 +411,59 @@ body {
   color: #ffbb94;
 }
 
+/* Portal de residentes: unidad arriba y botón de alertas sobre "Salir" */
+.rail__unit {
+  position: relative;
+  flex: none;
+  margin: 12px 8px 0;
+  padding: 7px 4px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--acc-hi);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.rail__notif {
+  position: relative;
+  width: 80px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.rail__notif:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+}
+
+.rail__notif[aria-expanded="true"] {
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+
+.rail__notif:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--acc) 80%, white);
+  outline-offset: -2px;
+}
+
 /* PC: riel fijo dentro del layout */
 @media (min-width: 768px) {
   .rail {
@@ -474,9 +527,15 @@ body {
     padding: 6px 8px 8px;
   }
 
-  .rail__exit {
+  .rail__exit,
+  .rail__notif {
     height: 46px;
     gap: 3px;
+  }
+
+  .rail__unit {
+    margin-top: 8px;
+    padding: 5px 4px;
   }
 }
 
