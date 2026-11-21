@@ -8,7 +8,7 @@ import { CargandoInline } from "@/components/ui/PantallaCarga";
 import {
   type AsambleaRow, type PuntoRow, type DocumentoRow, type PanelAdmin, ESTADOS_ASAMBLEA, fmtFechaHora, localColAIso,
 } from "@/lib/asamblea";
-import { FONDO_OSCURO, textoSobre, oscurecer, Card, Btn, Chip, Modal, Campo, inputCls, Vacio } from "./ui";
+import { FONDO_PANEL, textoSobre, oscurecer, Card, Btn, Chip, Modal, Campo, inputCls, Vacio } from "./ui";
 import CoeficientesModal from "./CoeficientesModal";
 import TabResumen from "./TabResumen";
 import TabOrdenDia from "./TabOrdenDia";
@@ -52,13 +52,14 @@ export default function AdminAsamblea() {
 
   return (
     <div className="w-full space-y-4 sm:space-y-6 pb-24 font-sans text-slate-800" style={vars}>
-      <section className="relative rounded-2xl shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)] overflow-hidden" style={{ background: FONDO_OSCURO }}>
+      <section className="relative rounded-2xl shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)] overflow-hidden" style={{ background: FONDO_PANEL }}>
         <div className="absolute bottom-0 right-0 h-[72%] sm:h-full aspect-[150/56] opacity-60 pointer-events-none"><HeaderLeaves color={acento} className="w-full h-full" /></div>
-        <div className="relative flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}><Landmark size={22} style={{ color: textoSobre(acento) }} /></div>
-          <div className="min-w-0 flex-1"><h2 className="text-white font-bold text-base sm:text-xl leading-tight">Asambleas</h2>
-            <p className="text-slate-400 text-[11px] sm:text-xs font-medium mt-1">Convoca, controla el quórum y vota en línea</p></div>
-          <Btn variante="primario" acento={acento} onClick={() => setNueva(true)} className="shrink-0"><Plus size={17} /><span className="hidden sm:inline">Nueva asamblea</span><span className="sm:hidden">Nueva</span></Btn>
+        <div className="relative flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}><Landmark size={19} style={{ color: textoSobre(acento) }} /></div>
+          <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
+          <div className="min-w-0 flex-1"><h2 className="text-white font-bold text-[15px] sm:text-lg leading-tight">Asambleas</h2>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Convoca, controla el quórum y vota en línea</p></div>
+          <Btn variante="primario" acento={acento} onClick={() => setNueva(true)} className="shrink-0"><Plus size={16} /><span className="hidden sm:inline">Nueva asamblea</span><span className="sm:hidden">Nueva</span></Btn>
         </div>
       </section>
 
@@ -78,15 +79,15 @@ export default function AdminAsamblea() {
           <Card><Vacio icono={Landmark} titulo="Aún no has creado ninguna asamblea" texto="Crea la primera: define el orden del día, convoca a los residentes y gestiona asistencia y votaciones en tiempo real."
             accion={<Btn variante="primario" acento={acento} onClick={() => setNueva(true)}><Plus size={17} /> Crear asamblea</Btn>} /></Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2.5 sm:gap-3 md:grid-cols-2 xl:grid-cols-3">
             {lista.map(a => {
               const m = ESTADOS_ASAMBLEA[a.estado];
               return (
-                <button key={a.id} onClick={() => setSel(a.id)} className="text-left bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all p-5 active:scale-[0.99] flex flex-col gap-3">
+                <button key={a.id} onClick={() => setSel(a.id)} className="text-left bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all p-3.5 sm:p-4 active:scale-[0.99] flex flex-col gap-2">
                   <div className="flex items-center gap-2 flex-wrap"><Chip color={m.color}>{a.estado === "EN_CURSO" && <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}{m.label}</Chip><Chip color="#64748b">{a.tipo}</Chip><Chip color="#64748b">{a.modalidad}</Chip></div>
-                  <h3 className="text-lg font-extrabold text-slate-800 leading-tight">{a.titulo}</h3>
-                  <p className="text-sm text-slate-500 font-semibold flex items-center gap-2 capitalize"><CalendarDays size={15} /> {fmtFechaHora(a.fecha_inicio)}</p>
-                  {a.lugar && <p className="text-sm text-slate-500 flex items-center gap-2"><MapPin size={15} /> {a.lugar}</p>}
+                  <h3 className="text-base font-extrabold text-slate-800 leading-tight">{a.titulo}</h3>
+                  <p className="text-[13px] text-slate-500 font-semibold flex items-center gap-2 capitalize"><CalendarDays size={14} /> {fmtFechaHora(a.fecha_inicio)}</p>
+                  {a.lugar && <p className="text-[13px] text-slate-500 flex items-center gap-2"><MapPin size={14} /> {a.lugar}</p>}
                 </button>
               );
             })}
@@ -201,15 +202,15 @@ function DetalleAsamblea({ id, acento, onBack }: { id: number; acento: string; o
 
   return (
     <div className="w-full space-y-4 sm:space-y-5 pb-24 font-sans text-slate-800">
-      <section className="relative rounded-2xl shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)] overflow-hidden" style={{ background: FONDO_OSCURO }}>
+      <section className="relative rounded-2xl shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)] overflow-hidden" style={{ background: FONDO_PANEL }}>
         <div className="absolute bottom-0 right-0 h-[72%] sm:h-full aspect-[150/56] opacity-50 pointer-events-none"><HeaderLeaves color={acento} className="w-full h-full" /></div>
-        <div className="relative px-4 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center gap-3 sm:gap-4">
-          <button onClick={onBack} aria-label="Volver" className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/15 text-white flex items-center justify-center shrink-0"><ChevronLeft size={20} /></button>
+        <div className="relative px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-wrap items-center gap-3 sm:gap-3.5">
+          <button onClick={onBack} aria-label="Volver" className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/15 text-white flex items-center justify-center shrink-0"><ChevronLeft size={19} /></button>
           <div className="min-w-0 flex-1 basis-56">
-            <div className="flex items-center gap-2 flex-wrap mb-1"><Chip color={m.color} className="!text-white !bg-white/10">{asm.estado === "EN_CURSO" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}{m.label}</Chip>
+            <div className="flex items-center gap-2 flex-wrap mb-0.5"><Chip color={m.color} className="!text-white !bg-white/10">{asm.estado === "EN_CURSO" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}{m.label}</Chip>
               <span className="text-slate-400 text-xs font-bold flex items-center gap-1.5">{asm.modalidad === "Presencial" ? <Users size={13} /> : <Video size={13} />}{asm.tipo} · {asm.modalidad}</span></div>
-            <h2 className="text-white font-extrabold text-lg sm:text-2xl leading-tight">{asm.titulo}</h2>
-            <p className="text-slate-400 text-xs sm:text-sm font-medium mt-1 capitalize">{fmtFechaHora(asm.fecha_inicio)}{asm.lugar ? ` · ${asm.lugar}` : ""}</p>
+            <h2 className="text-white font-extrabold text-base sm:text-xl leading-tight">{asm.titulo}</h2>
+            <p className="text-slate-400 text-[11px] sm:text-xs font-medium mt-0.5 capitalize">{fmtFechaHora(asm.fecha_inicio)}{asm.lugar ? ` · ${asm.lugar}` : ""}</p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             {asm.estado === "BORRADOR" && <Btn variante="primario" acento={acento} onClick={() => cambiarEstado("CONVOCADA")} cargando={trabajando}><Megaphone size={17} /> Convocar</Btn>}
@@ -218,12 +219,12 @@ function DetalleAsamblea({ id, acento, onBack }: { id: number; acento: string; o
             {trabajando && <Loader2 className="animate-spin text-white self-center" size={18} />}
           </div>
         </div>
-        <div className="relative px-2 sm:px-4 pb-3">
-          <div className="flex gap-1 overflow-x-auto no-scrollbar bg-black/20 border border-white/[0.07] p-1 rounded-xl">
+        <div className="relative px-2.5 sm:px-3 pb-2.5">
+          <div className="flex gap-1 overflow-x-auto no-scrollbar bg-white/[0.04] border border-white/[0.08] p-1 rounded-xl">
             {TABS.map(t => {
               const act = tab === t.id; const n = t.id === "asistencia" ? pendientes : t.id === "palabra" ? pend2 : 0;
               return (
-                <button key={t.id} onClick={() => setTab(t.id)} className="relative h-10 px-3.5 flex items-center gap-2 rounded-lg text-xs font-extrabold uppercase tracking-wide whitespace-nowrap transition-all shrink-0 active:scale-[0.97]"
+                <button key={t.id} onClick={() => setTab(t.id)} className="relative h-9 px-3.5 flex items-center gap-2 rounded-lg text-xs font-extrabold uppercase tracking-wide whitespace-nowrap transition-all shrink-0 active:scale-[0.97]"
                   style={act ? { backgroundColor: acento, color: textoSobre(acento) } : { color: "#94a3b8" }}>
                   <t.icon size={15} />{t.label}
                   {n > 0 && <span className="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center">{n}</span>}

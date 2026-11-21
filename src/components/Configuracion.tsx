@@ -102,8 +102,8 @@ interface ConfiguracionProps {
   onLogout?: () => void;
 }
 
-// Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que Recaudo.
+const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
@@ -131,16 +131,16 @@ function KpiOscuro({ icono: Icono, color, label, valor, sub }: {
   icono: ComponentType<{ size?: number }>; color: string; label: string; valor: ReactNode; sub?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] border border-white/[0.07] p-3 sm:p-4 min-w-0 flex items-center gap-3">
-      <span className="hidden sm:flex w-11 h-11 rounded-full items-center justify-center shrink-0 ring-1"
+    <div className="rounded-xl bg-white/[0.05] border border-white/[0.08] p-2.5 sm:p-3 min-w-0 flex items-center gap-2.5 sm:gap-3">
+      <span className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center shrink-0 ring-1"
         style={{ backgroundColor: hexToRgba(color, 0.18), color, ["--tw-ring-color" as any]: hexToRgba(color, 0.35) }}>
-        <Icono size={18} />
+        <Icono size={16} />
       </span>
-      <span className="hidden sm:block w-px h-9 bg-white/10 shrink-0" />
+      <span className="hidden sm:block w-px h-8 bg-white/10 shrink-0" />
       <div className="min-w-0">
         <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wide leading-tight truncate">{label}</p>
-        <p className="text-white font-extrabold text-2xl tabular-nums leading-tight mt-0.5 truncate">{valor}</p>
-        {sub && <p className="hidden sm:block text-[11px] text-slate-500 font-semibold mt-0.5 truncate">{sub}</p>}
+        <p className="text-white font-extrabold text-xl sm:text-2xl tabular-nums leading-tight truncate">{valor}</p>
+        {sub && <p className="hidden sm:block text-[10.5px] text-slate-500 font-semibold truncate">{sub}</p>}
       </div>
     </div>
   );
@@ -151,12 +151,12 @@ function EncabezadoSeccion({ icono, titulo, acento, children }: {
   icono: ReactNode; titulo: string; acento: string; children?: ReactNode;
 }) {
   return (
-    <div className="relative overflow-hidden flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+    <div className="relative overflow-hidden flex items-center gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/[0.08]" style={{ background: FONDO_PANEL }}>
       <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
-      <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: textoSobre(acento) }}>
+      <span className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: acento, color: textoSobre(acento) }}>
         {icono}
       </span>
-      <h3 className="relative min-w-0 flex-1 text-white font-bold text-[15px] sm:text-[17px] leading-tight truncate">{titulo}</h3>
+      <h3 className="relative min-w-0 flex-1 text-white font-bold text-sm sm:text-base leading-tight truncate">{titulo}</h3>
       {children && <div className="relative flex items-center gap-2 shrink-0">{children}</div>}
     </div>
   );
@@ -1079,19 +1079,19 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
   );
 
   return (
-    <div className="w-full max-w-none space-y-4 sm:space-y-6 pb-24 font-sans" style={{ ["--accent" as any]: colorAcento }}>
+    <div className="w-full max-w-none space-y-3 sm:space-y-4 pb-24 font-sans" style={{ ["--accent" as any]: colorAcento }}>
 
       {/* ── PANEL PRINCIPAL: cabecera, pestañas y KPIs ─────────── */}
-      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_OSCURO }}>
-        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06]">
-          <HojasMarca color={colorAcento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txtAcento }}>
-            <Settings size={21} style={{ color: txtAcento }} />
+      <section className={`relative rounded-2xl ${SOMBRA_OSCURA}`} style={{ background: FONDO_PANEL }}>
+        <div className="relative overflow-hidden rounded-t-2xl flex items-center gap-3 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08]">
+          <HojasMarca color={colorAcento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+          <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txtAcento }}>
+            <Settings size={19} style={{ color: txtAcento }} />
           </div>
-          <span className="relative w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+          <span className="relative w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
           <div className="relative min-w-0 flex-1">
-            <h1 className="text-white font-bold text-[16px] sm:text-xl tracking-normal leading-tight">Configuración</h1>
-            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 sm:truncate">Cuenta, apariencia, unidades y parámetros financieros</p>
+            <h1 className="text-white font-bold text-[15px] sm:text-lg tracking-normal leading-tight">Configuración</h1>
+            <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 truncate">Cuenta, apariencia, unidades y parámetros financieros</p>
           </div>
           {role === 'contador' && (
             <span className="relative shrink-0 flex items-center gap-1.5 bg-amber-500/10 text-amber-300 border border-amber-400/25 rounded-xl px-3 py-2 text-[9px] sm:text-[10px] font-black uppercase tracking-wide">
@@ -1100,9 +1100,9 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           )}
         </div>
 
-        <div className="relative p-3 sm:p-4 space-y-3">
+        <div className="relative p-2.5 sm:p-3 space-y-2">
           {/* Pestañas */}
-          <div className="grid grid-cols-3 lg:grid-cols-6 gap-1 bg-black/20 border border-white/[0.07] p-1 rounded-xl">
+          <div className="grid grid-cols-3 lg:grid-cols-6 gap-1 bg-white/[0.04] border border-white/[0.08] p-1 rounded-xl">
             {TABS.map(t => {
               const activo = tab === t.id;
               return (
@@ -1110,7 +1110,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className="h-14 lg:h-11 flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 px-1.5 rounded-xl text-[9.5px] sm:text-[10.5px] lg:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.97]"
+                  className="h-10 lg:h-9 flex flex-col lg:flex-row items-center justify-center gap-0.5 lg:gap-2 px-1.5 rounded-lg text-[9.5px] sm:text-[10.5px] lg:text-[11px] font-black uppercase tracking-wide transition-all active:scale-[0.97]"
                   style={activo ? { backgroundColor: colorAcento, color: txtAcento } : { color: "#94a3b8" }}
                 >
                   <span className="shrink-0">{t.icon}</span>
@@ -1122,7 +1122,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           </div>
 
           {/* KPIs de la configuración */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 gap-2">
             <KpiOscuro icono={LayoutGrid} color={colorAcento} label="Torres" valor={Object.keys(torres).length} sub="Torres y bloques" />
             <KpiOscuro icono={Building2} color="#38bdf8" label="Unidades" valor={Object.values(torres).reduce((a, l) => a + l.length, 0)} sub="Apartamentos configurados" />
             <KpiOscuro icono={Wallet} color="#34d399" label="Conceptos" valor={conceptos.length} sub="Servicios de cobro" />
@@ -1131,7 +1131,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
       </section>
 
       {/* ── CONTENIDO ───────────────────────────────────────── */}
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-3 sm:space-y-4">
 
         {/* ══════════════════════════════════════════════════ MI CUENTA ══ */}
         {tab === "cuenta" && (
@@ -1141,7 +1141,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 {cargandoPerfil && <Loader2 size={12} className="animate-spin text-slate-400" />}
               </EncabezadoSeccion>
 
-              <div className="p-4 sm:p-6 space-y-5">
+              <div className="p-3 sm:p-4 space-y-3.5">
                 <div className="flex items-center gap-4">
                   <div
                     className="w-14 h-14 rounded-xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-lg"
@@ -1167,7 +1167,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div>
                     <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Nombre para mostrar</label>
                     <input
-                      className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                      className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                       value={nombrePerfil}
                       onChange={(e) => setNombrePerfil(e.target.value)}
                       placeholder="Tu nombre completo"
@@ -1177,7 +1177,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="flex items-center gap-3 flex-wrap">
                     <button
                       type="submit" disabled={guardandoNombre || !nombrePerfil.trim()}
-                      className="flex items-center gap-2 font-black h-12 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+                      className="flex items-center gap-2 font-black h-10 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
                       style={{ backgroundColor: colorAcento, color: txtAcento }}
                     >
                       {guardandoNombre ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -1201,13 +1201,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <EncabezadoSeccion icono={<KeyRound size={19} />} titulo="Seguridad · Cambiar contraseña" acento={colorAcento} />
 
-              <form onSubmit={actualizarPassword} className="p-4 sm:p-6 space-y-4 max-w-md">
+              <form onSubmit={actualizarPassword} className="p-3 sm:p-4 space-y-4 max-w-md">
                 <div>
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Nueva contraseña</label>
                   <div className="relative mt-1">
                     <input
                       type={showPass1 ? "text" : "password"}
-                      className="w-full h-12 bg-slate-50 border border-slate-200 pl-3.5 pr-11 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm placeholder:text-slate-400 placeholder:font-normal"
+                      className="w-full h-10 bg-slate-50 border border-slate-200 pl-3.5 pr-11 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm placeholder:text-slate-400 placeholder:font-normal"
                       value={nuevaPassword}
                       onChange={(e) => setNuevaPassword(e.target.value)}
                       autoComplete="new-password"
@@ -1231,7 +1231,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <div className="relative mt-1">
                     <input
                       type={showPass2 ? "text" : "password"}
-                      className="w-full h-12 bg-slate-50 border border-slate-200 pl-3.5 pr-11 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm placeholder:text-slate-400 placeholder:font-normal"
+                      className="w-full h-10 bg-slate-50 border border-slate-200 pl-3.5 pr-11 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm placeholder:text-slate-400 placeholder:font-normal"
                       value={confirmarPassword}
                       onChange={(e) => setConfirmarPassword(e.target.value)}
                       autoComplete="new-password"
@@ -1259,7 +1259,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="flex items-center gap-3 flex-wrap pt-1">
                   <button
                     type="submit" disabled={guardandoPassword || !nuevaPassword || !confirmarPassword}
-                    className="flex items-center gap-2 font-black h-12 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
+                    className="flex items-center gap-2 font-black h-10 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-black active:scale-95 shadow-lg transition-all disabled:opacity-40"
                     style={{ backgroundColor: colorAcento, color: txtAcento }}
                   >
                     {guardandoPassword ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
@@ -1277,7 +1277,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             {/* ── CERRAR SESIÓN ── */}
             {onLogout && (
               <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-slate-900 font-bold text-sm flex items-center gap-2">
                       <LogOut size={15} className="text-rose-400" /> Cerrar sesión
@@ -1301,7 +1301,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <EncabezadoSeccion icono={<Building2 size={19} />} titulo="Datos del Conjunto" acento={colorAcento} />
 
-            <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6">
+            <div className="p-3 sm:p-4 flex flex-col sm:flex-row gap-6">
               {/* Logo */}
               <div className="flex flex-col items-center gap-3 flex-shrink-0">
                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden relative" style={{ borderColor: hexToRgba(colorAcento, 0.3), backgroundColor: hexToRgba(colorAcento, 0.04) }}>
@@ -1342,7 +1342,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="sm:col-span-2">
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Nombre del Conjunto / Agrupación</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.nombre_conjunto}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, nombre_conjunto: e.target.value })}
                     placeholder="Agrupación Residencial El Parque de las Flores PH"
@@ -1351,7 +1351,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div>
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">NIT</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.nit}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, nit: e.target.value })}
                     placeholder="832.011.421-3"
@@ -1360,7 +1360,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div>
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Ciudad</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.ciudad}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, ciudad: e.target.value })}
                     placeholder="Soacha, Cundinamarca"
@@ -1369,7 +1369,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="sm:col-span-2">
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Dirección</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.direccion}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, direccion: e.target.value })}
                     placeholder="Diagonal 9 # 4B - 90, Soacha, Cundinamarca"
@@ -1378,7 +1378,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div>
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Teléfono</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.telefono}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, telefono: e.target.value })}
                     placeholder="3XX XXX XXXX"
@@ -1388,7 +1388,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest ml-0.5">Correo de contacto</label>
                   <input
                     type="email"
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold text-sm mt-1.5 placeholder:text-slate-400 placeholder:font-normal"
                     value={datosConjunto.email}
                     onChange={(e) => setDatosConjunto({ ...datosConjunto, email: e.target.value })}
                     placeholder="administracion@conjunto.com"
@@ -1408,7 +1408,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                   <button
                     type="submit" disabled={guardandoDatos || role === 'contador'}
-                    className="flex items-center gap-2 font-black h-12 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+                    className="flex items-center gap-2 font-black h-10 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
                     style={{ backgroundColor: colorAcento, color: txtAcento }}
                   >
                     {guardandoDatos ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -1430,12 +1430,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <EncabezadoSeccion icono={<FileCheck2 size={19} />} titulo="Firmas del Recibo de Caja" acento={colorAcento} />
 
-            <div className="p-4 sm:p-6 space-y-5">
+            <div className="p-3 sm:p-4 space-y-3.5">
               <p className="text-slate-500 text-xs leading-relaxed">
                 Sube la imagen de la firma escaneada o fotografiada (PNG con fondo transparente se ve mejor). Si no subes ninguna, el espacio de la firma queda en blanco en el recibo.
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 {tarjetaFirma("admin", "Firma de la administración", firmaAdminUrl)}
                 {tarjetaFirma("contador", "Firma del contador", firmaContadorUrl)}
               </div>
@@ -1450,12 +1450,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <EncabezadoSeccion icono={<FileCheck2 size={19} />} titulo="Firma de los Documentos" acento={colorAcento} />
 
-            <div className="p-4 sm:p-6 space-y-5">
+            <div className="p-3 sm:p-4 space-y-3.5">
               <p className="text-slate-500 text-xs leading-relaxed">
                 Firma independiente de la de los recibos. Se coloca en los documentos oficiales: paz y salvo, certificado de residencia, cartas de cobro, acuerdos de pago, circulares, citaciones y multas. Si no subes ninguna, el espacio de la firma queda en blanco.
               </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 {tarjetaFirma("documentos", "Firma de los documentos", firmaDocumentosUrl)}
               </div>
 
@@ -1470,7 +1470,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             <EncabezadoSeccion icono={<Palette size={19} />} titulo="Apariencia" acento={colorAcento}>
               {guardandoColor && <Loader2 size={12} className="animate-spin text-slate-400" />}
             </EncabezadoSeccion>
-            <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-5 sm:gap-6">
+            <div className="p-3 sm:p-4 flex flex-col lg:flex-row gap-3 sm:gap-4">
               <div className="flex-1 space-y-4 min-w-0">
                 <p className="text-slate-500 text-xs leading-relaxed">
                   Elige el color que se usa en el logo del panel, los botones principales y para resaltar la sección activa en el menú lateral.
@@ -1547,7 +1547,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               <EncabezadoSeccion icono={<AppWindow size={19} />} titulo="Ícono del panel (favicon)" acento={colorAcento}>
                 {guardandoIcono && <Loader2 size={12} className="animate-spin text-slate-400" />}
               </EncabezadoSeccion>
-              <div className="p-4 sm:p-6 space-y-3">
+              <div className="p-3 sm:p-4 space-y-3">
                 <p className="text-slate-500 text-xs leading-relaxed">
                   Es el ícono que se ve en la pestaña del navegador (y en el acceso directo si alguien lo agrega
                   a la pantalla de inicio del celular). El fondo se colorea con tu color de acento y el símbolo
@@ -1615,7 +1615,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             {/* ── FORMATO DE UNIDAD ────────────────────────────────── */}
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <EncabezadoSeccion icono={<Hash size={19} />} titulo="Formato de unidad" acento={colorAcento} />
-              <div className="p-4 sm:p-6 space-y-4">
+              <div className="p-3 sm:p-4 space-y-4">
                 <p className="text-slate-500 text-xs leading-relaxed">
                   Cómo se muestra la torre + el apartamento en búsquedas, recibos y reportes.
                 </p>
@@ -1651,7 +1651,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 <span className="text-[10px] font-bold text-slate-300 bg-white/10 px-2.5 py-1 rounded-full">{Object.keys(torres).length} configuradas</span>
               </EncabezadoSeccion>
 
-              <div className="p-4 sm:p-5 space-y-3">
+              <div className="p-3 sm:p-4 space-y-3">
                 {/* Agregar nueva torre/bloque */}
                 <div className="flex gap-2">
                   <input
@@ -1659,12 +1659,12 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                     onChange={(e) => setNuevaTorre(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), agregarTorre())}
                     placeholder="Ej: Torre 9, Bloque A, Casa..."
-                    className="flex-1 h-11 bg-slate-50 border border-slate-200 px-4 rounded-xl text-sm font-bold outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] placeholder:text-slate-400 placeholder:font-normal"
+                    className="flex-1 h-10 bg-slate-50 border border-slate-200 px-4 rounded-xl text-sm font-bold outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] placeholder:text-slate-400 placeholder:font-normal"
                   />
                   <button
                     type="button" disabled={role === 'contador'}
                     onClick={agregarTorre}
-                    className="flex items-center gap-1.5 text-[11px] font-black uppercase px-4 h-11 rounded-xl hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
+                    className="flex items-center gap-1.5 text-[11px] font-black uppercase px-4 h-10 rounded-xl hover:opacity-90 transition-colors disabled:opacity-40 flex-shrink-0"
                     style={{ backgroundColor: colorAcento, color: txtAcento }}
                   >
                     <Plus size={14} /> <span className="hidden sm:inline">Agregar</span>
@@ -1935,7 +1935,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             {/* ── COBRO DE INTERESES DE MORA — activación + tasas por mes ── */}
             <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               {/* Encabezado tipo barra oscura: icono, descripción legal y el switch de activación */}
-              <div className="relative overflow-hidden p-4 sm:p-5" style={{ background: FONDO_OSCURO }}>
+              <div className="relative overflow-hidden p-3 sm:p-4" style={{ background: FONDO_PANEL }}>
                 <HojasMarca color={colorAcento} className="bottom-0 right-0 h-full opacity-40" />
                 <div className="relative flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -2010,8 +2010,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                   )}
 
                   {/* Formulario: agregar/editar tasa de un mes */}
-                  <form onSubmit={guardarTasaMes} ref={formTasaRef} className="p-4 sm:p-6">
-                    <div className="bg-slate-50/70 border border-slate-100 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+                  <form onSubmit={guardarTasaMes} ref={formTasaRef} className="p-3 sm:p-4">
+                    <div className="bg-slate-50/70 border border-slate-100 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
                       <div className="flex-1 space-y-1">
                         <label className="text-[10px] font-black text-slate-600 uppercase tracking-widest block">Mes</label>
                         <div className="relative">
@@ -2019,7 +2019,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                           <input
                             type="month" value={nuevaTasaMes} disabled={role === 'contador'}
                             onChange={e => setNuevaTasaMes(e.target.value)}
-                            className="w-full bg-white border border-slate-200 h-12 pl-9 pr-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:border-[var(--accent)] transition-all"
+                            className="w-full bg-white border border-slate-200 h-10 pl-9 pr-3 rounded-xl outline-none font-bold text-slate-800 text-sm focus:border-[var(--accent)] transition-all"
                           />
                         </div>
                       </div>
@@ -2032,14 +2032,14 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             placeholder="Ej: 28.79"
                             value={nuevaTasaValor}
                             onChange={e => setNuevaTasaValor(e.target.value)}
-                            className="w-full bg-white border border-slate-200 h-12 pl-8 pr-3 rounded-xl outline-none font-black text-slate-800 text-sm focus:border-[var(--accent)] transition-all tabular-nums"
+                            className="w-full bg-white border border-slate-200 h-10 pl-8 pr-3 rounded-xl outline-none font-black text-slate-800 text-sm focus:border-[var(--accent)] transition-all tabular-nums"
                           />
                         </div>
                       </div>
                       <button
                         type="submit"
                         disabled={role === 'contador' || guardandoTasa || !nuevaTasaMes || nuevaTasaValor === ""}
-                        className="w-full sm:w-auto h-12 px-6 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 hover:opacity-90"
+                        className="w-full sm:w-auto h-10 px-6 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40 hover:opacity-90"
                         style={{ backgroundColor: colorAcento, color: txtAcento }}
                       >
                         {guardandoTasa ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Guardar
@@ -2180,191 +2180,191 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                 Formato antiguo · respaldo solo de configuración
               </summary>
               <div className="space-y-6 p-3 sm:p-4">
-            {/* ── EXPORTAR ─────────────────────────────────────────── */}
-            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <EncabezadoSeccion icono={<Download size={19} />} titulo="Exportar Configuración" acento={colorAcento} />
-              <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-                <div className="flex-1 space-y-2">
-                  <p className="text-slate-500 text-xs leading-relaxed">
-                    Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
-                    los datos del conjunto, el texto de pie de recibo, la tasa de mora, el color de acento, el
-                    formato de unidad, la estructura de torres/apartamentos y el catálogo completo de conceptos
-                    de cobro. Guárdalo en un lugar seguro (correo, Drive, etc.) antes de hacer cambios grandes.
-                  </p>
-                  {ultimaExportacion && (
-                    <p className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wide">
-                      <CalendarClock size={12} />
-                      Última exportación desde este dispositivo: {new Date(ultimaExportacion).toLocaleString("es-CO", {
-                        dateStyle: "medium", timeStyle: "short",
-                      })}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={exportarConfiguracion}
-                  disabled={exportando}
-                  className="flex-shrink-0 flex items-center justify-center gap-2 font-black h-12 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-                  style={{ backgroundColor: colorAcento, color: txtAcento }}
-                >
-                  {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                  {exportando ? "Generando…" : "Descargar copia"}
-                </button>
-              </div>
-            </section>
-
-            {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
-            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <EncabezadoSeccion icono={<RotateCcw size={19} />} titulo="Restaurar desde una Copia" acento={colorAcento} />
-
-              <div className="p-4 sm:p-6 space-y-5">
-                {role === 'contador' ? (
-                  <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
-                    <ShieldAlert size={16} className="flex-shrink-0" />
-                    Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
-                  </p>
-                ) : (
-                  <p className="text-slate-500 text-xs leading-relaxed">
-                    Selecciona un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> generado
-                    con el botón &quot;Descargar copia&quot; (de este conjunto o de un respaldo anterior). Antes de aplicar
-                    cualquier cambio, podrás revisar exactamente qué contiene.
-                  </p>
-                )}
-
-                {!respaldoPreview && (
-                  <div>
-                    <input
-                      ref={backupFileInputRef}
-                      type="file"
-                      accept="application/json,.json"
-                      className="hidden"
-                      disabled={role === 'contador'}
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) seleccionarArchivoRespaldo(f); }}
-                    />
-                    <button
-                      type="button"
-                      disabled={role === 'contador'}
-                      onClick={() => backupFileInputRef.current?.click()}
-                      className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
-                    >
-                      <Upload size={14} /> Elegir archivo de respaldo (.json)
-                    </button>
-                  </div>
-                )}
-
-                {errorRespaldo && (
-                  <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
-                    <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
-                  </p>
-                )}
-
-                {restauroOk && !respaldoPreview && (
-                  <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
-                    <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
-                  </p>
-                )}
-
-                {/* ── VISTA PREVIA DEL RESPALDO ── */}
-                {respaldoPreview && (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
-                      <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-slate-800 text-xs font-black truncate">{respaldoPreview.nombre_conjunto}</p>
-                        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
-                          Generado el {new Date(respaldoPreview.generado_en).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-3 sm:p-4 space-y-4">
-                      {/* Resumen de lo que trae el archivo */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {[
-                          { label: "NIT", valor: respaldoPreview.configuracion_global.nit || "—" },
-                          { label: "Ciudad", valor: respaldoPreview.configuracion_global.ciudad || "—" },
-                          { label: "Tasa de mora", valor: `${respaldoPreview.configuracion_global.tasa_mora ?? 0}%` },
-                          { label: "Conceptos de cobro", valor: `${respaldoPreview.conceptos_pago.length} items` },
-                        ].map((item) => (
-                          <div key={item.label} className="bg-slate-50 rounded-xl p-2.5">
-                            <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest">{item.label}</p>
-                            <p className="text-slate-700 text-xs font-bold truncate mt-0.5">{item.valor}</p>
-                          </div>
-                        ))}
-                      </div>
-
-                      {respaldoPreview.nombre_conjunto !== datosConjunto.nombre_conjunto && (
-                        <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-2.5 text-[11px] font-semibold">
-                          <AlertTriangle size={13} className="flex-shrink-0" />
-                          El nombre del conjunto en este archivo (&quot;{respaldoPreview.nombre_conjunto}&quot;) no coincide
-                          con el actual (&quot;{datosConjunto.nombre_conjunto}&quot;). Verifica que sea el respaldo correcto.
+                {/* ── EXPORTAR ─────────────────────────────────────────── */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <EncabezadoSeccion icono={<Download size={19} />} titulo="Exportar Configuración" acento={colorAcento} />
+                  <div className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-5">
+                    <div className="flex-1 space-y-2">
+                      <p className="text-slate-500 text-xs leading-relaxed">
+                        Descarga un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> con
+                        los datos del conjunto, el texto de pie de recibo, la tasa de mora, el color de acento, el
+                        formato de unidad, la estructura de torres/apartamentos y el catálogo completo de conceptos
+                        de cobro. Guárdalo en un lugar seguro (correo, Drive, etc.) antes de hacer cambios grandes.
+                      </p>
+                      {ultimaExportacion && (
+                        <p className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                          <CalendarClock size={12} />
+                          Última exportación desde este dispositivo: {new Date(ultimaExportacion).toLocaleString("es-CO", {
+                            dateStyle: "medium", timeStyle: "short",
+                          })}
                         </p>
                       )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={exportarConfiguracion}
+                      disabled={exportando}
+                      className="flex-shrink-0 flex items-center justify-center gap-2 font-black h-10 px-6 rounded-xl text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
+                      style={{ backgroundColor: colorAcento, color: txtAcento }}
+                    >
+                      {exportando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                      {exportando ? "Generando…" : "Descargar copia"}
+                    </button>
+                  </div>
+                </section>
 
-                      {/* Opciones de restauración */}
-                      <div className="space-y-2 pt-1">
-                        <label className="flex items-start gap-2.5 cursor-pointer group">
-                          <input
-                            type="checkbox" checked={restaurarLogo}
-                            onChange={(e) => setRestaurarLogo(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] flex-shrink-0"
-                          />
-                          <span className="text-slate-600 text-xs leading-snug">
-                            Restaurar también el <strong>logo</strong> guardado en el respaldo.
-                            <span className="block text-slate-400 text-[10px]">Déjalo sin marcar si prefieres conservar el logo actual.</span>
-                          </span>
-                        </label>
-                        <label className="flex items-start gap-2.5 cursor-pointer group">
-                          <input
-                            type="checkbox" checked={reemplazarConceptos}
-                            onChange={(e) => setReemplazarConceptos(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] flex-shrink-0"
-                          />
-                          <span className="text-slate-600 text-xs leading-snug">
-                            Reemplazar por completo los <strong>conceptos de cobro</strong>, eliminando los que
-                            existan hoy y no estén en el respaldo.
-                            <span className="block text-slate-400 text-[10px]">Si lo dejas sin marcar, los conceptos del respaldo se combinan con los actuales sin borrar nada.</span>
-                          </span>
-                        </label>
+                {/* ── IMPORTAR / RESTAURAR ────────────────────────────────── */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <EncabezadoSeccion icono={<RotateCcw size={19} />} titulo="Restaurar desde una Copia" acento={colorAcento} />
+
+                  <div className="p-3 sm:p-4 space-y-3.5">
+                    {role === 'contador' ? (
+                      <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs font-semibold">
+                        <ShieldAlert size={16} className="flex-shrink-0" />
+                        Solo un administrador puede restaurar una copia de seguridad. Puedes exportar, pero no importar.
+                      </p>
+                    ) : (
+                      <p className="text-slate-500 text-xs leading-relaxed">
+                        Selecciona un archivo <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-bold">.json</code> generado
+                        con el botón &quot;Descargar copia&quot; (de este conjunto o de un respaldo anterior). Antes de aplicar
+                        cualquier cambio, podrás revisar exactamente qué contiene.
+                      </p>
+                    )}
+
+                    {!respaldoPreview && (
+                      <div>
+                        <input
+                          ref={backupFileInputRef}
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          disabled={role === 'contador'}
+                          onChange={(e) => { const f = e.target.files?.[0]; if (f) seleccionarArchivoRespaldo(f); }}
+                        />
+                        <button
+                          type="button"
+                          disabled={role === 'contador'}
+                          onClick={() => backupFileInputRef.current?.click()}
+                          className="flex items-center gap-2 bg-slate-50 border-2 border-dashed border-slate-200 text-slate-500 font-bold text-xs px-4 py-3 rounded-xl hover:border-slate-300 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                        >
+                          <Upload size={14} /> Elegir archivo de respaldo (.json)
+                        </button>
                       </div>
+                    )}
 
-                      <div className="border-t border-slate-100 pt-3 space-y-3">
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <input
-                            type="checkbox" checked={confirmoRiesgoRestaurar}
-                            onChange={(e) => setConfirmoRiesgoRestaurar(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded accent-rose-600 flex-shrink-0"
-                          />
-                          <span className="text-rose-600 text-xs font-semibold leading-snug">
-                            Entiendo que esto sobrescribirá la configuración actual del conjunto y no se puede deshacer.
-                          </span>
-                        </label>
+                    {errorRespaldo && (
+                      <p className="flex items-center gap-2 text-rose-600 bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-semibold">
+                        <AlertTriangle size={15} className="flex-shrink-0" /> {errorRespaldo}
+                      </p>
+                    )}
 
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <button
-                            type="button"
-                            onClick={confirmarRestauracion}
-                            disabled={!confirmoRiesgoRestaurar || restaurando}
-                            className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black h-12 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
-                            {restaurando ? "Restaurando…" : "Restaurar esta copia"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelarRestauracion}
-                            disabled={restaurando}
-                            className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black h-12 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
-                          >
-                            Cancelar
-                          </button>
+                    {restauroOk && !respaldoPreview && (
+                      <p className="flex items-center gap-2 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs font-semibold">
+                        <CheckCircle2 size={15} className="flex-shrink-0" /> Configuración restaurada correctamente.
+                      </p>
+                    )}
+
+                    {/* ── VISTA PREVIA DEL RESPALDO ── */}
+                    {respaldoPreview && (
+                      <div className="border border-slate-200 rounded-xl overflow-hidden">
+                        <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                          <FileCheck2 size={15} className="text-emerald-500 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-slate-800 text-xs font-black truncate">{respaldoPreview.nombre_conjunto}</p>
+                            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wide">
+                              Generado el {new Date(respaldoPreview.generado_en).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="p-3 sm:p-4 space-y-4">
+                          {/* Resumen de lo que trae el archivo */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {[
+                              { label: "NIT", valor: respaldoPreview.configuracion_global.nit || "—" },
+                              { label: "Ciudad", valor: respaldoPreview.configuracion_global.ciudad || "—" },
+                              { label: "Tasa de mora", valor: `${respaldoPreview.configuracion_global.tasa_mora ?? 0}%` },
+                              { label: "Conceptos de cobro", valor: `${respaldoPreview.conceptos_pago.length} items` },
+                            ].map((item) => (
+                              <div key={item.label} className="bg-slate-50 rounded-xl p-2.5">
+                                <p className="text-slate-400 text-[8px] font-black uppercase tracking-widest">{item.label}</p>
+                                <p className="text-slate-700 text-xs font-bold truncate mt-0.5">{item.valor}</p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {respaldoPreview.nombre_conjunto !== datosConjunto.nombre_conjunto && (
+                            <p className="flex items-center gap-2 text-amber-600 bg-amber-50 border border-amber-100 rounded-xl p-2.5 text-[11px] font-semibold">
+                              <AlertTriangle size={13} className="flex-shrink-0" />
+                              El nombre del conjunto en este archivo (&quot;{respaldoPreview.nombre_conjunto}&quot;) no coincide
+                              con el actual (&quot;{datosConjunto.nombre_conjunto}&quot;). Verifica que sea el respaldo correcto.
+                            </p>
+                          )}
+
+                          {/* Opciones de restauración */}
+                          <div className="space-y-2 pt-1">
+                            <label className="flex items-start gap-2.5 cursor-pointer group">
+                              <input
+                                type="checkbox" checked={restaurarLogo}
+                                onChange={(e) => setRestaurarLogo(e.target.checked)}
+                                className="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] flex-shrink-0"
+                              />
+                              <span className="text-slate-600 text-xs leading-snug">
+                                Restaurar también el <strong>logo</strong> guardado en el respaldo.
+                                <span className="block text-slate-400 text-[10px]">Déjalo sin marcar si prefieres conservar el logo actual.</span>
+                              </span>
+                            </label>
+                            <label className="flex items-start gap-2.5 cursor-pointer group">
+                              <input
+                                type="checkbox" checked={reemplazarConceptos}
+                                onChange={(e) => setReemplazarConceptos(e.target.checked)}
+                                className="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] flex-shrink-0"
+                              />
+                              <span className="text-slate-600 text-xs leading-snug">
+                                Reemplazar por completo los <strong>conceptos de cobro</strong>, eliminando los que
+                                existan hoy y no estén en el respaldo.
+                                <span className="block text-slate-400 text-[10px]">Si lo dejas sin marcar, los conceptos del respaldo se combinan con los actuales sin borrar nada.</span>
+                              </span>
+                            </label>
+                          </div>
+
+                          <div className="border-t border-slate-100 pt-3 space-y-3">
+                            <label className="flex items-start gap-2.5 cursor-pointer">
+                              <input
+                                type="checkbox" checked={confirmoRiesgoRestaurar}
+                                onChange={(e) => setConfirmoRiesgoRestaurar(e.target.checked)}
+                                className="mt-0.5 w-4 h-4 rounded accent-rose-600 flex-shrink-0"
+                              />
+                              <span className="text-rose-600 text-xs font-semibold leading-snug">
+                                Entiendo que esto sobrescribirá la configuración actual del conjunto y no se puede deshacer.
+                              </span>
+                            </label>
+
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <button
+                                type="button"
+                                onClick={confirmarRestauracion}
+                                disabled={!confirmoRiesgoRestaurar || restaurando}
+                                className="flex-1 flex items-center justify-center gap-2 bg-rose-600 text-white font-black h-10 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-rose-700 active:scale-95 shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                {restaurando ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+                                {restaurando ? "Restaurando…" : "Restaurar esta copia"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelarRestauracion}
+                                disabled={restaurando}
+                                className="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-black h-10 px-5 rounded-xl text-xs uppercase tracking-[0.1em] hover:bg-slate-200 active:scale-95 transition-all disabled:opacity-40"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </section>
+                </section>
               </div>
             </details>
           </>
@@ -2379,10 +2379,10 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
             <form onSubmit={guardarConcepto} className="flex flex-col min-h-0 flex-1">
 
               {/* Cabecera oscura */}
-              <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
+              <div className="relative overflow-hidden flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_PANEL }}>
                 <HojasMarca color={colorAcento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
                 <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txtAcento }}>
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: colorAcento, color: txtAcento }}>
                     {editandoId ? <Edit size={19} /> : <Wallet size={20} />}
                   </div>
                   <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
@@ -2400,11 +2400,11 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               </div>
 
               {/* Cuerpo */}
-              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4 sm:space-y-5">
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4 sm:space-y-3.5">
                 <div className="space-y-1.5">
                   <label className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Nombre del concepto</label>
                   <input
-                    className="w-full h-12 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold uppercase text-sm placeholder:normal-case placeholder:font-normal placeholder:text-slate-400"
+                    className="w-full h-10 bg-slate-50 border border-slate-200 px-3.5 rounded-xl outline-none focus:bg-white focus:ring-4 ring-[var(--accent)]/10 focus:border-[var(--accent)] font-bold uppercase text-sm placeholder:normal-case placeholder:font-normal placeholder:text-slate-400"
                     value={nuevo.nombre}
                     onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })}
                     required placeholder="EJ: ADMINISTRACIÓN"
@@ -2441,7 +2441,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-sm text-slate-400 pointer-events-none">$</span>
                         <input
                           type="number" inputMode="numeric"
-                          className={`w-full h-12 bg-slate-50 pl-8 pr-3 rounded-xl font-black outline-none border border-slate-200 tabular-nums text-sm focus:bg-white ${item.f === 'm1' ? 'focus:border-[var(--accent)]' : 'focus:border-rose-400'}`}
+                          className={`w-full h-10 bg-slate-50 pl-8 pr-3 rounded-xl font-black outline-none border border-slate-200 tabular-nums text-sm focus:bg-white ${item.f === 'm1' ? 'focus:border-[var(--accent)]' : 'focus:border-rose-400'}`}
                           value={nuevo[item.f as keyof typeof nuevo]}
                           onChange={(e) => setNuevo({ ...nuevo, [item.f]: e.target.value })}
                           required
@@ -2493,7 +2493,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                             return (
                               <button
                                 key={o.v} type="button" onClick={() => setAplicaA(o.v)}
-                                className="h-12 flex items-center justify-between gap-2 px-3 rounded-xl font-black text-[11px] border transition-all active:scale-[0.97]"
+                                className="h-10 flex items-center justify-between gap-2 px-3 rounded-xl font-black text-[11px] border transition-all active:scale-[0.97]"
                                 style={activo
                                   ? { backgroundColor: hexToRgba(colorAcento, 0.14), borderColor: colorAcento, color: "#0f172a" }
                                   : { backgroundColor: "#fff", borderColor: "#e2e8f0", color: "#475569" }}
@@ -2593,7 +2593,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         setShowModal(false); cargarDatos();
                       }
                     }}
-                    className="w-full h-11 flex items-center justify-center gap-2 rounded-xl border border-rose-100 bg-rose-50 text-rose-500 text-[10px] font-black uppercase tracking-widest hover:bg-rose-100 transition-colors active:scale-[0.98]"
+                    className="w-full h-10 flex items-center justify-center gap-2 rounded-xl border border-rose-100 bg-rose-50 text-rose-500 text-[10px] font-black uppercase tracking-widest hover:bg-rose-100 transition-colors active:scale-[0.98]"
                   >
                     <Trash2 size={13} /> Eliminar servicio definitivamente
                   </button>
@@ -2604,13 +2604,13 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
               <div className="px-4 py-3.5 sm:px-6 sm:py-4 flex gap-2.5 border-t border-slate-100 bg-white shrink-0">
                 <button
                   type="button" onClick={() => setShowModal(false)}
-                  className="h-12 px-5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95"
+                  className="h-10 px-5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-black text-[11px] uppercase tracking-widest transition-colors active:scale-95"
                 >
                   Cerrar
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-12 rounded-xl font-black text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all"
+                  className="flex-1 h-10 rounded-xl font-black text-[11px] uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all"
                   style={{ backgroundColor: colorAcento, color: txtAcento, boxShadow: `0 12px 24px -12px ${hexToRgba(colorAcento, 0.6)}` }}
                 >
                   Guardar datos
