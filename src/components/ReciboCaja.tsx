@@ -370,7 +370,7 @@ export default function ReciboCaja({ datos, onClose, acento }: ReciboProps) {
       {/* RECIBO VISIBLE EN PANTALLA — ancho de diseño fijo (896px), igual en cualquier dispositivo.
           En móvil se reduce con transform: scale (no con CSS responsivo), por eso se ve idéntico
           al de escritorio, solo en miniatura, y el usuario puede acercar con los botones de zoom. */}
-      <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
+      <div className="w-full max-w-[896px] flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
         <div
           className="overflow-auto w-full no-scrollbar"
           style={altoRecibo ? { height: altoRecibo * zoom } : undefined}

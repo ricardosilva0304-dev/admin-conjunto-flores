@@ -47,7 +47,7 @@ export default function DocumentToolbar({
 
   return (
     <div
-      className="no-print relative overflow-hidden shrink-0 w-full max-w-4xl sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
+      className="no-print relative overflow-hidden shrink-0 w-full max-w-[896px] sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
       style={{ background: fondo }}
     >
       {/* Hojas de la marca (misma proporción 150×56 del AppHeader, nunca se recortan) */}

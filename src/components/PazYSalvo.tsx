@@ -134,7 +134,7 @@ export default function PazYSalvo({ datos, onClose }: PazYSalvoProps) {
             />
 
             {/* DOCUMENTO — ancho de diseño fijo, escalado con zoom en pantallas pequeñas */}
-            <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
+            <div className="w-full max-w-[896px] flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
                 <div className="overflow-auto w-full no-scrollbar" style={altoContenido ? { height: altoContenido * zoom } : undefined}>
                     <div style={{ width: ANCHO_DOC * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
                         <div style={{ width: ANCHO_DOC, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
