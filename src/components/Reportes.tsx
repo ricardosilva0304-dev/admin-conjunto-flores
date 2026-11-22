@@ -9,7 +9,7 @@ import { CarIcon, MotoIcon, BikeIcon } from "./vehicleIcons";
 import { HeaderLeaves } from "./ui/BrandDecor";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 // Negro puro del panel de controles del Centro de Reportes (igual que Recaudo).
 const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
@@ -1126,7 +1126,7 @@ export default function Reportes() {
           <div className={`w-full bg-white rounded-2xl overflow-hidden border border-slate-100 ${SOMBRA_OSCURA}`}>
 
             {/* Barra de acciones: solo Imprimir */}
-            <div className="no-print relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 border-b border-white/[0.06]" style={{ background: FONDO_OSCURO }}>
+            <div className="no-print relative overflow-hidden flex items-center justify-between gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/[0.08]" style={{ background: FONDO_OSCURO }}>
               <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
               <div className="relative flex items-center gap-2.5 min-w-0">
                 <span className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: acento }} />

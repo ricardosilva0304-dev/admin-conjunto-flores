@@ -22,7 +22,7 @@ import {
 // año + tipo + rubro + mes). Una vez APROBADO, las líneas quedan bloqueadas.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 // Negro puro (encabezado y KPIs), igual que Recaudo.
 const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
@@ -270,7 +270,7 @@ function ClasificadorEgresos({ items, acento, onClose, onGuardado }: {
   return (
     <div className="fixed inset-0 z-[400] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
       <div className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl bg-white shadow-2xl overflow-hidden">
-        <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+        <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-3.5 sm:px-5 py-3 border-b border-white/[0.08]" style={{ background: FONDO_OSCURO }}>
           <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
           <span className="relative w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white/[0.06] ring-1 ring-white/[0.07]" style={{ color: acento }}><Tags size={19} /></span>
           <div className="relative min-w-0 flex-1">

@@ -13,7 +13,7 @@ import { HeaderLeaves } from "./ui/BrandDecor";
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 // Negro puro (motor de causación y encabezados de mes), igual que Recaudo.
 const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
@@ -921,7 +921,7 @@ export default function Causacion({ role }: { role?: string }) {
         <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[500] flex flex-col items-center justify-end sm:justify-center p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[92dvh] sm:max-h-[85vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
 
-            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
+            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_OSCURO }}>
               <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
               <div className="relative flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
@@ -1057,7 +1057,7 @@ export default function Causacion({ role }: { role?: string }) {
       {showAgregarResidente && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[600] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 flex flex-col max-h-[88dvh] sm:max-h-[85vh] overflow-hidden">
-            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
+            <div className="relative overflow-hidden flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_OSCURO }}>
               <HojasMarca color={acento} className="bottom-0 right-0 h-full opacity-50" />
               <div className="relative flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>

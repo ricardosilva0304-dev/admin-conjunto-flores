@@ -25,7 +25,7 @@ import {
 import { CargandoInline } from "@/components/ui/PantallaCarga";
 
 // Mismo oscuro del AppHeader (y del Sidebar) para que todo quede igualado.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 // Negro puro del panel "Centro de Recaudo": exactamente el mismo del sidebar.
 const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";

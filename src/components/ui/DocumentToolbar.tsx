@@ -17,8 +17,8 @@ interface DocumentToolbarProps {
   fondo?: string;
 }
 
-// Mismo oscuro del AppHeader / Sidebar / Centro de Documentos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+// Negro puro, igual que Recaudo y el resto de cabeceras del programa.
+const FONDO_OSCURO = "#000";
 
 // Texto legible (blanco u oscuro) sobre el color de acento que elija el usuario.
 function textoSobre(hex: string): string {
@@ -47,7 +47,7 @@ export default function DocumentToolbar({
 
   return (
     <div
-      className="no-print relative overflow-hidden shrink-0 w-full max-w-[896px] sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.06] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
+      className="no-print relative overflow-hidden shrink-0 w-full max-w-[896px] sticky top-0 z-10 mt-2 sm:mt-3 mb-3 sm:mb-5 rounded-2xl border border-white/[0.1] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.65)]"
       style={{ background: fondo }}
     >
       {/* Hojas de la marca (misma proporción 150×56 del AppHeader, nunca se recortan) */}
@@ -58,16 +58,16 @@ export default function DocumentToolbar({
         <HeaderLeaves color={acento} className="w-full h-full" />
       </div>
 
-      <div className="relative flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-3 px-4 sm:px-6 py-3.5 sm:py-4">
+      <div className="relative flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-3 px-3.5 sm:px-5 py-3 sm:py-3.5">
         {/* Ícono del documento */}
         <div
-          className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
           style={{ backgroundColor: acento, color: txt }}
         >
           {icon}
         </div>
 
-        <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+        <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
 
         {/* Título + subtítulo */}
         <div className="min-w-0 flex-1">

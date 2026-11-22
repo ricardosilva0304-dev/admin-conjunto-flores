@@ -57,7 +57,7 @@ function formatMiles(valorCrudo: string): string {
 }
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 // Negro puro (Centro de Egresos y cabeceras de mes), igual que Recaudo.
 const FONDO_PANEL = "#000";
 const SOMBRA_OSCURA = "shadow-[0_10px_30px_-12px_rgba(15,23,42,0.5)]";
@@ -841,7 +841,7 @@ export default function Egresos({ role }: { role?: string }) {
 
                           {/* Comprobante + fecha */}
                           <div className="min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1.5 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
-                            <span className="text-[10.5px] font-black tabular-nums whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#151c27] text-white">CE-{e.recibo_n}</span>
+                            <span className="text-[10.5px] font-black tabular-nums whitespace-nowrap px-2.5 py-1 rounded-lg bg-black text-white">CE-{e.recibo_n}</span>
                             <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 whitespace-nowrap">{fechaCorta(e.fecha)}</span>
                           </div>
 

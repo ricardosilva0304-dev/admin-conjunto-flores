@@ -22,7 +22,7 @@ import { CargandoInline } from "@/components/ui/PantallaCarga";
 // Es solo LECTURA: no modifica pagos, deudas ni saldos.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 const SELECT_PAGOS = `*, residentes (id, nombre, torre, apartamento, email)`;
 const MAX_RANGO = 1000;          // máximo de números en un rango personalizado
 const AVISO_LOTE_GRANDE = 100;   // desde aquí se pide confirmación antes de la vista previa
@@ -357,7 +357,7 @@ export default function ImpresionRecibosLote({ onClose }: { onClose: () => void 
         <div className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl bg-white shadow-2xl overflow-hidden">
 
           {/* Encabezado oscuro */}
-          <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/[0.07]" style={{ background: FONDO_OSCURO }}>
+          <div className="relative overflow-hidden shrink-0 flex items-center gap-3 px-3.5 sm:px-5 py-3 border-b border-white/[0.08]" style={{ background: FONDO_OSCURO }}>
             <div aria-hidden="true" className="absolute bottom-0 right-0 h-full aspect-[150/56] opacity-50 pointer-events-none select-none">
               <HeaderLeaves color={acento} className="w-full h-full" />
             </div>

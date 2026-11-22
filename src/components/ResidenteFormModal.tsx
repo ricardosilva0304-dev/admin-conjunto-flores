@@ -8,7 +8,7 @@ import { formatearUnidad, hexToRgba } from "@/lib/utils";
 import { HeaderLeaves } from "./ui/BrandDecor";
 
 // Mismo oscuro del AppHeader / Sidebar / Centro de Recaudo de Ingresos.
-const FONDO_OSCURO = "linear-gradient(135deg, #1c2430 0%, #151c27 100%)";
+const FONDO_OSCURO = "#000"; // negro puro, igual que el resto de cabeceras
 
 // Hojas del AppHeader a su proporción real (150×56) para que nunca se recorten.
 function HojasMarca({ color, className = "" }: { color: string; className?: string }) {
@@ -134,15 +134,15 @@ export default function ResidenteFormModal({
         <form onSubmit={manejarGuardar} className="flex flex-col min-h-0 flex-1">
 
           {/* ── Cabecera oscura ── */}
-          <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/[0.06] shrink-0" style={{ background: FONDO_OSCURO }}>
-            <HojasMarca color={acento} className="bottom-0 right-0 h-[72%] sm:h-full opacity-60" />
-            <div className="relative flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
+          <div className="relative overflow-hidden flex items-center justify-between gap-3 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_OSCURO }}>
+            <HojasMarca color={acento} className="bottom-0 right-0 h-[80%] sm:h-full opacity-60" />
+            <div className="relative flex items-center gap-3 sm:gap-3.5 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: acento }}>
                 {esEdicion ? <Pencil size={19} style={{ color: txtAcento }} /> : <UserPlus size={20} style={{ color: txtAcento }} />}
               </div>
-              <span className="w-px h-9 bg-white/10 shrink-0 hidden sm:block" />
+              <span className="w-px h-8 bg-white/10 shrink-0 hidden sm:block" />
               <div className="min-w-0">
-                <h3 className="text-white font-bold text-[16px] sm:text-xl leading-tight truncate">
+                <h3 className="text-white font-bold text-[15px] sm:text-lg leading-tight truncate">
                   {esEdicion ? "Editar residente" : "Nuevo residente"}
                 </h3>
                 <p className="text-slate-400 text-[10.5px] sm:text-xs font-medium mt-1 sm:mt-1.5 truncate">
@@ -204,7 +204,7 @@ export default function ResidenteFormModal({
             {/* Unidad */}
             <Seccion acento={acento} titulo="Unidad"
               derecha={unidadPreview ? (
-                <span className="px-3 py-1 rounded-lg text-[11px] font-black text-white bg-[#151c27] animate-in fade-in zoom-in-95 duration-200">{unidadPreview}</span>
+                <span className="px-3 py-1 rounded-lg text-[11px] font-black text-white bg-black animate-in fade-in zoom-in-95 duration-200">{unidadPreview}</span>
               ) : undefined}>
 
               <div className="space-y-1.5">
