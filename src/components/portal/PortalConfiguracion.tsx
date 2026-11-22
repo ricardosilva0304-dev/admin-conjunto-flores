@@ -246,6 +246,7 @@ export default function PortalConfiguracion() {
 
   // ── Accesibilidad ───────────────────────────────────────────────────────
   const OPCIONES_TEXTO: { id: TamanoTexto; label: string; muestra: string }[] = [
+    { id: "pequeno", label: "Pequeño", muestra: "text-sm" },
     { id: "normal", label: "Normal", muestra: "text-base" },
     { id: "grande", label: "Grande", muestra: "text-lg" },
     { id: "xl", label: "Muy grande", muestra: "text-xl" },
@@ -455,7 +456,7 @@ export default function PortalConfiguracion() {
 
       {/* ── ACCESIBILIDAD ── */}
       <Seccion icon={<Type size={21} />} titulo="Tamaño de letra" subtitulo="Ajusta el tamaño del texto en todo el portal">
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {OPCIONES_TEXTO.map(op => {
             const activo = tamanoTexto === op.id;
             return (

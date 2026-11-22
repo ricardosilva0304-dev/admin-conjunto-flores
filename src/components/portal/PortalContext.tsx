@@ -17,11 +17,14 @@ export interface ResidentePortal {
 // Tamaño de texto accesible: pensado para residentes mayores que necesitan
 // letra más grande. Se aplica al <html> completo (todo usa unidades rem),
 // así que un solo cambio agranda absolutamente todo el portal.
-export type TamanoTexto = "normal" | "grande" | "xl";
+// Escala base más compacta: "normal" (14.5px) es el tamaño por defecto; cada residente
+// puede achicarlo o agrandarlo desde Configuración.
+export type TamanoTexto = "pequeno" | "normal" | "grande" | "xl";
 const ESCALA_TEXTO: Record<TamanoTexto, string> = {
-  normal: "16px",
-  grande: "18px",
-  xl: "21px",
+  pequeno: "13px",
+  normal: "14.5px",
+  grande: "16.5px",
+  xl: "19px",
 };
 const TEXTO_KEY = "portal_tamano_texto";
 
