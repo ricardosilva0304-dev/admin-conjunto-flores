@@ -159,37 +159,37 @@ export default function PortalEstadoCuenta() {
       {/* ── RESUMEN DE CUENTA — hero oscuro (ancho completo en PC) ──
           PC: monto a la izquierda y panel de datos a la derecha.
           Celular: todo apilado, el panel se vuelve una lista de filas. */}
-      <Hero acento={acento} className="md:col-span-2 md:p-6">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:items-stretch">
+      <Hero acento={acento} className="md:col-span-2 md:p-4">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6 lg:items-stretch">
 
           {/* Izquierda: estado + monto */}
           <div className="min-w-0 flex flex-col">
             <div className="flex items-center gap-3">
               <span
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: acento, color: txt, boxShadow: `0 10px 24px -10px ${hexToRgba(acento, 0.7)}` }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: acento, color: txt, boxShadow: `0 8px 20px -10px ${hexToRgba(acento, 0.7)}` }}
               >
-                {esPazYSalvo ? <BadgeCheck size={25} /> : <AlertTriangle size={24} />}
+                {esPazYSalvo ? <BadgeCheck size={22} /> : <AlertTriangle size={21} />}
               </span>
               <div className="min-w-0 flex-1">
                 <EtiquetaHero>Estado de cuenta</EtiquetaHero>
-                <p className="mt-1 text-sm font-semibold text-slate-300 leading-tight truncate">{residente.nombre}</p>
+                <p className="mt-0.5 text-sm font-semibold text-slate-300 leading-tight truncate">{residente.nombre}</p>
               </div>
             </div>
 
             <p
-              className="mt-5 lg:mt-auto text-[2.5rem] sm:text-6xl font-extrabold tabular-nums leading-none tracking-tight break-words"
+              className="mt-3 lg:mt-auto text-4xl sm:text-5xl font-extrabold tabular-nums leading-none tracking-tight break-words"
               style={{ color: esPazYSalvo ? "#ffffff" : "#fb7185" }}
             >
               {esPazYSalvo ? "Estás al día" : `$${totalDeuda.toLocaleString("es-CO")}`}
             </p>
-            <p className="mt-3 text-base sm:text-lg text-slate-300 leading-snug">
+            <p className="mt-1.5 text-sm sm:text-base text-slate-300 leading-snug">
               {esPazYSalvo
                 ? (dia <= 10 ? "Sin obligaciones pendientes · período de descuento activo" : "No tienes obligaciones pendientes")
                 : "Total pendiente por pagar"}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {esPazYSalvo
                 ? <Pastilla tono={toneHero.exito}>Paz y salvo</Pastilla>
                 : <Pastilla tono={toneHero.error}>{deudas.length} {deudas.length === 1 ? "obligación" : "obligaciones"}</Pastilla>}
@@ -200,47 +200,47 @@ export default function PortalEstadoCuenta() {
           <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.05] backdrop-blur-sm overflow-hidden flex flex-col">
             <ul className="divide-y divide-white/10">
               {masAntigua && (
-                <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
-                  <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><CalendarClock size={17} /></span>
+                <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
+                  <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><CalendarClock size={16} /></span>
                   <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Más antigua</span>
-                  <span className="ml-auto text-base font-extrabold text-white text-right leading-tight">{masAntigua}</span>
+                  <span className="ml-auto text-[0.95rem] font-extrabold text-white text-right leading-tight">{masAntigua}</span>
                 </li>
               )}
-              <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
-                <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><History size={17} /></span>
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
+                <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><History size={16} /></span>
                 <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Último pago</span>
                 {ultimoPago ? (
                   <span className="ml-auto text-right leading-tight">
-                    <span className="block text-base font-extrabold text-white tabular-nums">${Number(ultimoPago.monto_total).toLocaleString("es-CO")}</span>
-                    <span className="block mt-0.5 text-sm text-slate-400">{fechaCorta(ultimoPago.fecha_pago)}</span>
+                    <span className="block text-[0.95rem] font-extrabold text-white tabular-nums">${Number(ultimoPago.monto_total).toLocaleString("es-CO")}</span>
+                    <span className="block text-xs text-slate-400">{fechaCorta(ultimoPago.fecha_pago)}</span>
                   </span>
-                ) : <span className="ml-auto text-base font-bold text-slate-400">Sin pagos</span>}
+                ) : <span className="ml-auto text-[0.95rem] font-bold text-slate-400">Sin pagos</span>}
               </li>
-              <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5">
-                <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><Wallet size={17} /></span>
+              <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
+                <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/10 text-slate-300"><Wallet size={16} /></span>
                 <span className="flex-1 min-w-[5rem] text-sm font-medium text-slate-400 leading-tight">Pagado en {anioActual}</span>
                 <span className="ml-auto text-right leading-tight">
-                  <span className="block text-base font-extrabold text-white tabular-nums">${pagadoEnElAnio.toLocaleString("es-CO")}</span>
-                  <span className="block mt-0.5 text-sm text-slate-400">{pagosDelAnio.length} {pagosDelAnio.length === 1 ? "recibo" : "recibos"}</span>
+                  <span className="block text-[0.95rem] font-extrabold text-white tabular-nums">${pagadoEnElAnio.toLocaleString("es-CO")}</span>
+                  <span className="block text-xs text-slate-400">{pagosDelAnio.length} {pagosDelAnio.length === 1 ? "recibo" : "recibos"}</span>
                 </span>
               </li>
             </ul>
 
             {/* Descuento por pronto pago: 10 días, los que quedan se pintan con el acento */}
             <div
-              className="mt-auto px-4 py-3.5 border-t border-white/10"
+              className="mt-auto px-3 py-2.5 border-t border-white/10"
               style={dia <= 10 ? { backgroundColor: hexToRgba(acento, 0.12) } : undefined}
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="flex items-center gap-2 text-sm font-bold text-white">
-                  <CreditCard size={16} className="shrink-0" style={{ color: dia <= 10 ? acento : "#94a3b8" }} />
+                  <CreditCard size={15} className="shrink-0" style={{ color: dia <= 10 ? acento : "#94a3b8" }} />
                   <span>Descuento</span>
                 </span>
                 <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-right" style={{ color: dia <= 10 ? acento : "#94a3b8" }}>
                   {dia <= 10 ? (diasDescuentoRestantes === 1 ? "Último día" : `Quedan ${diasDescuentoRestantes} días`) : "Días 1 a 10"}
                 </span>
               </div>
-              <div className="mt-2.5 grid grid-cols-10 gap-1" role="img"
+              <div className="mt-2 grid grid-cols-10 gap-1" role="img"
                 aria-label={dia <= 10 ? `Descuento activo, ${diasDescuentoRestantes} días restantes` : "Descuento disponible los días 1 a 10 de cada mes"}>
                 {Array.from({ length: 10 }, (_, i) => {
                   const diaBarra = i + 1;
