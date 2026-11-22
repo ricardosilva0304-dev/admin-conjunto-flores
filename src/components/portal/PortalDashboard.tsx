@@ -140,7 +140,7 @@ export default function PortalDashboard() {
         </main>
 
         {/* ── BARRA INFERIOR (móvil): único menú en pantallas pequeñas, negra como el menú de PC ── */}
-        <nav className="md:hidden shrink-0 bg-black border-t border-white/[0.1] px-1 pt-1.5 pb-1 flex safe-area-bottom z-40">
+        <nav className="md:hidden shrink-0 bg-black border-t border-white/[0.1] px-1.5 pt-2.5 pb-2 flex safe-area-bottom z-40">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -148,19 +148,19 @@ export default function PortalDashboard() {
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 aria-current={isActive ? "page" : undefined}
-                className="flex-1 min-w-0 flex flex-col items-center gap-0.5 py-0.5 px-0.5 rounded-xl transition-all active:scale-95"
+                className="flex-1 min-w-0 flex flex-col items-center gap-1.5 py-0.5 px-0.5 rounded-xl transition-all active:scale-95"
               >
                 <span
-                  className="relative flex items-center justify-center w-11 h-8 rounded-xl transition-all"
+                  className="relative flex items-center justify-center w-12 h-9 rounded-2xl transition-all"
                   style={isActive
                     ? { backgroundColor: acento, color: txtAcento }
                     : { color: "#94a3b8" }}
                 >
-                  {cloneElement(item.icon, { size: 20 })}
-                  {item.id === "asamblea" && asm.votacion_abierta && <span className="absolute top-0 right-0.5 w-2.5 h-2.5 rounded-full animate-pulse ring-2 ring-black" style={{ backgroundColor: "#f43f5e" }} />}
+                  {cloneElement(item.icon, { size: 22 })}
+                  {item.id === "asamblea" && asm.votacion_abierta && <span className="absolute top-0.5 right-1 w-2.5 h-2.5 rounded-full animate-pulse ring-2 ring-black" style={{ backgroundColor: "#f43f5e" }} />}
                 </span>
                 <span
-                  className="max-w-full truncate text-[10.5px] leading-none"
+                  className="max-w-full truncate text-[11.5px] leading-none"
                   style={isActive
                     ? { color: "#ffffff", fontWeight: 800 }
                     : { color: "#94a3b8", fontWeight: 600 }}
