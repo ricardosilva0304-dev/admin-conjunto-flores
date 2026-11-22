@@ -43,9 +43,10 @@ function parsearConceptosRecibo(texto?: string | null): { nombre: string; valor:
 }
 
 // ── Tabla de recibos: RECIBO · UNIDAD · TITULAR · CONCEPTO · MONTO (+ acciones) ──
-// Encabezado negro, filas alternas y el desglose de conceptos en líneas, cada una con su valor.
-// En pantallas angostas la tabla se desplaza horizontalmente en vez de apretarse.
-const COLUMNAS_RECIBOS = "grid grid-cols-[118px_64px_minmax(120px,1fr)_minmax(230px,2.4fr)_92px_68px] gap-x-4 px-4 sm:px-5";
+// PC (≥1024px): tabla con encabezado negro y filas alternas.
+// Celular y tablet: cada recibo es una fila apilada (sin scroll horizontal): número y monto arriba,
+// titular, desglose de conceptos y botones debajo.
+const COLUMNAS_RECIBOS = "grid-cols-[150px_96px_minmax(120px,1fr)_minmax(230px,2.3fr)_92px_76px] gap-x-4 px-5";
 
 function TablaRecibos({ pagos, acento, formatoUnidad, onVer, onEliminar, reciboDestacado, registrarRef }: {
   pagos: any[];
@@ -56,79 +57,93 @@ function TablaRecibos({ pagos, acento, formatoUnidad, onVer, onEliminar, reciboD
   reciboDestacado?: string | null;
   registrarRef?: (numero: string, el: HTMLDivElement | null) => void;
 }) {
-  return (
-    <div className="overflow-auto flex-1 min-h-0">
-      <div className="min-w-[840px]">
-        <div className={`${COLUMNAS_RECIBOS} sticky top-0 z-10 py-3 bg-black text-white text-[9px] font-black uppercase tracking-[0.14em]`}>
-          <span>Recibo</span>
-          <span>Unidad</span>
-          <span>Titular</span>
-          <span>Concepto</span>
-          <span className="text-right">Monto</span>
-          <span className="text-right">Acciones</span>
-        </div>
+  const botonVer = "rounded-lg bg-white border border-slate-200 text-slate-400 hover:bg-black hover:border-black hover:text-white transition-colors active:scale-95";
+  const botonEliminar = "rounded-lg bg-white border border-slate-200 text-rose-300 hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-colors active:scale-95";
 
-        {pagos.map((p, i) => {
-          const items = parsearConceptosRecibo(p.concepto_texto);
-          const destacado = !!reciboDestacado && String(p.numero_recibo) === String(reciboDestacado);
-          const unidad = p.residentes
-            ? formatearUnidad(p.residentes.torre, p.residentes.apartamento, formatoUnidad)
-            : (p.unidad || "—");
-          return (
-            <div
-              key={p.id}
-              ref={el => registrarRef?.(String(p.numero_recibo), el)}
-              className={`${COLUMNAS_RECIBOS} py-3 items-center text-[10.5px] border-b border-slate-100 transition-colors ${i % 2 === 1 ? "bg-slate-50" : "bg-white"} hover:bg-slate-100/70`}
-              style={destacado ? { boxShadow: `inset 3px 0 0 ${acento}` } : undefined}
-            >
+  return (
+    <div className="overflow-y-auto overflow-x-hidden flex-1 min-h-0">
+      {/* Encabezado (solo PC) */}
+      <div className={`hidden lg:grid ${COLUMNAS_RECIBOS} sticky top-0 z-10 py-3 bg-black text-white text-[9px] font-black uppercase tracking-[0.14em]`}>
+        <span>Recibo</span>
+        <span>Unidad</span>
+        <span>Titular</span>
+        <span>Concepto</span>
+        <span className="text-right">Monto</span>
+        <span className="text-right">Acciones</span>
+      </div>
+
+      {pagos.map((p, i) => {
+        const items = parsearConceptosRecibo(p.concepto_texto);
+        const destacado = !!reciboDestacado && String(p.numero_recibo) === String(reciboDestacado);
+        const unidad = p.residentes
+          ? formatearUnidad(p.residentes.torre, p.residentes.apartamento, formatoUnidad)
+          : (p.unidad || "—");
+        const titular = p.residentes?.nombre || "—";
+        const monto = `$${Number(p.monto_total).toLocaleString("es-CO")}`;
+        const fondo = i % 2 === 1 ? "bg-slate-50" : "bg-white";
+
+        return (
+          <div
+            key={p.id}
+            ref={el => registrarRef?.(String(p.numero_recibo), el)}
+            className={`${fondo} border-b border-slate-100 transition-colors hover:bg-slate-100/70`}
+            style={destacado ? { boxShadow: `inset 3px 0 0 ${acento}` } : undefined}
+          >
+            {/* ── PC: fila de tabla ── */}
+            <div className={`hidden lg:grid ${COLUMNAS_RECIBOS} py-3 items-center text-[10.5px]`}>
               <div className="min-w-0">
                 <p className="font-black text-slate-800 tabular-nums whitespace-nowrap">RC-{p.numero_recibo}</p>
-                <p className="text-[9.5px] font-semibold text-slate-400 mt-0.5 truncate" title={`${p.fecha_pago} · ${p.metodo_pago}`}>
-                  {p.fecha_pago} · {p.metodo_pago}
-                </p>
+                <p className="text-[9.5px] font-semibold text-slate-400 mt-0.5 leading-snug">{p.fecha_pago} · {p.metodo_pago}</p>
               </div>
-
               <span className="font-black text-slate-800 tabular-nums whitespace-nowrap">{unidad}</span>
-
-              <span className="uppercase text-slate-600 font-medium leading-snug break-words min-w-0">
-                {p.residentes?.nombre || "—"}
-              </span>
-
+              <span className="uppercase text-slate-600 font-medium leading-snug break-words min-w-0">{titular}</span>
               <div className="space-y-1 min-w-0">
                 {items.length > 0 ? items.map((c, k) => (
                   <div key={k} className="flex items-baseline justify-between gap-4">
                     <span className="uppercase text-slate-500 leading-snug break-words min-w-0">{c.nombre}</span>
                     <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
                   </div>
-                )) : (
-                  <span className="text-[10px] font-semibold text-slate-400 italic">Sin desglose disponible</span>
-                )}
+                )) : <span className="text-[10px] font-semibold text-slate-400 italic">Sin desglose disponible</span>}
               </div>
-
-              <span className="text-right font-black tabular-nums text-blue-900 text-[11px] whitespace-nowrap">
-                ${Number(p.monto_total).toLocaleString("es-CO")}
-              </span>
-
+              <span className="text-right font-black tabular-nums text-blue-900 text-[11px] whitespace-nowrap">{monto}</span>
               <div className="flex justify-end gap-1">
-                <button
-                  onClick={() => onVer(p)}
-                  title="Ver recibo"
-                  className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:bg-[#151c27] hover:border-[#151c27] hover:text-white transition-colors"
-                >
-                  <Printer size={13} />
-                </button>
-                <button
-                  onClick={() => onEliminar(p)}
-                  title="Eliminar recibo"
-                  className="p-1.5 rounded-lg bg-white border border-slate-200 text-rose-300 hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-colors"
-                >
-                  <Trash2 size={13} />
-                </button>
+                <button onClick={() => onVer(p)} title="Ver recibo" className={`p-1.5 ${botonVer}`}><Printer size={13} /></button>
+                <button onClick={() => onEliminar(p)} title="Eliminar recibo" className={`p-1.5 ${botonEliminar}`}><Trash2 size={13} /></button>
               </div>
             </div>
-          );
-        })}
-      </div>
+
+            {/* ── Celular / tablet: fila apilada, sin scroll horizontal ── */}
+            <div className="lg:hidden px-3.5 sm:px-5 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[12.5px] font-black text-slate-800 tabular-nums whitespace-nowrap">RC-{p.numero_recibo}</span>
+                    <span className="text-[10.5px] font-black text-slate-500 whitespace-nowrap">{unidad}</span>
+                  </p>
+                  <p className="text-[10.5px] font-semibold text-slate-400 mt-0.5">{p.fecha_pago} · {p.metodo_pago}</p>
+                </div>
+                <span className="shrink-0 text-[14px] font-black tabular-nums text-blue-900">{monto}</span>
+              </div>
+
+              <p className="mt-1.5 text-[11px] font-medium uppercase text-slate-600 leading-snug break-words">{titular}</p>
+
+              <div className="mt-2 pt-2 border-t border-slate-200/70 space-y-1">
+                {items.length > 0 ? items.map((c, k) => (
+                  <div key={k} className="flex items-baseline justify-between gap-3 text-[10.5px]">
+                    <span className="uppercase text-slate-500 leading-snug break-words min-w-0">{c.nombre}</span>
+                    <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                  </div>
+                )) : <span className="text-[10.5px] font-semibold text-slate-400 italic">Sin desglose disponible</span>}
+              </div>
+
+              <div className="mt-2.5 flex justify-end gap-2">
+                <button onClick={() => onVer(p)} title="Ver recibo" aria-label="Ver recibo" className={`w-10 h-10 flex items-center justify-center ${botonVer}`}><Printer size={15} /></button>
+                <button onClick={() => onEliminar(p)} title="Eliminar recibo" aria-label="Eliminar recibo" className={`w-10 h-10 flex items-center justify-center ${botonEliminar}`}><Trash2 size={15} /></button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

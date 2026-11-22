@@ -48,6 +48,129 @@ function parsearConceptosEgreso(texto?: string | null): { nombre: string; valor:
   }).filter(Boolean) as { nombre: string; valor: number }[];
 }
 
+// ── Tabla de egresos de un mes: EGRESO · BENEFICIARIO · CONCEPTO · MONTO (+ acciones) ──
+// PC (≥1024px): tabla con encabezado negro y filas alternas, igual que el historial de recibos.
+// Celular y tablet: cada egreso es una fila apilada, sin scroll horizontal.
+const COLUMNAS_EGRESOS = "grid-cols-[112px_minmax(150px,1fr)_minmax(230px,2.2fr)_104px_112px] gap-x-4 px-5";
+
+function TablaEgresos({ egresos, acento, onEditar, onImprimir, onEliminar }: {
+  egresos: any[];
+  acento: string;
+  onEditar: (e: any) => void;
+  onImprimir: (e: any) => void;
+  onEliminar: (e: any) => void;
+}) {
+  const boton = "rounded-lg bg-white border border-slate-200 text-slate-400 transition-colors active:scale-95";
+  const botones = (e: any, grande: boolean) => {
+    const t = grande ? "w-10 h-10" : "w-8 h-8";
+    return (
+      <>
+        <button onClick={() => onEditar(e)} title="Editar" aria-label="Editar"
+          className={`${t} flex items-center justify-center ${boton} hover:text-[var(--accent)] hover:border-[var(--accent)]`}>
+          <Pencil size={grande ? 15 : 13} />
+        </button>
+        <button onClick={() => onImprimir(e)} title="Imprimir comprobante" aria-label="Imprimir comprobante"
+          className={`${t} flex items-center justify-center ${boton} hover:bg-black hover:border-black hover:text-white`}>
+          <Printer size={grande ? 15 : 13} />
+        </button>
+        <button onClick={() => onEliminar(e)} title="Eliminar" aria-label="Eliminar"
+          className={`${t} flex items-center justify-center ${boton} hover:bg-rose-500 hover:border-rose-500 hover:text-white`}>
+          <Trash size={grande ? 15 : 13} />
+        </button>
+      </>
+    );
+  };
+  const chips = (e: any) => {
+    const esTransferencia = e.metodo_pago === "Transferencia";
+    return (
+      <div className="flex items-center gap-1 flex-wrap">
+        <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? "bg-sky-50 text-sky-600" : "bg-slate-100 text-slate-500"}`}>
+          {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
+        </span>
+        {e.categoria && (
+          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1 min-w-0 max-w-full"
+            style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
+            <Tag size={9} className="shrink-0" /> <span className="truncate">{e.categoria}</span>
+          </span>
+        )}
+        {e.notas && <span title={e.notas} className="text-slate-300 shrink-0"><StickyNote size={11} /></span>}
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {/* Encabezado (solo PC) */}
+      <div className={`hidden lg:grid ${COLUMNAS_EGRESOS} py-3 bg-black text-white text-[9px] font-black uppercase tracking-[0.14em]`}>
+        <span>Egreso</span>
+        <span>Beneficiario</span>
+        <span>Concepto</span>
+        <span className="text-right">Monto</span>
+        <span className="text-right">Acciones</span>
+      </div>
+
+      {egresos.map((e, i) => {
+        const items = parsearConceptosEgreso(e.concepto);
+        const fondo = i % 2 === 1 ? "bg-slate-50" : "bg-white";
+        const monto = `-$${Number(e.monto).toLocaleString("es-CO")}`;
+        return (
+          <div key={e.id} className={`${fondo} border-b border-slate-100 last:border-b-0 transition-colors hover:bg-slate-100/70`}>
+
+            {/* ── PC: fila de tabla ── */}
+            <div className={`hidden lg:grid ${COLUMNAS_EGRESOS} py-3 items-center text-[10.5px]`}>
+              <div className="min-w-0">
+                <p className="font-black text-slate-800 tabular-nums whitespace-nowrap">CE-{e.recibo_n}</p>
+                <p className="text-[9.5px] font-semibold text-slate-400 mt-0.5 whitespace-nowrap">{fechaCorta(e.fecha)}</p>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <p className="uppercase text-slate-700 font-bold leading-snug break-words">{e.pagado_a}</p>
+                {chips(e)}
+              </div>
+              <div className="space-y-1 min-w-0">
+                {items.length > 0 ? items.map((c, k) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4">
+                    <span className="uppercase text-slate-500 leading-snug break-words min-w-0">{c.nombre}</span>
+                    <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                  </div>
+                )) : <span className="text-[10px] font-semibold text-slate-400 italic">Sin desglose disponible</span>}
+              </div>
+              <span className="text-right font-black tabular-nums text-rose-600 text-[11px] whitespace-nowrap">{monto}</span>
+              <div className="flex justify-end gap-1">{botones(e, false)}</div>
+            </div>
+
+            {/* ── Celular / tablet: fila apilada, sin scroll horizontal ── */}
+            <div className="lg:hidden px-3.5 sm:px-5 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[12.5px] font-black text-slate-800 tabular-nums whitespace-nowrap">CE-{e.recibo_n}</span>
+                    <span className="text-[10.5px] font-semibold text-slate-400 whitespace-nowrap">{fechaCorta(e.fecha)}</span>
+                  </p>
+                  <p className="mt-1 text-[11.5px] font-bold uppercase text-slate-700 leading-snug break-words">{e.pagado_a}</p>
+                </div>
+                <span className="shrink-0 text-[14px] font-black tabular-nums text-rose-600">{monto}</span>
+              </div>
+
+              <div className="mt-1.5">{chips(e)}</div>
+
+              <div className="mt-2 pt-2 border-t border-slate-200/70 space-y-1">
+                {items.length > 0 ? items.map((c, k) => (
+                  <div key={k} className="flex items-baseline justify-between gap-3 text-[10.5px]">
+                    <span className="uppercase text-slate-500 leading-snug break-words min-w-0">{c.nombre}</span>
+                    <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">${c.valor.toLocaleString("es-CO")}</span>
+                  </div>
+                )) : <span className="text-[10.5px] font-semibold text-slate-400 italic">Sin desglose disponible</span>}
+              </div>
+
+              <div className="mt-2.5 flex justify-end gap-2">{botones(e, true)}</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // Formatea dígitos crudos ("2169300") como miles ("2.169.300") para mostrar
 // mientras el usuario escribe, sin perder el valor numérico real subyacente.
 function formatMiles(valorCrudo: string): string {
@@ -830,86 +953,19 @@ export default function Egresos({ role }: { role?: string }) {
                 </button>
 
                 {abierto && (
-                  <div className="bg-slate-50 p-2.5 sm:p-3 space-y-2">
-                    {grupo.egresos.map((e) => {
-                      const items2 = parsearConceptosEgreso(e.concepto);
-                      const esTransferencia = e.metodo_pago === "Transferencia";
-
-                      return (
-                        <div key={e.id}
-                          className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-md transition-shadow grid grid-cols-1 sm:grid-cols-[120px_190px_minmax(0,1fr)_170px]">
-
-                          {/* Comprobante + fecha */}
-                          <div className="min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-x-3 gap-y-1.5 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
-                            <span className="text-[10.5px] font-black tabular-nums whitespace-nowrap px-2.5 py-1 rounded-lg bg-black text-white">CE-{e.recibo_n}</span>
-                            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 whitespace-nowrap">{fechaCorta(e.fecha)}</span>
-                          </div>
-
-                          {/* Proveedor + método */}
-                          <div className="min-w-0 flex flex-col justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
-                            <span className="min-w-0 max-w-full text-[12px] font-black text-slate-900 uppercase truncate">{e.pagado_a}</span>
-                            <div className="flex items-center gap-1 flex-wrap">
-                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1 shrink-0 ${esTransferencia ? "bg-sky-50 text-sky-600" : "bg-slate-100 text-slate-500"}`}>
-                                {esTransferencia ? <Landmark size={9} /> : <Wallet size={9} />} {e.metodo_pago}
-                              </span>
-                              {e.categoria && (
-                                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1 min-w-0 max-w-full"
-                                  style={{ backgroundColor: hexToRgba(acento, 0.1), color: acento }}>
-                                  <Tag size={9} className="shrink-0" /> <span className="truncate">{e.categoria}</span>
-                                </span>
-                              )}
-                              {e.notas && (
-                                <span title={e.notas} className="text-slate-300 shrink-0"><StickyNote size={11} /></span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Conceptos */}
-                          <div className="min-w-0 px-3.5 sm:px-4 py-2 sm:py-2.5 border-b sm:border-b-0 sm:border-r border-slate-100 divide-y divide-slate-50">
-                            {items2.length > 0 ? items2.map((c, i) => (
-                              <div key={i} className="flex items-center justify-between gap-3 py-1.5">
-                                <span className="min-w-0 text-[11.5px] font-medium text-slate-600 truncate">{c.nombre}</span>
-                                <span className="text-[11.5px] font-bold text-slate-500 tabular-nums shrink-0 whitespace-nowrap">
-                                  ${c.valor.toLocaleString("es-CO")}
-                                </span>
-                              </div>
-                            )) : (
-                              <p className="text-[11px] text-slate-400 italic py-1.5">Sin desglose disponible</p>
-                            )}
-                          </div>
-
-                          {/* Total + acciones */}
-                          <div className="min-w-0 flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-slate-50/60 sm:bg-transparent">
-                            <span className="text-[15px] font-black tabular-nums whitespace-nowrap text-rose-600">
-                              -${Number(e.monto).toLocaleString("es-CO")}
-                            </span>
-                            <div className="flex gap-1.5">
-                              <button onClick={() => iniciarEdicion(e)} title="Editar" aria-label="Editar"
-                                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-[var(--accent)] hover:border-[var(--accent)] transition-all active:scale-95">
-                                <Pencil size={14} />
-                              </button>
-                              <button onClick={() => setEgreSeleccionado(e)} title="Imprimir comprobante" aria-label="Imprimir comprobante"
-                                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-400 hover:bg-[var(--accent)] hover:border-[var(--accent)] hover:text-white transition-all active:scale-95">
-                                <Printer size={14} />
-                              </button>
-                              <button
-                                onClick={async () => {
-                                  if (role === "contador") return alert("No tienes permiso para eliminar egresos.");
-                                  if (confirm("¿Eliminar este egreso?")) {
-                                    await supabase.from("egresos").delete().eq("id", e.id);
-                                    cargarEgresos();
-                                  }
-                                }}
-                                title="Eliminar" aria-label="Eliminar"
-                                className="w-9 h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-400 hover:bg-rose-500 hover:border-rose-500 hover:text-white transition-all active:scale-95">
-                                <Trash size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TablaEgresos
+                    egresos={grupo.egresos}
+                    acento={acento}
+                    onEditar={iniciarEdicion}
+                    onImprimir={setEgreSeleccionado}
+                    onEliminar={async (e: any) => {
+                      if (role === "contador") return alert("No tienes permiso para eliminar egresos.");
+                      if (confirm("¿Eliminar este egreso?")) {
+                        await supabase.from("egresos").delete().eq("id", e.id);
+                        cargarEgresos();
+                      }
+                    }}
+                  />
                 )}
 
                 {abierto && (
