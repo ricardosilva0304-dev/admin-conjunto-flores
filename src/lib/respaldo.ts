@@ -12,8 +12,7 @@ import { zipSync, unzipSync, strToU8, strFromU8, type Zippable } from "fflate";
  *   LEEME.txt       → explicación para una persona
  *
  * Cifrado opcional: "ACRB1" + sal(16) + iv(12) + AES-256-GCM(clave derivada con PBKDF2-SHA256, 310.000 iteraciones).
- * El script externo (scripts/respaldo-externo.mjs) usa el mismo formato, por lo que
- * sus copias se pueden restaurar desde esta misma pantalla.
+ * (Formato estable: las copias descargadas se pueden restaurar desde esta misma pantalla.)
  */
 
 export const TIPO_PAQUETE = "paquete-respaldo-conjunto";

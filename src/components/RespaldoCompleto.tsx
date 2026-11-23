@@ -162,10 +162,6 @@ export default function RespaldoCompleto({ role, colorAcento, txtAcento }: Props
       out.push({ tono: "err", texto: `No hay una copia automática reciente (última: ${hace(estado.ultimo_automatico?.creado_en)}).` });
     if (estado.ultimo_error)
       out.push({ tono: "err", texto: `Hubo un error de respaldo ${hace(estado.ultimo_error.creado_en)}: ${estado.ultimo_error.error ?? estado.ultimo_error.tipo}` });
-    if (!estado.ultimo_externo)
-      out.push({ tono: "info", texto: "Aún no hay copias externas (fuera de Supabase). Configúralas con la guía docs/RESPALDOS.md." });
-    else if (horasDesde(estado.ultimo_externo.creado_en) > 30)
-      out.push({ tono: "warn", texto: `La última copia externa fue ${hace(estado.ultimo_externo.creado_en)}.` });
     if (horasDesde(estado.ultima_descarga?.creado_en) > 24 * 30)
       out.push({ tono: "info", texto: "No has descargado una copia a tu equipo en más de 30 días." });
     return out;
@@ -366,10 +362,9 @@ export default function RespaldoCompleto({ role, colorAcento, txtAcento }: Props
         acento={saludable ? "#059669" : "#dc2626"}
         derecha={<button type="button" onClick={() => { setCargando(true); void cargar(); }} className={botonSecundario} aria-label="Actualizar"><RefreshCw size={13} /></button>}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { t: "Copia automática diaria", v: estado?.ultimo_automatico, extra: estado?.ultimo_automatico ? `${estado.ultimo_automatico.total_filas.toLocaleString("es-CO")} registros` : "", ok: !!estado?.cron_activo && horasDesde(estado?.ultimo_automatico?.creado_en) <= 30 },
-            { t: "Copia externa (fuera de Supabase)", v: estado?.ultimo_externo, extra: estado?.ultimo_externo ? formatearBytes(estado.ultimo_externo.tamano_bytes) : "no configurada", ok: !!estado?.ultimo_externo && horasDesde(estado.ultimo_externo.creado_en) <= 30 },
             { t: "Última descarga a tu equipo", v: estado?.ultima_descarga, extra: "", ok: horasDesde(estado?.ultima_descarga?.creado_en) <= 24 * 30 },
           ].map(k => (
             <div key={k.t} className="rounded-xl border border-slate-200 p-3">
