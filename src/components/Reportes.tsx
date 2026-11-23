@@ -1061,7 +1061,7 @@ export default function Reportes() {
 
             <div className="flex gap-2 sm:contents">
               {needsMes && (
-                <div className="relative flex-1 sm:flex-none" ref={mesPickerRef}>
+                <div className="static sm:relative flex-1 sm:flex-none" ref={mesPickerRef}>
                   <button
                     type="button"
                     onClick={abrirSelectorMes}
@@ -1075,7 +1075,7 @@ export default function Reportes() {
                   </button>
 
                   {selectorMesAbierto && (
-                    <div className="absolute z-30 mt-2 right-0 sm:right-auto w-64 border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]" style={{ background: "#0d1117" }}>
+                    <div className="absolute z-30 mt-2 inset-x-2.5 sm:inset-x-auto sm:left-0 sm:w-64 border border-white/10 rounded-xl shadow-2xl p-3 animate-[fadeIn_0.12s_ease-out]" style={{ background: "#0d1117" }}>
                       <div className="flex items-center justify-between mb-3 px-1">
                         <button type="button" onClick={() => setPickerAnio((a) => a - 1)}
                           className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
