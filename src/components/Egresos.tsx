@@ -22,17 +22,21 @@ const MESES: Record<string, string> = {
   "09": "Septiembre", "10": "Octubre", "11": "Noviembre", "12": "Diciembre"
 };
 
+// Mismas categorías del presupuesto oficial del conjunto (Presupuesto 2026) para que
+// los egresos se comparen rubro por rubro y se repitan en los años siguientes.
 export const CATEGORIAS_GASTO = [
-  "Administración y nómina",
-  "Servicios públicos",
-  "Mantenimiento y reparaciones",
-  "Aseo y jardinería",
-  "Vigilancia y seguridad",
-  "Seguros",
-  "Insumos y suministros",
-  "Honorarios profesionales",
-  "Impuestos y tasas",
-  "Otros",
+  "Administración",
+  "Contabilidad",
+  "Servicio de Portería",
+  "Servicio de Aseo y Podada (Todero)",
+  "Servicio de Energía",
+  "Servicio de Acueducto",
+  "Servicio Movil Portería",
+  "Servicio Internet HV",
+  "Gastos Locativos",
+  "Gastos de Papelería",
+  "Elementos de Aseo",
+  "Fondo de Reserva Presupuestal",
 ];
 
 // Convierte el texto plano "CONCEPTO|$VALOR||CONCEPTO2|$VALOR2" guardado en

@@ -31,13 +31,11 @@ const MESES_CORTO = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Se
 const MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 const INGRESO_RUBROS = [
-  "Cuotas de administración",
-  "Parqueaderos",
-  "Arriendo de tienda",
-  "Cuotas extraordinarias",
-  "Multas e intereses",
-  "Reservas de zonas comunes",
-  "Otros ingresos",
+  "Cuotas de Administración",
+  "Servicio de Parqueo Carro",
+  "Servicio de Parqueo Moto",
+  "Servicio de Parqueo Bicicletas",
+  "Salón Comunal – Otros Ingresos",
 ];
 const GASTO_RUBROS: string[] = CATEGORIAS_GASTO;
 const SIN_CLASIFICAR = "Sin clasificar";
@@ -72,17 +70,18 @@ function textoSobre(hex: string): string {
 
 // Reglas de palabras clave para sugerir la categoría de un egreso (el orden importa).
 const REGLAS_CATEGORIA: { categoria: string; patron: RegExp }[] = [
-  { categoria: "Impuestos y tasas", patron: /\bDIAN\b|RETENCION|IMPUESTO|PREDIAL|\bICA\b|\bTASA\b/ },
-  { categoria: "Seguros", patron: /\bSEGUROS?\b|POLIZA/ },
-  { categoria: "Servicios públicos", patron: /\bENEL\b|CODENSA|ACUEDUCTO|ALCANTARILLADO|\bGAS NATURAL\b|INTERNET|CELULAR|\bTIGO\b|\bCLARO\b|ENERGIA|SERVICIO PUBLICO/ },
-  { categoria: "Honorarios profesionales", patron: /CONTABLE|CONTADOR|ABOGADO|JURIDIC|SOFTWARE|HONORARIOS|REVISOR/ },
-  { categoria: "Administración y nómina", patron: /SERVICIOS? ADMINISTRATIVOS?|NOMINA|SALARIO|BONIFICACION|PRESTACIONES|SEGURIDAD SOCIAL/ },
-  { categoria: "Vigilancia y seguridad", patron: /VIGILANCIA|SEGURIDAD/ },
-  { categoria: "Aseo y jardinería", patron: /\bASEO\b|TODERO|JARDIN|GUADA[NÑ]A|FUMIGACION|PLAGAS|TRAPERO|ESCOBA|JABON/ },
-  { categoria: "Mantenimiento y reparaciones", patron: /MANTENIMIENTO|REPARA|ARREGLO|PLOMERIA|TUBERIA|TUBO|CABLE|MATERIALES|FERRETERIA|FERRETORNILLOS|DEPOSITO|LADRILLO|CEMENTO|PINTURA|REFLECTOR|SOLDADURA|MANO DE OBRA|DESTAPONAMIENTO|SONDA|TANQUE|INSTALACION|MALLA|LUMIELECTRICOS|ESTRUCTURAS METALICAS/ },
-  { categoria: "Vigilancia y seguridad", patron: /CAMARAS?|CCTV|ELECTRIFICADOR|CERCA ELECTRICA|CONTROL DE ACCESO|\bCHIPS?\b|\bLECTOR\b/ },
-  { categoria: "Insumos y suministros", patron: /ELEMENTOS|PAPELERIA|TONER|REFRIGERIO|TELEVISOR|MAUSE|\bHUB\b|GASOLINA|ACEITE|TAPETES?|SUMINISTROS?/ },
-  { categoria: "Otros", patron: /RESERVA PRESUPUESTAL|\bBANCO\b|COMISION|\bGMF\b/ },
+  { categoria: "Fondo de Reserva Presupuestal", patron: /RESERVA PRESUPUESTAL|FONDO DE RESERVA/ },
+  { categoria: "Servicio de Energía", patron: /\bENEL\b|CODENSA|ENERGIA/ },
+  { categoria: "Servicio de Acueducto", patron: /ACUEDUCTO|ALCANTARILLADO/ },
+  { categoria: "Servicio Internet HV", patron: /INTERNET|\bHV\b/ },
+  { categoria: "Servicio Movil Portería", patron: /CELULAR|\bMOVIL\b|\bTIGO\b|\bCLARO\b/ },
+  { categoria: "Contabilidad", patron: /CONTABLE|CONTADOR|CONTABILIDAD|REVISOR/ },
+  { categoria: "Administración", patron: /SERVICIOS? ADMINISTRATIVOS?|ADMINISTRACION|NOMINA|SALARIO|BONIFICACION|PRESTACIONES|SEGURIDAD SOCIAL/ },
+  { categoria: "Servicio de Portería", patron: /VIGILANCIA|PORTERIA|SEGURIDAD/ },
+  { categoria: "Elementos de Aseo", patron: /ELEMENTOS DE ASEO|TRAPERO|ESCOBA|JABON|DETERGENTE|CLORO/ },
+  { categoria: "Servicio de Aseo y Podada (Todero)", patron: /\bASEO\b|TODERO|JARDIN|GUADA[NÑ]A|\bPODA|FUMIGACION|PLAGAS/ },
+  { categoria: "Gastos de Papelería", patron: /PAPELERIA|TONER|FOTOCOPIA|REFRIGERIO/ },
+  { categoria: "Gastos Locativos", patron: /MANTENIMIENTO|REPARA|ARREGLO|PLOMERIA|TUBERIA|TUBO|CABLE|MATERIALES|FERRETERIA|FERRETORNILLOS|DEPOSITO|LADRILLO|CEMENTO|PINTURA|REFLECTOR|SOLDADURA|MANO DE OBRA|DESTAPONAMIENTO|SONDA|TANQUE|INSTALACION|MALLA|LUMIELECTRICOS|ESTRUCTURAS METALICAS|CAMARAS?|CCTV|ELECTRIFICADOR|CERCA ELECTRICA|CONTROL DE ACCESO|\bCHIPS?\b|\bLECTOR\b|ELEMENTOS|TELEVISOR|MAUSE|\bHUB\b|GASOLINA|ACEITE|TAPETES?|SUMINISTROS?/ },
 ];
 
 function sugerirCategoria(e: any): string {
@@ -212,7 +211,7 @@ function BarrasMensuales({ titulo, presup, real, acento }: { titulo: string; pre
 
 // ═════════════════════════════════════════════════════════════════════════════
 // CLASIFICADOR DE EGRESOS (solo admin)
-// Los egresos antiguos quedaron con la categoría "Gasto Operativo" (valor por
+// Los egresos antiguos (categoría "Gasto Operativo" u otros nombres anteriores, valor por
 // defecto de la base de datos); aquí se les asigna una categoría real para que
 // la ejecución del presupuesto sea por rubro.
 // ═════════════════════════════════════════════════════════════════════════════
