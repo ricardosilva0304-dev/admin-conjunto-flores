@@ -332,8 +332,8 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
   const [residentes, setResidentes] = useState<any[]>([]);
   const [sesiones, setSesiones] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
   const [showPin, setShowPin] = useState<Record<number, boolean>>({});
+  const [pinVisible, setPinVisible] = useState<Record<number, boolean>>({});
   const [nuevoPin, setNuevoPin] = useState<Record<number, string>>({});
   const [guardando, setGuardando] = useState<number | null>(null);
   const [exito, setExito] = useState<number | null>(null);
@@ -370,9 +370,9 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
     const pinHash = await hashPin(pin.toUpperCase());
     const sesionExistente = getSesion(resId);
     if (sesionExistente) {
-      await supabase.from("sesiones_portal").update({ pin_hash: pinHash, activo: true }).eq("id", sesionExistente.id);
+      await supabase.from("sesiones_portal").update({ pin_hash: pinHash, pin_plano: pin.toUpperCase(), activo: true }).eq("id", sesionExistente.id);
     } else {
-      await supabase.from("sesiones_portal").insert([{ residente_id: resId, pin_hash: pinHash, activo: true }]);
+      await supabase.from("sesiones_portal").insert([{ residente_id: resId, pin_hash: pinHash, pin_plano: pin.toUpperCase(), activo: true }]);
     }
     setGuardando(null);
     setNuevoPin(prev => ({ ...prev, [resId]: "" }));
@@ -411,16 +411,7 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
       if (filtroIngreso === "ingresaron" && !ingreso) return false;
       if (filtroIngreso === "nunca" && (ingreso || !getSesion(r.id))) return false;
     }
-    if (!busqueda.trim()) return true;
-    const raw = busqueda.trim().toLowerCase();
-    const norm = raw.replace(/[-\sT]/gi, "");
-    const unidadCompacta = `${r.torre.slice(-1)}${r.apartamento}`.toLowerCase();
-    return (
-      r.nombre.toLowerCase().includes(raw) ||
-      r.apartamento.toLowerCase().includes(norm) ||
-      r.torre.toLowerCase().includes(raw) ||
-      unidadCompacta.includes(norm)
-    );
+    return true;
   });
 
   const porTorre: Record<string, any[]> = {};
@@ -474,20 +465,6 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
           </div>
 
           <div className="flex flex-col lg:flex-row gap-2">
-            <div className="relative group flex-1 min-w-0">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors pointer-events-none" size={16} />
-              <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
-                placeholder="Buscar por nombre, apartamento o torre…"
-                className="w-full h-10 pl-10 pr-11 font-bold text-slate-900 text-sm outline-none bg-slate-50 border border-slate-200 rounded-xl placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-[var(--accent)] focus:ring-4 transition-all"
-                style={{ ["--tw-ring-color" as any]: hexToRgba(acento, 0.18) }} />
-              {busqueda && (
-                <button onClick={() => setBusqueda("")} aria-label="Limpiar búsqueda"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-
             {/* Filtro por ingreso al portal (solo si ya se registra el último acceso) */}
             {campoAcceso && (
               <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl lg:w-[420px] shrink-0">
@@ -617,6 +594,26 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                         <span className="text-[10px] font-bold text-slate-400 italic">Sin PIN asignado</span>
                       )}
                     </div>
+
+                    {tieneAcceso && (
+                      <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 h-9">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 shrink-0">PIN actual</span>
+                        {ses?.pin_plano ? (
+                          <span className="flex items-center gap-1 min-w-0">
+                            <span className="text-[13px] font-black tracking-[0.2em] text-slate-800 tabular-nums truncate select-all">
+                              {pinVisible[r.id] ? ses.pin_plano : "•".repeat(String(ses.pin_plano).length)}
+                            </span>
+                            <button type="button" onClick={() => setPinVisible(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
+                              aria-label={pinVisible[r.id] ? "Ocultar PIN actual" : "Ver PIN actual"}
+                              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 shrink-0">
+                              {pinVisible[r.id] ? <EyeOff size={13} /> : <Eye size={13} />}
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-slate-400 italic truncate" title="Asigna un PIN nuevo para poder verlo aquí">No disponible</span>
+                        )}
+                      </div>
+                    )}
 
                     <button type="button" onClick={() => {
                       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
