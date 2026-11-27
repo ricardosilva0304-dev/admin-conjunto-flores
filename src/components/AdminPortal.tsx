@@ -459,15 +459,18 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
               <h3 className="text-base sm:text-[17px] font-black text-slate-900 tracking-tight leading-tight mt-0.5">PINs del portal</h3>
               <div className="flex items-center gap-2 mt-1">
                 <span className="w-4 h-[3px] rounded-full shrink-0" style={{ backgroundColor: acento }} />
-                <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">Letras y números · mínimo 4 caracteres · Torre 1 excluida</p>
+                <p className="text-[11px] sm:text-xs text-slate-400 font-semibold">
+                  <span className="sm:hidden">Letras y números · mín. 4 caracteres</span>
+                  <span className="hidden sm:inline">Letras y números · mínimo 4 caracteres · Torre 1 excluida</span>
+                </p>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-2">
+          <div className="flex flex-col gap-2">
             {/* Filtro por ingreso al portal (solo si ya se registra el último acceso) */}
             {campoAcceso && (
-              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl lg:w-[420px] shrink-0">
+              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl w-full">
                 {([
                   { key: "todos", label: "Todos", n: residentes.length },
                   { key: "ingresaron", label: "Ya ingresaron", n: totalIngresaron },
@@ -476,9 +479,9 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
                   const activo = filtroIngreso === key;
                   return (
                     <button key={key} type="button" onClick={() => setFiltroIngreso(key)}
-                      className="h-8 flex items-center justify-center gap-1.5 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black transition-all active:scale-[0.97]"
+                      className="h-9 flex items-center justify-center gap-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-black whitespace-nowrap transition-all active:scale-[0.97]"
                       style={activo ? { backgroundColor: acento, color: txtAcento } : { color: "#64748b" }}>
-                      <span className="truncate">{label}</span>
+                      <span>{label}</span>
                       <span className="hidden sm:inline text-[10px] tabular-nums px-1.5 py-0.5 rounded-md leading-none shrink-0"
                         style={activo ? { backgroundColor: "rgba(255,255,255,0.22)" } : { backgroundColor: "#e2e8f0", color: "#64748b" }}>{n}</span>
                     </button>
@@ -500,19 +503,19 @@ function GestionPines({ slot }: { slot: HTMLElement | null }) {
               <p className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest">
                 <span className="w-1 h-3.5 rounded-full" style={{ backgroundColor: acento }} /> Acceso masivo
               </p>
-              <span className="text-[10px] text-slate-400 font-semibold text-right">Solo unidades con PIN asignado</span>
+              <span className="text-[10px] text-slate-400 font-semibold text-right"><span className="sm:hidden">Solo con PIN</span><span className="hidden sm:inline">Solo unidades con PIN asignado</span></span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => toggleTodos(true)} disabled={aplicandoTodos}
-                className="h-10 flex items-center justify-center gap-2 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 hover:opacity-90"
+                className="h-10 flex items-center justify-center gap-1.5 sm:gap-2 px-2 rounded-lg text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider sm:tracking-widest whitespace-nowrap transition-all active:scale-[0.98] disabled:opacity-40 hover:opacity-90"
                 style={{ backgroundColor: acento, color: txtAcento }}>
                 {aplicandoTodos ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
-                Activar todos
+                Activar<span className="hidden sm:inline">&nbsp;todos</span>
               </button>
               <button type="button" onClick={() => toggleTodos(false)} disabled={aplicandoTodos}
-                className="h-10 flex items-center justify-center gap-2 rounded-lg text-[11px] font-black uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-40 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+                className="h-10 flex items-center justify-center gap-1.5 sm:gap-2 px-2 rounded-lg text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider sm:tracking-widest whitespace-nowrap transition-all active:scale-[0.98] disabled:opacity-40 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
                 {aplicandoTodos ? <Loader2 size={14} className="animate-spin" /> : <ShieldOff size={14} />}
-                Desactivar todos
+                Desactivar<span className="hidden sm:inline">&nbsp;todos</span>
               </button>
             </div>
           </div>
