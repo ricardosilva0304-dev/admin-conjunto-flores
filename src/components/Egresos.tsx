@@ -1000,4 +1000,4 @@ export default function Egresos({ role }: { role?: string }) {
       )}
     </div>
   );
-}
+} 
