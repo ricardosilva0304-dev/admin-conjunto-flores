@@ -189,7 +189,7 @@ export function EspacioFirma({ url, alto = 34, alineacion = "flex-start" }: { ur
     );
 }
 
-export function PieOficial() {
+export function PieOficial({ pagina = 1, total = 1 }: { pagina?: number; total?: number }) {
     return (
         <div style={{ marginTop: "auto", paddingTop: "14px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -198,7 +198,7 @@ export function PieOficial() {
                 <div style={{ flex: 1, height: "1.5px", background: COLOR_DOC.verde }} />
             </div>
             <p style={{ textAlign: "center", fontSize: "12px", fontWeight: 600, color: COLOR_DOC.texto, margin: "4px 0 0" }}>
-                Página 1 de 1
+                Página {pagina} de {total}
             </p>
         </div>
     );
@@ -213,8 +213,28 @@ export function PieOficial() {
 //  · html/body de una sola carta con overflow oculto: nunca puede salir una 2.ª hoja.
 export function imprimirHoja(el: HTMLElement | null, titulo: string) {
     if (!el) return;
+    abrirImpresion([el], titulo);
+}
+
+// Igual que imprimirHoja, pero para documentos de varias hojas carta (p. ej. el Listado de
+// Propietarios: una hoja por torre). Cada hoja sale en su propia página, en orden.
+export function imprimirHojas(els: (HTMLElement | null)[], titulo: string) {
+    const hojas = els.filter((e): e is HTMLElement => !!e);
+    if (hojas.length === 0) return;
+    abrirImpresion(hojas, titulo);
+}
+
+function abrirImpresion(hojas: HTMLElement[], titulo: string) {
     const tituloSeguro = titulo.replace(/[<>&"]/g, "");
     const { fontFaces, variableFuente } = fuenteDelPrograma();
+    const varias = hojas.length > 1;
+    // Una sola hoja: html/body de exactamente una carta (nunca sale una 2.ª hoja).
+    // Varias hojas: el alto lo da el contenido y cada hoja corta página al terminar.
+    const cssPagina = varias
+        ? `html, body { margin: 0; padding: 0; background: #fff; width: 8.5in; }
+  .hoja-carta { display: block; break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; }
+  .hoja-carta:last-of-type { break-after: auto; page-break-after: auto; }`
+        : `html, body { margin: 0; padding: 0; background: #fff; width: 8.5in; height: 11in; overflow: hidden; }`;
     const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" />
 <base href="${window.location.origin}/" />
 <title>${tituloSeguro}</title>
@@ -222,9 +242,9 @@ export function imprimirHoja(el: HTMLElement | null, titulo: string) {
   ${fontFaces}
   .hoja-carta { ${variableFuente ? `--font-jakarta: ${variableFuente};` : ""} }
   @page { size: letter; margin: 0; }
-  html, body { margin: 0; padding: 0; background: #fff; width: 8.5in; height: 11in; overflow: hidden; }
+  ${cssPagina}
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-</style></head><body>${el.outerHTML}
+</style></head><body>${hojas.map((h) => h.outerHTML).join("\n")}
 <script>
   (function () {
     var lanzado = false;

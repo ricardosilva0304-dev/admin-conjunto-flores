@@ -1,5 +1,5 @@
 import React from "react";
-import { Scale, Handshake, House, Megaphone, CalendarClock, Gavel } from "lucide-react";
+import { Scale, Handshake, House, Megaphone, CalendarClock, Gavel, FileSignature } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Catálogo de las plantillas "nuevas" del Centro de Documentos.
@@ -208,6 +208,21 @@ export const PLANTILLAS_NUEVAS: PlantillaDef[] = [
         }),
         resumen: (d) => [pesos(d.valor), d.norma].filter(Boolean).join(" · "),
         destinatario: (d) => d.residente,
+    },
+    {
+        id: "listado_propietarios",
+        corto: "Listado con firma",
+        label: "Listado de Propietarios con Firma",
+        descripcion: "Listado por torre y apartamento con espacio para la firma de cada propietario, la administradora y la contadora.",
+        icono: (s) => <FileSignature size={s} />,
+        conUnidad: false,
+        campos: [
+            { key: "titulo", label: "Título del listado", mayusculas: true, placeholder: "Ej: LISTADO DE PROPIETARIOS – ASAMBLEA GENERAL 2026", ayuda: "Las torres, los apartamentos y los nombres salen solos del programa" },
+        ],
+        requeridos: ["titulo"],
+        defaults: (a) => ({ fecha: fechaLarga(a), titulo: "" }),
+        resumen: () => "Todas las torres · firma manual",
+        destinatario: (d) => d.titulo,
     },
 ];
 

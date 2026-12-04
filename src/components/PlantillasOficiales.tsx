@@ -1,24 +1,28 @@
 "use client";
-import React, { forwardRef, useRef, type CSSProperties, type ReactNode } from "react";
+import React, { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import { numeroALetras } from "@/lib/utils";
 import { MAPA_NUEVAS, aNumero, pesos, type Datos } from "@/lib/plantillasDocumentos";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
 import {
-    ANCHO_HOJA, HojaCarta, imprimirHoja,
+    ANCHO_HOJA, HojaCarta, imprimirHoja, imprimirHojas,
     COLOR_DOC, CabeceraOficial, TituloOficial, PieOficial, EspacioFirma,
 } from "@/components/ui/DocumentoOficial";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Plantillas oficiales nuevas: Carta de Cobro Prejurídico, Acuerdo de Pago,
-// Certificado de Residencia, Circular, Citación a Asamblea y Multa por Manual de
-// Convivencia. Comparten hoja carta, fuente (Plus Jakarta Sans), paleta fija (sin
+// Certificado de Residencia, Circular, Citación a Asamblea, Multa por Manual de
+// Convivencia y Listado de Propietarios con Firma. Comparten hoja carta, fuente (Plus Jakarta Sans), paleta fija (sin
 // color de acento) y la regla de "siempre una sola página" de DocumentoOficial.tsx.
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface HojaProps { datos: Datos; numero: number; config: ConfigGlobal }
+/** Residente tal como lo necesita el Listado de Propietarios. */
+export interface ResidenteLista { torre: string; apartamento: string; nombre: string }
+
+interface HojaProps { datos: Datos; numero: number; config: ConfigGlobal; residentes?: ResidenteLista[] | null }
 
 // ── Piezas compartidas ───────────────────────────────────────────────────────
 
@@ -466,6 +470,158 @@ export const HojaMultaConvivencia = forwardRef<HTMLDivElement, HojaProps>(functi
     );
 });
 
+// ── 7) LISTADO DE PROPIETARIOS CON FIRMA ─────────────────────────────────────
+// Una hoja carta por torre (si una torre tuviera muchos apartamentos, se reparte en varias hojas).
+// Las torres y los apartamentos salen de Configuración › Torres/Bloques y los nombres de Residentes,
+// así que el listado siempre está al día. La administradora solo escribe el título.
+
+const TIPO_LISTADO = "listado_propietarios";
+/** Torres que NO van en este listado. */
+const TORRES_EXCLUIDAS = ["Torre 1"];
+/** Máximo de apartamentos por hoja; con 24 por torre cabe cada torre en una sola hoja. */
+const FILAS_POR_HOJA = 26;
+const ALTO_FILA = 25;
+const COLUMNAS_LISTADO = "17% 45% 38%";
+
+const normTexto = (s?: string) => (s || "").trim().toLowerCase();
+const numeroTorre = (t: string) => t.replace(/^\s*torre\s*/i, "").trim() || t.trim();
+const porNumero = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true });
+
+interface PaginaListado { torre: string; aptos: string[]; continuacion: boolean }
+
+function paginasListado(estructura: Record<string, string[]>): PaginaListado[] {
+    const excluidas = TORRES_EXCLUIDAS.map(normTexto);
+    const paginas: PaginaListado[] = [];
+    for (const torre of Object.keys(estructura || {}).filter((t) => !excluidas.includes(normTexto(t))).sort(porNumero)) {
+        const aptos = [...(estructura[torre] || [])].sort(porNumero);
+        if (aptos.length === 0) continue;
+        const nPaginas = Math.ceil(aptos.length / FILAS_POR_HOJA);
+        const porPagina = Math.ceil(aptos.length / nPaginas);   // reparte parejo, sin hojas de 1 fila
+        for (let i = 0; i < nPaginas; i++) {
+            paginas.push({ torre, aptos: aptos.slice(i * porPagina, (i + 1) * porPagina), continuacion: i > 0 });
+        }
+    }
+    return paginas;
+}
+
+function TituloListado({ titulo }: { titulo: string }) {
+    const t = (titulo || "").trim();
+    const tamano = t.length <= 40 ? 24 : t.length <= 70 ? 20 : 17;   // los títulos largos se achican para no ocupar 3 líneas
+    return (
+        <div style={{ margin: "0 0 10px", padding: "0 10px", textAlign: "center" }}>
+            <h2 style={{ fontWeight: 800, fontSize: `${tamano}px`, lineHeight: 1.2, color: COLOR_DOC.azul, textTransform: "uppercase", overflowWrap: "anywhere" }}>
+                {t || "\u00A0"}
+            </h2>
+        </div>
+    );
+}
+
+function BandaTorre({ torre, continuacion }: { torre: string; continuacion: boolean }) {
+    return (
+        <div style={{
+            display: "flex", alignItems: "baseline", justifyContent: "center", gap: "10px", margin: "0 0 8px",
+            background: COLOR_DOC.verdeSuave, border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", padding: "5px 14px",
+        }}>
+            <span style={{ fontWeight: 800, fontSize: "16px", letterSpacing: "0.14em", color: COLOR_DOC.verdeOscuro, textTransform: "uppercase" }}>
+                Torre {numeroTorre(torre)}
+            </span>
+            {continuacion && <span style={{ fontStyle: "italic", fontWeight: 500, fontSize: "12px", color: COLOR_DOC.texto }}>(continuación)</span>}
+        </div>
+    );
+}
+
+function TablaFirmas({ torre, aptos, nombres }: { torre: string; aptos: string[]; nombres: Map<string, string> }) {
+    const celda: CSSProperties = { padding: "0 10px", display: "flex", alignItems: "center", minWidth: 0 };
+    return (
+        <div style={{ border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", overflow: "hidden" }}>
+            <div style={{ display: "grid", gridTemplateColumns: COLUMNAS_LISTADO, background: COLOR_DOC.verde, color: "#fff", height: "28px" }}>
+                <div style={{ ...celda, justifyContent: "center" }}>
+                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Torre - Apto</span>
+                </div>
+                <div style={{ ...celda, borderLeft: "1px solid rgba(255,255,255,0.45)" }}>
+                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase" }}>Nombre del propietario</span>
+                </div>
+                <div style={{ ...celda, borderLeft: "1px solid rgba(255,255,255,0.45)", justifyContent: "center" }}>
+                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase" }}>Firma</span>
+                </div>
+            </div>
+            {aptos.map((apto, i) => {
+                const nombre = nombres.get(`${normTexto(torre)}|${normTexto(apto)}`) || "";
+                return (
+                    <div key={apto} style={{
+                        display: "grid", gridTemplateColumns: COLUMNAS_LISTADO, height: `${ALTO_FILA}px`,
+                        borderTop: `1px solid ${COLOR_DOC.verdeLinea}`, background: i % 2 === 1 ? COLOR_DOC.verdeSuave : "#fff",
+                    }}>
+                        <div style={{ ...celda, justifyContent: "center" }}>
+                            <span style={{ fontWeight: 800, fontSize: "13px", color: COLOR_DOC.verdeOscuro, whiteSpace: "nowrap" }}>{numeroTorre(torre)} – {apto}</span>
+                        </div>
+                        <div style={{ ...celda, borderLeft: `1px solid ${COLOR_DOC.verdeLinea}` }}>
+                            <span style={{
+                                fontWeight: 600, fontSize: nombre.length > 34 ? "11px" : "12.5px", lineHeight: 1.15, color: COLOR_DOC.azul, textTransform: "uppercase",
+                                overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere",
+                            }}>{nombre}</span>
+                        </div>
+                        <div style={{ borderLeft: `1px solid ${COLOR_DOC.verdeLinea}` }} />
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function FirmasListado({ config }: { config: ConfigGlobal }) {
+    // Mismo alto en ambos bloques: si alguna firma es imagen, las dos líneas quedan alineadas.
+    const alto = config.firmaDocumentosUrl || config.firmaContadorUrl ? 52 : 42;
+    const bloque = (url: string | null | undefined, rotulo: string) => (
+        <div style={{ flex: 1, minWidth: 0 }}>
+            <EspacioFirma url={url} alto={alto} alineacion="center" />
+            <div style={{ borderTop: `1.5px solid ${COLOR_DOC.azul}`, paddingTop: "4px", textAlign: "center" }}>
+                <p style={{ margin: 0, fontWeight: 800, fontSize: "13px", color: COLOR_DOC.azul, textTransform: "uppercase" }}>{rotulo}</p>
+            </div>
+        </div>
+    );
+    return (
+        <div style={{ display: "flex", gap: "64px", padding: "0 28px", margin: "10px 0 0" }}>
+            {bloque(config.firmaDocumentosUrl, "Firma del Administrador")}
+            {bloque(config.firmaContadorUrl, "Firma del Contador")}
+        </div>
+    );
+}
+
+export const HojaListadoPropietarios = forwardRef<HTMLDivElement, HojaProps>(function HojaListadoPropietarios({ datos: d, numero, config, residentes }, ref) {
+    const paginas = useMemo(() => paginasListado(config.estructuraTorres), [config.estructuraTorres]);
+    // "torre|apto" → nombre (si una unidad tuviera varios registros, se juntan)
+    const nombres = useMemo(() => {
+        const m = new Map<string, string[]>();
+        for (const r of residentes || []) {
+            const k = `${normTexto(r.torre)}|${normTexto(r.apartamento)}`;
+            const n = (r.nombre || "").trim();
+            if (!n) continue;
+            const lista = m.get(k) || [];
+            if (!lista.includes(n)) lista.push(n);
+            m.set(k, lista);
+        }
+        return new Map(Array.from(m, ([k, v]) => [k, v.join(" / ")] as [string, string]));
+    }, [residentes]);
+
+    return (
+        <div ref={ref} id="doc-listado-propietarios" style={{ display: "flex", flexDirection: "column", gap: "28px", width: ANCHO_HOJA }}>
+            {paginas.map((pg, i) => (
+                <div key={`${pg.torre}-${i}`} style={{ boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
+                    <HojaCarta id={`doc-listado-propietarios-${i + 1}`} lineHeight={1.4}>
+                        <CabeceraOficial config={config} numero={numero} />
+                        <TituloListado titulo={d.titulo} />
+                        <BandaTorre torre={pg.torre} continuacion={pg.continuacion} />
+                        <TablaFirmas torre={pg.torre} aptos={pg.aptos} nombres={nombres} />
+                        <FirmasListado config={config} />
+                        <PieOficial pagina={i + 1} total={paginas.length} />
+                    </HojaCarta>
+                </div>
+            ))}
+        </div>
+    );
+});
+
 // ── Mapa tipo → hoja ─────────────────────────────────────────────────────────
 
 export const HOJAS: Record<string, React.ForwardRefExoticComponent<HojaProps & React.RefAttributes<HTMLDivElement>>> = {
@@ -475,6 +631,7 @@ export const HOJAS: Record<string, React.ForwardRefExoticComponent<HojaProps & R
     circular: HojaCircular,
     citacion_asamblea: HojaCitacionAsamblea,
     multa_convivencia: HojaMultaConvivencia,
+    [TIPO_LISTADO]: HojaListadoPropietarios,
 };
 
 // ── Visor (vista previa + imprimir + PDF) ────────────────────────────────────
@@ -485,6 +642,19 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
     const { config } = useConfigGlobal();
     const acento = config.colorAcento;
     const printRef = useRef<HTMLDivElement>(null);
+    // El Listado de Propietarios es de varias hojas (una por torre) y lee los nombres de Residentes.
+    const esListado = tipo === TIPO_LISTADO;
+    const [residentes, setResidentes] = useState<ResidenteLista[] | null>(null);
+    const [errorResidentes, setErrorResidentes] = useState(false);
+    useEffect(() => {
+        if (!esListado) return;
+        let vivo = true;
+        supabase.from("residentes").select("torre, apartamento, nombre").then(({ data, error }) => {
+            if (!vivo) return;
+            if (error) { setErrorResidentes(true); setResidentes([]); } else setResidentes((data as ResidenteLista[]) || []);
+        });
+        return () => { vivo = false; };
+    }, [esListado]);
     const { contentRef, zoom, necesitaZoom, altoContenido, acercar, alejar, restablecer, ZOOM_MIN, ZOOM_MAX } = useDocZoom(ANCHO_HOJA);
 
     const def = MAPA_NUEVAS[tipo];
@@ -493,7 +663,14 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
 
     const num = String(numero).padStart(4, "0");
     const quien = def.destinatario(datos);
-    const handlePrint = () => imprimirHoja(printRef.current, `${def.label} Nº ${numero}`);
+    const handlePrint = () => {
+        const raiz = printRef.current;
+        if (!raiz || (esListado && residentes === null)) return;   // el listado espera a tener los nombres
+        const titulo = `${def.label} Nº ${numero}`;
+        const hojas = Array.from(raiz.querySelectorAll<HTMLElement>(".hoja-carta"));
+        if (hojas.length > 0) imprimirHojas(hojas, titulo);   // documento de varias hojas
+        else imprimirHoja(raiz, titulo);
+    };
 
     return (
         <div className="fixed inset-0 bg-[#0a0c0e]/95 backdrop-blur-md z-[300] flex flex-col items-center p-3 sm:p-4 md:p-6 overflow-y-auto no-scrollbar">
@@ -507,12 +684,17 @@ export default function VisorPlantilla({ tipo, datos, numero, onClose }: {
             />
 
             <div className="w-full max-w-4xl flex-1 flex flex-col items-center animate-in zoom-in-95 duration-500 pb-24">
+                {esListado && errorResidentes && (
+                    <p className="no-print mb-3 text-center text-xs font-bold text-amber-300">
+                        No se pudieron cargar los nombres de los propietarios. Cierra y vuelve a abrir el documento antes de imprimir.
+                    </p>
+                )}
                 <div className="overflow-auto w-full no-scrollbar" style={altoContenido ? { height: altoContenido * zoom } : undefined}>
                     <div style={{ width: ANCHO_HOJA * zoom, minWidth: "100%", display: "flex", justifyContent: "center" }}>
                         <div style={{ width: ANCHO_HOJA, transform: `scale(${zoom})`, transformOrigin: "top center", flexShrink: 0 }}>
                             <div ref={contentRef}>
-                                <div style={{ boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
-                                    <Hoja ref={printRef} datos={datos} numero={numero} config={config} />
+                                <div style={esListado ? undefined : { boxShadow: "0 18px 50px -18px rgba(0,0,0,0.6)" }}>
+                                    <Hoja ref={printRef} datos={datos} numero={numero} config={config} residentes={residentes} />
                                 </div>
                             </div>
                         </div>
