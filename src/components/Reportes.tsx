@@ -62,7 +62,7 @@ const REPORTES = [
   { value: "Solo Ingresos", label: "Libro de Ingresos", desc: "Detalle de todos los pagos recibidos", icon: ArrowUpRight, categoria: "Financieros" },
   { value: "Solo Egresos", label: "Libro de Gastos", desc: "Detalle de todos los egresos realizados", icon: TrendingDown, categoria: "Financieros" },
   { value: "Estado Cartera", label: "Estado de Cartera", desc: "Residentes con saldos pendientes de pago", icon: Landmark, categoria: "Cartera" },
-  { value: "Cartera por Concepto", label: "Cartera por Concepto", desc: "Cuánto se debe por administración, parqueaderos, multas…", icon: Layers, categoria: "Cartera" },
+  { value: "Cartera por Concepto", label: "Cartera por Concepto", desc: "Por torre y apartamento: qué debe cada unidad y su saldo", icon: Layers, categoria: "Cartera" },
   { value: "Cartera por Torre", label: "Cartera por Torre", desc: "Saldo y morosidad de cada torre", icon: Building2, categoria: "Cartera" },
   { value: "Directorio Residentes", label: "Censo Residentes", desc: "Directorio completo de residentes", icon: Users, categoria: "Directorio" },
   { value: "Vehículos", label: "Reporte de Vehículos", desc: "Carros, motos y bicicletas registrados", icon: Car, categoria: "Directorio" },
@@ -193,6 +193,15 @@ const ESTILOS_IMPRESION = `
   .mini-val { font-size: 15px; font-weight: 900; color: #111114 !important; font-variant-numeric: tabular-nums; }
   .mini-val-red { color: #7f1d1d !important; }
   .mini-val-blue { color: #1e3a8a !important; }
+
+  /* Cartera por Concepto: cada torre arranca en hoja nueva; el encabezado de la tabla se repite en cada hoja */
+  .rpt-torre-bloque + .rpt-torre-bloque { break-before: page; page-break-before: always; }
+  .rpt-cartera-det thead { display: table-header-group; }
+  .rpt-cartera-det tfoot { display: table-row-group; }
+  .rpt-cartera-det tr { break-inside: avoid; page-break-inside: avoid; }
+  .rpt-cartera-det td { vertical-align: top; }
+  .rpt-cartera-det th.rpt-torre-th { background: #e2e8f0 !important; color: #111114 !important; font-size: 10px; letter-spacing: 0.14em; padding: 6px 8px; border-bottom: 2px solid #111114; }
+  .rpt-cartera-det th.rpt-torre-th span { color: #475569 !important; font-weight: 700; letter-spacing: 0.06em; }
 
   /* Fila de ingreso con concepto detallado (varios items por recibo) */
   tr.ingreso-row td { padding-top: 7px; padding-bottom: 7px; vertical-align: top; }
@@ -865,16 +874,16 @@ export default function Reportes() {
     }
 
     if (d.tipo === 'CARTERA_CONCEPTO') {
-      const { total, porConcepto, unidadesEnMora, obligaciones } = d.datos;
+      const { total, detalle, unidadesEnMora, obligaciones } = d.datos;
       return (
         <RhEncabezado tema="amber" {...comunes}>
           <RhHero
             icon={<Layers size={28} />}
             label="Cartera total por concepto"
-            sub="Saldo pendiente agrupado por concepto"
+            sub="Detalle de lo que debe cada unidad, por torre"
             value={fmt(total)}
             stats={[
-              { icon: <Layers size={17} />, label: "Conceptos con deuda", value: String(porConcepto.length), tone: "amber" },
+              { icon: <Layers size={17} />, label: "Torres con deuda", value: String(detalle.filter((t) => t.unidades.length > 0).length), tone: "amber" },
               { icon: <Building2 size={17} />, label: "Unidades en mora", value: String(unidadesEnMora), tone: "slate" },
               { icon: <Receipt size={17} />, label: "Obligaciones pendientes", value: String(obligaciones), tone: "red" },
             ]}
@@ -1448,50 +1457,72 @@ export default function Reportes() {
                   CARTERA POR CONCEPTO
               ══════════════════════════════════════════ */}
               {datosReporte.tipo === 'CARTERA_CONCEPTO' && (() => {
-                const { porConcepto, total, obligaciones, unidadesEnMora } = datosReporte.datos;
+                const { detalle, total } = datosReporte.datos;
+                const torresConDeuda = detalle.filter((t) => t.unidades.length > 0);
+                if (torresConDeuda.length === 0) {
+                  return <p className="text-center text-[9.5px] text-slate-500 italic py-6">No hay cartera pendiente a la fecha de corte.</p>;
+                }
+                // Cada torre es un bloque: al imprimir, la Torre 5 ocupa una o varias hojas y la
+                // siguiente arranca siempre en hoja nueva (ver .rpt-torre-bloque en ESTILOS_IMPRESION).
                 return (
-                  <section className="space-y-5">
-                    <div>
-                      <div className="sec-title">
-                        <span className="dot dot-red w-2 h-2 rounded-full bg-red-600" />
-                        Saldo pendiente por concepto
-                      </div>
-                      {porConcepto.length === 0 ? (
-                        <p className="text-center text-[9.5px] text-slate-500 italic py-6">No hay cartera pendiente a la fecha de corte.</p>
-                      ) : (
+                  <section className="space-y-8">
+                    {torresConDeuda.map((t, ti) => (
+                      <div key={t.torre} className="rpt-torre-bloque">
                         <div className="overflow-x-auto -mx-1 sm:mx-0">
-                          <table className="w-full min-w-[560px] text-left border-collapse">
-                            <CabeceraTabla cols={[{ label: "Concepto" }, { label: "Obligaciones", right: true }, { label: "Unidades", right: true }, { label: "Saldo", right: true }, { label: "% del total", right: true }]} />
+                          <table className="rpt-cartera-det w-full min-w-[540px] text-left border-collapse">
+                            <thead>
+                              <tr>
+                                <th colSpan={4} className="rpt-torre-th py-2 px-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-900 bg-slate-200">
+                                  {t.torre} <span className="font-bold text-slate-600 tracking-wider">· {t.unidades.length} {t.unidades.length === 1 ? "unidad" : "unidades"} en mora</span>
+                                </th>
+                              </tr>
+                              <tr className="bg-[#111114]">
+                                <th className="py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white" style={{ width: "13%" }}>Torre - Apto</th>
+                                <th className="py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white" style={{ width: "27%" }}>Propietario</th>
+                                <th className="py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white" style={{ width: "42%" }}>Conceptos que debe</th>
+                                <th className="r py-2 px-2 text-[8px] font-black uppercase tracking-widest text-white text-right" style={{ width: "18%" }}>Saldo total</th>
+                              </tr>
+                            </thead>
                             <tbody>
-                              {porConcepto.map((f, i) => (
-                                <tr key={f.concepto} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
-                                  <td className="py-2 px-2 text-[9px] font-black uppercase text-slate-900">{f.concepto}</td>
-                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.obligaciones}</td>
-                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">{f.unidades}</td>
-                                  <td className="r py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right">{fmt(f.saldo)}</td>
-                                  <td className="r py-2 px-2 text-[9px] text-slate-700 tabular-nums text-right">
-                                    {pct1(f.saldo, total)}
-                                    <BarraPct parte={f.saldo} total={total} />
+                              {t.unidades.map((u, i) => (
+                                <tr key={u.residenteId} className={i % 2 !== 0 ? 'alt bg-slate-50' : ''}>
+                                  <td className="py-2 px-2 text-[9px] font-black text-slate-900 align-top whitespace-nowrap">{formatUnidad(`T${u.torre.replace(/\D/g, "")}-${u.apartamento}`)}</td>
+                                  <td className="py-2 px-2 text-[9px] uppercase text-slate-800 align-top">{u.nombre || "—"}</td>
+                                  <td className="py-2 px-2 align-top">
+                                    <div className="rpt-concepto-list flex flex-col gap-1">
+                                      {u.lineas.map((l) => (
+                                        <div key={l.concepto} className="rpt-concepto-item flex items-baseline justify-between gap-2.5">
+                                          <span className="cn text-[8.5px] text-slate-700 uppercase">{l.concepto}</span>
+                                          <span className="cv text-[8.5px] text-slate-500 font-bold tabular-nums flex-shrink-0">{fmt(l.saldo)}</span>
+                                        </div>
+                                      ))}
+                                    </div>
                                   </td>
+                                  <td className="r py-2 px-2 text-[9px] font-black text-red-900 tabular-nums text-right align-top">{fmt(u.saldo)}</td>
                                 </tr>
                               ))}
                             </tbody>
                             <tfoot>
                               <tr className="border-t-2 border-slate-900">
-                                <td className="py-2.5 px-2 text-[9.5px] font-black uppercase text-slate-900">Total cartera</td>
-                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{obligaciones}</td>
-                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">{unidadesEnMora}</td>
-                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-red-900 tabular-nums text-right">{fmt(total)}</td>
-                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-slate-900 tabular-nums text-right">100%</td>
+                                <td colSpan={3} className="r py-2.5 px-2 text-[9.5px] font-black uppercase text-slate-900 text-right">Total {t.torre}</td>
+                                <td className="r py-2.5 px-2 text-[9.5px] font-black text-red-900 tabular-nums text-right">{fmt(t.saldo)}</td>
                               </tr>
                             </tfoot>
                           </table>
                         </div>
-                      )}
-                    </div>
-                    <p className="rpt-footer-note text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                      Obligaciones causadas hasta el cierre del mes elegido, con el mismo criterio de Estado de Cartera. Las unidades de la fila Total no se suman: una unidad puede deber varios conceptos.
-                    </p>
+                        {ti === torresConDeuda.length - 1 && (
+                          <div className="mt-4" style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: "2px solid #111114", borderBottom: "2px solid #111114", padding: "8px 8px" }}>
+                              <span style={{ fontSize: "10px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em" }}>Total cartera · {torresConDeuda.map((x) => x.torre).join(", ")}</span>
+                              <span style={{ fontSize: "12px", fontWeight: 900, color: "#7f1d1d", fontVariantNumeric: "tabular-nums" }}>{fmt(total)}</span>
+                            </div>
+                            <p className="rpt-footer-note text-[8px] font-bold uppercase tracking-wider text-slate-500 mt-3">
+                              Saldos a hoy de las obligaciones causadas hasta el cierre del mes elegido, con el mismo criterio de Estado de Cartera.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </section>
                 );
               })()}

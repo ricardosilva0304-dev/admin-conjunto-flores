@@ -56,6 +56,24 @@ export interface FilaTorre {
   porConcepto: Record<string, number>;
 }
 
+/** Una obligación pendiente de una unidad, tal como se llama en la deuda (incluye el mes). */
+export interface LineaDeuda { concepto: string; saldo: number }
+
+export interface UnidadDeuda {
+  residenteId: number;
+  torre: string;
+  apartamento: string;
+  nombre: string;
+  lineas: LineaDeuda[];               // detalle de lo que debe, del más antiguo al más reciente
+  saldo: number;                      // saldo total de la unidad
+}
+
+export interface TorreDetalle {
+  torre: string;
+  unidades: UnidadDeuda[];            // solo las que deben, por número de apartamento
+  saldo: number;
+}
+
 export interface CarteraAgrupada {
   total: number;
   obligaciones: number;
@@ -63,6 +81,7 @@ export interface CarteraAgrupada {
   unidadesTotales: number;
   porConcepto: FilaConcepto[];        // de mayor a menor saldo
   porTorre: FilaTorre[];              // en el orden de TORRES_CARTERA (incluye torres sin deuda)
+  detalle: TorreDetalle[];            // por torre (5, 6, 7, 8) y por apartamento, con el detalle de cada deuda
 }
 
 /**
@@ -78,6 +97,8 @@ export function construirCartera(deudas: any[], residentes: any[], ultimoDiaCort
   const torres = new Map<string, { unidades: Set<number>; obligaciones: number; saldo: number; porConcepto: Record<string, number> }>();
   TORRES_CARTERA.forEach((t) => torres.set(t, { unidades: new Set(), obligaciones: 0, saldo: 0, porConcepto: {} }));
   const unidadesEnMora = new Set<number>();
+  // Detalle por unidad: residente → (nombre de la obligación → { orden, saldo })
+  const detallePorUnidad = new Map<number, Map<string, { orden: string; saldo: number }>>();
   let total = 0;
   let obligaciones = 0;
 
@@ -104,6 +125,12 @@ export function construirCartera(deudas: any[], residentes: any[], ultimoDiaCort
     t.obligaciones += 1; t.saldo += saldo; t.unidades.add(res.id);
     t.porConcepto[concepto] = (t.porConcepto[concepto] || 0) + saldo;
 
+    const nombreDeuda = String(d.concepto_nombre || d.causaciones_globales?.concepto_nombre || "Sin concepto").trim();
+    const lineasUnidad = detallePorUnidad.get(res.id) ?? new Map<string, { orden: string; saldo: number }>();
+    const previa = lineasUnidad.get(nombreDeuda);
+    lineasUnidad.set(nombreDeuda, { orden: previa?.orden ?? String(fechaPertenece || ""), saldo: (previa?.saldo || 0) + saldo });
+    detallePorUnidad.set(res.id, lineasUnidad);
+
     unidadesEnMora.add(res.id);
     total += saldo;
     obligaciones += 1;
@@ -112,11 +139,30 @@ export function construirCartera(deudas: any[], residentes: any[], ultimoDiaCort
   const unidadesPorTorre: Record<string, number> = {};
   resPorId.forEach((r) => { unidadesPorTorre[r.torre] = (unidadesPorTorre[r.torre] || 0) + 1; });
 
+  const porNumero = (a: string, b: string) => String(a).localeCompare(String(b), "es", { numeric: true });
+  const detalle: TorreDetalle[] = TORRES_CARTERA.map((torre) => {
+    const unidades: UnidadDeuda[] = [];
+    detallePorUnidad.forEach((lineasMap, residenteId) => {
+      const res = resPorId.get(residenteId);
+      if (!res || res.torre !== torre) return;
+      const lineas = [...lineasMap.entries()]
+        .sort((a, b) => a[1].orden.localeCompare(b[1].orden) || porNumero(a[0], b[0]))
+        .map(([concepto, v]) => ({ concepto, saldo: v.saldo }));
+      unidades.push({
+        residenteId, torre, apartamento: String(res.apartamento ?? ""), nombre: String(res.nombre ?? "").trim(),
+        lineas, saldo: lineas.reduce((acc, l) => acc + l.saldo, 0),
+      });
+    });
+    unidades.sort((a, b) => porNumero(a.apartamento, b.apartamento));
+    return { torre, unidades, saldo: unidades.reduce((acc, u) => acc + u.saldo, 0) };
+  });
+
   return {
     total,
     obligaciones,
     unidadesEnMora: unidadesEnMora.size,
     unidadesTotales: resPorId.size,
+    detalle,
     porConcepto: [...conceptos.entries()]
       .map(([concepto, c]) => ({ concepto, obligaciones: c.obligaciones, unidades: c.unidades.size, saldo: c.saldo, porTorre: c.porTorre }))
       .sort((a, b) => b.saldo - a.saldo),
