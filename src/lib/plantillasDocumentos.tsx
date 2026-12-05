@@ -1,4 +1,5 @@
 import React from "react";
+import { cfgPorDefecto, resumenListado } from "./listadoPropietarios";
 import { Scale, Handshake, House, Megaphone, CalendarClock, Gavel, FileSignature } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,17 +212,18 @@ export const PLANTILLAS_NUEVAS: PlantillaDef[] = [
     },
     {
         id: "listado_propietarios",
-        corto: "Listado con firma",
-        label: "Listado de Propietarios con Firma",
-        descripcion: "Listado por torre y apartamento con espacio para la firma de cada propietario, la administradora y la contadora.",
+        corto: "Listado",
+        label: "Listado por Torre y Apartamento",
+        descripcion: "Listado editable para firmas, asistencia, ventas, entregas, votaciones y más, con las torres y apartamentos del programa.",
         icono: (s) => <FileSignature size={s} />,
         conUnidad: false,
+        // El formulario de esta plantilla es el editor propio (EditorListado): columnas, opciones y datos.
         campos: [
-            { key: "titulo", label: "Título del listado", mayusculas: true, placeholder: "Ej: LISTADO DE PROPIETARIOS – ASAMBLEA GENERAL 2026", ayuda: "Las torres, los apartamentos y los nombres salen solos del programa" },
+            { key: "titulo", label: "Título del listado", mayusculas: true, placeholder: "Ej: LISTADO DE PROPIETARIOS – ASAMBLEA GENERAL 2026" },
         ],
         requeridos: ["titulo"],
-        defaults: (a) => ({ fecha: fechaLarga(a), titulo: "" }),
-        resumen: () => "Todas las torres · firma manual",
+        defaults: (a) => ({ fecha: fechaLarga(a), titulo: "", cfg: JSON.stringify(cfgPorDefecto()), vals: "{}" }),
+        resumen: (d) => resumenListado(d.cfg),
         destinatario: (d) => d.titulo,
     },
 ];

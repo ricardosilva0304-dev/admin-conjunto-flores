@@ -8,6 +8,8 @@ import {
 import MultaMascota from "./MultaMascota";
 import PazYSalvo from "./PazYSalvo";
 import VisorPlantilla from "./PlantillasOficiales";
+import EditorListado from "./EditorListado";
+import { TIPO_LISTADO } from "@/lib/listadoPropietarios";
 import {
     PLANTILLAS_NUEVAS, MAPA_NUEVAS, esPlantillaNueva, datosDesdeDoc, filaDesdeDatos,
     soloDigitos, miles, type Datos, type PlantillaDef,
@@ -971,7 +973,7 @@ export default function Documentos({ role }: { role?: string }) {
             {plantillaActiva && (
                 <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
                     onClick={(e) => { if (e.target === e.currentTarget) cerrarFormulario(); }}>
-                    <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
+                    <div className={`bg-white w-full ${plantillaActiva === TIPO_LISTADO ? "sm:max-w-3xl" : "sm:max-w-lg"} rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300`}>
 
                         {/* Cabecera oscura */}
                         <div className="relative overflow-hidden flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.08] shrink-0" style={{ background: FONDO_PANEL }}>
@@ -1003,7 +1005,12 @@ export default function Documentos({ role }: { role?: string }) {
                         {/* Cuerpo */}
                         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
 
-                            {esPlantillaNueva(plantillaActiva) && (
+                            {plantillaActiva === TIPO_LISTADO && (
+                                <EditorListado datos={datosNuevo} setDatos={setDatosNuevo}
+                                    estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} />
+                            )}
+
+                            {esPlantillaNueva(plantillaActiva) && plantillaActiva !== TIPO_LISTADO && (
                                 <CamposPlantilla def={MAPA_NUEVAS[plantillaActiva!]} datos={datosNuevo} setDatos={setDatosNuevo}
                                     estructura={ESTRUCTURA_TORRES} acento={acento} txtAcento={txtAcento} formato={config.formatoUnidad} />
                             )}

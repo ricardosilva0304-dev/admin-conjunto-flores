@@ -2,6 +2,11 @@
 import React, { forwardRef, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import {
+    TIPO_LISTADO, COL_NOMBRE, leerCfg, leerVals, paginasListado, totalColumna, textoTotal, hayTotales, nombresPorUnidad,
+    claveApto, claveNombre, numeroTorre, miles, soloDigitos, torresActivas, aptosDeTorre,
+    type CfgListado, type ColListado, type TipoCol, type ValsListado, type ResidenteLista,
+} from "@/lib/listadoPropietarios";
 import { useConfigGlobal, type ConfigGlobal } from "@/lib/useConfigGlobal";
 import { useDocZoom } from "@/lib/useDocZoom";
 import { numeroALetras } from "@/lib/utils";
@@ -18,9 +23,6 @@ import {
 // Convivencia y Listado de Propietarios con Firma. Comparten hoja carta, fuente (Plus Jakarta Sans), paleta fija (sin
 // color de acento) y la regla de "siempre una sola página" de DocumentoOficial.tsx.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** Residente tal como lo necesita el Listado de Propietarios. */
-export interface ResidenteLista { torre: string; apartamento: string; nombre: string }
 
 interface HojaProps { datos: Datos; numero: number; config: ConfigGlobal; residentes?: ResidenteLista[] | null }
 
@@ -470,39 +472,20 @@ export const HojaMultaConvivencia = forwardRef<HTMLDivElement, HojaProps>(functi
     );
 });
 
-// ── 7) LISTADO DE PROPIETARIOS CON FIRMA ─────────────────────────────────────
-// Una hoja carta por torre (si una torre tuviera muchos apartamentos, se reparte en varias hojas).
-// Las torres y los apartamentos salen de Configuración › Torres/Bloques y los nombres de Residentes,
-// así que el listado siempre está al día. La administradora solo escribe el título.
+// ── 7) LISTADO POR TORRE Y APARTAMENTO ───────────────────────────────────────
+// Una hoja carta por torre (si una torre tiene muchos apartamentos, o dos líneas por apartamento,
+// se reparte en varias hojas). Las torres y los apartamentos salen de Configuración › Torres/Bloques
+// y los nombres de Residentes. Las columnas, las opciones y los datos escritos los arma la
+// administradora en el formulario (ver EditorListado y lib/listadoPropietarios.ts).
 
-const TIPO_LISTADO = "listado_propietarios";
-/** Torres que NO van en este listado. */
-const TORRES_EXCLUIDAS = ["Torre 1"];
-/** Máximo de apartamentos por hoja; con 24 por torre cabe cada torre en una sola hoja. */
-const FILAS_POR_HOJA = 26;
-const ALTO_FILA = 25;
-const COLUMNAS_LISTADO = "17% 45% 38%";
+const ALTO_FILA = 24;
+const PESO_COL: Record<TipoCol, string> = { texto: "2fr", numero: "0.95fr", dinero: "1.35fr", casilla: "0.95fr", firma: "2.6fr" };
 
-const normTexto = (s?: string) => (s || "").trim().toLowerCase();
-const numeroTorre = (t: string) => t.replace(/^\s*torre\s*/i, "").trim() || t.trim();
-const porNumero = (a: string, b: string) => a.localeCompare(b, "es", { numeric: true });
-
-interface PaginaListado { torre: string; aptos: string[]; continuacion: boolean }
-
-function paginasListado(estructura: Record<string, string[]>): PaginaListado[] {
-    const excluidas = TORRES_EXCLUIDAS.map(normTexto);
-    const paginas: PaginaListado[] = [];
-    for (const torre of Object.keys(estructura || {}).filter((t) => !excluidas.includes(normTexto(t))).sort(porNumero)) {
-        const aptos = [...(estructura[torre] || [])].sort(porNumero);
-        if (aptos.length === 0) continue;
-        const nPaginas = Math.ceil(aptos.length / FILAS_POR_HOJA);
-        const porPagina = Math.ceil(aptos.length / nPaginas);   // reparte parejo, sin hojas de 1 fila
-        for (let i = 0; i < nPaginas; i++) {
-            paginas.push({ torre, aptos: aptos.slice(i * porPagina, (i + 1) * porPagina), continuacion: i > 0 });
-        }
-    }
-    return paginas;
-}
+const plantillaColumnas = (cfg: CfgListado) =>
+    ["minmax(84px, 1.2fr)", ...(cfg.nombre ? [`minmax(0, ${cfg.cols.length >= 4 ? "3.8fr" : "3.2fr"})`] : []), ...cfg.cols.map((c) => `minmax(0, ${PESO_COL[c.tipo]})`)].join(" ");
+/** Cantidad de letras que caben en una línea del nombre antes de achicar la letra. */
+const lineasDe = (cfg: CfgListado): (1 | 2)[] => (cfg.dosLineas ? [1, 2] : [1]);
+const letrasNombre = (cfg: CfgListado) => (cfg.dosLineas ? 22 : cfg.cols.length >= 4 ? 20 : 34);
 
 function TituloListado({ titulo }: { titulo: string }) {
     const t = (titulo || "").trim();
@@ -530,38 +513,91 @@ function BandaTorre({ torre, continuacion }: { torre: string; continuacion: bool
     );
 }
 
-function TablaFirmas({ torre, aptos, nombres }: { torre: string; aptos: string[]; nombres: Map<string, string> }) {
-    const celda: CSSProperties = { padding: "0 10px", display: "flex", alignItems: "center", minWidth: 0 };
+const celdaBase: CSSProperties = { padding: "0 8px", display: "flex", alignItems: "center", minWidth: 0 };
+const alineacionCol = (t: TipoCol): CSSProperties["justifyContent"] =>
+    t === "texto" ? "flex-start" : t === "dinero" ? "flex-end" : "center";
+
+function Casilla({ marcada }: { marcada: boolean }) {
+    return (
+        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "15px", height: "15px", border: `1.5px solid ${COLOR_DOC.verde}`, borderRadius: "3px", background: "#fff" }}>
+            {marcada && (
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                    <path d="M2 6.5 L5 9.5 L10 3" stroke={COLOR_DOC.azul} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            )}
+        </span>
+    );
+}
+
+function ValorCelda({ col, valor }: { col: ColListado; valor: string }) {
+    if (col.tipo === "firma") return null;
+    if (col.tipo === "casilla") return <Casilla marcada={valor === "1"} />;
+    if (col.tipo === "numero") return valor ? <span style={{ fontWeight: 800, fontSize: "13px", color: COLOR_DOC.azul }}>{soloDigitos(valor)}</span> : null;
+    if (col.tipo === "dinero") return valor ? <span style={{ fontWeight: 700, fontSize: "12px", color: COLOR_DOC.azul, whiteSpace: "nowrap" }}>${miles(Number(soloDigitos(valor)))}</span> : null;
+    return valor ? (
+        <span style={{ fontWeight: 600, fontSize: "10.5px", lineHeight: 1.1, color: COLOR_DOC.azul, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{valor}</span>
+    ) : null;
+}
+
+function EtiquetaLinea({ texto }: { texto: string }) {
+    return <span style={{ fontSize: "8px", fontWeight: 800, letterSpacing: "0.06em", color: COLOR_DOC.texto, opacity: 0.75, marginRight: "5px", flexShrink: 0 }}>{texto}</span>;
+}
+
+function TablaListado({ torre, aptos, cfg, vals, nombres }: {
+    torre: string; aptos: string[]; cfg: CfgListado; vals: ValsListado; nombres: Map<string, string>;
+}) {
+    const plantilla = plantillaColumnas(cfg);
+    const lineas = lineasDe(cfg);
+    const textoCabecera: CSSProperties = { fontWeight: 800, fontSize: "11px", letterSpacing: "0.04em", textTransform: "uppercase", lineHeight: 1.15, overflowWrap: "anywhere" };
+    const divisorCab = "1px solid rgba(255,255,255,0.45)";
+    // Todos los nombres de la hoja con el mismo tamaño: si alguno es largo, todos se achican juntos.
+    const nombreDe = (apto: string, l: 1 | 2) =>
+        ((vals[claveApto(torre, apto, l)]?.[COL_NOMBRE] || (l === 1 ? nombres.get(claveNombre(torre, apto)) || "" : "")).trim());
+    const nombreChico = aptos.some((a) => lineasDe(cfg).some((l) => nombreDe(a, l).length > letrasNombre(cfg)));
     return (
         <div style={{ border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", overflow: "hidden" }}>
-            <div style={{ display: "grid", gridTemplateColumns: COLUMNAS_LISTADO, background: COLOR_DOC.verde, color: "#fff", height: "28px" }}>
-                <div style={{ ...celda, justifyContent: "center" }}>
-                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Torre - Apto</span>
-                </div>
-                <div style={{ ...celda, borderLeft: "1px solid rgba(255,255,255,0.45)" }}>
-                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase" }}>Nombre del propietario</span>
-                </div>
-                <div style={{ ...celda, borderLeft: "1px solid rgba(255,255,255,0.45)", justifyContent: "center" }}>
-                    <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.05em", textTransform: "uppercase" }}>Firma</span>
-                </div>
+            <div style={{ display: "grid", gridTemplateColumns: plantilla, background: COLOR_DOC.verde, color: "#fff", minHeight: "28px" }}>
+                <div style={{ ...celdaBase, justifyContent: "center", padding: "4px 6px" }}><span style={{ ...textoCabecera, fontSize: "10.5px", textAlign: "center" }}>Torre - Apto</span></div>
+                {cfg.nombre && (
+                    <div style={{ ...celdaBase, borderLeft: divisorCab, padding: "4px 8px" }}><span style={textoCabecera}>Nombre del propietario</span></div>
+                )}
+                {cfg.cols.map((c) => (
+                    <div key={c.id} style={{ ...celdaBase, borderLeft: divisorCab, justifyContent: "center", textAlign: "center", padding: "4px 3px" }}>
+                        <span style={{ ...textoCabecera, overflowWrap: "break-word", fontSize: c.nombre.length > 12 ? "9.5px" : c.nombre.length > 8 ? "10px" : "11px" }}>{c.nombre || "\u00A0"}</span>
+                    </div>
+                ))}
             </div>
             {aptos.map((apto, i) => {
-                const nombre = nombres.get(`${normTexto(torre)}|${normTexto(apto)}`) || "";
+                const fondo = i % 2 === 1 ? COLOR_DOC.verdeSuave : "#fff";
+                const nombreDb = nombres.get(claveNombre(torre, apto)) || "";
                 return (
-                    <div key={apto} style={{
-                        display: "grid", gridTemplateColumns: COLUMNAS_LISTADO, height: `${ALTO_FILA}px`,
-                        borderTop: `1px solid ${COLOR_DOC.verdeLinea}`, background: i % 2 === 1 ? COLOR_DOC.verdeSuave : "#fff",
-                    }}>
-                        <div style={{ ...celda, justifyContent: "center" }}>
+                    <div key={apto} style={{ display: "grid", gridTemplateColumns: plantilla, background: fondo, borderTop: `1px solid ${COLOR_DOC.verdeLinea}` }}>
+                        <div style={{ ...celdaBase, gridColumn: 1, gridRow: `1 / span ${lineas.length}`, justifyContent: "center" }}>
                             <span style={{ fontWeight: 800, fontSize: "13px", color: COLOR_DOC.verdeOscuro, whiteSpace: "nowrap" }}>{numeroTorre(torre)} – {apto}</span>
                         </div>
-                        <div style={{ ...celda, borderLeft: `1px solid ${COLOR_DOC.verdeLinea}` }}>
-                            <span style={{
-                                fontWeight: 600, fontSize: nombre.length > 34 ? "11px" : "12.5px", lineHeight: 1.15, color: COLOR_DOC.azul, textTransform: "uppercase",
-                                overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere",
-                            }}>{nombre}</span>
-                        </div>
-                        <div style={{ borderLeft: `1px solid ${COLOR_DOC.verdeLinea}` }} />
+                        {lineas.map((l) => {
+                            const fila = vals[claveApto(torre, apto, l)] || {};
+                            const nombre = (fila[COL_NOMBRE] || (l === 1 ? nombreDb : "")).trim();
+                            const borde = l === 2 ? `1px dashed ${COLOR_DOC.verdeLinea}` : undefined;
+                            return (
+                                <React.Fragment key={l}>
+                                    {cfg.nombre && (
+                                        <div style={{ ...celdaBase, height: `${ALTO_FILA}px`, borderLeft: `1px solid ${COLOR_DOC.verdeLinea}`, borderTop: borde }}>
+                                            {cfg.dosLineas && <EtiquetaLinea texto={l === 1 ? "PROP." : "ARREND."} />}
+                                            <span style={{
+                                                fontWeight: 600, fontSize: nombreChico ? "10.5px" : "12.5px", lineHeight: nombreChico ? 1.12 : 1.15, color: COLOR_DOC.azul, textTransform: "uppercase",
+                                                overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", minWidth: 0,
+                                            }}>{nombre}</span>
+                                        </div>
+                                    )}
+                                    {cfg.cols.map((c) => (
+                                        <div key={c.id} style={{ ...celdaBase, height: `${ALTO_FILA}px`, justifyContent: alineacionCol(c.tipo), borderLeft: `1px solid ${COLOR_DOC.verdeLinea}`, borderTop: borde }}>
+                                            <ValorCelda col={c} valor={fila[c.id] || ""} />
+                                        </div>
+                                    ))}
+                                </React.Fragment>
+                            );
+                        })}
                     </div>
                 );
             })}
@@ -569,9 +605,32 @@ function TablaFirmas({ torre, aptos, nombres }: { torre: string; aptos: string[]
     );
 }
 
+function FilaTotal({ etiqueta, cfg, total, fuerte }: { etiqueta: string; cfg: CfgListado; total: (c: ColListado) => number; fuerte?: boolean }) {
+    const anchoEtiqueta = 1 + (cfg.nombre ? 1 : 0);
+    const fondo = fuerte ? COLOR_DOC.verde : COLOR_DOC.verdeSuave;
+    const color = fuerte ? "#fff" : COLOR_DOC.verdeOscuro;
+    return (
+        <div style={{
+            display: "grid", gridTemplateColumns: plantillaColumnas(cfg), height: `${ALTO_FILA}px`, marginTop: fuerte ? "0" : "6px",
+            background: fondo, border: `2px solid ${COLOR_DOC.verde}`, borderRadius: "8px", color,
+        }}>
+            <div style={{ ...celdaBase, gridColumn: `1 / span ${anchoEtiqueta}`, justifyContent: "flex-end" }}>
+                <span style={{ fontWeight: 800, fontSize: "11.5px", letterSpacing: "0.08em", textTransform: "uppercase" }}>{etiqueta}</span>
+            </div>
+            {cfg.cols.map((c) => (
+                <div key={c.id} style={{ ...celdaBase, justifyContent: "center" }}>
+                    {c.suma && c.tipo !== "texto" && c.tipo !== "firma" && (
+                        <span style={{ fontWeight: 800, fontSize: "12.5px", whiteSpace: "nowrap" }}>{textoTotal(c, total(c))}</span>
+                    )}
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function FirmasListado({ config }: { config: ConfigGlobal }) {
     // Mismo alto en ambos bloques: si alguna firma es imagen, las dos líneas quedan alineadas.
-    const alto = config.firmaDocumentosUrl || config.firmaContadorUrl ? 52 : 42;
+    const alto = config.firmaDocumentosUrl || config.firmaContadorUrl ? 52 : 38;
     const bloque = (url: string | null | undefined, rotulo: string) => (
         <div style={{ flex: 1, minWidth: 0 }}>
             <EspacioFirma url={url} alto={alto} alineacion="center" />
@@ -589,20 +648,14 @@ function FirmasListado({ config }: { config: ConfigGlobal }) {
 }
 
 export const HojaListadoPropietarios = forwardRef<HTMLDivElement, HojaProps>(function HojaListadoPropietarios({ datos: d, numero, config, residentes }, ref) {
-    const paginas = useMemo(() => paginasListado(config.estructuraTorres), [config.estructuraTorres]);
-    // "torre|apto" → nombre (si una unidad tuviera varios registros, se juntan)
-    const nombres = useMemo(() => {
-        const m = new Map<string, string[]>();
-        for (const r of residentes || []) {
-            const k = `${normTexto(r.torre)}|${normTexto(r.apartamento)}`;
-            const n = (r.nombre || "").trim();
-            if (!n) continue;
-            const lista = m.get(k) || [];
-            if (!lista.includes(n)) lista.push(n);
-            m.set(k, lista);
-        }
-        return new Map(Array.from(m, ([k, v]) => [k, v.join(" / ")] as [string, string]));
-    }, [residentes]);
+    const cfg = useMemo(() => leerCfg(d.cfg), [d.cfg]);
+    const vals = useMemo(() => leerVals(d.vals), [d.vals]);
+    const paginas = useMemo(() => paginasListado(config.estructuraTorres, cfg), [config.estructuraTorres, cfg]);
+    const nombres = useMemo(() => nombresPorUnidad(residentes), [residentes]);
+    const conTotales = hayTotales(cfg);
+    const torres = useMemo(() => torresActivas(config.estructuraTorres, cfg), [config.estructuraTorres, cfg]);
+    const totalGeneral = (c: ColListado) =>
+        torres.reduce((acc, t) => acc + totalColumna(c, vals, t, aptosDeTorre(config.estructuraTorres, t), cfg.dosLineas), 0);
 
     return (
         <div ref={ref} id="doc-listado-propietarios" style={{ display: "flex", flexDirection: "column", gap: "28px", width: ANCHO_HOJA }}>
@@ -612,8 +665,15 @@ export const HojaListadoPropietarios = forwardRef<HTMLDivElement, HojaProps>(fun
                         <CabeceraOficial config={config} numero={numero} />
                         <TituloListado titulo={d.titulo} />
                         <BandaTorre torre={pg.torre} continuacion={pg.continuacion} />
-                        <TablaFirmas torre={pg.torre} aptos={pg.aptos} nombres={nombres} />
-                        <FirmasListado config={config} />
+                        <TablaListado torre={pg.torre} aptos={pg.aptos} cfg={cfg} vals={vals} nombres={nombres} />
+                        {conTotales && pg.ultimaDeTorre && (
+                            <FilaTotal etiqueta={`Total Torre ${numeroTorre(pg.torre)}`} cfg={cfg}
+                                total={(c) => totalColumna(c, vals, pg.torre, pg.todosLosAptos, cfg.dosLineas)} />
+                        )}
+                        {conTotales && i === paginas.length - 1 && torres.length > 1 && (
+                            <div style={{ marginTop: "6px" }}><FilaTotal etiqueta="Total general" cfg={cfg} total={totalGeneral} fuerte /></div>
+                        )}
+                        {cfg.firmas && <FirmasListado config={config} />}
                         <PieOficial pagina={i + 1} total={paginas.length} />
                     </HojaCarta>
                 </div>
