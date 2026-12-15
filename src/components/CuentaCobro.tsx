@@ -1,30 +1,111 @@
 "use client";
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { hoyCol } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { cssFuenteImpresion, SCRIPT_IMPRIMIR_CON_FUENTE } from "@/lib/fuenteImpresion";
+import { categoriaConcepto } from "@/lib/carteraReportes";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import { Banknote } from "lucide-react";
+import { Banknote, Check } from "lucide-react";
+
+// ── Selector de conceptos ────────────────────────────────────────────────────
+// Permite cobrar solo una parte de la deuda del apto (por ejemplo, solo
+// administración, o solo parqueadero de motos) cuando en la unidad vive el
+// propietario o un arrendatario. Las deudas siguen siendo del apto.
+type ClaveConcepto = "ADM" | "MOT" | "CAR" | "BIC" | "OTR";
+
+const OPCIONES_CONCEPTO: { clave: ClaveConcepto; etiqueta: string }[] = [
+  { clave: "ADM", etiqueta: "Administración" },
+  { clave: "MOT", etiqueta: "Parqueadero motos" },
+  { clave: "CAR", etiqueta: "Parqueadero carros" },
+  { clave: "BIC", etiqueta: "Parqueadero bicicletas" },
+  { clave: "OTR", etiqueta: "Otros conceptos" },
+];
+
+// Mismas categorías que usan los reportes de cartera (carteraReportes.ts).
+const CLAVE_POR_CATEGORIA: Record<string, ClaveConcepto> = {
+  "Administración": "ADM",
+  "Parqueadero de motos": "MOT",
+  "Parqueadero de carros": "CAR",
+  "Parqueadero de bicicletas": "BIC",
+};
+
+// Los intereses de mora van con su concepto padre:
+// "INTERÉS DE MORA - ADMINISTRACIÓN (MAYO 2025)" cuenta como Administración.
+interface DeudaCobro {
+  id?: number;
+  concepto_nombre?: string;
+  es_interes?: boolean;
+  causaciones_globales?: { concepto_nombre?: string } | null;
+  [campo: string]: unknown;
+}
+
+function claveDeConcepto(d: DeudaCobro): ClaveConcepto {
+  const nombre = d.es_interes
+    ? String(d.concepto_nombre || "").replace(/^\s*INTER[ÉE]S DE MORA\s*-\s*/i, "")
+    : (d.causaciones_globales?.concepto_nombre || d.concepto_nombre);
+  return CLAVE_POR_CATEGORIA[categoriaConcepto(nombre)] ?? "OTR";
+}
+
+// Texto blanco u oscuro según el contraste con el color de acento.
+function colorTextoSobre(hex: string): string {
+  let h = (hex || "").replace("#", "");
+  if (h.length === 3) h = h.split("").map(c => c + c).join("");
+  if (h.length !== 6) return "#ffffff";
+  const [r, g, b] = [0, 2, 4]
+    .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
+}
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
   const { config } = useConfigGlobal();
   const acento = config.colorAcento;
+  const txtAcento = colorTextoSobre(acento);
   const printRef = useRef<HTMLDivElement>(null);
 
-  const deudasOrdenadas = useMemo(() => {
+  const deudasConSaldo = useMemo(() => {
     return [...deudas]
       .filter(d => calcularValorDeudaHoy(d) > 0)
       .map(d => d.es_interes ? { ...d, concepto_nombre: limpiarNombreInteresDuplicado(d.concepto_nombre) } : d)
       .sort((a, b) => periodoOrdenDeuda(b).localeCompare(periodoOrdenDeuda(a)));
   }, [deudas]);
 
-  const total = deudasOrdenadas.reduce((acc: number, d: any) => acc + calcularValorDeudaHoy(d), 0);
-  const numeroDoc = `${hoyCol().getFullYear()}${String(hoyCol().getMonth() + 1).padStart(2, '0')}-${residente.apartamento}`;
+  // Solo los conceptos que tienen saldo para este apto, con su valor.
+  const opcionesConcepto = useMemo(() => {
+    return OPCIONES_CONCEPTO
+      .map(o => {
+        const delConcepto = deudasConSaldo.filter(d => claveDeConcepto(d) === o.clave);
+        return {
+          ...o,
+          cantidad: delConcepto.length,
+          valor: delConcepto.reduce((acc: number, d: DeudaCobro) => acc + calcularValorDeudaHoy(d), 0),
+        };
+      })
+      .filter(o => o.cantidad > 0);
+  }, [deudasConSaldo]);
+
+  // Se guardan los conceptos DESACTIVADOS: por defecto entra todo, así que
+  // la cuenta sale igual que antes si no se toca el selector.
+  const [excluidos, setExcluidos] = useState<ClaveConcepto[]>([]);
+  const seleccionados = opcionesConcepto.filter(o => !excluidos.includes(o.clave)).map(o => o.clave);
+  const esParcial = seleccionados.length < opcionesConcepto.length;
+
+  const toggleConcepto = (clave: ClaveConcepto) => {
+    setExcluidos(prev => prev.includes(clave) ? prev.filter(c => c !== clave) : [...prev, clave]);
+  };
+
+  const deudasOrdenadas = deudasConSaldo.filter(d => seleccionados.includes(claveDeConcepto(d)));
+  const total = deudasOrdenadas.reduce((acc: number, d: DeudaCobro) => acc + calcularValorDeudaHoy(d), 0);
+
+  // Si la cuenta es parcial, el número lleva el sufijo de lo incluido
+  // (ej. 202612-501-ADM) para no repetir número con otra cuenta del mismo mes.
+  const sufijo = esParcial && seleccionados.length > 0 ? `-${seleccionados.join("-")}` : "";
+  const numeroDoc = `${hoyCol().getFullYear()}${String(hoyCol().getMonth() + 1).padStart(2, '0')}-${residente.apartamento}${sufijo}`;
 
   const handlePrint = () => {
     const content = printRef.current;
-    if (!content) return;
+    if (!content || deudasOrdenadas.length === 0) return;
     // Pestaña nueva en vez de iframe oculto: window.print() bloquea el hilo
     // de JS de toda la pestaña, así que imprimir en una pestaña aparte evita
     // que el modal se congele mientras el equipo procesa la impresión.
@@ -33,7 +114,7 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         <head>
           <meta charset="utf-8" />
           <base href="${window.location.origin}/" />
-          <title>CuentaCobro-${residente.apartamento}</title>
+          <title>CuentaCobro-${residente.apartamento}${sufijo}</title>
           <style>
             @page { size: letter; margin: 16mm; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
@@ -157,6 +238,64 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         onClose={onClose}
         fondo="#000"
       />
+
+      {/* ── SELECTOR DE CONCEPTOS (no se imprime) ── */}
+      {opcionesConcepto.length > 1 && (
+        <div className="no-print w-full max-w-3xl mb-4 sm:mb-5 bg-white border border-slate-200 shadow-sm rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="min-w-0">
+              <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conceptos a incluir</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                {seleccionados.length} de {opcionesConcepto.length} seleccionados
+              </p>
+            </div>
+            {excluidos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExcluidos([])}
+                className="shrink-0 h-8 px-3 rounded-lg border border-slate-300 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-50 active:scale-[0.98] transition-all"
+              >
+                Marcar todos
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+            {opcionesConcepto.map(o => {
+              const activo = seleccionados.includes(o.clave);
+              return (
+                <button
+                  key={o.clave}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => toggleConcepto(o.clave)}
+                  className={`text-left rounded-xl border px-3 py-2.5 transition-all active:scale-[0.98] ${activo ? "shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"
+                    }`}
+                  style={activo ? { backgroundColor: acento, borderColor: acento, color: txtAcento } : undefined}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide leading-tight">{o.etiqueta}</span>
+                    {activo ? (
+                      <Check size={14} className="shrink-0 mt-px" />
+                    ) : (
+                      <span className="w-3.5 h-3.5 shrink-0 rounded-full border border-slate-300" />
+                    )}
+                  </span>
+                  <span className="block mt-1.5 text-[12px] sm:text-sm font-bold tabular-nums">
+                    ${o.valor.toLocaleString()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {seleccionados.length === 0 && (
+            <p className="mt-3 text-[11px] sm:text-xs font-bold text-rose-600">
+              Selecciona al menos un concepto para poder imprimir.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* ── DOCUMENTO — estilo factura formal, minimalista ── */}
       <div
