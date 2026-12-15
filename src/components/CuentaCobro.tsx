@@ -1,12 +1,13 @@
 "use client";
-import React, { useMemo, useRef, useState } from "react";
-import { hoyCol } from "@/lib/utils";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { hoyCol, hexToRgba } from "@/lib/utils";
 import { numeroALetras, calcularValorDeudaHoy, formatPeriodo, formatearUnidad, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { cssFuenteImpresion, SCRIPT_IMPRIMIR_CON_FUENTE } from "@/lib/fuenteImpresion";
 import { categoriaConcepto } from "@/lib/carteraReportes";
 import DocumentToolbar from "@/components/ui/DocumentToolbar";
-import { Banknote, Check } from "lucide-react";
+import { Banknote, Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 
 // ── Selector de conceptos ────────────────────────────────────────────────────
 // Permite cobrar solo una parte de la deuda del apto (por ejemplo, solo
@@ -56,6 +57,144 @@ function colorTextoSobre(hex: string): string {
     .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
     .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#111114" : "#ffffff";
+}
+
+// Botón "Conceptos" de la barra (mismo estilo que Imprimir) + menú desplegable.
+// El menú se dibuja en el body para que la barra (overflow oculto) no lo recorte.
+function SelectorConceptos({
+  opciones, seleccionados, excluidos, onToggle, onTodos, acento, txt,
+}: {
+  opciones: { clave: ClaveConcepto; etiqueta: string; valor: number }[];
+  seleccionados: ClaveConcepto[];
+  excluidos: ClaveConcepto[];
+  onToggle: (clave: ClaveConcepto) => void;
+  onTodos: () => void;
+  acento: string;
+  txt: string;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const parcial = seleccionados.length < opciones.length;
+
+  const alternar = () => {
+    if (!abierto && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      const ancho = 256;
+      setPos({
+        top: r.bottom + 8,
+        left: Math.min(Math.max(8, r.left), window.innerWidth - ancho - 8),
+      });
+    }
+    setAbierto(v => !v);
+  };
+
+  // Se cierra con clic afuera, Escape, scroll o cambio de tamaño.
+  useEffect(() => {
+    if (!abierto) return;
+    const cerrar = () => setAbierto(false);
+    const clicAfuera = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!panelRef.current?.contains(t) && !btnRef.current?.contains(t)) cerrar();
+    };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); };
+    document.addEventListener("mousedown", clicAfuera);
+    document.addEventListener("keydown", tecla);
+    document.addEventListener("scroll", cerrar, true);
+    window.addEventListener("resize", cerrar);
+    return () => {
+      document.removeEventListener("mousedown", clicAfuera);
+      document.removeEventListener("keydown", tecla);
+      document.removeEventListener("scroll", cerrar, true);
+      window.removeEventListener("resize", cerrar);
+    };
+  }, [abierto]);
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={alternar}
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        className="h-11 px-4 sm:px-5 rounded-xl flex items-center gap-2 text-xs font-black uppercase tracking-widest whitespace-nowrap active:scale-[0.98] hover:brightness-110 transition-all"
+        style={{ backgroundColor: acento, color: txt, boxShadow: `0 6px 18px -6px ${hexToRgba(acento, 0.6)}` }}
+      >
+        <SlidersHorizontal size={15} className="shrink-0" />
+        <span>Conceptos</span>
+        <span
+          className="px-1.5 py-0.5 rounded-md text-[10px] leading-none tabular-nums"
+          style={{ backgroundColor: "rgba(0,0,0,0.18)" }}
+        >
+          {parcial ? `${seleccionados.length}/${opciones.length}` : "Todos"}
+        </span>
+        <ChevronDown size={15} className={`shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} />
+      </button>
+
+      {abierto && createPortal(
+        <div
+          ref={panelRef}
+          role="menu"
+          className="fixed z-[320] w-64 rounded-2xl border border-white/10 bg-black p-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]"
+          style={{ top: pos.top, left: pos.left }}
+        >
+          <div className="flex items-center justify-between px-2.5 pt-1 pb-2">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conceptos a incluir</span>
+            {excluidos.length > 0 && (
+              <button
+                type="button"
+                onClick={onTodos}
+                className="text-[10px] font-black uppercase tracking-wider hover:brightness-125"
+                style={{ color: acento }}
+              >
+                Todos
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-0.5">
+            {opciones.map(o => {
+              const activo = seleccionados.includes(o.clave);
+              return (
+                <button
+                  key={o.clave}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={activo}
+                  onClick={() => onToggle(o.clave)}
+                  className="w-full flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.06] transition-colors"
+                >
+                  <span
+                    className="w-5 h-5 rounded-md border flex items-center justify-center shrink-0"
+                    style={activo
+                      ? { backgroundColor: acento, borderColor: acento, color: txt }
+                      : { borderColor: "rgba(255,255,255,0.2)" }}
+                  >
+                    {activo && <Check size={13} strokeWidth={3} />}
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-[11px] font-bold uppercase tracking-wide text-white">
+                    {o.etiqueta}
+                  </span>
+                  <span className={`text-xs font-bold tabular-nums ${activo ? "text-slate-200" : "text-slate-500"}`}>
+                    ${o.valor.toLocaleString()}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {seleccionados.length === 0 && (
+            <p className="px-2.5 pt-2 pb-1 text-[11px] font-bold text-rose-400">
+              Marca al menos un concepto para imprimir.
+            </p>
+          )}
+        </div>,
+        document.body
+      )}
+    </>
+  );
 }
 
 export default function CuentaCobro({ residente, deudas, onClose }: any) {
@@ -237,65 +376,20 @@ export default function CuentaCobro({ residente, deudas, onClose }: any) {
         onPrint={handlePrint}
         onClose={onClose}
         fondo="#000"
+        extra={
+          opcionesConcepto.length > 1 ? (
+            <SelectorConceptos
+              opciones={opcionesConcepto}
+              seleccionados={seleccionados}
+              excluidos={excluidos}
+              onToggle={toggleConcepto}
+              onTodos={() => setExcluidos([])}
+              acento={acento}
+              txt={txtAcento}
+            />
+          ) : undefined
+        }
       />
-
-      {/* ── SELECTOR DE CONCEPTOS (no se imprime) ── */}
-      {opcionesConcepto.length > 1 && (
-        <div className="no-print w-full max-w-3xl mb-4 sm:mb-5 bg-white border border-slate-200 shadow-sm rounded-2xl p-3.5 sm:p-4">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="min-w-0">
-              <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conceptos a incluir</p>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                {seleccionados.length} de {opcionesConcepto.length} seleccionados
-              </p>
-            </div>
-            {excluidos.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExcluidos([])}
-                className="shrink-0 h-8 px-3 rounded-lg border border-slate-300 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-50 active:scale-[0.98] transition-all"
-              >
-                Marcar todos
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-            {opcionesConcepto.map(o => {
-              const activo = seleccionados.includes(o.clave);
-              return (
-                <button
-                  key={o.clave}
-                  type="button"
-                  aria-pressed={activo}
-                  onClick={() => toggleConcepto(o.clave)}
-                  className={`text-left rounded-xl border px-3 py-2.5 transition-all active:scale-[0.98] ${activo ? "shadow-sm" : "bg-white text-slate-500 border-slate-200 hover:border-slate-400"
-                    }`}
-                  style={activo ? { backgroundColor: acento, borderColor: acento, color: txtAcento } : undefined}
-                >
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide leading-tight">{o.etiqueta}</span>
-                    {activo ? (
-                      <Check size={14} className="shrink-0 mt-px" />
-                    ) : (
-                      <span className="w-3.5 h-3.5 shrink-0 rounded-full border border-slate-300" />
-                    )}
-                  </span>
-                  <span className="block mt-1.5 text-[12px] sm:text-sm font-bold tabular-nums">
-                    ${o.valor.toLocaleString()}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {seleccionados.length === 0 && (
-            <p className="mt-3 text-[11px] sm:text-xs font-bold text-rose-600">
-              Selecciona al menos un concepto para poder imprimir.
-            </p>
-          )}
-        </div>
-      )}
 
       {/* ── DOCUMENTO — estilo factura formal, minimalista ── */}
       <div
