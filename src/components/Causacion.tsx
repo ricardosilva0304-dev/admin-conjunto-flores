@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
+import { cargarTarifas, conceptoDelMes } from "@/lib/tarifas";
 import { calcularValorDeudaHoy, formatearUnidad, hexToRgba } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import {
@@ -452,7 +453,10 @@ export default function Causacion({ role }: { role?: string }) {
   async function generarCausacion() {
     if (role === "contador") return alert("No tienes permiso para generar causaciones.");
     if (!conceptoId || !mesDeuda || !fechaLimite) return;
-    const concepto = conceptos.find(c => c.id === parseInt(conceptoId));
+    const conceptoBase = conceptos.find(c => c.id === parseInt(conceptoId));
+    let concepto: any;
+    try { concepto = conceptoBase && conceptoDelMes(conceptoBase, mesDeuda, await cargarTarifas()); }
+    catch (e: any) { return alert(e.message); }
     if (!concepto || !confirm(`¿Confirmar cobros para ${residentesAfectados.length} unidades?`)) return;
     setGenerando(true);
     try {
@@ -496,15 +500,15 @@ export default function Causacion({ role }: { role?: string }) {
             valorPagado = Number(anticipo.total_abonado) || 0;
           }
           if (valorPagado >= montoBase) {
-            deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: 0, fecha_vencimiento: fechaLimite, estado: "PAGADO" });
+            deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: 0, fecha_vencimiento: fechaLimite, estado: "PAGADO", corte1: concepto.corte1, corte2: concepto.corte2 });
             anticiposAActualizar.push({ id: anticipo.id, nuevoSaldo: 0 });
           } else {
             const diferencia = montoBase - valorPagado;
-            deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: diferencia, precio_m2: montoM2 - valorPagado, precio_m3: montoM3 - valorPagado, saldo_pendiente: diferencia, fecha_vencimiento: fechaLimite, estado: "PENDIENTE" });
+            deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: diferencia, precio_m2: montoM2 - valorPagado, precio_m3: montoM3 - valorPagado, saldo_pendiente: diferencia, fecha_vencimiento: fechaLimite, estado: "PENDIENTE", corte1: concepto.corte1, corte2: concepto.corte2 });
             anticiposAActualizar.push({ id: anticipo.id, nuevoSaldo: 0 });
           }
         } else {
-          deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: montoM2, fecha_vencimiento: fechaLimite, estado: "PENDIENTE" });
+          deudasAInsertar.push({ causacion_id: lote.id, residente_id: res.id, unidad: `T${res.torre.slice(-1)}-${res.apartamento}`, concepto_nombre: nombreConPeriodo, monto_original: montoM2, precio_m1: montoBase, precio_m2: montoM2, precio_m3: montoM3, saldo_pendiente: montoM2, fecha_vencimiento: fechaLimite, estado: "PENDIENTE", corte1: concepto.corte1, corte2: concepto.corte2 });
         }
       }
       if (deudasAInsertar.length > 0) await supabase.from("deudas_residentes").insert(deudasAInsertar);

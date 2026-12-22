@@ -714,7 +714,7 @@ export default function Reportes() {
 
         const [resRes, deudasData] = await Promise.all([
           supabase.from("residentes").select("*").in('torre', TORRES_REQUERIDAS),
-          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, corte1, corte2, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")),
         ]);
 
         // Saldo pendiente a la fecha de corte = para cada deuda CAUSADA hasta ese mes
@@ -747,7 +747,7 @@ export default function Reportes() {
         // así el total de estos reportes coincide con el de ese.
         const [resK, deudasK] = await Promise.all([
           supabase.from("residentes").select("id, torre, apartamento, nombre").in('torre', TORRES_REQUERIDAS),
-          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, concepto_nombre, es_interes, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro, concepto_nombre)").order("id")),
+          fetchAllRows<any>(() => supabase.from("deudas_residentes").select("residente_id, concepto_nombre, es_interes, saldo_pendiente, precio_m1, precio_m2, precio_m3, corte1, corte2, total_abonado, monto_original, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro, concepto_nombre)").order("id")),
         ]);
         if (resK.error) throw resK.error;
         const datos = construirCartera(deudasK, resK.data || [], ultimoDiaCorteK);

@@ -1,4 +1,5 @@
 "use client";
+import TarifasAnuales from "./TarifasAnuales";
 import { useState, useEffect, useRef, useMemo, type ComponentType, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -1819,6 +1820,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
         )}
 
         {/* ══════════════════════════════════════════════ SERVICIOS Y COBRANZA ══ */}
+        {tab === "cobranza" && <TarifasAnuales soloLectura={role !== "admin"} />}
+
         {tab === "cobranza" && (
           <>
             {/* ── CATÁLOGO ─────────────────────────────────────────── */}
@@ -1864,7 +1867,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div className="rounded-xl px-3 py-2" style={{ backgroundColor: hexToRgba(colorAcento, 0.08) }}>
-                              <p className="text-[8px] font-black uppercase tracking-wide mb-0.5" style={{ color: colorAcento }}>Con descuento · 1-10</p>
+                              <p className="text-[8px] font-black uppercase tracking-wide mb-0.5" style={{ color: colorAcento }}>Con descuento</p>
                               <p className="text-sm font-black tabular-nums" style={{ color: colorAcento }}>${Number(c.monto_1_10).toLocaleString()}</p>
                             </div>
                             <div className="rounded-xl px-3 py-2 bg-rose-50">
@@ -1890,7 +1893,7 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
                         <tr className="text-slate-400 text-[9.5px] font-black uppercase tracking-wider border-b border-slate-100 bg-slate-50/80">
                           <th className="px-6 py-3.5">Concepto</th>
                           <th className="px-6 py-3.5">Modo cobro</th>
-                          <th className="px-6 py-3.5 text-center">Con descuento (1-10)</th>
+                          <th className="px-6 py-3.5 text-center">Con descuento</th>
                           <th className="px-6 py-3.5 text-center">Sin descuento (11-31)</th>
                           <th className="px-6 py-3.5 text-right">Acción</th>
                         </tr>
@@ -2432,8 +2435,8 @@ export default function Configuracion({ role, adminName, onConfigChange, onAdmin
 
                 <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                   {[
-                    { t: 'Con descuento (día 1 - 10)', f: 'm1' },
-                    { t: 'Sin descuento (día 11 - 31)', f: 'm2' },
+                    { t: 'Con descuento', f: 'm1' },
+                    { t: 'Sin descuento', f: 'm2' },
                   ].map(item => (
                     <div key={item.f} className="space-y-1.5">
                       <label className={`text-[10px] font-black uppercase tracking-widest ${item.f === 'm1' ? '' : 'text-rose-500'}`} style={item.f === 'm1' ? { color: colorAcento } : undefined}>{item.t}</label>

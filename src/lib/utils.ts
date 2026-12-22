@@ -123,7 +123,7 @@ export function numeroALetras(num: number): string {
  * Determina la tarifa vigente HOY para una obligacion con tarifa diferenciada
  * (m1 = pronto pago / m2 = tarifa tardia), a partir de un periodo "YYYY-MM".
  */
-function tarifaVigentePorPeriodo(m1: number, m2: number, periodo: string): number {
+function tarifaVigentePorPeriodo(m1: number, m2: number, periodo: string, m3 = m2, corte1 = 10, corte2 = 31): number {
   const [yC, mC] = periodo.split("-").map(Number);
   const hoy = hoyCol();
   const dia = hoy.getDate();
@@ -131,12 +131,12 @@ function tarifaVigentePorPeriodo(m1: number, m2: number, periodo: string): numbe
   const anioAct = hoy.getFullYear();
 
   if (anioAct > yC || (anioAct === yC && mesAct > mC)) {
-    // Mes ya vencido -> tarifa tardia
-    return m2;
+    // Mes ya vencido -> ultimo tramo
+    return m3;
   }
   if (anioAct === yC && mesAct === mC) {
     // Mes en curso: dia 1-10 -> m1, dia 11+ -> m2
-    return dia <= 10 ? m1 : m2;
+    return dia <= corte1 ? m1 : dia <= corte2 ? m2 : m3;
   }
   // Mes futuro (anticipo pagado antes de que llegue el mes) -> siempre m1
   return m1;
@@ -180,7 +180,7 @@ export function calcularValorDeudaHoy(deuda: any) {
     const m2b = Number(deuda.precio_m2 || 0);
     // Si tiene precios diferenciados (anticipo), aplicar logica por fecha
     if (m1b > 0 && m2b > 0 && m1b !== m2b && deuda.fecha_vencimiento) {
-      const tarifa = tarifaVigentePorPeriodo(m1b, m2b, deuda.fecha_vencimiento.substring(0, 7));
+      const tarifa = tarifaVigentePorPeriodo(m1b, m2b, deuda.fecha_vencimiento.substring(0, 7), Number(deuda.precio_m3 ?? m2b), deuda.corte1 ?? 10, deuda.corte2 ?? 31);
       return Math.max(tarifa - totalAbonado, 0);
     }
     // Cargo manual sin precios diferenciados -> no hay recargo que reconstruir,
@@ -206,7 +206,7 @@ export function calcularValorDeudaHoy(deuda: any) {
   } else if (modo === 'M3') {
     precioTarifa = m3;
   } else {
-    precioTarifa = tarifaVigentePorPeriodo(m1, m2, deuda.causaciones_globales.mes_causado);
+    precioTarifa = tarifaVigentePorPeriodo(m1, m2, deuda.causaciones_globales.mes_causado, m3, deuda.corte1 ?? 10, deuda.corte2 ?? 31);
   }
 
   return Math.max(precioTarifa - totalAbonado, 0);

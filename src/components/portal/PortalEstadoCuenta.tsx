@@ -86,6 +86,11 @@ export default function PortalEstadoCuenta() {
   const esPazYSalvo = totalDeuda <= 0;
   const hoy = hoyCol();
   const dia = hoy.getDate();
+  // Último día con descuento según la tarifa vigente (31 = valor único, sin descuento)
+  const [corte, setCorte] = useState(10);
+  useEffect(() => { supabase.rpc("corte_descuento_vigente").then(({ data }) => { if (data) setCorte(Number(data)); }); }, []);
+  const hayDescuento = corte < 31;
+  const enDescuento = hayDescuento && dia <= corte;
   const acento = colorAcento;
 
   if (!residente) return null;
@@ -151,7 +156,7 @@ export default function PortalEstadoCuenta() {
   const anioActual = String(hoy.getFullYear());
   const pagosDelAnio = pagos.filter((p) => p.fecha_pago?.slice(0, 4) === anioActual);
   const pagadoEnElAnio = pagosDelAnio.reduce((acc, p) => acc + (Number(p.monto_total) || 0), 0);
-  const diasDescuentoRestantes = dia <= 10 ? 11 - dia : 0;
+  const diasDescuentoRestantes = enDescuento ? corte + 1 - dia : 0;
 
   return (
     <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-4 md:items-start">
@@ -185,7 +190,7 @@ export default function PortalEstadoCuenta() {
             </p>
             <p className="mt-1.5 text-sm sm:text-base text-slate-300 leading-snug">
               {esPazYSalvo
-                ? (dia <= 10 ? "Sin obligaciones pendientes · período de descuento activo" : "No tienes obligaciones pendientes")
+                ? (enDescuento ? "Sin obligaciones pendientes · período de descuento activo" : "No tienes obligaciones pendientes")
                 : "Total pendiente por pagar"}
             </p>
 
@@ -226,25 +231,25 @@ export default function PortalEstadoCuenta() {
               </li>
             </ul>
 
-            {/* Descuento por pronto pago: 10 días, los que quedan se pintan con el acento */}
+            {hayDescuento && (
             <div
               className="mt-auto px-3 py-2.5 border-t border-white/10"
-              style={dia <= 10 ? { backgroundColor: hexToRgba(acento, 0.12) } : undefined}
+              style={enDescuento ? { backgroundColor: hexToRgba(acento, 0.12) } : undefined}
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="flex items-center gap-2 text-sm font-bold text-white">
-                  <CreditCard size={15} className="shrink-0" style={{ color: dia <= 10 ? acento : "#94a3b8" }} />
+                  <CreditCard size={15} className="shrink-0" style={{ color: enDescuento ? acento : "#94a3b8" }} />
                   <span>Descuento</span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-right" style={{ color: dia <= 10 ? acento : "#94a3b8" }}>
-                  {dia <= 10 ? (diasDescuentoRestantes === 1 ? "Último día" : `Quedan ${diasDescuentoRestantes} días`) : "Días 1 a 10"}
+                <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-right" style={{ color: enDescuento ? acento : "#94a3b8" }}>
+                  {enDescuento ? (diasDescuentoRestantes === 1 ? "Último día" : `Quedan ${diasDescuentoRestantes} días`) : `Días 1 a ${corte}`}
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-10 gap-1" role="img"
-                aria-label={dia <= 10 ? `Descuento activo, ${diasDescuentoRestantes} días restantes` : "Descuento disponible los días 1 a 10 de cada mes"}>
-                {Array.from({ length: 10 }, (_, i) => {
+              <div className="mt-2 grid grid-flow-col auto-cols-fr gap-px" role="img"
+                aria-label={enDescuento ? `Descuento activo, ${diasDescuentoRestantes} días restantes` : `Descuento disponible los días 1 a ${corte} de cada mes`}>
+                {Array.from({ length: corte }, (_, i) => {
                   const diaBarra = i + 1;
-                  const vigente = dia <= 10 && diaBarra >= dia;
+                  const vigente = enDescuento && diaBarra >= dia;
                   return (
                     <span key={diaBarra} className="h-1.5 rounded-full"
                       style={{ backgroundColor: vigente ? acento : "rgba(255,255,255,0.12)" }} />
@@ -252,6 +257,7 @@ export default function PortalEstadoCuenta() {
                 })}
               </div>
             </div>
+            )}
           </div>
         </div>
       </Hero>
@@ -270,10 +276,10 @@ export default function PortalEstadoCuenta() {
               <FilaPago icono={<Home size={18} />} etiqueta="Referencia" valor="Torre + apartamento" nota={`Tu unidad: ${unidad}`} />
             </div>
 
-            {dia <= 10 && (
+            {enDescuento && (
               <div className="flex items-center gap-2.5 px-4 sm:px-5 py-3.5 border-t border-[var(--portal-border)]" style={{ backgroundColor: hexToRgba(acento, 0.08) }}>
                 <span className="shrink-0" style={{ color: acento }}><CreditCard size={17} /></span>
-                <p className="text-sm font-bold text-[var(--portal-text)]">Estás en período de descuento (días 1–10) ✓</p>
+                <p className="text-sm font-bold text-[var(--portal-text)]">Estás en período de descuento (días 1–{corte}) ✓</p>
               </div>
             )}
           </Tarjeta>

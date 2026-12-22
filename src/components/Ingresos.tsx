@@ -7,6 +7,7 @@ import CuentaCobro from "./CuentaCobro";
 import HistorialPagosAnual from "./HistorialPagosAnual";
 import HistorialRecibos from "./HistorialRecibos";
 import ImpresionRecibosLote from "./ImpresionRecibosLote";
+import { cargarTarifas, conceptoDelMes, type Tarifa } from "@/lib/tarifas";
 import { calcularValorDeudaHoy, formatPeriodo, fechaColStr, mesColStr, hoyCol, formatearUnidad, hexToRgba, calcularInteresMora, periodoOrdenDeuda, limpiarNombreInteresDuplicado } from "@/lib/utils";
 import { useConfigGlobal } from "@/lib/useConfigGlobal";
 import { oscurecerHex } from "./HojasDecorativas";
@@ -397,6 +398,7 @@ export default function Ingresos({ role }: { role?: string }) {
 
   // Tipo de una línea en el carrito de anticipos
   type LineaAnticipo = {
+    corte1: number | null; corte2: number | null;
     id: string; // key temporal
     concepto_id: string;
     mes: string;
@@ -427,9 +429,13 @@ export default function Ingresos({ role }: { role?: string }) {
     return `${MESES_NOMBRES[parseInt(m) - 1]} ${a}`;
   }
 
-  function calcularValoresPorConcepto(concepto_id: string): { m1: number; m2: number; m3: number } {
-    const c = conceptosPago.find(c => c.id === parseInt(concepto_id));
-    if (!c || !resSeleccionado) return { m1: 0, m2: 0, m3: 0 };
+  const [tarifas, setTarifas] = useState<Tarifa[]>([]);
+  useEffect(() => { cargarTarifas().then(setTarifas).catch(e => alert(e.message)); }, []);
+
+  function calcularValoresPorConcepto(concepto_id: string, mes: string = mesColStr()): { m1: number; m2: number; m3: number; corte1: number | null; corte2: number | null } {
+    const base = conceptosPago.find(c => c.id === parseInt(concepto_id));
+    if (!base || !resSeleccionado) return { m1: 0, m2: 0, m3: 0, corte1: null, corte2: null };
+    const c = conceptoDelMes(base, mes, tarifas);
     const escalar = (precio: number) => {
       if (!c.cobro_por_vehiculo) return precio;
       const n = c.nombre.toUpperCase();
@@ -442,6 +448,8 @@ export default function Ingresos({ role }: { role?: string }) {
       m1: escalar(Number(c.monto_1_10) || 0),
       m2: escalar(Number(c.monto_11_20) || Number(c.monto_1_10) || 0),
       m3: escalar(Number(c.monto_21_adelante) || Number(c.monto_1_10) || 0),
+      corte1: c.corte1,
+      corte2: c.corte2,
     };
   }
 
@@ -452,7 +460,7 @@ export default function Ingresos({ role }: { role?: string }) {
       l => l.concepto_id === nuevaLinea.concepto_id && l.mes === nuevaLinea.mes
     );
     if (existe) return alert(`⚠️ Ya agregaste ese concepto para ${mesLabel(nuevaLinea.mes)}.`);
-    const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id);
+    const vals = calcularValoresPorConcepto(nuevaLinea.concepto_id, nuevaLinea.mes);
     const linea: LineaAnticipo = {
       id: `${nuevaLinea.concepto_id}-${nuevaLinea.mes}-${Date.now()}`,
       concepto_id: nuevaLinea.concepto_id,
@@ -462,6 +470,8 @@ export default function Ingresos({ role }: { role?: string }) {
       editandoValor: false,
       valorM2: vals.m2,
       valorM3: vals.m3,
+      corte1: vals.corte1,
+      corte2: vals.corte2,
     };
     setLineasAnticipo(prev => [...prev, linea]);
     setNuevaLinea({ concepto_id: "", mes: "" });
@@ -536,7 +546,7 @@ export default function Ingresos({ role }: { role?: string }) {
       supabase.from("pagos").select("monto_total, metodo_pago")
         .gte("fecha_pago", primerDiaMes).lt("fecha_pago", primerDiaMesSig),
       supabase.from("deudas_residentes")
-        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
+        .select("saldo_pendiente, precio_m1, precio_m2, precio_m3, corte1, corte2, total_abonado, fecha_vencimiento, causaciones_globales(mes_causado, tipo_cobro)")
         .gt("saldo_pendiente", 0),
     ]);
     const recaudadoHoy = (pagosHoyRes.data || []).reduce((acc, p: any) => acc + (Number(p.monto_total) || 0), 0);
@@ -816,6 +826,8 @@ export default function Ingresos({ role }: { role?: string }) {
           precio_m1: valorFinal,
           precio_m2: l.valorM2,
           precio_m3: l.valorM3,
+          corte1: l.corte1,
+          corte2: l.corte2,
           fecha_vencimiento: `${l.mes}-01`,
           estado: "ANTICIPO",
         }]);
@@ -1067,7 +1079,7 @@ export default function Ingresos({ role }: { role?: string }) {
     if (faltantes.length === 0) return;
     supabase
       .from("deudas_residentes")
-      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, total_abonado, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
+      .select("residente_id, saldo_pendiente, precio_m1, precio_m2, precio_m3, corte1, corte2, total_abonado, fecha_vencimiento, causaciones_globales(id, mes_causado, concepto_nombre, tipo_cobro)")
       .in("residente_id", faltantes)
       .gt("saldo_pendiente", 0)
       .then(({ data }) => {
