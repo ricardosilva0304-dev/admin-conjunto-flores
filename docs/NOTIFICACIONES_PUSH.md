@@ -2,7 +2,7 @@
 
 ## Lo que ya funciona sin configurar nada
 - **Campana de notificaciones** en el portal: avisos de pagos registrados, respuestas de PQRS, comunicados nuevos,
-  reservas, recordatorios de pago (cuota por vencer y mora, cada día a las 8:00 a. m.) y todo lo de la asamblea.
+  reservas, recordatorios de pago (cuota por vencer y mora, cada día a las 8:00 a. m.).
   Respeta las preferencias que cada residente elige en **Ajustes › Notificaciones**.
 - **App instalable (PWA)**: botón "Instalar la app" en Ajustes (en iPhone aparecen las instrucciones de Safari).
 - **Pantalla sin conexión** amable cuando no hay internet.

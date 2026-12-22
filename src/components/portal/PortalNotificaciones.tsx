@@ -4,13 +4,13 @@ import { supabase } from "@/lib/supabase";
 import { usePortal } from "./PortalContext";
 import { hexToRgba } from "@/lib/utils";
 import { textoSobre } from "./PortalUI";
-import { Bell, X, Megaphone, Receipt, MessageSquarePlus, CalendarCheck, Landmark, AlarmClock, Info, CheckCheck } from "lucide-react";
+import { Bell, X, Megaphone, Receipt, MessageSquarePlus, CalendarCheck, AlarmClock, Info, CheckCheck } from "lucide-react";
 
 interface Notif { id: number; tipo: string; titulo: string; mensaje: string | null; seccion: string | null; leida: boolean; created_at: string }
 
 const ICONOS: Record<string, React.ReactNode> = {
   comunicado: <Megaphone size={19} />, pago: <Receipt size={19} />, pqrs: <MessageSquarePlus size={19} />,
-  reserva: <CalendarCheck size={19} />, asamblea: <Landmark size={19} />, recordatorio: <AlarmClock size={19} />, sistema: <Info size={19} />,
+  reserva: <CalendarCheck size={19} />, recordatorio: <AlarmClock size={19} />, sistema: <Info size={19} />,
 };
 
 function hace(iso: string): string {
@@ -23,7 +23,7 @@ function hace(iso: string): string {
 }
 
 /**
- * Campana de notificaciones del portal: avisos de pagos, PQRS, comunicados, reservas y asamblea.
+ * Campana de notificaciones del portal: avisos de pagos, PQRS, comunicados y reservas.
  *  · variante "rail"  → botón del menú lateral (PC); el panel se abre junto al menú.
  *  · variante "barra" → ícono de la barra superior del celular; el panel sube desde abajo.
  */
@@ -104,7 +104,7 @@ export default function PortalNotificaciones({ onNavigate, variante = "barra" }:
                 <div className="py-10 px-6 text-center">
                   <div className="w-14 h-12 rounded-2xl bg-[var(--portal-surface)] flex items-center justify-center mx-auto mb-4 text-[var(--portal-text-dim)]"><Bell size={28} /></div>
                   <p className="font-extrabold text-[var(--portal-text-muted)]">Todo al día</p>
-                  <p className="text-sm text-[var(--portal-text-faint)] mt-1">Aquí verás avisos de pagos, reservas, comunicados y la asamblea.</p>
+                  <p className="text-sm text-[var(--portal-text-faint)] mt-1">Aquí verás avisos de pagos, reservas y comunicados.</p>
                 </div>
               ) : items.map(n => (
                 <button key={n.id} onClick={() => abrirNotif(n)} className="w-full text-left px-5 py-4 flex gap-3.5 hover:bg-[var(--portal-surface)] transition-colors active:bg-[var(--portal-surface-hover)]">

@@ -56,7 +56,7 @@ export default function PortalAppCard() {
             </button>
           )
         )}
-        {push === "activo" && <p className="text-sm text-[var(--portal-text-muted)]">Recibirás pagos, respuestas de PQRS, comunicados y avisos de la asamblea aunque el portal esté cerrado.</p>}
+        {push === "activo" && <p className="text-sm text-[var(--portal-text-muted)]">Recibirás pagos, respuestas de PQRS y comunicados aunque el portal esté cerrado.</p>}
         {msg && <Aviso tono={tono.error} icono={<BellOff size={20} />}>{msg}</Aviso>}
       </div>
     </Tarjeta>

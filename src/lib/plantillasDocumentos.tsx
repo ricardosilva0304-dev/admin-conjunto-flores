@@ -1,6 +1,6 @@
 import React from "react";
 import { cfgPorDefecto, resumenListado } from "./listadoPropietarios";
-import { Scale, Handshake, House, Megaphone, CalendarClock, Gavel, FileSignature } from "lucide-react";
+import { Scale, Handshake, House, Megaphone, Gavel, FileSignature } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Catálogo de las plantillas "nuevas" del Centro de Documentos.
@@ -60,16 +60,6 @@ export const pesos = (s?: string | number) => {
 
 export const fechaLarga = (d: Date) =>
     d.toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" });
-
-const ORDEN_DIA_BASE = [
-    "Verificación del quórum",
-    "Lectura y aprobación del orden del día",
-    "Designación de presidente y secretario de la asamblea",
-    "Informe de gestión de la administración",
-    "Presentación y aprobación de los estados financieros",
-    "Presentación y aprobación del presupuesto",
-    "Proposiciones y varios",
-].join("\n");
 
 // ── Catálogo ─────────────────────────────────────────────────────────────────
 
@@ -160,30 +150,6 @@ export const PLANTILLAS_NUEVAS: PlantillaDef[] = [
         destinatario: (d) => d.para,
     },
     {
-        id: "citacion_asamblea",
-        corto: "Asamblea",
-        label: "Citación a Asamblea",
-        descripcion: "Convocatoria formal a asamblea general de propietarios con orden del día.",
-        icono: (s) => <CalendarClock size={s} />,
-        conUnidad: false,
-        campos: [
-            { key: "tipoAsamblea", label: "Tipo de asamblea", tipo: "select", opciones: ["Ordinaria", "Extraordinaria"], mitad: true },
-            { key: "convocatoria", label: "Convocatoria", tipo: "select", opciones: ["Primera", "Segunda"], mitad: true },
-            { key: "fecha", label: "Fecha de la asamblea", mitad: true, placeholder: "Ej: sábado 21 de noviembre de 2026" },
-            { key: "hora", label: "Hora", mitad: true, placeholder: "Ej: 7:00 p. m." },
-            { key: "lugar", label: "Lugar" },
-            { key: "emision", label: "Fecha de esta citación" },
-            { key: "ordenDia", label: "Orden del día", tipo: "textarea", filas: 8, ayuda: "Un punto por línea; se numeran solos" },
-        ],
-        requeridos: ["tipoAsamblea", "fecha", "hora", "lugar", "emision", "ordenDia"],
-        defaults: (a) => ({
-            tipoAsamblea: "Ordinaria", convocatoria: "Primera", hora: "7:00 p. m.",
-            lugar: "Salón comunal", emision: fechaLarga(a), ordenDia: ORDEN_DIA_BASE,
-        }),
-        resumen: (d) => [d.tipoAsamblea, d.fecha, d.hora].filter(Boolean).join(" · "),
-        destinatario: () => "Todos los propietarios",
-    },
-    {
         id: "multa_convivencia",
         corto: "Multa convivencia",
         label: "Multa por Manual de Convivencia",
@@ -219,7 +185,7 @@ export const PLANTILLAS_NUEVAS: PlantillaDef[] = [
         conUnidad: false,
         // El formulario de esta plantilla es el editor propio (EditorListado): columnas, opciones y datos.
         campos: [
-            { key: "titulo", label: "Título del listado", mayusculas: true, placeholder: "Ej: LISTADO DE PROPIETARIOS – ASAMBLEA GENERAL 2026" },
+            { key: "titulo", label: "Título del listado", mayusculas: true, placeholder: "Ej: LISTADO DE PROPIETARIOS – 2026" },
         ],
         requeridos: ["titulo"],
         defaults: (a) => ({ fecha: fechaLarga(a), titulo: "", cfg: JSON.stringify(cfgPorDefecto()), vals: "{}" }),

@@ -19,15 +19,13 @@ export interface ItemRail {
  * desliza hasta la sección activa — pero con el color de acento de la sesión del residente.
  * Los estilos son las clases .rail* de globals.css; el acento llega por --acc.
  */
-export default function PortalRail({ items, activeTab, onSelect, onLogout, acento, unidad, votando, notificaciones }: {
+export default function PortalRail({ items, activeTab, onSelect, onLogout, acento, unidad, notificaciones }: {
     items: ItemRail[];
     activeTab: string;
     onSelect: (id: string) => void;
     onLogout: () => void;
     acento: string;
     unidad: string;
-    /** Hay una votación abierta en la asamblea (se marca con un globito en esa sección) */
-    votando?: boolean;
     /** Botón de notificaciones (se dibuja encima de "Salir") */
     notificaciones: ReactNode;
 }) {
@@ -101,9 +99,6 @@ export default function PortalRail({ items, activeTab, onSelect, onLogout, acent
                                 >
                                     <span className="rail__icon">
                                         {cloneElement(item.icon, { size: 22, strokeWidth: 1.8 })}
-                                        {item.id === "asamblea" && votando && (
-                                            <span className="rail__badge animate-pulse">!</span>
-                                        )}
                                     </span>
                                     <span className="rail__label">{item.label}</span>
                                 </button>

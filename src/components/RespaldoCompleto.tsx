@@ -281,8 +281,8 @@ export default function RespaldoCompleto({ role, colorAcento, txtAcento }: Props
       const activo = prev.includes(id);
       let sig = activo ? prev.filter(m => m !== id) : [...prev, id];
       // Reemplazar "residentes" exige incluir sus dependientes.
-      if (modo === "reemplazar" && !activo && id === "residentes") sig = Array.from(new Set([...sig, "cartera", "comunicados", "pqrs", "asamblea"]));
-      if (modo === "reemplazar" && activo && ["cartera", "comunicados", "pqrs", "asamblea"].includes(id)) sig = sig.filter(m => m !== "residentes");
+      if (modo === "reemplazar" && !activo && id === "residentes") sig = Array.from(new Set([...sig, "cartera", "comunicados", "pqrs"]));
+      if (modo === "reemplazar" && activo && ["cartera", "comunicados", "pqrs"].includes(id)) sig = sig.filter(m => m !== "residentes");
       return sig;
     });
   }

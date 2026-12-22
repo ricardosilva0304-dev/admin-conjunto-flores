@@ -4,7 +4,7 @@ import {
 } from "react";
 import {
   Wallet, Zap, ArrowLeftRight, LogOut, Users, MapPin, BarChart3, Settings,
-  FolderOpen, Globe, PiggyBank, Landmark, X,
+  FolderOpen, Globe, PiggyBank, X,
 } from "lucide-react";
 import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
 import { RailBottomDecor, PillLeaves } from "@/components/ui/BrandDecor";
@@ -19,7 +19,6 @@ const menuItems = [
   { id: "deudores", label: "Cartera", title: "Cartera & Mora", icon: Users },
   { id: "documentos", label: "Documentos", title: "Documentos", icon: FolderOpen },
   { id: "zonas", label: "Reservas", title: "Reservas de Áreas", icon: MapPin },
-  { id: "asamblea", label: "Asambleas", title: "Asambleas", icon: Landmark },
   { id: "portal", label: "Portal", title: "Portal de Residentes", icon: Globe },
   { id: "config", label: "Ajustes", title: "Configuración", icon: Settings },
 ];

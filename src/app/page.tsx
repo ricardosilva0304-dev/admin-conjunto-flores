@@ -9,7 +9,6 @@ import Sidebar from "@/components/Sidebar";
 import MobileTopBar from "@/components/MobileTopBar";
 import Configuracion from "@/components/Configuracion";
 import ZonasComunes from "@/components/ZonasComunes";
-import AdminAsamblea from "@/components/asamblea/AdminAsamblea";
 import Causacion from "@/components/Causacion";
 import Ingresos from "@/components/Ingresos";
 import Reportes from "@/components/Reportes";
@@ -23,7 +22,7 @@ import { LoginCorner } from "@/components/ui/BrandDecor";
 
 // --- ICONOS ---
 import {
-  Lock, Loader2, Settings, MapPin, Zap, Landmark,
+  Lock, Loader2, Settings, MapPin, Zap,
   Wallet, LogOut, UserCircle2, BarChart3, PiggyBank,
   FolderOpen, Globe, Mail, Eye, EyeOff, ShieldCheck,
   LogIn, Building2,
@@ -81,25 +80,21 @@ export default function App() {
     document.title = config.nombreConjunto ? `${nombre} · ${config.nombreConjunto}` : nombre;
   }, [activeTab, isLoggedIn, config.nombreConjunto]);
 
-  // Globitos del menú: pagos reportados por revisar, reservas por aprobar, poderes y votaciones de asamblea
+  // Globitos del menú: pagos reportados por revisar, reservas por aprobar
   const [badges, setBadges] = useState<Record<string, number>>({});
   useEffect(() => {
     if (!isLoggedIn || userRole !== "admin") return;
     let vivo = true;
     const contar = async () => {
       const head = { count: "exact" as const, head: true };
-      const [pagos, reservas, asm, poderes, palabra] = await Promise.all([
+      const [pagos, reservas] = await Promise.all([
         supabase.from("pagos_reportados").select("id", head).eq("estado", "PENDIENTE"),
         supabase.from("reservas").select("id", head).eq("estado", "Pendiente"),
-        supabase.from("asambleas").select("id", head).eq("estado", "EN_CURSO"),
-        supabase.from("asamblea_poderes").select("id", head).eq("estado", "PENDIENTE"),
-        supabase.from("asamblea_intervenciones").select("id", head).eq("estado", "PENDIENTE"),
       ]);
       if (!vivo) return;
       setBadges({
         portal: pagos.count ?? 0,
         zonas: reservas.count ?? 0,
-        asamblea: (poderes.count ?? 0) + (palabra.count ?? 0) + (asm.count ? 1 : 0),
       });
     };
     contar();
@@ -165,7 +160,6 @@ export default function App() {
     deudores: { label: "Control Cartera", labelShort: "Cartera", icon: <UserCircle2 size={20} strokeWidth={2.5} /> },
     documentos: { label: "Documentos", labelShort: "Docs", icon: <FolderOpen size={20} strokeWidth={2.5} /> },
     zonas: { label: "Reservas Áreas", labelShort: "Zonas", icon: <MapPin size={20} strokeWidth={2.5} /> },
-    asamblea: { label: "Asambleas", labelShort: "Asamblea", icon: <Landmark size={20} strokeWidth={2.5} /> },
     reportes: { label: "Reporte Mensual", labelShort: "Reportes", icon: <BarChart3 size={20} strokeWidth={2.5} /> },
     config: { label: "Configuración", labelShort: "Config", icon: <Settings size={20} strokeWidth={2.5} /> },
     portal: { label: "Portal Residentes", labelShort: "Portal", icon: <Globe size={20} strokeWidth={2.5} /> },
@@ -393,7 +387,6 @@ export default function App() {
           {activeTab === "deudores" && <Deudores role={userRole} />}
           {activeTab === "documentos" && <Documentos role={userRole} />}
           {activeTab === "zonas" && <ZonasComunes />}
-          {activeTab === "asamblea" && userRole === "admin" && <AdminAsamblea />}
           {activeTab === "reportes" && <Reportes />}
           {activeTab === "config" && (
             <Configuracion

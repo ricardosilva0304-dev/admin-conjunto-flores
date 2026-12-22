@@ -143,7 +143,7 @@ export default function EditorListado({ datos, setDatos, estructura, acento, txt
         <div className="space-y-5">
             {/* Título */}
             <Seccion titulo="Título del listado">
-                <input type="text" value={datos.titulo || ""} placeholder="Ej: LISTADO DE PROPIETARIOS – ASAMBLEA GENERAL 2026"
+                <input type="text" value={datos.titulo || ""} placeholder="Ej: LISTADO DE PROPIETARIOS – 2026"
                     onChange={(e) => setDatos((p) => ({ ...p, titulo: e.target.value.toUpperCase() }))}
                     className={`${inputCls} uppercase placeholder:normal-case`} style={ringStyle(acento)} />
             </Seccion>

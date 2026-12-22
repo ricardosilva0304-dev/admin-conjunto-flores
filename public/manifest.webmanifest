@@ -1,7 +1,7 @@
 {
   "name": "Portal de Residentes",
   "short_name": "Mi Conjunto",
-  "description": "Estado de cuenta, reservas, PQRS, comunicados y asambleas de tu conjunto.",
+  "description": "Estado de cuenta, reservas, PQRS y comunicados de tu conjunto.",
   "id": "/portal",
   "start_url": "/portal",
   "scope": "/portal",

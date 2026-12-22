@@ -19,7 +19,7 @@ import {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Plantillas oficiales nuevas: Carta de Cobro Prejurídico, Acuerdo de Pago,
-// Certificado de Residencia, Circular, Citación a Asamblea, Multa por Manual de
+// Certificado de Residencia, Circular, Multa por Manual de
 // Convivencia y Listado de Propietarios con Firma. Comparten hoja carta, fuente (Plus Jakarta Sans), paleta fija (sin
 // color de acento) y la regla de "siempre una sola página" de DocumentoOficial.tsx.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -338,60 +338,7 @@ export const HojaCircular = forwardRef<HTMLDivElement, HojaProps>(function HojaC
     );
 });
 
-// ── 5) CITACIÓN A ASAMBLEA ───────────────────────────────────────────────────
-
-export const HojaCitacionAsamblea = forwardRef<HTMLDivElement, HojaProps>(function HojaCitacionAsamblea({ datos: d, numero, config }, ref) {
-    const tipo = (d.tipoAsamblea || "Ordinaria");
-    const puntos = (d.ordenDia || "").split("\n").map(s => s.trim()).filter(Boolean);
-    const segunda = d.convocatoria === "Segunda";
-    return (
-        <HojaCarta ref={ref} id="doc-citacion-asamblea" lineHeight={1.55}>
-            <CabeceraOficial config={config} numero={numero} />
-            <TituloOficial titulo="Citación a asamblea" subtitulo={`Asamblea General ${tipo} de Propietarios · ${d.convocatoria || "Primera"} convocatoria`} margen="2px 0 14px" />
-
-            <p style={{ ...parrafo, marginBottom: "10px" }}>
-                La administración de la <strong style={fuerte}>{config.nombreConjunto}</strong>, de conformidad con la Ley 675 de 2001
-                y el reglamento de propiedad horizontal, <strong style={fuerte}>CONVOCA</strong> a todos los propietarios a la
-                Asamblea General <strong style={fuerte}>{tipo}</strong> de Propietarios, que se realizará así:
-            </p>
-
-            <CajaDatos margen="0 0 12px" filas={[
-                { etiqueta: "Fecha", valor: d.fecha, fuerte: true },
-                { etiqueta: "Hora", valor: d.hora, fuerte: true },
-                { etiqueta: "Lugar", valor: d.lugar },
-            ]} />
-
-            <h3 style={{ ...parrafo, textAlign: "left", fontWeight: 800, fontSize: "17px", color: COLOR_DOC.verde, marginBottom: "6px" }}>Orden del día</h3>
-            <ol style={{ padding: "0 10px", margin: "0 0 12px" }}>
-                {puntos.map((p, i) => (
-                    <li key={i} style={{ display: "flex", gap: "12px", alignItems: "flex-start", paddingLeft: "6px" }}>
-                        <span style={{ width: "22px", flexShrink: 0, fontWeight: 800, color: COLOR_DOC.verde, textAlign: "right" }}>{i + 1}.</span>
-                        <span style={{ flex: 1 }}>{p}</span>
-                    </li>
-                ))}
-            </ol>
-
-            <Nota margen="0 10px 10px">
-                <strong style={{ color: COLOR_DOC.verde }}>Tenga en cuenta:</strong>
-                <ul style={{ marginTop: "3px", paddingLeft: "16px", listStyle: "disc" }}>
-                    <li style={{ display: "list-item" }}>Si no puede asistir, puede otorgar poder escrito a otra persona, adjuntando copia de su cédula.</li>
-                    <li style={{ display: "list-item" }}>Para ejercer el derecho al voto debe estar al día en el pago de las cuotas de administración, conforme a la ley.</li>
-                    <li style={{ display: "list-item" }}>
-                        {segunda
-                            ? "Esta es una reunión de segunda convocatoria: se podrá deliberar y decidir con el número plural de propietarios presentes."
-                            : "Si no se completa el quórum requerido, la asamblea se realizará en segunda convocatoria, conforme a la ley."}
-                    </li>
-                </ul>
-            </Nota>
-
-            <p style={{ ...parrafo, textAlign: "left" }}>{ciudadCorta(config.ciudad)}, {d.emision}</p>
-            <FirmaAdmin url={config.firmaDocumentosUrl} saludo="Cordialmente," espacio={30} margen="8px 0 0" />
-            <PieOficial />
-        </HojaCarta>
-    );
-});
-
-// ── 6) MULTA POR INCUMPLIMIENTO DEL MANUAL DE CONVIVENCIA ────────────────────
+// ── 5) MULTA POR INCUMPLIMIENTO DEL MANUAL DE CONVIVENCIA ────────────────────
 
 const BORDE = `1.5px solid ${COLOR_DOC.verde}`;
 const etiqueta: CSSProperties = { fontWeight: 800, fontSize: "14.5px", color: COLOR_DOC.verdeOscuro, textTransform: "uppercase" };
@@ -689,7 +636,6 @@ export const HOJAS: Record<string, React.ForwardRefExoticComponent<HojaProps & R
     acuerdo_pago: HojaAcuerdoPago,
     cert_residencia: HojaCertResidencia,
     circular: HojaCircular,
-    citacion_asamblea: HojaCitacionAsamblea,
     multa_convivencia: HojaMultaConvivencia,
     [TIPO_LISTADO]: HojaListadoPropietarios,
 };
