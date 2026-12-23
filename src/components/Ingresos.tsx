@@ -345,6 +345,8 @@ export default function Ingresos({ role }: { role?: string }) {
   const totalInteresesSeleccionado = seleccionadasIntereses.reduce((acc, d) => acc + (calculosIntereses[d.id]?.total || 0), 0);
 
   async function aplicarInteresesSeleccionados() {
+    // La mora se liquida sola (tarea "liquidar-mora", desde enero de 2027); aplicarla a mano duplicaría el cobro
+    return alert("La mora ahora se cobra automáticamente: desde enero de 2027, el día 1 de cada mes se carga la del mes anterior.");
     if (role === 'contador') return alert("No tienes permiso para aplicar intereses.");
     if (!resSeleccionado) return;
     const aplicar = seleccionadasIntereses;
